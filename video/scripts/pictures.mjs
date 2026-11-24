@@ -19,7 +19,7 @@ for (const [id, spec] of Object.entries(scenes)) {
   });
 }
 // Lift pictures the film uses too (art/clay/lifts.json).
-for (const id of ["goblet_squat"]) {
+for (const id of ["db_bench"]) {
   for (const n of [0, 1]) {
     const run = spawnSync("ffmpeg", ["-v", "error", "-y", "-i", `${art}${id}-${n}.png`, "-vf", "scale=1800:-2", "-q:v", "2", `${out}${id}-${n}.jpg`]);
     if (run.status !== 0) throw new Error(`${id} ${n}: ${run.stderr}`);

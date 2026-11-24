@@ -14,17 +14,17 @@ import {
   useCurrentFrame,
 } from "remotion";
 
+import CLIP_FRAMES from "../public/app/frames.json";
 import film from "../public/voice/film.json";
 import {
   CREAM,
-  CREAM_SOFT,
-  DUSK,
   INK,
   MUTED,
   PAPER,
   SCENES,
   TAP_CIRCLE,
   TAP_START,
+  type AppShot,
   type ClayShot,
   type Cue,
   type Scene,
@@ -49,8 +49,10 @@ const WORDS_TOP = 1640;
 const PIC_W = 1720;
 const PIC_H = PIC_W * (2 / 3);
 
-const SERIF = "EB Garamond";
-const SANS = "Atkinson Hyperlegible Next";
+/** The app's two faces: Bebas Neue for names, M PLUS Rounded for the rest. */
+const DISPLAY = "Bebas Neue";
+// A name of our own: "M PLUS Rounded 1c" unquoted is not a valid CSS family, and fell back to a serif.
+const ROUNDED = "MPlusRounded";
 
 type Line = { start: number; end: number; words: { word: string; start: number; end: number }[] };
 const lineOf = (id: string) => (film.lines as Record<string, Line>)[id];
@@ -86,8 +88,8 @@ const cueAt = (t: Timed, cue: Cue | undefined): number => {
   if (cue === undefined) return 0;
   if (typeof cue === "number") return t.lead + cue;
   const want = cue.word.toLowerCase();
-  const w = t.line.words.find((x) => x.word.toLowerCase() === want);
-  if (!w) throw new Error(`No "${cue.word}" in "${t.scene.line}"`);
+  const w = t.line.words.filter((x) => x.word.toLowerCase() === want)[(cue.nth ?? 1) - 1];
+  if (!w) throw new Error(`No "${cue.word}" (${cue.nth ?? 1}) in "${t.scene.line}"`);
   return t.lead + (w.start - t.line.start) + (cue.plus ?? 0);
 };
 
@@ -101,11 +103,9 @@ function useFonts() {
     const face = (family: string, file: string, weight: string, style = "normal") =>
       new FontFace(family, `url(${staticFile(`fonts/${file}`)})`, { weight, style });
     const faces = [
-      face(SERIF, "EBGaramond_400Regular.ttf", "400"),
-      face(SERIF, "EBGaramond_400Regular_Italic.ttf", "400", "italic"),
-      face(SERIF, "EBGaramond_500Medium.ttf", "500"),
-      face(SANS, "AtkinsonHyperlegibleNext_400Regular.ttf", "400"),
-      face(SANS, "AtkinsonHyperlegibleNext_600SemiBold.ttf", "600"),
+      face(DISPLAY, "BebasNeue_400Regular.ttf", "400"),
+      face(ROUNDED, "MPLUSRounded1c_500Medium.ttf", "500"),
+      face(ROUNDED, "MPLUSRounded1c_800ExtraBold.ttf", "800"),
     ];
     Promise.all(faces.map((f) => f.load())).then((loaded) => {
       loaded.forEach((f) => document.fonts.add(f));
@@ -173,12 +173,10 @@ function ShotView({ shot, t, span, offset }: { shot: Shot; t: Timed; span: numbe
   switch (shot.kind) {
     case "clay":
       return <ClayView shot={shot} t={t} span={span} offset={offset} />;
-    case "today":
-      return <Screen opens><Today tap={cueAt(t, TAP_START) - offset} /></Screen>;
-    case "lift":
+    case "app":
       return (
-        <Screen opens={t.scene.id === "start"}>
-          <Lift tap={t.scene.id === "slowly" ? cueAt(t, TAP_CIRCLE) - offset : undefined} />
+        <Screen opens={shot.opens}>
+          <AppView shot={shot} at={cueAt(t, shot.at) - offset} />
         </Screen>
       );
     case "logo":
@@ -265,16 +263,17 @@ function ClayView({ shot, t, span, offset }: { shot: ClayShot; t: Timed; span: n
 
 // ---- the app ----
 
-/** The phone's screen, big: 860 wide, as the app is 393 points (×2.19). */
-const SCREEN = { left: 110, top: 130, width: 860, height: 1420, radius: 76 };
-const PT = 2.19;
+/** The phone's screen: the app's 393 × 852 points, at 700 wide. */
+const SCREEN = { left: 190, top: 40, width: 700, height: 1518, radius: 70 };
+/** Film pixels to an app point. */
+const PT = SCREEN.width / 393;
 
 /** The app, full size: it grows out of the phone in his hands. */
 function Screen({ opens, children }: { opens?: boolean; children: ReactNode }) {
   const frame = useCurrentFrame();
   const g = opens ? interpolate(frame, [0, 14], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) }) : 1;
   // From the phone (about where it is in the picture, zoomed) to the screen.
-  const from = { x: 540, y: 700, w: 90, h: 150 };
+  const from = { x: 540, y: 700, w: 90, h: 190 };
   const w = from.w + (SCREEN.width - from.w) * g;
   const h = from.h + (SCREEN.height - from.h) * g;
   const x = from.x + (SCREEN.left + SCREEN.width / 2 - from.x) * g - w / 2;
@@ -290,9 +289,9 @@ function Screen({ opens, children }: { opens?: boolean; children: ReactNode }) {
           width: w,
           height: h,
           borderRadius: 18 + (SCREEN.radius - 18) * g,
-          backgroundColor: PAPER,
-          border: `3px solid ${INK}`,
-          boxShadow: "0 40px 80px rgba(28, 28, 26, 0.16)",
+          backgroundColor: "#F3ECE2",
+          border: `6px solid ${INK}`,
+          boxShadow: "0 40px 80px rgba(42, 22, 12, 0.18)",
           overflow: "hidden",
         }}
       >
@@ -315,47 +314,42 @@ function Screen({ opens, children }: { opens?: boolean; children: ReactNode }) {
   );
 }
 
-/** A dusk card: the family's colour running down to near-black, its shape glowing faintly off the top right. */
-function DuskCard({ style, children }: { style: CSSProperties; children: ReactNode }) {
+
+
+/** The real app, from its recording, timed so its moment lands on the word; and the finger doing it. */
+function AppView({ shot, at }: { shot: AppShot; at: number }) {
+  const s = useSeconds();
+  const [a, b] = shot.span;
+  const clipT = Math.min(b, Math.max(a, shot.event + (s - at)));
+  const n = Math.min(CLIP_FRAMES[shot.clip] - 1, Math.round(clipT * FPS));
+  const [px, py] = shot.point ?? [0, 0];
   return (
-    <div
-      style={{
-        position: "absolute",
-        borderRadius: 12 * PT,
-        overflow: "hidden",
-        background: `linear-gradient(160deg, ${DUSK.top} 0%, ${DUSK.foot} 75%)`,
-        color: CREAM,
-        ...style,
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          right: -120,
-          top: 70,
-          width: 360,
-          height: 360,
-          borderRadius: 180,
-          backgroundColor: DUSK.glow,
-          opacity: 0.24,
-          boxShadow: `0 0 60px ${DUSK.glow}`,
-        }}
-      />
-      {children}
-    </div>
+    <AbsoluteFill>
+      <Img src={staticFile(`app/${shot.clip}/${String(n).padStart(4, "0")}.jpg`)} style={{ width: SCREEN.width, height: SCREEN.height }} />
+      {shot.finger === "tap" ? <Finger tap={at} x={px * PT} y={py * PT} /> : null}
+      {shot.finger === "swipe-left" || shot.finger === "swipe-right" ? (
+        <Finger tap={at} x={px * PT} y={py * PT} swipe={(shot.finger === "swipe-left" ? -1 : 1) * 260 * PT} />
+      ) : null}
+    </AbsoluteFill>
   );
 }
 
-/** The fingertip the app's hints use (components/hint.tsx), three times the size; placed by its tip. */
-function Finger({ tap, x, y }: { tap: number; x: number; y: number }) {
+/**
+ * A fingertip, three times the app's hint (components/hint.tsx), placed by
+ * its tip: it comes in, presses, and goes — or, with `swipe`, presses and
+ * drags that far across before it lifts.
+ */
+function Finger({ tap, x, y, swipe = 0 }: { tap: number; x: number; y: number; swipe?: number }) {
   const s = useSeconds();
-  const seen = interpolate(s, [tap - 0.6, tap - 0.3, tap + 0.45, tap + 0.75], [0, 1, 1, 0], clamp);
+  const drag = swipe ? 0.32 : 0;
+  const seen = interpolate(s, [tap - 0.6, tap - 0.3, tap + drag + 0.45, tap + drag + 0.75], [0, 1, 1, 0], clamp);
   if (seen <= 0) return null;
   const come = interpolate(s, [tap - 0.6, tap], [1, 0], smooth);
-  const press = s >= tap && s < tap + 0.18;
-  const go = interpolate(s, [tap + 0.3, tap + 0.75], [0, 1], smooth);
-  const dx = 70 * come + 50 * go;
-  const dy = 130 * come + 90 * go + (press ? 6 : 0);
+  const along = swipe ? interpolate(s, [tap, tap + drag], [0, 1], { ...clamp, easing: Easing.inOut(Easing.quad) }) : 0;
+  const down = s >= tap && s < tap + Math.max(0.18, drag);
+  const go = interpolate(s, [tap + drag + 0.3, tap + drag + 0.75], [0, 1], smooth);
+  const dx = 70 * come + 50 * go + swipe * along;
+  const dy = 130 * come + 90 * go + (down ? 6 : 0);
   return (
     <div
       style={{
@@ -365,7 +359,7 @@ function Finger({ tap, x, y }: { tap: number; x: number; y: number }) {
         width: 78,
         height: 192,
         opacity: seen,
-        transform: `rotate(-14deg) scale(${press ? 0.95 : 1})`,
+        transform: `rotate(-14deg) scale(${down ? 0.95 : 1})`,
         transformOrigin: "39px 9px",
         filter: "drop-shadow(0 18px 18px rgba(0,0,0,0.28))",
         zIndex: 50,
@@ -383,135 +377,6 @@ function Finger({ tap, x, y }: { tap: number; x: number; y: number }) {
         <path d="M8 38 h10 M8 50 h10" stroke={INK} strokeWidth={1.3} strokeLinecap="round" opacity={0.45} />
       </svg>
     </div>
-  );
-}
-
-const START = { left: 50, top: 1040, width: 760, height: 140 };
-
-/** Today: the next workout as a dusk card, and Start under it, tapped. */
-function Today({ tap }: { tap: number }) {
-  const s = useSeconds();
-  const pressed = s >= tap && s < tap + 0.2;
-  return (
-    <AbsoluteFill>
-      <div style={{ position: "absolute", left: 50, top: 110, fontFamily: SERIF, fontStyle: "italic", fontSize: 50, color: MUTED }}>
-        Today
-      </div>
-      <DuskCard style={{ left: 50, top: 210, width: 760, height: 780 }}>
-        <div style={{ position: "absolute", left: 56, top: 56, fontFamily: SANS, fontSize: 34, color: CREAM_SOFT }}>Next up</div>
-        <div style={{ position: "absolute", left: 52, top: 104, fontFamily: SERIF, fontWeight: 500, fontSize: 132 }}>Legs</div>
-        <div style={{ position: "absolute", left: 56, right: 56, top: 330 }}>
-          {[
-            ["Goblet squat", "8 kg"],
-            ["Lunge", "body"],
-            ["Leg press", "30 kg"],
-            ["Stretch", "5 min"],
-          ].map(([name, what]) => (
-            <div key={name} style={{ display: "flex", justifyContent: "space-between", fontFamily: SERIF, fontSize: 50, marginBottom: 34 }}>
-              <span>{name}</span>
-              <span style={{ color: CREAM_SOFT }}>{what}</span>
-            </div>
-          ))}
-        </div>
-      </DuskCard>
-      <div
-        style={{
-          position: "absolute",
-          ...START,
-          borderRadius: 10 * PT,
-          backgroundColor: DUSK.top,
-          color: CREAM,
-          fontFamily: SANS,
-          fontWeight: 600,
-          fontSize: 54,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          transform: `scale(${pressed ? 0.97 : 1})`,
-          opacity: pressed ? 0.85 : 1,
-        }}
-      >
-        Start
-      </div>
-      <Finger tap={tap} x={START.left + START.width / 2 + 60} y={START.top + START.height / 2 + 10} />
-    </AbsoluteFill>
-  );
-}
-
-const CIRCLE = 180;
-const CIRCLES_TOP = 760;
-const circleLeft = (i: number) => 50 + (760 - 3 * CIRCLE - 2 * 50) / 2 + i * (CIRCLE + 50);
-
-/** A lift's card: the weight, and three sets; a tapped set fills like a glass with the family's glow. */
-function Lift({ tap }: { tap?: number }) {
-  const s = useSeconds();
-  const fill = tap === undefined ? 0 : interpolate(s, [tap + 0.05, tap + 0.75], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const pop = tap === undefined ? 1 : interpolate(s, [tap, tap + 0.12, tap + 0.4], [1, 0.93, 1], clamp);
-  return (
-    <AbsoluteFill>
-      <div style={{ position: "absolute", left: 50, top: 110, fontFamily: SANS, fontSize: 34, color: MUTED }}>1 of 4</div>
-      <DuskCard style={{ left: 50, top: 180, width: 760, height: 1180 }}>
-        <div style={{ position: "absolute", top: 90, width: "100%", textAlign: "center", fontFamily: SERIF, fontWeight: 500, fontSize: 84 }}>
-          Goblet squat
-        </div>
-        <div style={{ position: "absolute", top: 250, width: "100%", textAlign: "center", fontFamily: SERIF, color: CREAM }}>
-          <span style={{ fontWeight: 500, fontSize: 230, lineHeight: 1 }}>8</span>
-          <span style={{ fontSize: 70, marginLeft: 14 }}>kg</span>
-        </div>
-        <div style={{ position: "absolute", top: 540, width: "100%", textAlign: "center", fontFamily: SANS, fontSize: 40, color: CREAM_SOFT }}>
-          3 rounds · 8 lifts each
-        </div>
-        {[0, 1, 2].map((i) => {
-          const f = i === 0 ? fill : 0;
-          return (
-            <div
-              key={i}
-              style={{
-                position: "absolute",
-                left: circleLeft(i) - 50,
-                top: CIRCLES_TOP,
-                width: CIRCLE,
-                height: CIRCLE,
-                borderRadius: CIRCLE / 2,
-                border: `4px solid ${CREAM}55`,
-                boxSizing: "border-box",
-                overflow: "hidden",
-                transform: `scale(${i === 0 ? pop : 1})`,
-              }}
-            >
-              {/* The stamp, filling from the bottom like a glass. */}
-              <div
-                style={{
-                  position: "absolute",
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: `${f * 100}%`,
-                  backgroundColor: DUSK.glow,
-                  opacity: 0.9,
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontFamily: SERIF,
-                  fontWeight: 500,
-                  fontSize: 76,
-                  color: f > 0.5 ? DUSK.foot : CREAM_SOFT,
-                }}
-              >
-                8
-              </div>
-            </div>
-          );
-        })}
-      </DuskCard>
-      {tap !== undefined ? <Finger tap={tap} x={circleLeft(0) + CIRCLE / 2 + 20} y={180 + CIRCLES_TOP + CIRCLE / 2 + 30} /> : null}
-    </AbsoluteFill>
   );
 }
 
@@ -533,7 +398,8 @@ function LogoView({ t }: { t: Timed }) {
     <OffthreadVideo
       src={staticFile("logo/klay-k.mp4")}
       volume={0.7}
-      style={{ width: 900, height: 900, opacity: ball }}
+      // Two shades lighter, so its box is the page exactly.
+      style={{ width: 900, height: 900, opacity: ball, filter: "brightness(1.009)" }}
     />
   );
   return (
@@ -544,24 +410,23 @@ function LogoView({ t }: { t: Timed }) {
       <div
         style={{
           marginTop: -40,
-          fontFamily: SERIF,
-          fontWeight: 500,
-          fontSize: 168,
-          letterSpacing: -2,
+          fontFamily: DISPLAY,
+          fontSize: 210,
+          letterSpacing: 2,
           lineHeight: 1,
           color: INK,
           opacity: word,
           transform: `translateY(${(1 - word) * 14}px)`,
         }}
       >
-        Klay
+        KLAY
       </div>
       <div
         style={{
-          marginTop: 28,
-          fontFamily: SERIF,
-          fontStyle: "italic",
-          fontSize: 66,
+          marginTop: 12,
+          fontFamily: ROUNDED,
+          fontWeight: 500,
+          fontSize: 60,
           color: MUTED,
           opacity: promise,
           transform: `translateY(${(1 - promise) * 10}px)`,
@@ -589,9 +454,11 @@ function Caption({ t }: { t: Timed }) {
         left: 100,
         right: 100,
         textAlign: "center",
-        fontFamily: SERIF,
-        fontSize: 56,
-        lineHeight: 1.25,
+        fontFamily: ROUNDED,
+        fontWeight: 500,
+        fontSize: 50,
+        lineHeight: 1.35,
+        textWrap: "balance",
         color: INK,
         opacity: o,
       }}
@@ -617,32 +484,85 @@ function Sfx({ at, src, volume = 1, seconds }: { at: number; src: string; volume
   );
 }
 
-/** The music under it all, and the sounds of each place. */
+/**
+ * How loud each is, set from its own loudness against the voice (-22 LUFS):
+ * the music (-17) about 5 dB under it; the gym (-12) and its speakers' techno
+ * (-25) busy, but still under the words.
+ */
+const MUSIC_LEVEL = 0.3;
+const GYM_LEVEL = 0.28;
+const TECHNO_LEVEL = 0.85;
+
+/** A piece of music from a moment, in and out over `fade` seconds, cut at `until`. */
+function Piece({
+  src,
+  from,
+  until,
+  volume,
+  fade = [0.4, 1.2],
+  swell,
+  away,
+}: {
+  src: string;
+  from: number;
+  until: number;
+  volume: number;
+  fade?: [number, number];
+  /** Once the words are done: from this moment, up to this volume. */
+  swell?: [number, number];
+  /** Gone between these two moments: out quickly, back slowly. */
+  away?: [number, number];
+}) {
+  const len = sec(until - from);
+  const level = (f: number) => {
+    const up = swell ? interpolate(f, [sec(swell[0] - from), sec(swell[0] - from + 0.8)], [volume, swell[1]], clamp) : volume;
+    if (!away) return up;
+    const [a, b] = away.map((t) => sec(t - from));
+    return up * interpolate(f, [a - sec(0.5), a, b, b + sec(1.5)], [1, 0, 0, 1], clamp);
+  };
+  return (
+    <Sequence from={sec(from)} durationInFrames={len} name={src}>
+      <Audio src={staticFile(src)} volume={(f) => level(f) * interpolate(f, [0, sec(fade[0]), len - sec(fade[1]), len], [0, 1, 1, 0], clamp)} />
+    </Sequence>
+  );
+}
+
+/**
+ * The score: one classical piece under it all, changing with the story
+ * (scripts/score.mjs), swelling once the last words are said; and the
+ * sounds of each place.
+ */
 function Score({ total }: { total: number }) {
   const gymFrom = filmAt("gym");
-  const gymTo = filmAt("start", { word: "Tap" });
+  // Until the tap on Start.
+  const gymTo = filmAt("start", TAP_START);
   const home = timedOf("home");
   return (
     <>
-      <Audio
-        src={staticFile("sound/music.mp3")}
-        volume={(f) => interpolate(f, [0, 30, total - 60, total], [0, 0.2, 0.2, 0], clamp)}
+      {/* Gentle all through, except in the gym. */}
+      <Piece
+        src="sound/music.mp3"
+        from={0}
+        until={total / FPS}
+        volume={MUSIC_LEVEL}
+        fade={[1, 1.8]}
+        swell={[filmAt("end", { word: "shape" }) + 0.5, MUSIC_LEVEL * 1.6]}
+        away={[gymFrom, gymTo]}
       />
-      <Sfx at={filmAt("remember", { word: "Hang" })} src="sound/giggle.mp3" volume={0.35} />
-      <Sfx at={filmAt("best", { word: "best" })} src="sound/giggle.mp3" volume={0.3} />
-      <Sfx at={filmAt("soft", { word: "Whatever" })} src="sound/sofa.mp3" volume={0.5} />
-      <Sequence from={sec(gymFrom)} durationInFrames={sec(gymTo - gymFrom + 0.6)} name="gym room">
-        <Audio
-          src={staticFile("sound/gym.mp3")}
-          volume={(f) => interpolate(f, [0, 15, sec(gymTo - gymFrom), sec(gymTo - gymFrom + 0.6)], [0, 0.3, 0.3, 0], clamp)}
-        />
-      </Sequence>
+
+      {/* The gym: everything going on at once, and techno from its speakers. Start is tapped, and it all falls away. */}
+      <Piece src="sound/gym.mp3" from={gymFrom - 0.2} until={gymTo + 0.7} volume={GYM_LEVEL} fade={[0.3, 0.7]} />
+      <Piece src="sound/techno-speakers.mp3" from={gymFrom - 0.2} until={gymTo + 0.7} volume={TECHNO_LEVEL} fade={[0.3, 0.7]} />
+
+      {/* The app. */}
       <Sfx at={filmAt("start", TAP_START)} src="sound/tap.mp3" volume={0.6} />
-      <Sfx at={filmAt("slowly", TAP_CIRCLE)} src="sound/tap.mp3" volume={0.6} />
-      <Sfx at={filmAt("slowly", TAP_CIRCLE) + 0.35} src="sound/chime.wav" volume={0.7} />
+      <Sfx at={filmAt("circles", TAP_CIRCLE)} src="sound/tap.mp3" volume={0.6} />
+      <Sfx at={filmAt("circles", TAP_CIRCLE) + 0.35} src="sound/chime.wav" volume={0.7} />
+
+      {/* The way home. */}
       <Sequence from={sec(home.start)} durationInFrames={sec(home.length)} name="walk home">
         <Audio src={staticFile("sound/steps.mp3")} volume={(f) => interpolate(f, [0, 12, sec(home.length) - 12, sec(home.length)], [0, 0.25, 0.25, 0], clamp)} />
-        <Audio src={staticFile("sound/evening.mp3")} volume={(f) => interpolate(f, [0, 12, sec(home.length) - 12, sec(home.length)], [0, 0.35, 0.35, 0], clamp)} />
+        <Audio src={staticFile("sound/evening.mp3")} volume={(f) => interpolate(f, [0, 12, sec(home.length) - 12, sec(home.length)], [0, 0.3, 0.3, 0], clamp)} />
       </Sequence>
     </>
   );

@@ -1,2 +1,4 @@
 out/
 .env
+# Frames made from public/app/<clip>.mp4 by npm run app.
+public/app/*/

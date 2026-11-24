@@ -1,31 +1,40 @@
-# Humble's onboarding video
+# Klay's intro film
 
-About a minute, made in code with [Remotion](https://remotion.dev): real screens from the app in a phone frame, a finger showing each tap, hold and drag, a caption for every line, and a voice.
+About a minute, made in code with [Remotion](https://remotion.dev). The body tells it in clay pictures; the app appears once, recorded from the real thing, with a finger tapping and swiping; there is a caption for every line, a voice, music and a few sounds. The app plays it at the start of the intro (`assets/video/intro.mp4`).
 
-- `src/script.ts`: the scenes — what is said, which screens, where the finger goes. Change the words or timing here.
-- `src/Onboarding.tsx`: how it looks.
-- `public/shots/`: stills from the app (iPhone 17 Pro, 1206 × 2622).
-- `public/voice/`: one file per scene, and `durations.json`, which sets each scene's length.
+- `SCRIPT.md`: the words and pictures, scene by scene.
+- `src/script.ts`: the same, as the film reads it: each line, its pictures, and the words they are cued to.
+- `src/Onboarding.tsx`: how it looks and sounds.
+- `public/voice/film.mp3` and `film.json`: the voice, in one take, with when every word is said.
+- `public/clay/`: the clay pictures (`npm run pictures`, from `art/clay/`).
+- `public/app/`: the app, recorded (`npm run app`).
 
 ## Making it
 
 ```sh
 npm install
-npm run voice -- --voices          # list your ElevenLabs voices
-npm run voice -- --voice=<id>      # narrate with one (or set KLAY_VOICE_ID)
-npm run studio                     # watch and scrub it in the browser
-npm run render                     # out/klay-onboarding.mp4
+npm run voice          # record the script in one take (ElevenLabs)
+npm run studio         # watch and scrub it in the browser
+npm run render         # out/klay-onboarding.mp4
 ```
 
-The ElevenLabs key is read from `.local.env` at the top of the project (`ELEVEN_API_KEY=…`) or `video/.env`; both are ignored by git, so the key is never committed. With no key, `npm run voice:scratch` uses the Mac's own voice so the scenes can still be timed.
+Then the app's copy, 720 wide and small:
 
-## New screens
+```sh
+ffmpeg -i out/klay-onboarding.mp4 -vf scale=720:1280 -c:v libx264 -preset slow -crf 27 \
+  -maxrate 600k -bufsize 1200k -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart \
+  ../assets/video/intro.mp4
+```
 
-When the app changes, the stills need retaking. They come from a separate simulator ("Humble Video"), with saved states built from the real store and opened by deep link, so your own simulator and saved training are never touched.
+The ElevenLabs key is read from `.local.env` at the top of the project (`ELEVEN_API_KEY=…`) or `video/.env`; both are ignored by git. With no key, `npm run voice:scratch` uses the Mac's own voice so the scenes can still be timed. Shots are cued to words, not seconds, so a new take never breaks the timing.
 
-`capture/` holds the tooling. It is run against a private copy of the app, never the app itself:
-- `stage.cjs` builds the saved states;
-- `shoot.sh` and `all.sh` take one still or all of them;
-- `capture.ts` and `hooks.patch` open the sheets and menus that a deep link can't reach.
+## The app
 
-The patch was written against the app as it stood on 2026-11-15, when the workout editor was still a sheet. It needs redoing for the newer editor screen.
+When the app changes, record it again. The web build runs in headless Chrome as an iPhone, with a save made by the app's own store (`capture/save.cjs`), and is driven by touch (`capture/record.mjs`): Start tapped on Today, then a set tapped on the bench press and three swipes. Your Metro, simulator and saves are never touched.
+
+```sh
+cd .. && npx expo export -p web --output-dir /tmp/klay-web && cd video
+npm run app -- /tmp/klay-web
+```
+
+It prints when each clip is still and when it moves. The app shots in `src/script.ts` name moments by their time in the clip (`span`, `event`), so check those against what it printed.
