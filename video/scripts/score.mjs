@@ -6,7 +6,7 @@
 // The chime for a set is the app's own (assets/sounds/hold-done.wav), copied over.
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const OUT = new URL("../public/sound/", import.meta.url).pathname;
@@ -63,6 +63,7 @@ async function make(name) {
   if (SPEAKERS[name]) {
     const run = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-i", file, "-af", SPEAKERS[name], join(OUT, `${name}-speakers.mp3`)]);
     if (run.status !== 0) throw new Error(String(run.stderr));
+    rmSync(file); // only the muffled one plays
   }
   console.log(name);
 }
