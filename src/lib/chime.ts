@@ -1,4 +1,5 @@
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
+import { CLIPS } from "@/data/voice-clips";
+import { createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync, type AudioPlayer } from "expo-audio";
 
 /**
  * The sounds of a routine that runs itself, so it can be followed with the
@@ -12,10 +13,12 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-aud
  * Calm, low, soft-edged notes like a small singing bowl, made by
  * scripts/sounds.mjs: a nudge, never a fright.
  *
- * They play on a phone set to silent, as a timer should, and only lower
- * music for their moment rather than stopping it. Never throws: a sound that
- * cannot play is simply not heard, and the buzz that goes with it still says
- * the same thing.
+ * They play on a phone set to silent, as a timer should, and lower your
+ * music only while they sound: the moment the last note has rung out the
+ * app lets go of the audio and the music comes straight back to where it
+ * was. (Left holding it, iOS kept Spotify low for a while, then let it jump
+ * back up — muted, then loud.) Never throws: a sound that cannot play is
+ * simply not heard, and the buzz that goes with it still says the same thing.
  */
 type Cue = "start" | "end" | "finish" | "rest";
 
@@ -26,18 +29,51 @@ const SOURCES: Record<Cue, number> = {
   rest: require("../../assets/sounds/rest-done.wav"),
 };
 
-const players: Partial<Record<Cue, AudioPlayer>> = {};
-let ready = false;
+/** How long each sound rings, in ms (the files in assets/sounds), and a breath after. */
+const LENGTH: Record<Cue, number> = { start: 1800, end: 2200, finish: 3200, rest: 2200 };
+const AFTER_MS = 250;
 
-export function cue(which: Cue) {
+const players: Record<string, AudioPlayer> = {};
+let ready = false;
+/** When the sound playing now has rung out, and the timer that lets go then. */
+let until = 0;
+let release: ReturnType<typeof setTimeout> | undefined;
+
+export const cue = (which: Cue) => play(which, SOURCES[which], LENGTH[which]);
+
+/** Whether the voice has this line (see data/spoken.ts). */
+export const canSay = (line: string): boolean => line in CLIPS;
+/** How long a line takes to say, in ms; 0 if it was never recorded. */
+export const sayMs = (line: string): number => CLIPS[line]?.ms ?? 0;
+
+/**
+ * Say a line in the routine voice. False if there is no recording of it, so
+ * the caller can chime instead.
+ */
+export function say(line: string): boolean {
+  const clip = CLIPS[line];
+  if (!clip) return false;
+  play(`voice:${line}`, clip.source, clip.ms);
+  return true;
+}
+
+function play(id: string, source: number, ms: number) {
   try {
     if (!ready) {
       ready = true;
       setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers" }).catch(() => {});
     }
-    const player = (players[which] ??= createAudioPlayer(SOURCES[which]));
+    setIsAudioActiveAsync(true).catch(() => {});
+    const player = (players[id] ??= createAudioPlayer(source));
     player.seekTo(0).catch(() => {});
     player.play();
+    // Let go once the last sound started has finished, not before.
+    until = Math.max(until, Date.now() + ms + AFTER_MS);
+    if (release) clearTimeout(release);
+    release = setTimeout(() => {
+      release = undefined;
+      setIsAudioActiveAsync(false).catch(() => {});
+    }, until - Date.now());
   } catch {
     // Heard or not, the haptic carries it.
   }

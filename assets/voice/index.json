@@ -1,0 +1,66 @@
+{
+ "go": {
+  "text": "Three, two, one, go.",
+  "ms": 3360
+ },
+ "switch": {
+  "text": "Switch sides.",
+  "ms": 1360
+ },
+ "halfway": {
+  "text": "Halfway.",
+  "ms": 960
+ },
+ "paused": {
+  "text": "Paused.",
+  "ms": 1040
+ },
+ "first:daily": {
+  "text": "Daily. First: cat-cow.",
+  "ms": 3040
+ },
+ "done:daily": {
+  "text": "That's Daily done. Nice work.",
+  "ms": 2640
+ },
+ "next:cat_cow": {
+  "text": "Next: cat-cow.",
+  "ms": 2080
+ },
+ "next:worlds_greatest": {
+  "text": "Next: world's greatest stretch. Left side first.",
+  "ms": 4640
+ },
+ "next:hip_switch": {
+  "text": "Next: ninety-ninety hip switches.",
+  "ms": 2960
+ },
+ "next:hip_opener": {
+  "text": "Next: dynamic hip opener. Left side first.",
+  "ms": 4160
+ },
+ "next:kickups": {
+  "text": "Next: kick-ups and stretches.",
+  "ms": 2880
+ },
+ "next:wide_stance": {
+  "text": "Next: wide stance.",
+  "ms": 2400
+ },
+ "next:side_stance": {
+  "text": "Next: side stance. Left side first.",
+  "ms": 3760
+ },
+ "next:box_stretch": {
+  "text": "Next: leg up on a box. Left side first.",
+  "ms": 4240
+ },
+ "next:front_kick_swing": {
+  "text": "Next: front kick swings. Left side first.",
+  "ms": 4160
+ },
+ "next:side_kick_swing": {
+  "text": "Next: side kick swings. Left side first.",
+  "ms": 4080
+ }
+}

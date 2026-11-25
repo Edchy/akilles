@@ -12,7 +12,8 @@
     "deploy-web": "npx expo export -p web && npx eas-cli@latest deploy --prod",
     "typecheck": "tsc --noEmit",
     "audit:exercises": "node scripts/audit-exercise-library.cjs",
-    "test": "node --test tests/*.cjs"
+    "test": "node --test tests/*.cjs",
+    "voice-lines": "node scripts/voice-lines.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/bebas-neue": "^0.4.1",

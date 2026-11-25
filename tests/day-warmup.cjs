@@ -153,3 +153,18 @@ test("a move done for reps steps a rep at a time, within 5 to 30", () => {
   assert.equal(move("warmup_legs", "goblet_hold").reps, undefined);
 });
 
+
+test("every move runs a whole step of 15 seconds: 15, 30, 45, 60", () => {
+  const off = [];
+  for (const routine of conditioning.MOBILITY) {
+    for (const m of routine.moves) if (m.seconds < 15 || m.seconds % 15 !== 0) off.push(`${routine.id}/${m.id}: ${m.seconds}s`);
+  }
+  for (const s of conditioning.STRETCHES) if (s.seconds < 15 || s.seconds % 15 !== 0) off.push(`${s.id}: ${s.seconds}s`);
+  assert.deepEqual(off, []);
+  // Counted in reps, the time still lands on a step; cat-cow is slow, a breath each way.
+  assert.equal(conditioning.secondsFor(6), 15);
+  assert.equal(conditioning.toStep(36), 30);
+  assert.equal(conditioning.toStep(5), 15);
+  const daily = conditioning.mobilityById("daily");
+  assert.equal(daily.moves.find((m) => m.id === "cat_cow").seconds, 30);
+});

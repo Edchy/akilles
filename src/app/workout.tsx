@@ -90,10 +90,11 @@ import {
   timeLabel,
   type MobilityMove,
   type MobilityRoutine,
+  toStep,
 } from "@/data/conditioning";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { duration, spring } from "@/constants/motion";
-import { chime, cue } from "@/lib/chime";
+import { cue, say, sayMs } from "@/lib/chime";
 import { weightLabel, type WarmupSet } from "@/lib/warmup";
 import type { Feel } from "@/lib/start-weight";
 import {
@@ -149,6 +150,7 @@ import {
   atCard,
   cardMark,
   finishRoutine,
+  markRoutineFinished,
   cardName,
   goingUp,
   goToCard,
@@ -2529,6 +2531,7 @@ function Mobility({ item }: { item: Item }) {
         steps={item.routineSteps}
         finished={item.finished}
         onStep={(i, status) => setState((s) => resolveRoutineStep(s, i, status))}
+        onDone={() => setState((s) => markRoutineFinished(s))}
         // Finished is done, however much of it you held: see `finishRoutine`.
         onFinish={() => setState((s) => finishRoutine(s))}
       />
@@ -2659,14 +2662,19 @@ function HoldSets({
 
 
 
-/** Seconds between one move and the next, to get into position. */
-const CHANGE_SECONDS = 5;
 /** How far up a card must be thrown to go. */
 const THROW = 90;
-/** A rep, unhurried: a move done for reps runs this long a rep, so it can run itself too. */
-const REP_SECONDS = 4;
-/** How long one side of a move runs. */
-const holdOf = (m: MobilityMove) => (m.reps ? m.reps * REP_SECONDS : m.seconds);
+/**
+ * How long one side of a move runs: its own time, always. A move done for
+ * reps says how long they take (`seconds`, see `Stretch`) — fifty quick
+ * bounces are a minute, three slow world's greatest stretches thirty
+ * seconds — so the clock never guesses from the count. On a step of 15
+ * (`toStep`), so a routine of your own from before still reads 15, 30, 45.
+ */
+/** Seconds between one move or side and the next, to get into position: tempo, not a rest. */
+const CHANGE_SECONDS = 5;
+
+const holdOf = (m: MobilityMove) => toStep(m.seconds);
 
 /**
  * Where a move's sides sit in the session's record of the routine, which
@@ -2700,6 +2708,7 @@ function MobilityDeck({
   finished,
   onMove,
   onStep,
+  onDone,
   onFinish,
 }: {
   routine: MobilityRoutine;
@@ -2711,6 +2720,8 @@ function MobilityDeck({
   /** The move on screen, as it changes. */
   onMove?: (move: MobilityMove) => void;
   onStep: (index: number, status: "done" | "skipped") => void;
+  /** The last move's hold is over: the routine counts as done, on its card. */
+  onDone?: () => void;
   onFinish: () => void;
 }) {
   const colors = useColors();
@@ -2735,8 +2746,12 @@ function MobilityDeck({
   const [running, setRunning] = useState<{ endAt: number } | null>(null);
   // Started, and not paused since: each move then follows the last by itself.
   const [flowing, setFlowing] = useState(false);
-  // A side just changed: said for a moment.
+  // A side just changed: said until the second side starts.
   const [turned, setTurned] = useState(false);
+  // "Halfway" said for this hold already.
+  const halfSaid = useRef(false);
+  // A line said ahead, as the last move ended: which, and when it is over.
+  const said = useRef<{ line: string; until: number } | null>(null);
   // Finished, and asked to go round again.
   const [again, setAgain] = useState(false);
   // Paused by a tap: it stays paused until the next tap.
@@ -2751,15 +2766,18 @@ function MobilityDeck({
     if (move) onMove?.(move);
   }, [move]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Leaving this card pauses the routine, including its automatic next move.
+  // Leaving this card stops the routine where it is; back on top, it gets
+  // going again after the usual moment to get in position.
   useEffect(() => {
     if (cardActive) return;
     setFlowing(false);
+    if (!running) return;
+    setHere({ left: Math.max(0, (running.endAt - Date.now()) / 1000) });
     setRunning(null);
-  }, [cardActive]);
+  }, [cardActive]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // No button to start it: on top, the routine starts by itself — a moment to
-  // get into position, then the clock — unless it was paused by a tap.
+  // No button to start it: on top, the routine starts by itself — unless it
+  // was paused by a tap.
   useEffect(() => {
     if (cardActive && !held && !flowing && !done) setFlowing(true);
   }, [cardActive, held, flowing, done, page]);
@@ -2767,62 +2785,94 @@ function MobilityDeck({
   const setHere = (patch: Partial<{ side: number; left: number }>, p = page) =>
     setAt((all) => all.map((a, i) => (i === p ? { ...a, ...patch } : a)));
 
-  /** Hold now: heard and felt, and the clock runs. */
-  const begin = (seconds: number) => {
-    cue("start");
+  /** Hold now: heard (unless the voice just said "go") and felt, and the clock runs. */
+  const begin = (seconds: number, said = false) => {
+    if (!said) cue("start");
     haptic.go();
+    halfSaid.current = false;
+    setTurned(false);
     setRunning({ endAt: Date.now() + seconds * 1000 });
   };
 
-  // Once started, the routine runs itself to the end: each new move gets a
-  // moment to get into position, then starts on its own — reps included, at
-  // an unhurried pace — so it can be followed by sound alone.
+  // Once started, the routine runs itself to the end, so it can be followed
+  // by ear: each move and each side gets a moment to get into position, then
+  // starts on its own. With the voice, it says what is next as the moment
+  // begins and counts you in at its end — the moment stretched, if need be,
+  // so the words never run over the start. A tap pauses it all.
   const waiting = flowing && !running && !done;
+  const fresh = !!here && here.side === 0 && here.left >= holdOf(move);
   useEffect(() => {
     if (!waiting) return;
-    const timer = setTimeout(() => begin(here.left), CHANGE_SECONDS * 1000);
-    return () => clearTimeout(timer);
+    const line = turned
+      ? "switch"
+      : page === 0 && fresh && sayMs(`first:${routine.id}`)
+        ? `first:${routine.id}`
+        : `next:${move.id}`;
+    // Only on arriving at a move or a side, not on carrying on after a pause;
+    // and not again if it was said ahead, as the last move ended.
+    const ahead = said.current?.line === line ? said.current : null;
+    said.current = null;
+    const intro = !(turned || fresh) ? 0 : ahead ? Math.max(0, ahead.until - Date.now()) : sayMs(line);
+    if (intro && !ahead) say(line);
+    const count = sayMs("go");
+    const gap = Math.max(CHANGE_SECONDS * 1000, intro + count);
+    const timers = [
+      ...(count ? [setTimeout(() => say("go"), gap - count)] : []),
+      setTimeout(() => begin(here.left, !!count), gap),
+    ];
+    return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [waiting, page]);
+  }, [waiting, page, here?.side]);
 
   useEffect(() => {
     if (!running) return;
     const tick = setInterval(() => {
       const rem = (running.endAt - Date.now()) / 1000;
+      const half = holdOf(move) / 2;
+      if (!halfSaid.current && holdOf(move) >= 45 && rem <= half && rem > half - 1) {
+        halfSaid.current = true;
+        say("halfway");
+      }
       if (rem > 0) return setHere({ left: rem });
       clearInterval(tick);
       haptic.done();
       onStep(first[page] + here.side, "done");
       if (move.perSide && here.side === 0) {
-        // The other side, straight on, on the same clock: the end chime says
-        // change, and the clock starts again.
-        chime();
+        // The other side, after a moment to turn round: "Switch sides", or
+        // the end chime.
+        if (!sayMs("switch")) cue("end");
         setHere({ side: 1, left: holdOf(move) });
         setTurned(true);
-        setRunning({ endAt: Date.now() + holdOf(move) * 1000 });
+        setRunning(null);
         return;
       }
-      // The end of a move — or, on the last, of the whole routine.
-      cue(last ? "finish" : "end");
+      // The end of a move: on to the next by itself, after a beat to see it
+      // is done, where the voice says what it is. On the last, the whole
+      // routine is done, and counts as done right here.
+      if (last) {
+        if (!say(`done:${routine.id}`)) cue("finish");
+      } else {
+        // The next move's name straight away, so most of it is said before
+        // the card has even gone.
+        const line = `next:${moves[page + 1].id}`;
+        if (say(line)) said.current = { line, until: Date.now() + sayMs(line) };
+        else cue("end");
+      }
       setHere({ left: 0 });
       setRunning(null);
-      if (last) setFlowing(false);
-      // On to the next by itself, after a beat to see it is done.
-      if (!last) setTimeout(() => throwAway(true), 900);
+      if (last) {
+        setFlowing(false);
+        onDone?.();
+      } else setTimeout(() => throwAway(true), 900);
     }, 200);
     return () => clearInterval(tick);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
 
-  useEffect(() => {
-    if (!turned) return;
-    const t = setTimeout(() => setTurned(false), 4000);
-    return () => clearTimeout(t);
-  }, [turned]);
-
   const pause = () => {
     setHeld(true);
     setFlowing(false);
+    say("paused");
     if (!running) return;
     setHere({ left: Math.max(0, (running.endAt - Date.now()) / 1000) });
     setRunning(null);
@@ -2835,11 +2885,7 @@ function MobilityDeck({
   // card in the same frame it ends, so nothing is redrawn and nothing blinks.
   const topAt = useSharedValue(page);
 
-  /**
-   * Done with this card: the next comes up, or the routine is finished. A
-   * routine that is running keeps running — thrown away by hand or by
-   * itself, the next move starts on its own after a moment.
-   */
+  /** Done with this card: the next comes up, or the routine is finished. */
   const advance = (_automatic: boolean) => {
     setRunning(null);
     // A side never held is left unmarked; one cut short is skipped.
@@ -2950,10 +2996,10 @@ function MobilityDeck({
     setPage(i);
   };
 
+  /** Carry on after a pause: straight on, with the count-in if there is one. */
   const start = () => {
     setHeld(false);
     setFlowing(true);
-    begin(here.left);
   };
   const away = last ? "Swipe up to finish" : "Swipe up for the next";
   // What a tap on the card does now, and the words under it.
@@ -2961,10 +3007,19 @@ function MobilityDeck({
     ? { hint: `Tap to pause · ${away.toLowerCase()}`, onPress: pause }
     : done
       ? { hint: away, onPress: () => throwAway() }
-        : { hint: `Tap to carry on · ${away.toLowerCase()}`, onPress: start };
+      : { hint: `Tap to carry on · ${away.toLowerCase()}`, onPress: start };
   // Under the clock: what is happening now, when there is something to say;
   // otherwise the breath, where the picture keeps one.
-  const status = turned ? "Now your right side" : waiting ? "Get into position" : held && !done ? "Paused. Tap to carry on" : "";
+  // One short line: there is room for one, over the move's own words.
+  const status = running
+    ? ""
+    : done
+      ? last ? "All done" : "Done"
+      : held
+        ? "Paused. Tap to carry on"
+        : turned
+          ? "Now your right side"
+          : "Get into position";
 
   // The moves as a stack: the one on top, the next under it, and the one
   // after, ready. Each keeps its key as it rises, so its picture is never

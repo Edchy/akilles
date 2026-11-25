@@ -56,6 +56,31 @@ const label = (tree, text) => findAll(tree, (n) => n.props?.label === text)[0];
 /** A blank workout of your own, as the store once made one; for the setup below. */
 const addWorkout = (s, id, name) => ({ ...s, workouts: [...s.workouts, { id, name, subtitle: "", exercises: [], cardio: { open: null, close: null }, daily: null, warmup: null, mobility: null }] });
 
+test("a stretch done in reps runs for its own time: the wide stance's fifty bounces are a minute", () => {
+  slots = [];
+  state = store.buildWorkout(store.setNextWorkout(store.resetToDefault(), "legs"));
+  state = store.goToCard(state, state.active.items.findIndex((it) => it.slot === "Warm-up"));
+  const daily = load("@/data/conditioning").mobilityById("daily");
+  const wide = daily.moves.find((m) => m.id === "wide_stance");
+  assert.equal(wide.reps, 50);
+  const routine = { ...daily, moves: [wide] };
+  const tree = render(MobilityDeck, { routine, barSpace: 0, completed: [null], steps: [null], onStep() {}, onFinish() {} });
+  // Not yet started: the card shows the whole of its time, a minute, not 50 × a slow rep.
+  const card = findAll(tree, (n) => n.type?.name === "MobilityCard")[0];
+  assert.equal(card.props.left, 60);
+});
+
+test("the last move of a routine done counts the routine done in place, without moving the workout on", () => {
+  state = store.buildWorkout(store.setNextWorkout(store.resetToDefault(), "legs"));
+  const at = state.active.items.findIndex((it) => it.slot === "Warm-up");
+  state = store.goToCard(state, at);
+  // Its last hold over: done, on its own card — the workout does not move on.
+  state = store.markRoutineFinished(state);
+  assert.equal(state.active.cursor, at);
+  assert.equal(store.cardMark(state, at), "done");
+  assert.equal(store.markRoutineFinished(state), state, "once is enough");
+});
+
 test("the stretch card: one card a move, thrown away to move on, and a tap sets it running", () => {
   slots = [];
   state = store.buildWorkout(store.setNextWorkout(store.resetToDefault(), "legs"));

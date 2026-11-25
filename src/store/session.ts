@@ -3890,7 +3890,18 @@ export const resolveRoutineStep = (state: SessionState, step: number, status: "d
  * routine done. The moves you did stay recorded as they were.
  */
 export const finishRoutine = (state: SessionState): SessionState =>
-  completeExercise(patchItem(state, (it) => (isMobility(it) ? { ...it, finished: true } : it)));
+  completeExercise(markRoutineFinished(state));
+
+/**
+ * The routine's last move is done: the routine counts as done right there,
+ * on its card, whatever was skipped on the way — without moving the workout
+ * on. You swipe on when you are ready.
+ */
+export const markRoutineFinished = (state: SessionState): SessionState => {
+  const item = state.active?.items[state.active.cursor];
+  if (!item || !isMobility(item) || item.finished) return state;
+  return patchItem(state, (it) => ({ ...it, finished: true }));
+};
 
 /**
  * Swap the machine or routine on screen for this session only — the

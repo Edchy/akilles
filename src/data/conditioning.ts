@@ -199,7 +199,7 @@ export const STRETCHES: Stretch[] = [
   // A push or pull day's: to ready the shoulders, not to stretch them.
   { id: "ball_shoulder", name: "Ball on the wall", seconds: 45, perSide: true, cue: "Ball under the front of the shoulder. Lean in and roll slowly." },
   { id: "band_pull_apart", name: "Band pull-apart", seconds: 45, reps: 15, cue: "Arms straight, squeeze the shoulder blades together." },
-  { id: "band_external_rotation", name: "Band external rotation", seconds: 36, reps: 12, perSide: true, cue: "Elbow pinned to your side. Turn the hand out slowly." },
+  { id: "band_external_rotation", name: "Band external rotation", seconds: 30, reps: 12, perSide: true, cue: "Elbow pinned to your side. Turn the hand out slowly." },
   // The same job with nothing to hold, for away from the gym.
   { id: "arm_circles", name: "Arm circles", seconds: 30, cue: "Arms straight out. Small circles, then bigger." },
   { id: "wall_slide", name: "Wall slide", seconds: 30, reps: 10, cue: "Back and arms against a wall. Slide up slowly, then down." },
@@ -214,13 +214,13 @@ export const STRETCHES: Stretch[] = [
   { id: "cobra", name: "Cobra", seconds: 30, cue: "Face down, hands under the shoulders. Lift the chest; the hips stay down." },
   // Kung fu: loosening the legs and hips the way a class starts — from
   // Järna Kung Fu, beside the wide and side stance above.
-  { id: "knee_circles", name: "Knee circles", seconds: 40, reps: 10, perSide: true, cue: "Arms out, stand tall. Lift a knee and draw big circles, five each way." },
+  { id: "knee_circles", name: "Knee circles", seconds: 45, reps: 10, perSide: true, cue: "Arms out, stand tall. Lift a knee and draw big circles, five each way." },
   { id: "hamstring_bounce", name: "Hamstring bounces", seconds: 45, cue: "Fold forward, knees soft. Small, gentle bounces; straighten the legs halfway." },
-  { id: "front_kick_swing", name: "Front kick swings", seconds: 40, reps: 10, perSide: true, cue: "Arms out, back straight. Swing the straight leg up, then lower it slowly." },
+  { id: "front_kick_swing", name: "Front kick swings", seconds: 45, reps: 10, perSide: true, cue: "Arms out, back straight. Swing the straight leg up, then lower it slowly." },
   // Daily's: the hips on the floor, then standing, then kicking — for a high
   // kick and the splits.
-  { id: "hip_switch", name: "90/90 hip switches", seconds: 48, reps: 8, cue: "Sit with both knees bent to one side. Tip them over to the other side, chest tall, and back." },
-  { id: "hip_opener", name: "Dynamic hip opener", seconds: 40, reps: 8, perSide: true, cue: "From the 90/90 sit, lift the back knee and lower it. Then rise up tall on your knees and sit back down." },
+  { id: "hip_switch", name: "90/90 hip switches", seconds: 45, reps: 8, cue: "Sit with both knees bent to one side. Tip them over to the other side, chest tall, and back." },
+  { id: "hip_opener", name: "Dynamic hip opener", seconds: 45, reps: 8, perSide: true, cue: "From the 90/90 sit, lift the back knee and lower it. Then rise up tall on your knees and sit back down." },
   { id: "kickups", name: "Kick-ups and stretches", seconds: 90, cue: "On your back, kick the legs up to the ceiling, then roll forward into a stretch. A different stretch each time." },
   { id: "box_stretch", name: "Leg up on a box", seconds: 45, perSide: true, cue: "Heel on a box in front, lean in. Then turn and rest it to the side. Back and forth." },
   { id: "side_kick_swing", name: "Side kick swings", seconds: 30, reps: 10, perSide: true, cue: "Hold on to something. Swing the straight leg up to the side, then lower it slowly." },
@@ -238,10 +238,17 @@ const SECONDS_PER_REP = 3;
 export const REPS_RANGE_MOVE = { min: 5, max: 30 } as const;
 
 /** Roughly how long a move done for reps takes: a rep every few seconds. */
-export const secondsFor = (reps: number): number => reps * SECONDS_PER_REP;
+export const secondsFor = (reps: number): number => toStep(reps * SECONDS_PER_REP);
 
 /** How far − and + move a hold, and the range it stays within. */
 export const HOLD_STEP = 15;
+
+/**
+ * Every move's time is a whole step of `HOLD_STEP` — 15, 30, 45, 60 — never
+ * 18 or 36: easy to read on the clock, and the same steps as changing it.
+ * The nearest step, and never less than one.
+ */
+export const toStep = (seconds: number): number => Math.max(HOLD_STEP, Math.round(seconds / HOLD_STEP) * HOLD_STEP);
 export const HOLD_RANGE = { min: 15, max: 180 } as const;
 
 export type MobilityMove = {
@@ -351,10 +358,10 @@ const drill = (
 ): MobilityMove => ({ id, name, ...dose, cue });
 
 /** A library stretch done for a count rather than held. */
-const forReps = (id: string, reps: number): MobilityMove => ({
+const forReps = (id: string, reps: number, seconds?: number): MobilityMove => ({
   ...hold(id),
   reps,
-  seconds: secondsFor(reps),
+  seconds: seconds === undefined ? secondsFor(reps) : toStep(seconds),
 });
 
 /**
@@ -396,7 +403,7 @@ export const MOBILITY: MobilityRoutine[] = [
     subtitle: "to get limber, every day: hips, legs and spine",
     use: "warmup",
     moves: [
-      { ...forReps("cat_cow", 6), cue: "Slow, one breath each way. Gets your whole spine moving." },
+      { ...forReps("cat_cow", 6, 30), cue: "Slow, one breath each way. Gets your whole spine moving." },
       { ...forReps("worlds_greatest", 3), seconds: 30, cue: "Elbow down to the instep, then turn the chest open. Three each side." },
       hold("hip_switch"),
       hold("hip_opener"),
@@ -423,8 +430,8 @@ export const MOBILITY: MobilityRoutine[] = [
     name: "Pull mobility",
     subtitle: "the lats and the upper back, before you pull",
     moves: [
-      drill("dead_hang", "Dead hang", { seconds: 50 }, "Hang relaxed, twice for about 25 seconds. Rest between."),
-      drill("scap_pullup", "Scapular pull-up", { seconds: 24, reps: 8 }, "Arms straight. Pull the shoulders down away from the ears, then let them rise."),
+      drill("dead_hang", "Dead hang", { seconds: 45 }, "Hang relaxed, twice for about 25 seconds. Rest between."),
+      drill("scap_pullup", "Scapular pull-up", { seconds: 30, reps: 8 }, "Arms straight. Pull the shoulders down away from the ears, then let them rise."),
       forReps("thread_needle", 6),
     ],
   },
@@ -466,11 +473,11 @@ export const MOBILITY: MobilityRoutine[] = [
     subtitle: "crawl, arch, push and get up, on the floor",
     use: "warmup",
     moves: [
-      drill("back_bend", "Back bend", { seconds: 40 }, "On your back, hands by your ears. Push up into an arch, twice for 20 seconds."),
+      drill("back_bend", "Back bend", { seconds: 45 }, "On your back, hands by your ears. Push up into an arch, twice for 20 seconds."),
       drill("alligator_crawl", "Alligator crawl", { seconds: 30, reps: 10 }, "Low push-up position, hips down. Crawl forward, knee toward elbow each step."),
-      drill("cobra_pushup", "Cobra push-up", { seconds: 24, reps: 8 }, "Lower to the floor like a push-up, lift the chest into cobra, then push back up."),
+      drill("cobra_pushup", "Cobra push-up", { seconds: 30, reps: 8 }, "Lower to the floor like a push-up, lift the chest into cobra, then push back up."),
       // The lift's id, so the drill borrows its picture and guide. Not weighed here.
-      drill("turkish_get_up", "Turkish get-up", { seconds: 80, reps: 1, perSide: true }, "Slowly, one each side. A light bell or none: eyes on the hand, arm straight, up and back down."),
+      drill("turkish_get_up", "Turkish get-up", { seconds: 75, reps: 1, perSide: true }, "Slowly, one each side. A light bell or none: eyes on the hand, arm straight, up and back down."),
     ],
   },
 ];
@@ -512,7 +519,7 @@ const OLD_WARMUPS: MobilityRoutine[] = [
     subtitle: "spine, hips and shoulders, about four minutes",
     use: "warmup",
     moves: [
-      { ...forReps("cat_cow", 8), cue: "Slow, one breath each way. Gets your whole spine moving." },
+      { ...forReps("cat_cow", 8, 45), cue: "Slow, one breath each way. Gets your whole spine moving." },
       { ...forReps("worlds_greatest", 3), cue: "Hips, hamstrings and upper back in one move." },
       { ...forReps("arm_circles", 20), cue: "Small circles growing big: 10 forwards, then 10 back." },
       { ...forReps("bodyweight_squat", 10), cue: "Sit down to a box or bench and stand up. No weight yet." },
@@ -635,7 +642,7 @@ export const METRICS: { label: string; metric: CardioMetric }[] = [
 
 /** How long a routine takes, counting both sides of anything one-sided. */
 export const routineSeconds = (routine: MobilityRoutine): number =>
-  routine.moves.reduce((n, m) => n + m.seconds * (m.perSide ? 2 : 1), 0);
+  routine.moves.reduce((n, m) => n + toStep(m.seconds) * (m.perSide ? 2 : 1), 0);
 
 /** A distance in its machine's own unit — "1.02 km", "1240 m". */
 export const distanceLabel = (cardio: CardioExercise, distance: number): string =>
