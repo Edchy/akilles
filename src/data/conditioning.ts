@@ -190,8 +190,9 @@ export const STRETCHES: Stretch[] = [
   { id: "lat_wall", name: "Lat stretch on a wall", seconds: 30, perSide: true, cue: "Forearm on the wall, sink the chest away." },
   { id: "cross_body", name: "Cross-body shoulder stretch", seconds: 30, perSide: true, cue: "Pull the arm across at chest height." },
   // Every warm-up opens with these two: the legs and hips, whatever the day.
-  { id: "wide_stance", name: "Wide stance", seconds: 30, cue: "Feet wide, sit down between your heels, chest up." },
-  { id: "side_stance", name: "Side stance", seconds: 30, perSide: true, cue: "Sit to one side. The other leg straight, toes up." },
+  // Small bounces, as the kung fu class does them: about fifty, a minute.
+  { id: "wide_stance", name: "Wide stance", seconds: 60, reps: 50, cue: "Feet wide, elbows inside the knees. Small, soft bounces, about a minute." },
+  { id: "side_stance", name: "Side stance", seconds: 30, perSide: true, cue: "Sit to one side, the other leg straight. Small, soft bounces." },
   // A leg day's: the legs moving through what they are about to do.
   { id: "leg_swing", name: "Leg swings", seconds: 30, reps: 10, perSide: true, cue: "Hold on to something. Swing one leg, easy and loose." },
   { id: "bodyweight_squat", name: "Bodyweight squat", seconds: 30, reps: 10, cue: "Sit down slowly, pause at the bottom, stand up." },
@@ -216,6 +217,16 @@ export const STRETCHES: Stretch[] = [
   { id: "knee_circles", name: "Knee circles", seconds: 40, reps: 10, perSide: true, cue: "Arms out, stand tall. Lift a knee and draw big circles, five each way." },
   { id: "hamstring_bounce", name: "Hamstring bounces", seconds: 45, cue: "Fold forward, knees soft. Small, gentle bounces; straighten the legs halfway." },
   { id: "front_kick_swing", name: "Front kick swings", seconds: 40, reps: 10, perSide: true, cue: "Arms out, back straight. Swing the straight leg up, then lower it slowly." },
+  // Daily's: the hips on the floor, then standing, then kicking — for a high
+  // kick and the splits.
+  { id: "hip_switch", name: "90/90 hip switches", seconds: 48, reps: 8, cue: "Sit with both knees bent to one side. Tip them over to the other side, chest tall, and back." },
+  { id: "hip_opener", name: "Dynamic hip opener", seconds: 40, reps: 8, perSide: true, cue: "From the 90/90 sit, lift the back knee and lower it. Then rise up tall on your knees and sit back down." },
+  { id: "kickups", name: "Kick-ups and stretches", seconds: 90, cue: "On your back, kick the legs up to the ceiling, then roll forward into a stretch. A different stretch each time." },
+  { id: "box_stretch", name: "Leg up on a box", seconds: 45, perSide: true, cue: "Heel on a box in front, lean in. Then turn and rest it to the side. Back and forth." },
+  { id: "side_kick_swing", name: "Side kick swings", seconds: 30, reps: 10, perSide: true, cue: "Hold on to something. Swing the straight leg up to the side, then lower it slowly." },
+  // A leg day's: the ankles and the bottom of the squat.
+  { id: "ankle_rock", name: "Knee-to-wall ankle rocks", seconds: 30, reps: 10, perSide: true, cue: "Foot a hand from the wall. Push the knee to the wall, heel stays down." },
+  { id: "goblet_hold", name: "Goblet squat hold", seconds: 60, cue: "Light bell at the chest. Sit deep, elbows push the knees out. Twice for 30 seconds." },
 ];
 
 export const stretchById = (id: string): Stretch | undefined => STRETCHES.find((s) => s.id === id);
@@ -347,11 +358,19 @@ const forReps = (id: string, reps: number): MobilityMove => ({
 });
 
 /**
- * A general warm-up: the same four moves for any day, about four minutes.
- * The spine, the hips and hamstrings, the shoulders, then the squat with no
- * load. In the library to pick; the built-in days open with their own.
+ * The general warm-up of four moves, retired on 25 November 2026 for Daily,
+ * which does all it did and more. Read only by old saves and sessions.
  */
 export const EVERYDAY_WARMUP = "warmup";
+
+/**
+ * Daily: the one routine every workout opens with, after the cardio and
+ * before the day's own. About ten minutes to get limber — the spine, then the
+ * hips on the floor, then standing, then kicking — done every day, so it
+ * warms you up and, over the weeks, makes you supple: a high kick, the
+ * splits. Each move is one of the best at what it does.
+ */
+export const DAILY = "daily";
 
 /** Retired for the day warm-ups. Read only by old saves and sessions. */
 export const SHOULDER_WARMUP = "shoulder_warmup";
@@ -364,41 +383,39 @@ export const SHOULDER_WARMUP = "shoulder_warmup";
  */
 export const MOBILITY: MobilityRoutine[] = [
   {
+    // After the lifting, while the muscles are warm and stretch furthest: a
+    // few long holds for the hips and the backs of the legs.
     id: DEFAULT_MOBILITY,
     name: "Everyday stretch",
-    subtitle: "hips, hamstrings, chest and back",
-    moves: [
-      hold("couch"),
-      hold("worlds_greatest"),
-      hold("figure_four"),
-      hold("seated_hamstring"),
-      hold("chest_opener"),
-      hold("childs_pose"),
-    ],
+    subtitle: "deep holds for the hips and legs, while you're warm",
+    moves: [hold("couch"), hold("pigeon"), hold("seated_hamstring")],
   },
   {
-    id: EVERYDAY_WARMUP,
-    name: "Warm-up",
-    subtitle: "spine, hips and shoulders, about four minutes",
+    id: DAILY,
+    name: "Daily",
+    subtitle: "to get limber, every day: hips, legs and spine",
     use: "warmup",
     moves: [
-      { ...forReps("cat_cow", 8), cue: "Slow, one breath each way. Gets your whole spine moving." },
-      { ...forReps("worlds_greatest", 3), cue: "Hips, hamstrings and upper back in one move." },
-      { ...forReps("arm_circles", 20), cue: "Small circles growing big: 10 forwards, then 10 back." },
-      { ...forReps("bodyweight_squat", 10), cue: "Sit down to a box or bench and stand up. No weight yet." },
+      { ...forReps("cat_cow", 6), cue: "Slow, one breath each way. Gets your whole spine moving." },
+      { ...forReps("worlds_greatest", 3), seconds: 30, cue: "Elbow down to the instep, then turn the chest open. Three each side." },
+      hold("hip_switch"),
+      hold("hip_opener"),
+      hold("kickups"),
+      hold("wide_stance"),
+      hold("side_stance"),
+      hold("box_stretch"),
+      { ...forReps("front_kick_swing", 10), seconds: 30 },
+      hold("side_kick_swing"),
     ],
   },
   {
     id: WARMUP.push,
     name: "Push mobility",
-    subtitle: "the shoulders, thoroughly, before you press",
+    subtitle: "the shoulders, before you press",
     moves: [
-      hold("arm_circles"),
+      { ...forReps("wall_slide", 10), cue: "Back, head and arms against a wall. Slide the arms up to the ceiling, then down." },
       hold("band_pull_apart"),
       hold("band_external_rotation"),
-      forReps("wall_slide", 10),
-      forReps("scapular_pushup", 10),
-      drill("open_book", "Open book", { seconds: 48, reps: 8, perSide: true }, "Lie on your side, knees bent. Open the top arm to the other side, eyes follow the hand."),
     ],
   },
   {
@@ -409,18 +426,15 @@ export const MOBILITY: MobilityRoutine[] = [
       drill("dead_hang", "Dead hang", { seconds: 50 }, "Hang relaxed, twice for about 25 seconds. Rest between."),
       drill("scap_pullup", "Scapular pull-up", { seconds: 24, reps: 8 }, "Arms straight. Pull the shoulders down away from the ears, then let them rise."),
       forReps("thread_needle", 6),
-      forReps("cat_cow", 8),
     ],
   },
   {
     id: WARMUP.legs,
     name: "Leg mobility",
-    subtitle: "hips and ankles, before you squat",
+    subtitle: "the ankles and the squat, before you squat",
     moves: [
-      forReps("worlds_greatest", 4),
-      drill("hip_switch", "90/90 hip switches", { seconds: 48, reps: 8, perSide: true }, "Sit with both knees bent to one side. Lift them over to the other side, chest tall."),
-      drill("ankle_rock", "Knee-to-wall ankle rocks", { seconds: 30, reps: 10, perSide: true }, "Foot a hand from the wall. Push the knee to the wall, heel stays down."),
-      drill("goblet_hold", "Goblet squat hold", { seconds: 60 }, "Light bell at the chest. Sit deep, elbows push the knees out. Twice for 30 seconds."),
+      hold("ankle_rock"),
+      hold("goblet_hold"),
     ],
   },
   {
@@ -490,8 +504,20 @@ export const awayVersion = (routine: MobilityRoutine): MobilityRoutine => {
   };
 };
 
-/** The shoulder warm-up as it last shipped, so a session started with it still reads. */
+/** Retired warm-ups as they last shipped, so a session started with one still reads. */
 const OLD_WARMUPS: MobilityRoutine[] = [
+  {
+    id: EVERYDAY_WARMUP,
+    name: "Warm-up",
+    subtitle: "spine, hips and shoulders, about four minutes",
+    use: "warmup",
+    moves: [
+      { ...forReps("cat_cow", 8), cue: "Slow, one breath each way. Gets your whole spine moving." },
+      { ...forReps("worlds_greatest", 3), cue: "Hips, hamstrings and upper back in one move." },
+      { ...forReps("arm_circles", 20), cue: "Small circles growing big: 10 forwards, then 10 back." },
+      { ...forReps("bodyweight_squat", 10), cue: "Sit down to a box or bench and stand up. No weight yet." },
+    ],
+  },
   {
     id: SHOULDER_WARMUP,
     name: "Shoulder mobility",
@@ -520,7 +546,7 @@ export const RETIRED_MOBILITY = ["full_body", "hips", "shoulders", "spine", "qui
  * Everything else ships removed and is one tap from coming back.
  */
 export const LEAN_CARDIO: string[] = ["treadmill", "ski_erg", "row"];
-export const LEAN_MOBILITY: string[] = [DEFAULT_MOBILITY, EVERYDAY_WARMUP, WARMUP.push, WARMUP.pull, WARMUP.legs, "yoga", "kung_fu", "animal"];
+export const LEAN_MOBILITY: string[] = [DEFAULT_MOBILITY, DAILY, WARMUP.push, WARMUP.pull, WARMUP.legs, "yoga", "kung_fu", "animal"];
 
 /** Built-in machines and routines a new phone starts without — added from the foot of their list. */
 export const leanHiddenConditioning = (): string[] => [

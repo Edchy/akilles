@@ -53,7 +53,7 @@ test("every built-in plan's lift and routine is one the app knows", () => {
       }
     }
     if (w.cardio.open) assert.ok(conditioning.cardioById(w.cardio.open.machine), w.id);
-    assert.equal(conditioning.routineUse(conditioning.mobilityById(w.warmup)), "warmup", w.warmup);
+    if (w.warmup !== null) assert.equal(conditioning.routineUse(conditioning.mobilityById(w.warmup)), "warmup", w.warmup);
     assert.equal(conditioning.routineUse(conditioning.mobilityById(w.mobility)), "end", w.mobility);
   }
   assert.equal(PLANS.pplppl.map((w) => w.name).join(), "Push,Pull,Legs");
@@ -277,12 +277,13 @@ test("Push opens with the animal routine, the get-up at its end", () => {
   assert.equal(conditioning.mobilityById("animal").moves.at(-1).id, "turkish_get_up");
 });
 
-test("Kettlebell Flow: one workout of six kettlebell lifts, the kung fu mobility first and no cardio", () => {
+test("Kettlebell Flow: one workout of six kettlebell lifts, Daily first and no cardio", () => {
   const state = store.switchLoop(store.resetToDefault(), "kettlebell_flow");
   assert.equal(ids(state.workouts), "kb_flow");
   const built = store.buildWorkout(state);
   const items = built.active.items;
-  assert.equal(items[0].exerciseId, "kung_fu");
+  assert.equal(items[0].exerciseId, "daily");
+  assert.equal(items[1].exerciseId, "kb_goblet_squat", "no day warm-up after Daily");
   assert.equal(items.at(-1).exerciseId, "everyday");
   assert.ok(!items.some((it) => conditioning.cardioById(it.exerciseId)), "no cardio");
   const lifts = items.filter((it) => store.isLift(it)).map((it) => it.exerciseId);
@@ -322,4 +323,24 @@ test("saves before version 27: the one-bell lifts start in the library, and a Le
   const mine = store.inLoop(old, "pplppl", (s) => ({ ...s, workouts: s.workouts.map((w) => (w.id === "legs_a" ? { ...w, exercises: w.exercises.map((e) => (e.id === "Carry" ? { ...e, options: ["suitcase_carry"], sets: 1 } : e)) } : w)) }));
   const kept = store.loopsOf(storage.fromSaved(JSON.stringify({ version: 26, state: mine }))).find((l) => l.id === "pplppl").workouts.find((w) => w.id === "legs_a");
   assert.equal(kept.exercises.at(-1).sets, 1);
+});
+
+test("saves before version 28 open every workout on Daily; the general warm-up and changed moves give way", () => {
+  let state = store.resetToDefault();
+  // As a version 27 save had them: Kettlebell Flow on the kung fu mobility,
+  // a workout that chose the general warm-up, and a reworked built-in changed.
+  state = store.inLoop(state, "kettlebell_flow", (s) => ({ ...s, workouts: s.workouts.map((w) => ({ ...w, warmup: "kung_fu" })) }));
+  state = store.setWarmup(state, "push", "warmup");
+  state = { ...state, mobilityEdits: { warmup_push: { name: "Shoulders", moves: [] }, warmup: { moves: [] }, yoga: { moves: [] } } };
+  const now = storage.fromSaved(JSON.stringify({ version: 27, state }));
+  assert.equal(store.workoutById(now, "push").warmup, undefined, "back to its day's own");
+  const kb = store.inLoop(now, "kettlebell_flow", (s) => {
+    assert.equal(s.workouts[0].warmup, null);
+    return s;
+  });
+  assert.equal(kb, now);
+  assert.deepEqual(JSON.parse(JSON.stringify(now.mobilityEdits)), { warmup_push: { name: "Shoulders" }, yoga: { moves: [] } });
+  const items = store.buildWorkout(store.setNextWorkout(now, "push")).active.items;
+  assert.equal(items[1].exerciseId, "daily");
+  assert.equal(items[2].exerciseId, "warmup_push");
 });

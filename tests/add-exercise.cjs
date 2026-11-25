@@ -33,7 +33,7 @@ const names = (state, workoutId) => {
 };
 
 /** A blank workout of your own, as the store once made one; for the setup below. */
-const addWorkout = (s, id, name) => ({ ...s, workouts: [...s.workouts, { id, name, subtitle: "", exercises: [], cardio: { open: null, close: null }, warmup: null, mobility: null }] });
+const addWorkout = (s, id, name) => ({ ...s, workouts: [...s.workouts, { id, name, subtitle: "", exercises: [], cardio: { open: null, close: null }, daily: null, warmup: null, mobility: null }] });
 
 /** Move a slot within its workout; for the setup below. */
 const moveEntry = (s, workoutId, from, to) => ({ ...s, workouts: s.workouts.map((w) => {

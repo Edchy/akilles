@@ -52,7 +52,7 @@ function findAll(node, predicate) {
 const label = (tree, text) => findAll(tree, (n) => n.props?.label === text)[0];
 
 /** A blank workout of your own, as the store once made one; for the setup below. */
-const addWorkout = (s, id, name) => ({ ...s, workouts: [...s.workouts, { id, name, subtitle: "", exercises: [], cardio: { open: null, close: null }, warmup: null, mobility: null }] });
+const addWorkout = (s, id, name) => ({ ...s, workouts: [...s.workouts, { id, name, subtitle: "", exercises: [], cardio: { open: null, close: null }, daily: null, warmup: null, mobility: null }] });
 
 test("the stretch card: one card a move, thrown away to move on, and a tap sets it running", () => {
   slots = [];

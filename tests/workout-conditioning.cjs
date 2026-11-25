@@ -54,13 +54,15 @@ test("out of the box, every workout ends on the everyday stretch", () => {
   }
   assert.deepEqual(blocks(state, "legs"), [
     { slot: "Cardio · open", id: "treadmill", course: 1 },
+    { slot: "Daily", id: "daily" },
     { slot: "Warm-up", id: "warmup_legs" },
     { slot: "Cardio · finish", id: "ski_erg", minutes: 5 },
     { slot: "Mobility", id: "everyday" },
   ]);
   const everyday = conditioning.mobilityById("everyday");
   assert.equal(everyday.moves[0].stretch, "couch");
-  assert.equal(store.routineMinutes(everyday), 7);
+  // A few deep holds while warm: Daily did the rest before the lifting.
+  assert.equal(store.routineMinutes(everyday), 5);
 });
 
 test("every stretch has the clay figure and a guide, and so does every hold in the everyday stretch", () => {
@@ -79,10 +81,11 @@ test("blocks come out of a workout and go back in", () => {
   state = store.setCardio(state, "push", "open", null);
   state = store.setMobility(state, "push", null);
   assert.deepEqual(blocks(state, "push"), [
+    { slot: "Daily", id: "daily" },
     { slot: "Warm-up", id: "warmup_push" },
     { slot: "Cardio · finish", id: "ski_erg", minutes: 5 },
   ]);
-  assert.equal(blocks(state, "pull").length, 4);
+  assert.equal(blocks(state, "pull").length, 5);
 
   state = store.setCardio(state, "push", "open", undefined);
   state = store.setMobility(state, "push", undefined);
@@ -93,10 +96,10 @@ test("choosing a machine or routine changes only that workout", () => {
   let state = withRoutine(fresh());
   state = store.chooseCardio(state, "legs", "close", "row");
   state = store.setMobility(state, "legs", "m_mine");
-  assert.equal(blocks(state, "legs")[2].id, "row");
-  assert.equal(blocks(state, "legs")[3].id, "m_mine");
-  assert.equal(blocks(state, "push")[2].id, "ski_erg");
-  assert.equal(blocks(state, "push")[3].id, "everyday");
+  assert.equal(blocks(state, "legs")[3].id, "row");
+  assert.equal(blocks(state, "legs")[4].id, "m_mine");
+  assert.equal(blocks(state, "push")[3].id, "ski_erg");
+  assert.equal(blocks(state, "push")[4].id, "everyday");
 });
 
 test("swapping mid-session is for today only", () => {
@@ -129,11 +132,11 @@ test("editing the everyday stretch keeps the changes beside it, and putting it b
   state = store.nudgeHold(state, "everyday", "couch", 1);
   state = store.setHoldSides(state, "everyday", "h_calf", false);
   state = store.moveHold(state, "everyday", 0, 2);
-  state = store.removeHold(state, "everyday", "figure_four");
+  state = store.removeHold(state, "everyday", "seated_hamstring");
   assert.equal(everyday().moves.find((m) => m.id === "couch").seconds, 75);
   assert.equal(everyday().moves.find((m) => m.id === "h_calf").perSide, undefined);
   assert.equal(everyday().moves[1].id, "couch");
-  assert.equal(everyday().moves.some((m) => m.id === "figure_four"), false);
+  assert.equal(everyday().moves.some((m) => m.id === "seated_hamstring"), false);
   assert.equal(store.isRoutineEdited(state, "everyday"), true);
   // The session that runs next is dealt the edited routine.
   assert.equal(store.buildWorkout(state).active.items.at(-1).moves.length, before.length + 1);
@@ -156,16 +159,16 @@ test("holds stay within their bounds, and the last one stays", () => {
   assert.equal(conditioning.mobilityById("m_mine").moves.length, 1);
   // A routine of your own is changed in place; the built-in is untouched.
   assert.deepEqual(plain(state.mobilityEdits), {});
-  assert.equal(conditioning.mobilityById("everyday").moves.length, 6);
+  assert.equal(conditioning.mobilityById("everyday").moves.length, 3);
 });
 
 test("a removed machine falls back, and comes back when restored", () => {
   let state = fresh();
   state = store.chooseCardio(state, "legs", "close", "row");
   state = store.removeConditioning(state, "row");
-  assert.deepEqual(blocks(state, "legs")[2], { slot: "Cardio · finish", id: "ski_erg", minutes: 5 });
+  assert.deepEqual(blocks(state, "legs")[3], { slot: "Cardio · finish", id: "ski_erg", minutes: 5 });
   state = store.restoreConditioning(state, "row");
-  assert.deepEqual(blocks(state, "legs")[2], { slot: "Cardio · finish", id: "row", minutes: 5 });
+  assert.deepEqual(blocks(state, "legs")[3], { slot: "Cardio · finish", id: "row", minutes: 5 });
 });
 
 test("version 9 saves move the shared cardio into every workout", () => {
@@ -213,7 +216,7 @@ test("version 9 saves keep a routine of your own on every workout", () => {
     // Pull opens on its own rower; the rest kept the shared default.
     if (w.id !== "pull") assert.equal(w.cardio, undefined);
   }
-  assert.equal(blocks(restored, "legs")[3].id, "custom_couch");
+  assert.equal(blocks(restored, "legs")[4].id, "custom_couch");
 });
 
 test("per-workout blocks survive a save and reload", () => {
@@ -234,7 +237,7 @@ test("a session in progress on a retired routine is dealt the everyday stretch",
   const restored = storage.fromSaved(JSON.stringify({ version: 9, state: old }));
   const mobility = restored.active.items.at(-1);
   assert.equal(mobility.exerciseId, "everyday");
-  assert.deepEqual(JSON.parse(JSON.stringify(mobility.moves)), [false, false, false, false, false, false]);
+  assert.deepEqual(JSON.parse(JSON.stringify(mobility.moves)), [false, false, false]);
 });
 
 test("a weight changed and then skipped is not carried to next time", () => {
@@ -269,8 +272,9 @@ test("the button that moves on names what comes next, and nothing after the last
   let state = store.buildWorkout(fresh());
   const at = (cursor) => ({ ...state, active: { ...state.active, cursor } });
   const items = state.active.items;
-  assert.equal(store.nextItemName(at(0)), "Push mobility");
-  assert.equal(store.nextItemName(at(1)), "DB bench press");
+  assert.equal(store.nextItemName(at(0)), "Daily");
+  assert.equal(store.nextItemName(at(1)), "Push mobility");
+  assert.equal(store.nextItemName(at(2)), "DB bench press");
   assert.equal(store.nextItemName(at(items.length - 3)), "Ski-erg");
   assert.equal(store.nextItemName(at(items.length - 2)), "Everyday stretch");
   assert.equal(store.nextItemName(at(items.length - 1)), null);

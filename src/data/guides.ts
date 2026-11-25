@@ -1130,11 +1130,11 @@ const MOBILITY: Record<string, Guide> = {
   ),
   wide_stance: g(
     [
-      "Stand with your feet wide, well past your shoulders, toes turned out a little.",
-      "Sit down between your heels as far as is comfortable, chest up, knees out over the toes.",
-      "Stay there and breathe. Push the knees gently apart with the elbows if you like.",
+      "Stand with your feet wide, well past your shoulders, toes turned out a little. Let the feet grip the floor.",
+      "Bend the knees and lean forward. Rest the elbows on the inside of the knees, hands down toward the feet.",
+      "Make small, soft bounces, about fifty. Start gently and only go as deep as feels good.",
     ],
-    "Letting the knees fall in, or rounding the back to get lower.",
+    "Letting the knees fall in, or bouncing hard. Small and soft.",
   ),
   downward_dog: g(
     [
@@ -1212,9 +1212,9 @@ const MOBILITY: Record<string, Guide> = {
     [
       "From the wide stance, shift your weight over to one side and bend that knee.",
       "Keep the other leg straight, heel down and toes pointing up.",
-      "Sink until you feel the back and inside of the straight leg. Then the other side.",
+      "Sink until you feel the inside of the straight leg, and make small, soft bounces. Then the other side.",
     ],
-    "Rounding the back or lifting the heel of the bent leg.",
+    "Rounding the back or lifting the heel of the bent leg. Only as deep as is comfortable.",
   ),
   leg_swing: g(
     [
@@ -1223,6 +1223,62 @@ const MOBILITY: Record<string, Guide> = {
       "Keep the body tall and still. Then turn round for the other leg.",
     ],
     "Kicking hard, or leaning back to get the leg higher.",
+  ),
+  hip_switch: g(
+    [
+      "Sit on the floor with both knees bent to a right angle, tipped over to one side: one shin across in front, the other out to the side.",
+      "Hands on the floor behind you, chest tall. Lift the knees and tip them over to the other side.",
+      "Then back again. Slow, and keep the chest up. Without the hands, when that gets easy.",
+    ],
+    "Slumping the back to get the knees down. Sit up tall, even if the knees stay higher.",
+  ),
+  hip_opener: g(
+    [
+      "Sit in the 90/90: one shin across in front, the other leg out to the side, its shin behind. Hands together at the chest.",
+      "Lift the back knee as high as is comfortable, the foot staying on the floor, and lower it.",
+      "Then press through both legs and rise up tall on your knees, hips forward. Sit back down. Eight, then the other side.",
+    ],
+    "Leaning back to get up. Push the hips forward and keep the chest tall.",
+  ),
+  kickups: g(
+    [
+      "Lie on your back and pull the knees to the chest. Kick both legs up to the ceiling, the hips lifting, the weight on the upper back, never the neck.",
+      "Use the way back down to roll forward to sitting, and stretch: over both straight legs, over one with the other bent in, with the legs wide, or into a low lunge.",
+      "Roll back and kick up again between each stretch. To finish, roll forward into a deep squat and stand up.",
+    ],
+    "Rolling onto the neck, or bouncing into the stretches. Smooth, and breathe out as you kick.",
+  ),
+  box_stretch: g(
+    [
+      "Stand facing a box or bench about hip height. Rest one heel on it, leg straight, toes up, hips square.",
+      "Lean forward a little from the hips until you feel the back of the leg. Breathe.",
+      "Turn a quarter so the box is at your side and rest the same leg on it from the side. Lean toward it. Go back and forth, then the other leg.",
+    ],
+    "Rounding the back to reach further. A lower box is fine: the back stays long.",
+  ),
+  side_kick_swing: g(
+    [
+      "Stand tall and hold a wall or rail with one hand.",
+      "Swing the outside leg straight out to the side and up, then let it come back down under control.",
+      "A little higher each time, the body staying upright. Then turn round for the other leg.",
+    ],
+    "Leaning far over to get the leg higher.",
+  ),
+  ankle_rock: g(
+    [
+      "Kneel facing a wall, one foot flat on the floor about a hand's length from it, hands on the wall.",
+      "Push that knee forward over the toes until it touches the wall, the heel staying down.",
+      "Back, and again. If it's easy, move the foot a little further away. Then the other side.",
+    ],
+    "The heel lifting, or the knee falling in past the big toe.",
+  ),
+  goblet_hold: g(
+    [
+      "Hold a light kettlebell by the horns at your chest, feet a little wider than the hips.",
+      "Sit down deep between your heels, chest up, heels flat.",
+      "Push the knees out gently with the elbows and stay there. Twice for about 30 seconds.",
+    ],
+    "The heels coming up, or the back rounding at the bottom.",
   ),
   bodyweight_squat: g(
     [

@@ -27,6 +27,7 @@ import {
   AWAY_CARDIO,
   awayVersion,
   CARDIO_MINUTES,
+  DAILY,
   DEFAULT_MOBILITY,
   HOLD_RANGE,
   HOLD_STEP,
@@ -139,7 +140,9 @@ export type Kind = "lift" | "cardio" | "mobility" | "goal";
 /** The two cardio blocks, by where they sit in the session. */
 export const CARDIO_SLOTS: Record<CardioEnd, string> = { open: "Cardio · open", close: "Cardio · finish" };
 export const MOBILITY_SLOT = "Mobility";
-/** The routine that opens a session, after the cardio: the shoulder warm-up on a day that presses. */
+/** The routine every session opens with, after the cardio: Daily. */
+export const DAILY_SLOT = "Daily";
+/** The routine after Daily: the one for what the day trains. */
 export const WARMUP_SLOT = "Warm-up";
 
 export type Item = Entry & {
@@ -1702,7 +1705,9 @@ export const switchLoop = (state: SessionState, id: string): SessionState => {
   const lifts = new Set(workouts.flatMap((w) => w.exercises.flatMap((e) => e.options)));
   const routines = new Set(
     workouts.flatMap((w) =>
-      [w.warmup, w.mobility, ...(w.extras ?? []).map((x) => x.routine)].filter((r): r is string => !!r),
+      [w.daily === undefined ? DAILY : w.daily, w.warmup, w.mobility, ...(w.extras ?? []).map((x) => x.routine)].filter(
+        (r): r is string => !!r,
+      ),
     ),
   );
   return {
@@ -3436,7 +3441,7 @@ export const cardioPlan = (
  * by id.
  */
 export type CardioWhere = CardioEnd | (string & {});
-/** Where a routine is: the warm-up, the stretch it ends on, or an extra by id. */
+/** Where a routine is: Daily, the warm-up, the stretch it ends on, or an extra by id. */
 export type RoutineWhere = RoutineEnd | (string & {});
 
 const isEnd = (where: string): where is CardioEnd => where === "open" || where === "close";
@@ -3546,6 +3551,18 @@ export const mobilityPlan = (state: SessionState, workout: Workout): MobilityRou
 };
 
 /**
+ * The routine a workout opens with, before its day's own, or null if it has
+ * none: yours if you chose one and it is still in the catalogue, else Daily
+ * — or none, if you have taken Daily out of the catalogue.
+ */
+export const dailyPlan = (state: SessionState, workout: Workout): MobilityRoutine | null => {
+  if (workout.daily === null) return null;
+  const pool = mobilityPool(state.hiddenConditioning);
+  const usable = (id: string | undefined) => (id ? pool.find((m) => m.id === id) : undefined);
+  return usable(workout.daily) ?? usable(DAILY) ?? null;
+};
+
+/**
  * What kind of day a workout is, for its warm-up: push, pull or legs, by
  * which its lifts are mostly; on a tie, whichever comes first in it. Null for
  * a day with no lifts of those kinds.
@@ -3593,8 +3610,10 @@ export const workoutsUsing = (state: SessionState, routineId: string): Workout[]
   return everyLoopWorkout(state).filter(
     (w) =>
       (here.has(w.id)
-        ? mobilityPlan(state, w)?.id === routineId || warmupPlan(state, w)?.id === routineId
-        : w.mobility === routineId || w.warmup === routineId) ||
+        ? mobilityPlan(state, w)?.id === routineId ||
+          warmupPlan(state, w)?.id === routineId ||
+          dailyPlan(state, w)?.id === routineId
+        : w.mobility === routineId || w.warmup === routineId || (w.daily === undefined ? DAILY : w.daily) === routineId) ||
       !!w.extras?.some((x) => x.routine === routineId),
   );
 };
@@ -3698,6 +3717,17 @@ export const setWarmup = (
     return routine === undefined ? rest : { ...rest, warmup: routine };
   });
 
+/** Set the routine a workout opens with. Undefined goes back to Daily; null takes it out. */
+export const setDaily = (
+  state: SessionState,
+  workoutId: string,
+  routine: string | null | undefined,
+): SessionState =>
+  patchWorkout(state, workoutId, (w) => {
+    const { daily: _old, ...rest } = w;
+    return routine === undefined ? rest : { ...rest, daily: routine };
+  });
+
 /**
  * Set the routine a workout ends on. Undefined goes back to the one that
  * suits its exercises; null takes mobility out.
@@ -3714,6 +3744,7 @@ export const setMobility = (
 
 /** The routine at a place in a workout: its warm-up, its stretch, or an extra. */
 export const routinePlan = (state: SessionState, workout: Workout, where: RoutineWhere): MobilityRoutine | null => {
+  if (where === "daily") return dailyPlan(state, workout);
   if (where === "warmup") return warmupPlan(state, workout);
   if (where === "end") return mobilityPlan(state, workout);
   const id = extraOf(workout, where)?.routine;
@@ -3727,6 +3758,7 @@ export const chooseRoutine = (
   where: RoutineWhere,
   routine: string | null,
 ): SessionState => {
+  if (where === "daily") return setDaily(state, workoutId, routine);
   if (where === "warmup") return setWarmup(state, workoutId, routine);
   if (where === "end") return setMobility(state, workoutId, routine);
   return patchWorkout(state, workoutId, (w) => ({
@@ -3770,11 +3802,17 @@ export const partIds = (workout: Workout, part: Block): string[] => {
   const entries = workout.exercises.filter((e) => (e.part ?? "main") === part).map((e) => e.id);
   const extras = (workout.extras ?? []).filter((x) => (x.part ?? "main") === part).map((x) => x.id);
   const usual =
-    part === "start" ? [CARDIO_SLOTS.open, WARMUP_SLOT, ...entries, ...extras]
+    part === "start" ? [CARDIO_SLOTS.open, DAILY_SLOT, WARMUP_SLOT, ...entries, ...extras]
     : part === "finish" ? [...entries, CARDIO_SLOTS.close, MOBILITY_SLOT, ...extras]
     : [...entries, ...extras];
   const order = workout.order?.[part]?.filter((id) => usual.includes(id));
-  return order ? [...order, ...usual.filter((id) => !order.includes(id))] : usual;
+  if (!order) return usual;
+  // An order from before Daily: it goes in straight after the opening cardio.
+  if (part === "start" && !order.includes(DAILY_SLOT)) {
+    const at = order.indexOf(CARDIO_SLOTS.open) + 1;
+    order.splice(at, 0, DAILY_SLOT);
+  }
+  return [...order, ...usual.filter((id) => !order.includes(id))];
 };
 
 /** What is at each id of a block, leaving out the places with nothing in them. */
@@ -3784,6 +3822,7 @@ export const partContents = (state: SessionState, workout: Workout, part: Block)
       const where = id === CARDIO_SLOTS.open ? "open" : "close";
       return cardioPlan(state, workout, where) ? [{ id, cardio: where }] : [];
     }
+    if (id === DAILY_SLOT) return dailyPlan(state, workout) ? [{ id, routine: "daily" }] : [];
     if (id === WARMUP_SLOT) return warmupPlan(state, workout) ? [{ id, routine: "warmup" }] : [];
     if (id === MOBILITY_SLOT) return mobilityPlan(state, workout) ? [{ id, routine: "end" }] : [];
     const entry = workout.exercises.find((e) => e.id === id);
@@ -4061,8 +4100,8 @@ export const resetRoutine = (state: SessionState, routineId: string): SessionSta
   return syncMobilityEdits({ ...state, mobilityEdits });
 };
 
-/** Which routine of a workout: the warm-up it opens with, or the stretch it ends on. */
-export type RoutineEnd = "warmup" | "end";
+/** Which routine of a workout: Daily, the day's warm-up after it, or the stretch it ends on. */
+export type RoutineEnd = "daily" | "warmup" | "end";
 
 /**
  * A routine you create from scratch starts as a copy of the everyday stretch,

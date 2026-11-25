@@ -33,19 +33,49 @@ const warmupOf = (state, id) => started(state, id).find((it) => it.slot === stor
 /** The workouts with no warm-up of their own, so each takes its day's. */
 const byDay = (state) => ({ ...state, workouts: state.workouts.map(({ warmup: _own, ...w }) => w) });
 
-test("the easy plan opens each day on that day's mobility, straight after the cardio", () => {
+test("the easy plan opens each day on Daily, then that day's mobility, straight after the cardio", () => {
   const items = started(fresh(), "push");
-  assert.equal(items[1].slot, "Warm-up");
-  assert.equal(items[1].exerciseId, "warmup_push");
-  assert.equal(items[2].exerciseId, "db_bench");
+  assert.equal(items[1].slot, "Daily");
+  assert.equal(items[1].exerciseId, "daily");
+  assert.equal(items[2].slot, "Warm-up");
+  assert.equal(items[2].exerciseId, "warmup_push");
+  assert.equal(items[3].exerciseId, "db_bench");
   assert.equal(warmupOf(fresh(), "pull").exerciseId, "warmup_pull");
   assert.equal(warmupOf(fresh(), "legs").exerciseId, "warmup_legs");
   const preview = store.workoutPreview(fresh(), store.workoutById(fresh(), "push"));
-  assert.deepEqual(plain(preview.slice(0, 2).map((r) => r.name)), ["Treadmill", "Push mobility"]);
-  // The general warm-up is in the library to choose.
-  const moves = conditioning.mobilityById("warmup").moves;
-  assert.deepEqual(plain(moves.map((m) => [m.stretch, m.reps])), [["cat_cow", 8], ["worlds_greatest", 3], ["arm_circles", 20], ["bodyweight_squat", 10]]);
-  assert.ok(store.routineMinutes(conditioning.mobilityById("warmup")) <= 5);
+  assert.deepEqual(plain(preview.slice(0, 3).map((r) => r.name)), ["Treadmill", "Daily", "Push mobility"]);
+  // The general warm-up is retired for Daily, but a session started with it still reads.
+  assert.ok(!conditioning.MOBILITY.some((m) => m.id === "warmup"));
+  assert.equal(conditioning.mobilityById("warmup").moves.length, 4);
+});
+
+test("Daily is about ten minutes: spine, hips on the floor, standing, then kicks", () => {
+  const daily = conditioning.mobilityById("daily");
+  assert.equal(conditioning.routineUse(daily), "warmup");
+  assert.deepEqual(plain(daily.moves.map((m) => m.id)), [
+    "cat_cow", "worlds_greatest", "hip_switch", "hip_opener", "kickups",
+    "wide_stance", "side_stance", "box_stretch", "front_kick_swing", "side_kick_swing",
+  ]);
+  const minutes = store.routineMinutes(daily);
+  assert.ok(minutes >= 8 && minutes <= 11, `Daily is ${minutes} min`);
+  // The wide stance is bounced, as the kung fu class does it: fifty, about a minute.
+  const wide = daily.moves.find((m) => m.id === "wide_stance");
+  assert.equal(wide.reps, 50);
+  assert.equal(wide.seconds, 60);
+});
+
+test("Daily can be taken out of a workout, swapped, and put back", () => {
+  const daily = (state, id) => started(state, id).find((it) => it.slot === store.DAILY_SLOT);
+  let state = store.chooseRoutine(fresh(), "push", "daily", null);
+  assert.equal(daily(state, "push"), undefined);
+  assert.equal(daily(state, "pull").exerciseId, "daily", "only that workout");
+  state = store.chooseRoutine(state, "push", "daily", "kung_fu");
+  assert.equal(daily(state, "push").exerciseId, "kung_fu");
+  state = store.setDaily(state, "push", undefined);
+  assert.equal(daily(state, "push").exerciseId, "daily");
+  // A workout's own order from before Daily: it goes in straight after the cardio.
+  const ordered = { ...state, workouts: state.workouts.map((w) => (w.id === "push" ? { ...w, order: { start: ["Warm-up", "Cardio · open"] } } : w)) };
+  assert.deepEqual(plain(store.partIds(store.workoutById(ordered, "push"), "start")), ["Warm-up", "Cardio · open", "Daily"]);
 });
 
 test("a workout with no warm-up of its own opens with its day's", () => {
@@ -57,12 +87,14 @@ test("a workout with no warm-up of its own opens with its day's", () => {
 
 test("each day's mobility readies what the day works", () => {
   const moves = (id) => plain(conditioning.mobilityById(id).moves.map((m) => m.id));
-  assert.deepEqual(moves("warmup_push"), ["arm_circles", "band_pull_apart", "band_external_rotation", "wall_slide", "scapular_pushup", "open_book"]);
-  assert.deepEqual(moves("warmup_pull"), ["dead_hang", "scap_pullup", "thread_needle", "cat_cow"]);
-  assert.deepEqual(moves("warmup_legs"), ["worlds_greatest", "hip_switch", "ankle_rock", "goblet_hold"]);
+  assert.deepEqual(moves("warmup_push"), ["wall_slide", "band_pull_apart", "band_external_rotation"]);
+  assert.deepEqual(moves("warmup_pull"), ["dead_hang", "scap_pullup", "thread_needle"]);
+  assert.deepEqual(moves("warmup_legs"), ["ankle_rock", "goblet_hold"]);
   for (const id of Object.values(conditioning.WARMUP)) {
     const routine = conditioning.mobilityById(id);
-    assert.ok(store.routineMinutes(routine) <= 6, `${id} is short`);
+    // Two or three moves: Daily has done the rest.
+    assert.ok(routine.moves.length <= 3, `${id} is two or three moves`);
+    assert.ok(store.routineMinutes(routine) <= 4, `${id} is short`);
     for (const m of routine.moves.filter((m) => m.stretch)) assert.ok(guides.guideFor(m.stretch), `${m.stretch} has a guide`);
   }
 });
@@ -81,13 +113,13 @@ test("the day is what its lifts mostly are", () => {
 test("away from a gym the moves that need a bar or a bell become ones that need nothing", () => {
   const pull = conditioning.awayVersion(conditioning.mobilityById("warmup_pull"));
   assert.equal(pull.id, "warmup_pull:away");
-  assert.deepEqual(plain(pull.moves.map((m) => m.id)), ["lat_wall", "prone_y_raise", "thread_needle", "cat_cow"]);
+  assert.deepEqual(plain(pull.moves.map((m) => m.id)), ["lat_wall", "prone_y_raise", "thread_needle"]);
   assert.deepEqual(plain(conditioning.mobilityById("warmup_pull:away")), plain(pull));
   const legs = conditioning.awayVersion(conditioning.mobilityById("warmup_legs"));
   assert.equal(legs.moves.at(-1).id, "bodyweight_squat");
   // The bands go; a swap already in the routine is not done twice.
   const push = conditioning.awayVersion(conditioning.mobilityById("warmup_push"));
-  assert.deepEqual(plain(push.moves.map((m) => m.id)), ["arm_circles", "prone_y_raise", "wall_slide", "scapular_pushup", "open_book"]);
+  assert.deepEqual(plain(push.moves.map((m) => m.id)), ["wall_slide", "prone_y_raise"]);
 });
 
 test("the warm-up can be taken out, put back, or swapped for another", () => {

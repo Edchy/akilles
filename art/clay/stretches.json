@@ -377,5 +377,90 @@
   "breath": "steady",
   "single": 1,
   "faces": false
+ },
+ "hip_switch": {
+  "what": "90/90 hip switches, a seated hip mobility move.",
+  "view": "Seen from high above at about 45 degrees, from in front of the figure, looking down, so both shins lying on the floor read clearly as two right angles.",
+  "frames": [
+   "sitting upright on the floor in the 90/90 position, NOT cross-legged: the LEFT leg in front of the body, its thigh pointing forward and its shin lying flat on the floor across in front, the knee bent at a right angle; the RIGHT leg out to the figure's right side, its thigh pointing sideways and its shin lying flat on the floor pointing straight BACK behind the body, that knee also bent at a right angle, the foot behind the hip. Seen from above the legs make a zigzag. Hands lightly on the floor behind the hips, chest up.",
+   "EXACTLY the same camera as the attached first picture, the knees now tipped over to the other side, NOT cross-legged: the RIGHT leg in front of the body with its shin flat on the floor across in front, the knee at a right angle; the LEFT leg out to the figure's left side with its shin flat on the floor pointing straight BACK, the foot behind the hip. The mirror image of the first picture's legs. Hands behind the hips, chest up."
+  ],
+  "breath": {
+   "to1": "exhale",
+   "to0": "exhale"
+  }
+ },
+ "hip_opener": {
+  "what": "The dynamic hip opener: from the 90/90 sit, up to tall kneeling.",
+  "view": "Seen from the front-left at about 45 degrees, so both legs read clearly.",
+  "frames": [
+   "sitting tall on the floor in the 90/90 position: the left leg in front with its shin across the body and the knee bent to 90 degrees, the right leg out to the side with the knee bent to 90 degrees and its shin pointing back; hands clasped together in front of the chest, back straight.",
+   "risen up from that sit to tall kneeling over the knees: the hips lifted and pushed forward, the thighs upright, the body tall in a straight line from knees to head; the left shin still on the floor in front, the right knee and shin on the floor behind; hands still clasped in front of the chest, chest up."
+  ],
+  "breath": {
+   "to1": "exhale",
+   "to0": "inhale"
+  }
+ },
+ "kickups": {
+  "what": "Kick-ups and stretches: a rolling move from a kung fu class.",
+  "view": "Seen exactly from the side, the figure's head to the left.",
+  "frames": [
+   "lying on the back on the floor, the legs kicked straight up towards the ceiling, the hips lifted a little off the floor, the weight on the upper back and shoulders, NOT on the neck; arms flat on the floor beside the body.",
+   "rolled forward to sitting on the floor with both legs straight out in front, folded forward over the legs from the hips, hands reaching towards the toes, back long."
+  ],
+  "breath": {
+   "to1": "exhale",
+   "to0": "inhale"
+  }
+ },
+ "box_stretch": {
+  "what": "Leg up on a box, a standing stretch for high kicks.",
+  "view": "Seen from the front-right at about 45 degrees.",
+  "frames": [
+   "standing on the left leg, tall, facing the box; the RIGHT leg straight and lifted in front with its heel resting on top of the box, toes pointing up; hips square to the box, the body leaning forward a little from the hips over the leg, back straight, hands resting on the thigh.",
+   "the same box and camera as the attached first picture, but the figure has turned so it now faces the camera with the box at its RIGHT side: standing tall on the left leg, the RIGHT leg lifted STRAIGHT OUT SIDEWAYS to the figure's right, like a side split, with the inside of the heel resting on top of the box, the toes pointing forward at the camera; the hips facing the camera, NOT the box; the body upright, leaning a little sideways towards the box, hands on the hips."
+  ],
+  "props": "a sturdy clay plyo box, a plain rounded wooden-brown block about hip height on the figure",
+  "breath": {
+   "to1": "exhale",
+   "to0": "exhale"
+  }
+ },
+ "side_kick_swing": {
+  "what": "Side kick swings, holding a wall.",
+  "view": "Seen from the front, the figure facing the camera, a wall on its left.",
+  "frames": [
+   "standing tall, the LEFT hand resting flat on the wall at shoulder height, the right hand on the hip, both feet on the floor.",
+   "the right leg swung straight out to the side and up to about waist height, the foot flexed with the toes pointing forward; the body tall and upright, the left hand still on the wall."
+  ],
+  "props": "a plain white wall on the figure's left side",
+  "breath": {
+   "to1": "exhale",
+   "to0": "inhale"
+  }
+ },
+ "ankle_rock": {
+  "what": "Knee-to-wall ankle rocks.",
+  "view": "Seen exactly from the side, the figure facing right towards a wall.",
+  "frames": [
+   "in a half kneel facing the wall: the right foot flat on the floor with a clear gap of about a hand's length between the toes and the wall; the right shin upright and vertical, the right knee directly above the ankle and well away from the wall; the left knee resting on the floor behind; both hands resting lightly on the wall at chest height.",
+   "the same feet, the same gap between the toes and the wall, and the same camera as the attached first picture; the right knee now pushed far forward past the toes so the knee touches the wall, the shin leaning forward at a steep angle, the right heel still flat on the floor; hands on the wall."
+  ],
+  "props": "a plain white wall in front of the figure, on the right of the picture",
+  "breath": {
+   "to1": "exhale",
+   "to0": "inhale"
+  }
+ },
+ "goblet_hold": {
+  "what": "A goblet squat hold.",
+  "view": "Seen from the front at three-quarters, the figure facing to the right of the camera.",
+  "frames": [
+   "sitting in a deep squat, feet a little wider than the hips and turned slightly out, heels flat; holding a black clay kettlebell upside down by the horns at the chest with both hands; the elbows inside the knees gently pushing them out; chest up, back straight."
+  ],
+  "single": 0,
+  "props": "a black clay kettlebell with a smooth round handle, held at the chest",
+  "breath": "steady"
  }
 }

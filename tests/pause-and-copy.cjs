@@ -26,7 +26,7 @@ const ids = (s) => s.workouts.map((w) => w.id);
 const paused = (s) => s.removedWorkouts.map((r) => r.workout.id);
 
 /** A blank workout of your own, as the store once made one; for the setup below. */
-const addWorkout = (s, id, name) => ({ ...s, workouts: [...s.workouts, { id, name, subtitle: "", exercises: [], cardio: { open: null, close: null }, warmup: null, mobility: null }] });
+const addWorkout = (s, id, name) => ({ ...s, workouts: [...s.workouts, { id, name, subtitle: "", exercises: [], cardio: { open: null, close: null }, daily: null, warmup: null, mobility: null }] });
 
 test("a paused workout leaves the loop and comes back where it sat, exactly as it was", () => {
   const s = store.resetToDefault();

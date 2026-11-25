@@ -192,7 +192,12 @@ export type Workout = {
    */
   cardio?: Partial<Record<CardioEnd, CardioBlock | null>>;
   /**
-   * The routine it opens with, after the opening cardio. Absent means the
+   * The routine every workout opens with, after the opening cardio and
+   * before its day's own: absent means Daily — see `DAILY`; null means none.
+   */
+  daily?: string | null;
+  /**
+   * The routine it opens with, after Daily. Absent means the
    * warm-up for its kind of day — see `WARMUP` and `warmupDay`; null means
    * none.
    */

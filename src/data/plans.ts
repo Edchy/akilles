@@ -13,7 +13,7 @@ import { DEFAULT_WORKOUTS, type Entry, type Scheme, type Workout } from "@/data/
  *
  * The advanced plan is built for dumbbells and kettlebells, with a pull-up
  * bar, dip bars and a leg extension. Each day opens with five minutes of
- * cardio and the day's mobility, and ends on the everyday stretch. It was six
+ * cardio, Daily and the day's mobility, and ends on the everyday stretch. It was six
  * workouts, a first and a second version of each day, until 23 November
  * 2026: trained every day, the doubles gave variety and nothing more, and
  * each lift came round half as often — see `toAdvanced` in storage. Its id
@@ -125,8 +125,9 @@ const PPLPPL: Workout[] = [
  * Kettlebell Flow, from the Järna Kung Fu app's pass of the same name: six
  * lifts for the whole body, light enough to do every day — done, you could
  * do it all again straight away. One workout, so it simply repeats. The
- * lifts climb the usual way. It opens on the kung fu mobility, with no
- * cardio, and ends on the everyday stretch. One bell does it all: the
+ * lifts climb the usual way. It opens on Daily, with no cardio and no day
+ * warm-up — Daily already loosens what the kung fu mobility did — and ends
+ * on the everyday stretch. One bell does it all: the
  * single-leg deadlift is one-armed, the carry one-handed.
  */
 const KETTLEBELL_FLOW: Workout[] = [
@@ -136,7 +137,7 @@ const KETTLEBELL_FLOW: Workout[] = [
     subtitle: "the whole body, light",
     kind: "full",
     cardio: { open: null, close: null },
-    warmup: "kung_fu",
+    warmup: null,
     mobility: DEFAULT_MOBILITY,
     exercises: [
       // One set, as the pass has it: the legs warm up for what follows.

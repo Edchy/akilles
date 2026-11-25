@@ -23,7 +23,7 @@ export type ClayStretch = {
 };
 
 export const CLAY: Record<string, ClayStretch> = {
-  figure_four: { frames: [require("../../assets/clay/figure_four-0.webp"), require("../../assets/clay/figure_four-1.webp")], breath: { to1: "exhale", to0: "inhale" } },
+  figure_four: { frames: [require("../../assets/clay/figure_four-0-in.webp"), require("../../assets/clay/figure_four-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
   seated_hamstring: { frames: [require("../../assets/clay/seated_hamstring-0-in.webp"), require("../../assets/clay/seated_hamstring-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
   forward_fold: { frames: [require("../../assets/clay/forward_fold-0-in.webp"), require("../../assets/clay/forward_fold-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
   supine_twist: { frames: [require("../../assets/clay/supine_twist-1-in.webp"), require("../../assets/clay/supine_twist-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
@@ -56,6 +56,13 @@ export const CLAY: Record<string, ClayStretch> = {
   band_pull_apart: { frames: [require("../../assets/clay/band_pull_apart-0-in.webp"), require("../../assets/clay/band_pull_apart-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
   wall_slide: { frames: [require("../../assets/clay/wall_slide-0-in.webp"), require("../../assets/clay/wall_slide-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
   prone_y_raise: { frames: [require("../../assets/clay/prone_y_raise-1.webp")], breath: "steady" },
+  hip_switch: { frames: [require("../../assets/clay/hip_switch-0-out.webp"), require("../../assets/clay/hip_switch-1-out.webp")], breath: { to1: "exhale", to0: "exhale" } },
+  hip_opener: { frames: [require("../../assets/clay/hip_opener-0-in.webp"), require("../../assets/clay/hip_opener-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
+  kickups: { frames: [require("../../assets/clay/kickups-0-in.webp"), require("../../assets/clay/kickups-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
+  box_stretch: { frames: [require("../../assets/clay/box_stretch-0-out.webp"), require("../../assets/clay/box_stretch-1-out.webp")], breath: { to1: "exhale", to0: "exhale" } },
+  side_kick_swing: { frames: [require("../../assets/clay/side_kick_swing-0-in.webp"), require("../../assets/clay/side_kick_swing-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
+  ankle_rock: { frames: [require("../../assets/clay/ankle_rock-0-in.webp"), require("../../assets/clay/ankle_rock-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
+  goblet_hold: { frames: [require("../../assets/clay/goblet_hold-0.webp")], breath: "steady" },
   bench: { frames: [require("../../assets/clay/bench-0.webp"), require("../../assets/clay/bench-1.webp")], breath: "steady", effort: "to0" },
   lat_pulldown: { frames: [require("../../assets/clay/lat_pulldown-0.webp"), require("../../assets/clay/lat_pulldown-1.webp")], breath: "steady", effort: "to1" },
   goblet_squat: { frames: [require("../../assets/clay/goblet_squat-0.webp"), require("../../assets/clay/goblet_squat-1.webp")], breath: "steady", effort: "to0" },

@@ -15,6 +15,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   CARDIO_DEFAULT,
   DEFAULT_MOBILITY,
+  DAILY as DAILY_ROUTINE,
   EVERYDAY_WARMUP,
   WARMUP,
   RETIRED_PPLPPL,
@@ -233,7 +234,9 @@ export const keepAside = async (state: SessionState): Promise<void> => {
 // 27: Kettlebell Flow joins the plans, waiting — see `withKettlebellFlow` — and its
 //     one-bell lifts start in the library; on the advanced Legs day they take over from
 //     the dumbbell ones — see `toOneBell`.
-const VERSION = 27;
+// 28: every workout opens with Daily after its cardio; the general warm-up is retired
+//     for it, and Kettlebell Flow opens on Daily alone — see `toDaily`.
+const VERSION = 28;
 
 /**
  * Version 14: lifts for training away from a gym. They start in the library
@@ -784,10 +787,52 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
       migrated.hidden = [...migrated.hidden, ...KB_FLOW_IDS.filter((id) => !migrated.hidden.includes(id))];
       migrated = toOneBell(withKettlebellFlow(migrated));
     }
+    if (saved.version < 28) migrated = toDaily(migrated);
     return correctTreadmillTarget(saved.version < 17 ? { ...migrated, treadmillTargetRevision: undefined } : migrated);
   } catch {
     return "invalid";
   }
+};
+
+/**
+ * Version 28: Daily opens every workout by itself — nothing to write for
+ * that, as a workout without a choice of its own gets it. The general
+ * warm-up is retired for it: a workout that opened on it takes its day's
+ * own, and one that had it added drops it, Daily doing all it did. Kettlebell
+ * Flow opened on the kung fu mobility; it opens on Daily alone now, unless
+ * you chose something else. In every plan, in use or not. The reworked
+ * built-ins — Daily's neighbours, the day warm-ups and the everyday stretch
+ * — take their new moves: moves you had changed in them go, a name you gave
+ * stays. A workout in progress keeps what it started with.
+ */
+export const toDaily = (state: SessionState): SessionState => {
+  const fix = (w: Workout): Workout => {
+    const { warmup, ...rest } = w;
+    const out: Workout = warmup === EVERYDAY_WARMUP ? rest : w;
+    const extras = out.extras?.filter((x) => x.routine !== EVERYDAY_WARMUP);
+    const kb = out.id === "kb_flow" && out.warmup === "kung_fu" ? { warmup: null } : {};
+    return { ...out, ...(out.extras ? { extras } : {}), ...kb };
+  };
+  const plan = (s: SessionState): SessionState => ({
+    ...s,
+    workouts: s.workouts.map(fix),
+    removedWorkouts: s.removedWorkouts.map((r) => ({ ...r, workout: fix(r.workout) })),
+  });
+  const ids = [...new Set([loopInUse(state), ...(state.loops ?? []).map((l) => l.id)])];
+  const fixed = ids.reduce((s, id) => inLoop(s, id, plan), state);
+  const reworked = new Set<string>([DEFAULT_MOBILITY, WARMUP.push, WARMUP.pull, WARMUP.legs]);
+  const mobilityEdits = Object.fromEntries(
+    Object.entries(fixed.mobilityEdits).flatMap(([id, edit]) => {
+      if (id === EVERYDAY_WARMUP) return [];
+      if (!reworked.has(id)) return [[id, edit]];
+      return edit.name ? [[id, { name: edit.name }]] : [];
+    }),
+  );
+  return {
+    ...fixed,
+    mobilityEdits,
+    hiddenConditioning: fixed.hiddenConditioning.filter((id) => id !== DAILY_ROUTINE && id !== EVERYDAY_WARMUP),
+  };
 };
 
 /**

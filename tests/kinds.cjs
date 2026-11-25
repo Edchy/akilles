@@ -180,7 +180,7 @@ test("Bodyweight is ready with no equipment even when the saved place is the gym
   assert.ok(store.warmupPlan(state, workout));
   assert.equal(store.mobilityPlan(state, workout).id, "everyday");
   const active = store.buildWorkout(store.setNextWorkout(state, "away")).active;
-  assert.equal(active.items.length, 7);
+  assert.equal(active.items.length, 8);
   assert.equal(active.items[0].kind, "mobility");
   assert.equal(active.items.at(-1).exerciseId, "everyday");
   assert.ok(!active.items.some((item) => item.kind === "cardio"));
