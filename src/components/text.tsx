@@ -9,7 +9,7 @@ import {
 } from "react-native";
 
 import { LINE } from "@/constants/font-lines";
-import { fonts } from "@/constants/theme";
+import { font, fonts, type FontRole } from "@/constants/theme";
 import { noOrphan } from "@/lib/typography";
 
 /**
@@ -116,17 +116,19 @@ function settle(children: ReactNode): ReactNode {
 }
 
 /**
+ * `variant` sets its size and line from the type scale (`font` in theme.ts);
+ * a `style` can still add colour, weight or alignment on top.
  * `ui` draws it in the interface face — a button, a tab, a chip, a small
- * label — instead of Garamond. Nested text inherits it. `name` is a name, not
+ * label. Nested text inherits it. `name` is a name, not
  * a sentence: its last two words aren't tied (that left "DB" alone above
  * "Romanian deadlift").
  */
-export const Text = forwardRef<NativeText, TextProps & { ui?: boolean; name?: boolean }>(function Text(
-  { style, children, ui, name, ...rest },
+export const Text = forwardRef<NativeText, TextProps & { ui?: boolean; name?: boolean; variant?: FontRole }>(function Text(
+  { style, children, ui, name, variant, ...rest },
   ref,
 ) {
   const parent = useContext(Parent);
-  const { style: next, face } = serif(style, parent, ui);
+  const { style: next, face } = serif(variant ? [font[variant], style] : style, parent, ui);
   // Poster: the display face is set in capitals, as on the poster. The words
   // themselves are capitalised, not the style: a `textTransform` is measured
   // before it is applied, so wider capitals overrun their line and are cut.
@@ -138,9 +140,9 @@ export const Text = forwardRef<NativeText, TextProps & { ui?: boolean; name?: bo
   );
 });
 
-export const TextInput = forwardRef<NativeTextInput, TextInputProps & { ui?: boolean }>(function TextInput(
-  { style, ui, ...rest },
+export const TextInput = forwardRef<NativeTextInput, TextInputProps & { ui?: boolean; variant?: FontRole }>(function TextInput(
+  { style, ui, variant, ...rest },
   ref,
 ) {
-  return <NativeTextInput ref={ref} style={serif(style, null, ui).style} {...rest} />;
+  return <NativeTextInput ref={ref} style={serif(variant ? [font[variant], style] : style, null, ui).style} {...rest} />;
 });

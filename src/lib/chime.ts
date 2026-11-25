@@ -17,7 +17,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-aud
  * cannot play is simply not heard, and the buzz that goes with it still says
  * the same thing.
  */
-export type Cue = "start" | "end" | "finish" | "rest";
+type Cue = "start" | "end" | "finish" | "rest";
 
 const SOURCES: Record<Cue, number> = {
   start: require("../../assets/sounds/hold-start.wav"),

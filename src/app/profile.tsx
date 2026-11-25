@@ -5,15 +5,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBarSpace } from "@/components/bottom-bar";
 import { ClaySheen } from "@/components/card-clay";
-import { GoalProgress } from "@/components/goal-progress";
 import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
-import { CLAY_LOOK, colors, fonts, radii } from "@/constants/theme";
+import { CLAY_LOOK, colors, fonts, radii, font, space, screenEdge } from "@/constants/theme";
 import { byId } from "@/data/exercises";
 import { familyOf, type Family } from "@/data/families";
-import { GOALS_ON } from "@/data/goals";
 import {
   cardioGains,
   hitRate,
@@ -47,13 +45,13 @@ export default function ProfileScreen() {
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{
-        paddingTop: insets.top + 16,
-        paddingHorizontal: 22,
-        paddingBottom: barSpace + 28,
+        paddingTop: insets.top + screenEdge.top,
+        paddingHorizontal: space.xl,
+        paddingBottom: barSpace + screenEdge.bottom,
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
-        gap: 16,
+        gap: space.l,
       }}
     >
       {/* No title: the tab bar already says Profile. Settings is the last card. */}
@@ -72,11 +70,10 @@ export default function ProfileScreen() {
         onPress={() => router.push("/history")}
       />
 
-      {GOALS_ON ? <GoalProgress /> : null}
 
       {log.length === 0 ? (
         <Card title="Your results">
-          <Text style={{ color: colors.text, fontSize: 17, lineHeight: 25 }}>
+          <Text style={{ color: colors.text, ...font.body }}>
             Finish a workout and this fills in: how much you have lifted, how much stronger you are,
             and every record you set.
           </Text>
@@ -129,7 +126,7 @@ function Week({ state }: { state: SessionState }) {
       title="This week"
       aside={count === 0 ? "No days yet" : `${count} ${count === 1 ? "day" : "days"}`}
     >
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 4 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.xs }}>
         {days.map((day, index) => {
           const done = trained.has(day);
           const isToday = day === today;
@@ -138,16 +135,16 @@ function Week({ state }: { state: SessionState }) {
               key={day}
               accessible
               accessibilityLabel={`${new Date(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}${isToday ? ", today" : ""}, ${done ? "trained" : day > today ? "still to come" : "no workout"}`}
-              style={{ flex: 1, alignItems: "center", gap: 8 }}
+              style={{ flex: 1, alignItems: "center", gap: space.s }}
             >
-              <Text ui style={{ color: colors.muted, fontSize: 13, fontWeight: isToday ? "700" : "400" }}>
+              <Text ui style={{ color: colors.muted, fontSize: font.caption.fontSize, fontWeight: isToday ? "700" : "400" }}>
                 {["M", "T", "W", "T", "F", "S", "S"][index]}
               </Text>
               <View
                 style={{
                   width: 36,
                   height: 36,
-                  borderRadius: 18,
+                  borderRadius: radii.pill,
                   alignItems: "center",
                   justifyContent: "center",
                   backgroundColor: done ? colors.text : colors.bg,
@@ -159,7 +156,7 @@ function Week({ state }: { state: SessionState }) {
                 {done ? (
                   <Icon name="check" size={16} color={colors.ink} />
                 ) : (
-                  <Text ui style={{ color: colors.text, fontSize: 14, fontWeight: isToday ? "700" : "400", fontVariant: ["tabular-nums"] }}>
+                  <Text ui style={{ color: colors.text, fontSize: font.caption.fontSize, fontWeight: isToday ? "700" : "400", fontVariant: ["tabular-nums"] }}>
                     {new Date(day).getDate()}
                   </Text>
                 )}
@@ -169,7 +166,7 @@ function Week({ state }: { state: SessionState }) {
         })}
       </View>
       {streak > 1 ? (
-        <Text ui style={{ color: colors.muted, fontSize: 15 }}>
+        <Text ui style={{ color: colors.muted, fontSize: font.small.fontSize }}>
           {`${streak} weeks in a row. Keep it going.`}
         </Text>
       ) : null}
@@ -196,10 +193,10 @@ function Totals({ state }: { state: SessionState }) {
   return (
     <View
       style={{
-        gap: 2,
-        paddingHorizontal: 24,
-        paddingTop: 20,
-        paddingBottom: 22,
+        gap: space.xxs,
+        paddingHorizontal: space.xl,
+        paddingTop: space.xl,
+        paddingBottom: space.xl,
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: colors.text,
@@ -208,14 +205,14 @@ function Totals({ state }: { state: SessionState }) {
       }}
     >
       <ClaySheen id="profile-total" reach="40%" />
-      <Text ui style={{ color: colors.ink, opacity: 0.8, fontSize: 15 }}>Lifted in total</Text>
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+      <Text ui style={{ color: colors.ink, opacity: 0.8, fontSize: font.small.fontSize }}>Lifted in total</Text>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.s }}>
         <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: 68, lineHeight: 72 }}>{thousands(kg)}</Text>
-        <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: 28 }}>kg</Text>
+        <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: font.title.fontSize }}>kg</Text>
       </View>
-      <Text style={{ color: colors.ink, fontFamily: fonts.voice, fontSize: 18 }}>{liftedLike(kg)}</Text>
-      <View style={{ height: 1, backgroundColor: colors.ink, opacity: 0.2, marginTop: 18, marginBottom: 14 }} />
-      <View style={{ flexDirection: "row", gap: 16 }}>
+      <Text style={{ color: colors.ink, fontFamily: fonts.voice, fontSize: font.body.fontSize }}>{liftedLike(kg)}</Text>
+      <View style={{ height: 1, backgroundColor: colors.ink, opacity: 0.2, marginTop: space.l, marginBottom: space.l }} />
+      <View style={{ flexDirection: "row", gap: space.l }}>
         <Stat
           value={String(month.now)}
           label={month.now === 1 ? "Workout this month" : "Workouts this month"}
@@ -233,10 +230,10 @@ function Totals({ state }: { state: SessionState }) {
 
 function Stat({ value, label, delta }: { value: string; label: string; delta: string | null }) {
   return (
-    <View style={{ flex: 1, gap: 2 }}>
-      <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: 40, lineHeight: 44 }}>{value}</Text>
-      <Text ui style={{ color: colors.ink, fontSize: 15, fontWeight: "700", lineHeight: 20 }}>{label}</Text>
-      {delta ? <Text ui style={{ color: colors.ink, opacity: 0.8, fontSize: 14, lineHeight: 19 }}>{delta}</Text> : null}
+    <View style={{ flex: 1, gap: space.xxs }}>
+      <Text style={{ color: colors.ink, fontFamily: fonts.display, ...font.display }}>{value}</Text>
+      <Text ui style={{ color: colors.ink, fontSize: font.small.fontSize, fontWeight: "700", lineHeight: font.small.lineHeight }}>{label}</Text>
+      {delta ? <Text ui style={{ color: colors.ink, opacity: 0.8, ...font.caption }}>{delta}</Text> : null}
     </View>
   );
 }
@@ -253,21 +250,21 @@ function Door({ title, detail, icon, onPress }: { title: string; detail: string;
       style={({ pressed }) => ({
         minHeight: 96,
         justifyContent: "center",
-        gap: 4,
-        paddingHorizontal: 18,
-        paddingVertical: 16,
+        gap: space.xs,
+        paddingHorizontal: space.l,
+        paddingVertical: space.l,
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: pressed ? colors.raised : CLAY_LOOK.well,
         boxShadow: pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump,
       })}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
         {icon ? <Icon name={icon} size={24} color={colors.text} /> : null}
-        <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.display, fontSize: 30, lineHeight: 34 }}>{title}</Text>
+        <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.display, ...font.title }}>{title}</Text>
         <Icon name="open" size={15} color={colors.text} />
       </View>
-      <Text ui style={{ color: colors.muted, fontSize: 15, lineHeight: 20 }}>{detail}</Text>
+      <Text ui style={{ color: colors.muted, ...font.small }}>{detail}</Text>
     </Pressable>
   );
 }
@@ -283,7 +280,7 @@ function News({ state }: { state: SessionState }) {
   if (gains.length + prs.length + cardio.length === 0) {
     return (
       <Card title="Your results">
-        <Text style={{ color: colors.text, fontSize: 17, lineHeight: 25 }}>
+        <Text style={{ color: colors.text, ...font.body }}>
           Early days. Once you add weight to a lift, it shows up here.
         </Text>
       </Card>
@@ -316,21 +313,21 @@ function Card({ title, aside, children }: { title: string; aside?: string; child
   return (
     <View
       style={{
-        gap: 16,
-        paddingHorizontal: 20,
-        paddingTop: 18,
-        paddingBottom: 20,
+        gap: space.l,
+        paddingHorizontal: space.xl,
+        paddingTop: space.l,
+        paddingBottom: space.xl,
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: CLAY_LOOK.well,
         boxShadow: CLAY_LOOK.bump,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 12 }}>
-        <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontFamily: fonts.display, fontSize: 30, lineHeight: 34 }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
+        <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontFamily: fonts.display, ...font.title }}>
           {title}
         </Text>
-        {aside ? <Text ui style={{ color: colors.text, fontSize: 15, fontWeight: "700" }}>{aside}</Text> : null}
+        {aside ? <Text ui style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "700" }}>{aside}</Text> : null}
       </View>
       {children}
     </View>
@@ -354,8 +351,8 @@ function Lines({ items }: { items: Item[] }) {
           style={{
             flexDirection: "row",
             alignItems: "center",
-            gap: 12,
-            paddingVertical: 12,
+            gap: space.m,
+            paddingVertical: space.m,
             borderTopWidth: i === 0 ? 0 : 1,
             borderTopColor: colors.line,
           }}
@@ -363,10 +360,10 @@ function Lines({ items }: { items: Item[] }) {
           <View style={{ width: 18, alignItems: "center" }}>
             <Mark family={item.family} size={16} />
           </View>
-          <Text style={{ flex: 1, color: colors.text, fontSize: 17, lineHeight: 23 }}>{item.name}</Text>
+          <Text style={{ flex: 1, color: colors.text, ...font.body }}>{item.name}</Text>
           <View style={{ alignItems: "flex-end" }}>
-            <Text style={{ color: colors.text, fontFamily: fonts.displayBold, fontSize: 18 }}>{value}</Text>
-            <Text ui style={{ color: colors.muted, fontSize: 13 }}>{note}</Text>
+            <Text style={{ color: colors.text, fontFamily: fonts.displayBold, fontSize: font.body.fontSize }}>{value}</Text>
+            <Text ui style={{ color: colors.muted, fontSize: font.caption.fontSize }}>{note}</Text>
           </View>
         </View>
         );

@@ -12,11 +12,11 @@ import Animated, {
 
 import { Text } from "@/components/text";
 import { spring } from "@/constants/motion";
-import { colors } from "@/constants/theme";
+import { colors, font, space, radii, dimmed } from "@/constants/theme";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 
-export type SwipeAction = { label: string; onPress: () => void; disabled?: boolean; destructive?: boolean };
+type SwipeAction = { label: string; onPress: () => void; disabled?: boolean; destructive?: boolean };
 
 // Opening another row puts the previous row away, including across lists.
 let closeOpenRow: (() => void) | undefined;
@@ -84,19 +84,18 @@ export function Swipe({ label, disabled = false, radius, onAction, actions, chil
               accessibilityRole="button"
               accessibilityLabel={action.label}
               accessibilityState={{ disabled: !!action.disabled }}
-              accessibilityElementsHidden={!open}
-              importantForAccessibility={open ? "auto" : "no-hide-descendants"}
+              aria-hidden={!open}
               disabled={!open || disabled || action.disabled}
               onPress={() => { if (action.destructive) haptic.warn(); close(); action.onPress(); }}
               style={({ pressed }) => ({
                 flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center",
-                borderRadius: buttons.length > 1 ? Math.min(radius, 18) : radius,
+                borderRadius: buttons.length > radii.hair ? Math.min(radius, radii.row) : radius,
                 borderCurve: "continuous",
                 backgroundColor: action.destructive ? colors.danger : colors.raised,
-                opacity: action.disabled ? 0.35 : pressed ? 0.8 : 1,
+                opacity: action.disabled ? dimmed.disabled : pressed ? dimmed.pressed : 1,
               })}
             >
-              <Text ui numberOfLines={1} style={{ color: action.destructive ? colors.white : colors.text, fontSize: 16, fontWeight: "600" }}>{action.label}</Text>
+              <Text ui numberOfLines={1} style={{ color: action.destructive ? colors.white : colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>{action.label}</Text>
             </Pressable>
           ))}
         </ActionTray>
@@ -148,7 +147,7 @@ function ActionTray({ progress, translation, width, reduce, children }: {
   return (
     <View style={{ width }}>
       <Animated.View style={[{ position: "absolute", top: 0, bottom: 0, right: 0, overflow: "hidden" }, grow]}>
-        <Animated.View style={[{ position: "absolute", top: 0, bottom: 0, right: 0, flexDirection: "row", gap: 8 }, full, labels]}>{children}</Animated.View>
+        <Animated.View style={[{ position: "absolute", top: 0, bottom: 0, right: 0, flexDirection: "row", gap: space.s }, full, labels]}>{children}</Animated.View>
       </Animated.View>
     </View>
   );

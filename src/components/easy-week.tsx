@@ -2,7 +2,7 @@ import { View } from "react-native";
 
 import { Button, LinkButton } from "@/components/buttons";
 import { Text } from "@/components/text";
-import { colors, radii } from "@/constants/theme";
+import { colors, radii, font, space } from "@/constants/theme";
 import {
   declineEasyWeek,
   easyWeek,
@@ -25,7 +25,7 @@ export function EasyWeek() {
   if (week) {
     return (
       <Card>
-        <Text style={{ color: colors.text, fontSize: 19, lineHeight: 27 }}>
+        <Text style={{ color: colors.text, ...font.lead }}>
           <Text style={{ fontWeight: "700" }}>Easy week, day {week.day} of 7.</Text> Lighter weights and a set fewer,
           and nothing you lift this week moves your numbers. Rest days and walks count too.
         </Text>
@@ -37,10 +37,10 @@ export function EasyWeek() {
   if (!easyWeekOffer(state)) return null;
   return (
     <Card>
-      <Text style={{ color: colors.text, fontSize: 24, lineHeight: 31, fontWeight: "700" }}>
+      <Text style={{ color: colors.text, ...font.heading, fontWeight: "700" }}>
         Three months of hard work.
       </Text>
-      <Text style={{ color: colors.text, fontSize: 19, lineHeight: 27 }}>
+      <Text style={{ color: colors.text, ...font.lead }}>
         Time for an easy week? The same workouts at about 60% of your weights, a set fewer. Your body catches up,
         and the week after, every lift is where you left it.
       </Text>
@@ -56,7 +56,7 @@ export const easyWeekShowing = (state: Parameters<typeof easyWeekOffer>[0]): boo
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <View style={{ gap: 14, padding: 20, borderRadius: radii.card, borderCurve: "continuous", backgroundColor: colors.surface }}>
+    <View style={{ gap: space.l, padding: space.xl, borderRadius: radii.card, borderCurve: "continuous", backgroundColor: colors.surface }}>
       {children}
     </View>
   );

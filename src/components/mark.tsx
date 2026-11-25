@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import Svg, { Circle, G, Path, Polygon, Rect } from "react-native-svg";
 
-import { FAMILY, HUE, MARK_EDGE, mix } from "@/constants/theme";
+import { CLAY_LOOK, FAMILY, HUE, MARK_EDGE, mix } from "@/constants/theme";
 import type { Family } from "@/data/families";
 
 /**
@@ -24,7 +24,11 @@ export function Mark({
 }: {
   family: Family;
   size: number;
-  /** Used by unoutlined palettes; outlined symbols keep their family fill. */
+  /**
+   * The ink of what it sits on. An outlined mark keeps its family fill and
+   * takes this as its edge, so it shows on its own family's card (navy core
+   * on a navy row); an unoutlined one is filled with it.
+   */
   color?: string;
   /** Drawn solid in `color` with no edge, whatever the palette: a watermark. */
   plain?: boolean;
@@ -37,7 +41,7 @@ export function Mark({
   // of it, so the edge is never cut off at the frame.
   const edge = edged ? Math.max(1, size / 24) * (48 / size) : 0;
   const k = (48 - edge) / 48;
-  const paint = { fill: c, stroke: edged ? mix(HUE[family], "#2A160C", 0.35) : undefined, strokeWidth: edge || undefined, strokeLinejoin: "round" as const };
+  const paint = { fill: c, stroke: edged ? (color ?? mix(HUE[family], CLAY_LOOK.ink, 0.35)) : undefined, strokeWidth: edge || undefined, strokeLinejoin: "round" as const };
 
   let shape: ReactNode;
   switch (family) {
@@ -77,8 +81,7 @@ export function Mark({
 
   return (
     <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      aria-hidden
       style={{ width: size, height: size }}
     >
       <Svg width={size} height={size} viewBox="0 0 48 48">
@@ -89,5 +92,5 @@ export function Mark({
 }
 
 /** A five-point star on the 48 grid, its points on a circle of radius 22. */
-export const STAR =
+const STAR =
   "24,3 29.6,18.2 45.9,18.9 33.1,29 37.5,44.6 24,35.6 10.5,44.6 14.9,29 2.1,18.9 18.4,18.2";

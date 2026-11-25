@@ -35,3 +35,6 @@ export const easeOut = Easing.bezier(0.23, 1, 0.32, 1);
 
 /** How far a pressed button sinks. Every button, the same. */
 export const PRESS_SCALE = 0.97;
+
+/** How far a clay button sinks under your thumb, in points: a press into clay, not a shrink. */
+export const SINK = 3;

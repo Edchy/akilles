@@ -59,8 +59,6 @@ export function FitText({
       <View
         pointerEvents="none"
         aria-hidden
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
         style={{ position: "absolute", top: 0, left: 0, width: 0, height: 0, flexDirection: "row", alignItems: "flex-start", overflow: "hidden", opacity: 0 }}
       >
         <Text

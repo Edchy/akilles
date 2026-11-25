@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BigButton, SHEET_SWAP_MS, TextButton } from "@/components/sheet";
 import { Text } from "@/components/text";
-import { colors, radii } from "@/constants/theme";
+import { colors, radii, font, space, dimmed } from "@/constants/theme";
 import { useSession } from "@/store/session";
 import { hasSaved } from "@/store/storage";
 import { useTestMode, type TestStart } from "@/store/test-mode";
@@ -25,15 +25,15 @@ export function TestStrip() {
         accessibilityLabel={fixed ? "Test mode, from your Mac. Your real training is never changed." : "Test mode. Your real training is safe."}
         style={{
           minHeight: 40,
-          paddingLeft: 18,
-          paddingRight: 6,
+          paddingLeft: space.l,
+          paddingRight: space.s,
           flexDirection: "row",
           alignItems: "center",
           backgroundColor: colors.text,
         }}
       >
-        <Text style={{ flex: 1, color: colors.ink, fontSize: 15 }} numberOfLines={1}>
-          <Text style={{ color: colors.ink, fontSize: 15, fontWeight: "700" }}>Test mode</Text>
+        <Text style={{ flex: 1, color: colors.ink, fontSize: font.small.fontSize }} numberOfLines={1}>
+          <Text style={{ color: colors.ink, fontSize: font.small.fontSize, fontWeight: "700" }}>Test mode</Text>
           {fixed ? " · from your Mac" : " · your real training is safe"}
         </Text>
         {fixed ? null : <Pressable
@@ -42,12 +42,12 @@ export function TestStrip() {
           onPress={leave}
           style={({ pressed }) => ({
             minHeight: 40,
-            paddingHorizontal: 12,
+            paddingHorizontal: space.m,
             justifyContent: "center",
-            opacity: pressed ? 0.6 : 1,
+            opacity: pressed ? dimmed.pressedText : 1,
           })}
         >
-          <Text style={{ color: colors.ink, fontSize: 15, fontWeight: "700" }}>Leave</Text>
+          <Text style={{ color: colors.ink, fontSize: font.small.fontSize, fontWeight: "700" }}>Leave</Text>
         </Pressable>}
       </View>
     </View>
@@ -78,7 +78,7 @@ export function TestMode({ onDone }: { onDone: () => void }) {
   const begin = (from: TestStart) => after(() => start(from));
 
   const starts = (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: space.m }}>
       <Choice
         title="Like a new phone"
         detail="The intro, the starting workouts, nothing trained yet."
@@ -94,8 +94,8 @@ export function TestMode({ onDone }: { onDone: () => void }) {
 
   if (!on) {
     return (
-      <View style={{ gap: 24, paddingTop: 8 }}>
-        <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 23 }}>
+      <View style={{ gap: space.xl, paddingTop: space.s }}>
+        <Text style={{ color: colors.muted, ...font.small }}>
           Try things out without changing your real training. While test mode is on, a dark strip
           runs across the top of the screen, and nothing you do reaches your real workouts,
           weights or history.
@@ -107,8 +107,8 @@ export function TestMode({ onDone }: { onDone: () => void }) {
             onPress={() => begin("resume")}
           />
         ) : null}
-        <View style={{ gap: 10 }}>
-          <Text style={{ color: colors.faint, fontSize: 15, fontStyle: "italic" }}>
+        <View style={{ gap: space.m }}>
+          <Text style={{ color: colors.faint, fontSize: font.small.fontSize, fontStyle: "italic" }}>
             {canResume ? "Or start again" : "Start test mode"}
           </Text>
           {starts}
@@ -118,8 +118,8 @@ export function TestMode({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <View style={{ gap: 28, paddingTop: 8 }}>
-      <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 23 }}>
+    <View style={{ gap: space.xxl, paddingTop: space.s }}>
+      <Text style={{ color: colors.muted, ...font.small }}>
         {fixed
           ? "Running from your Mac, Klay is always in test mode, so nothing you try here can reach your real training. That only changes in the app you train with."
           : "You are in test mode. Your real training is saved and waiting, exactly as you left it."}
@@ -129,20 +129,20 @@ export function TestMode({ onDone }: { onDone: () => void }) {
         style={{
           flexDirection: "row",
           alignItems: "center",
-          gap: 14,
+          gap: space.l,
           minHeight: 72,
-          paddingHorizontal: 18,
-          paddingVertical: 14,
+          paddingHorizontal: space.l,
+          paddingVertical: space.l,
           borderRadius: radii.card,
           borderCurve: "continuous",
           backgroundColor: colors.surface,
         }}
       >
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={{ color: colors.text, fontSize: 17, fontWeight: "700" }}>
+        <View style={{ flex: 1, gap: space.xs }}>
+          <Text style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>
             Short workouts
           </Text>
-          <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 20 }}>
+          <Text style={{ color: colors.muted, ...font.small }}>
             Each workout runs only its first two exercises.
           </Text>
         </View>
@@ -158,15 +158,15 @@ export function TestMode({ onDone }: { onDone: () => void }) {
       </View>
 
       {startingOver ? (
-        <View style={{ gap: 10 }}>
-          <Text style={{ color: colors.faint, fontSize: 15, fontStyle: "italic" }}>
+        <View style={{ gap: space.m }}>
+          <Text style={{ color: colors.faint, fontSize: font.small.fontSize, fontStyle: "italic" }}>
             Start over, throwing this test away
           </Text>
           {starts}
           <TextButton label="Keep this test" onPress={() => setStartingOver(false)} />
         </View>
       ) : (
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: space.m }}>
           {fixed ? null : <BigButton label="Leave test mode" onPress={() => after(leave)} />}
           <BigButton label="Start over" quiet onPress={() => setStartingOver(true)} />
         </View>
@@ -191,19 +191,19 @@ function Choice({
       accessibilityLabel={`${title}. ${detail}`}
       onPress={onPress}
       style={({ pressed }) => ({
-        gap: 4,
+        gap: space.xs,
         minHeight: 76,
         justifyContent: "center",
-        paddingHorizontal: 20,
-        paddingVertical: 16,
+        paddingHorizontal: space.xl,
+        paddingVertical: space.l,
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: colors.surface,
-        opacity: pressed ? 0.7 : 1,
+        opacity: pressed ? dimmed.pressed : 1,
       })}
     >
-      <Text style={{ color: colors.text, fontSize: 18, fontWeight: "700" }}>{title}</Text>
-      <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 20 }}>{detail}</Text>
+      <Text style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>{title}</Text>
+      <Text style={{ color: colors.muted, ...font.small }}>{detail}</Text>
     </Pressable>
   );
 }

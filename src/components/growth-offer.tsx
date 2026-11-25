@@ -4,7 +4,7 @@ import { View } from "react-native";
 
 import { Button, LinkButton } from "@/components/buttons";
 import { Text } from "@/components/text";
-import { colors, radii } from "@/constants/theme";
+import { colors, radii, font, space } from "@/constants/theme";
 import type { Track } from "@/data/growth";
 import {
   acceptGrowth,
@@ -42,8 +42,8 @@ export function GrowthOffer() {
   if (done && state === done.after) {
     return (
       <Card>
-        <Text style={{ color: colors.text, fontSize: 19, lineHeight: 27 }}>{done.text}</Text>
-        <View style={{ flexDirection: "row", gap: 24 }}>
+        <Text style={{ color: colors.text, ...font.lead }}>{done.text}</Text>
+        <View style={{ flexDirection: "row", gap: space.xl }}>
           <LinkButton kind="link" label="See it in Plan" onPress={() => { setDone(null); router.navigate("/plan"); }} />
           <LinkButton kind="link" label="Undo" onPress={() => { setState((s) => (s === done.after ? done.before : s)); setDone(null); }} />
         </View>
@@ -54,15 +54,15 @@ export function GrowthOffer() {
 
   return (
     <Card>
-      <Text style={{ color: colors.text, fontSize: 24, lineHeight: 31, fontWeight: "700" }}>
+      <Text style={{ color: colors.text, ...font.heading, fontWeight: "700" }}>
         Three weeks of showing up.
       </Text>
-      <Text style={{ color: colors.text, fontSize: 19, lineHeight: 27 }}>
+      <Text style={{ color: colors.text, ...font.lead }}>
         Ready for a bit more? Pick one, or keep things as they are.
       </Text>
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: space.m }}>
         {offer.map((choice) => (
-          <View key={choice.track} style={{ gap: 4 }}>
+          <View key={choice.track} style={{ gap: space.xs }}>
             <Button
               kind="secondary"
               label={`${CHOICE[choice.track].label}, ${CHOICE[choice.track].detail}`}
@@ -73,7 +73,7 @@ export function GrowthOffer() {
                 setState(after);
               }}
             />
-            <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 21, paddingHorizontal: 8 }}>
+            <Text style={{ color: colors.muted, ...font.small, paddingHorizontal: space.s }}>
               {choice.track === "lift" ? `Adds ${where(choice.changes, "lift")}.` : `In ${where(choice.changes, choice.track)}.`}
             </Text>
           </View>
@@ -86,7 +86,7 @@ export function GrowthOffer() {
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <View style={{ gap: 14, padding: 20, borderRadius: radii.card, borderCurve: "continuous", backgroundColor: colors.surface }}>
+    <View style={{ gap: space.l, padding: space.xl, borderRadius: radii.card, borderCurve: "continuous", backgroundColor: colors.surface }}>
       {children}
     </View>
   );

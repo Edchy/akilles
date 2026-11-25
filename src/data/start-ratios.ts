@@ -15,7 +15,7 @@
  * carries and new lifts without a researched ratio use explicit starting
  * placeholders in exercises.ts; those are not strength-table prescriptions.
  */
-export type StartRatio = { ratio: number; bar?: number };
+type StartRatio = { ratio: number; bar?: number };
 
 const BAR = 20;
 const r = (ratio: number): StartRatio => ({ ratio });

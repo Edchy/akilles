@@ -2,6 +2,7 @@ import Svg, { Path } from "react-native-svg";
 
 import type { Exercise } from "@/data/exercises";
 import { needsOf } from "@/data/kit";
+import { DECORATIVE } from "@/lib/decorative";
 
 /**
  * The gear that carries the weight, as a plain icon: drawn for Klay in
@@ -30,7 +31,7 @@ export function gearOf(exercise: Pick<Exercise, "id"> & Partial<Pick<Exercise, "
 
 export function GearIcon({ gear, size, color }: { gear: Pictured; size: number; color: string }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 256 256" accessibilityElementsHidden importantForAccessibility="no">
+    <Svg width={size} height={size} viewBox="0 0 256 256" {...DECORATIVE}>
       {GEAR[gear].map((d) => (
         <Path key={d} d={d} fill="none" stroke={color} strokeWidth={24} strokeLinecap="round" strokeLinejoin="round" />
       ))}

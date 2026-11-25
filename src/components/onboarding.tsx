@@ -1,4 +1,3 @@
-import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Animated,
@@ -9,6 +8,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { Button } from "@/components/buttons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/icon";
@@ -17,7 +17,7 @@ import { Option } from "@/components/place";
 import { COLUMN } from "@/components/screen";
 import { SectionLabel } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { colors, fonts, radii } from "@/constants/theme";
+import { colors, fonts, radii, font, space, dimmed } from "@/constants/theme";
 import { BODYWEIGHT_RANGE, type Experience, type Lifter, type PushUps, type Sex } from "@/lib/start-weight";
 import { address, where, type Where } from "@/lib/home-screen";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
@@ -28,6 +28,8 @@ import {
   wantsOnboarding,
   type Answers,
 } from "@/store/session";
+import { PRESS_SCALE } from "@/constants/motion";
+import { haptic } from "@/lib/haptics";
 
 /**
  * The first launch, as one flow from the film to the first workout:
@@ -37,7 +39,7 @@ import {
  *   Put Klay on your Home Screen   only in a browser tab: how to open it full
  *                                  screen (see `lib/home-screen.ts`) — before
  *                                  any answers, so none are left behind
- *   Have you lifted weights?       new, a little, or for a while
+ *   Have you lifted weights?       new, a little, for a while — or not sure
  *   A little about you             weight and sex — or rather not say
  *   Push-ups                       how many in a row, or not sure
  *   You're ready.                  the whole app in a sentence, then Start
@@ -68,10 +70,12 @@ type Step = "film" | "home" | "lifted" | "body" | "pushups" | "ready";
 
 /** The steps the progress line counts. */
 const ALONG: Step[] = ["lifted", "body", "pushups", "ready"];
-const EXPERIENCE_LABEL: Record<Experience, string> = {
+// "Not sure" starts like "A little": the middle weights, found out from there.
+const EXPERIENCE_LABEL: Record<Experience | "unsure", string> = {
   new: "No, I'm new to this",
   some: "A little",
   lots: "Yes, for a while",
+  unsure: "Not sure",
 };
 
 /** "Unsaid" is a fine answer, said with a smile. */
@@ -98,15 +102,15 @@ const readWeight = (text: string): number | undefined => {
 };
 const placeOnLine = (step: Step): number => ALONG.indexOf(step);
 
-const tap = () => Haptics.selectionAsync().catch(() => {});
+const tap = () => haptic.tick();
 
 function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
   const insets = useSafeAreaInsets();
   const [trail, setTrail] = useState<Step[]>(["film"]);
   const [forward, setForward] = useState(true);
-  const [experience, setExperience] = useState<Experience | null>(null);
+  const [experience, setExperience] = useState<Experience | "unsure" | null>(null);
   const [weightText, setWeightText] = useState("");
-  // Each answered, or declined: "I'd rather not say", "None of your business", "Not sure".
+  // Each answered, or declined: "Not sure", "I'd rather not say", "None of your business".
   const [weightUnsaid, setWeightUnsaid] = useState(false);
   // Out of range is said once you have finished typing — not at the "8" of 80.
   const [weightTyped, setWeightTyped] = useState(false);
@@ -125,7 +129,7 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
   };
   const bodyweight = weightUnsaid ? undefined : readWeight(weightText);
   const lifter: Lifter = {
-    experience: experience ?? "some",
+    experience: experience && experience !== "unsure" ? experience : "some",
     ...(bodyweight !== undefined ? { bodyweight } : {}),
     ...(sex && sex !== "unsaid" ? { sex } : {}),
     ...(pushUps && pushUps !== "unsure" ? { pushUps } : {}),
@@ -143,7 +147,7 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
         return (
           <View style={{ flex: 1 }}>
             <IntroFilm />
-            <View style={{ paddingHorizontal: 22, paddingTop: 10 }}>
+            <View style={{ paddingHorizontal: space.xl, paddingTop: space.m }}>
               <MainButton label="Let's go" onPress={afterFilm} />
             </View>
           </View>
@@ -156,7 +160,7 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
             title="Have you lifted weights before?"
             body="Three quick questions, so your first day feels easy. There are no wrong answers."
           >
-            {(Object.keys(EXPERIENCE_LABEL) as Experience[]).map((e) => (
+            {(Object.keys(EXPERIENCE_LABEL) as (Experience | "unsure")[]).map((e) => (
               <Option
                 key={e}
                 label={EXPERIENCE_LABEL[e]}
@@ -186,10 +190,10 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
               style={{
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 12,
+                gap: space.m,
                 minHeight: 60,
-                paddingHorizontal: 18,
-                borderRadius: 18,
+                paddingHorizontal: space.l,
+                borderRadius: radii.row,
                 borderCurve: "continuous",
                 backgroundColor: colors.surface,
                 opacity: weightUnsaid ? 0.4 : 1,
@@ -207,12 +211,12 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
                 keyboardType="decimal-pad"
                 returnKeyType="done"
                 maxLength={5}
-                style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, fontSize: 24, paddingVertical: 12 }}
+                style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, fontSize: font.heading.fontSize, paddingVertical: space.m }}
               />
-              <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 20 }}>kg</Text>
+              <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: font.lead.fontSize }}>kg</Text>
             </View>
             {unreadable ? (
-              <Text style={{ color: colors.text, fontFamily: fonts.italic, fontSize: 17 }}>
+              <Text style={{ color: colors.text, fontFamily: fonts.italic, fontSize: font.body.fontSize }}>
                 A weight between {BODYWEIGHT_RANGE.min} and {BODYWEIGHT_RANGE.max} kg.
               </Text>
             ) : null}
@@ -285,10 +289,10 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
         <View
           style={{
             height: 44,
-            paddingHorizontal: 12,
+            paddingHorizontal: space.m,
             flexDirection: "row",
             alignItems: "center",
-            gap: 8,
+            gap: space.s,
           }}
         >
           <View style={{ width: 44 }}>
@@ -303,7 +307,7 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
                   height: 44,
                   alignItems: "center",
                   justifyContent: "center",
-                  opacity: pressed ? 0.5 : 1,
+                  opacity: pressed ? dimmed.pressedText : 1,
                 })}
               >
                 <Icon name="back" size={20} color={colors.text} />
@@ -322,10 +326,10 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
                 style={({ pressed }) => ({
                   minHeight: 44,
                   justifyContent: "center",
-                  opacity: pressed ? 0.5 : 1,
+                  opacity: pressed ? dimmed.pressedText : 1,
                 })}
               >
-                <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 18 }}>
+                <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: font.body.fontSize }}>
                   Skip
                 </Text>
               </Pressable>
@@ -388,7 +392,7 @@ function Progress({ at, of }: { at: number; of: number }) {
         width: "100%",
         maxWidth: 220,
         height: 6,
-        borderRadius: 3,
+        borderRadius: radii.pill,
         backgroundColor: colors.surface,
         overflow: "hidden",
       }}
@@ -396,7 +400,7 @@ function Progress({ at, of }: { at: number; of: number }) {
       <Animated.View
         style={{
           height: 6,
-          borderRadius: 3,
+          borderRadius: radii.pill,
           backgroundColor: colors.text,
           width: fill.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
         }}
@@ -471,20 +475,20 @@ function HomeScreen({ place, onNext }: { place: Where; onNext: () => void }) {
   return (
     <Page title={say.title} body={say.body} action={{ label: say.next, onPress: onNext }}>
       {say.steps.map((line, i) => (
-        <View key={i} style={{ flexDirection: "row", gap: 14, alignItems: "flex-start" }}>
+        <View key={i} style={{ flexDirection: "row", gap: space.l, alignItems: "flex-start" }}>
           <View
             style={{
               width: 34,
               height: 34,
-              borderRadius: 17,
+              borderRadius: radii.pill,
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: colors.surface,
             }}
           >
-            <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 19 }}>{i + 1}</Text>
+            <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>{i + 1}</Text>
           </View>
-          <Text style={{ flex: 1, paddingTop: 4, color: colors.text, fontFamily: fonts.regular, fontSize: 20, lineHeight: 27 }}>
+          <Text style={{ flex: 1, paddingTop: space.xs, color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
             {line}
           </Text>
         </View>
@@ -495,21 +499,21 @@ function HomeScreen({ place, onNext }: { place: Where; onNext: () => void }) {
           accessibilityLabel={copied ? "Link copied" : `Copy the link, ${link}`}
           onPress={copy}
           style={({ pressed }) => ({
-            marginTop: 8,
+            marginTop: space.s,
             minHeight: 60,
-            paddingHorizontal: 18,
+            paddingHorizontal: space.l,
             flexDirection: "row",
             alignItems: "center",
-            gap: 12,
-            borderRadius: 18,
+            gap: space.m,
+            borderRadius: radii.row,
             borderCurve: "continuous",
             backgroundColor: copied ? colors.riseWash : colors.surface,
-            opacity: pressed ? 0.8 : 1,
-            transform: [{ scale: pressed ? 0.98 : 1 }],
+            opacity: pressed ? dimmed.pressed : 1,
+            transform: [{ scale: pressed ? PRESS_SCALE : 1 }],
           })}
         >
-          <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 20 }}>{link}</Text>
-          <Text style={{ color: colors.text, fontFamily: fonts.italic, fontSize: 18 }}>
+          <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>{link}</Text>
+          <Text style={{ color: colors.text, fontFamily: fonts.italic, fontSize: font.body.fontSize }}>
             {copied ? "Copied" : "Copy link"}
           </Text>
         </Pressable>
@@ -526,9 +530,8 @@ function Ready() {
   const side = Math.min(Math.min(width, COLUMN) - 44, height * 0.5, 420);
   return (
     <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ alignItems: "center", paddingTop: 8, paddingBottom: 16 }}
+      aria-hidden
+      style={{ alignItems: "center", paddingTop: space.s, paddingBottom: space.l }}
     >
       <ClayPicture source={READY} width={side} />
     </View>
@@ -565,16 +568,16 @@ function Page({
           width: "100%",
           maxWidth: COLUMN,
           alignSelf: "center",
-          paddingHorizontal: 22,
-          paddingTop: art ? 8 : 24,
-          paddingBottom: 24,
-          gap: 12,
+          paddingHorizontal: space.xl,
+          paddingTop: art ? space.s : space.xl,
+          paddingBottom: space.xl,
+          gap: space.m,
         }}
       >
         {art}
         <Text
           accessibilityRole="header"
-          style={{ color: colors.text, fontFamily: fonts.display, fontSize: 40, lineHeight: 44 }}
+          style={{ color: colors.text, fontFamily: fonts.display, ...font.display }}
         >
           {title}
         </Text>
@@ -582,9 +585,8 @@ function Page({
           style={{
             color: colors.text,
             fontFamily: fonts.regular,
-            fontSize: 20,
-            lineHeight: 29,
-            marginBottom: 20,
+            ...font.lead,
+            marginBottom: space.xl,
           }}
         >
           {body}
@@ -597,34 +599,12 @@ function Page({
             width: "100%",
             maxWidth: COLUMN,
             alignSelf: "center",
-            paddingHorizontal: 22,
-            paddingTop: 10,
-            gap: 4,
+            paddingHorizontal: space.xl,
+            paddingTop: space.m,
+            gap: space.xs,
           }}
         >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !!action.disabled }}
-            disabled={action.disabled}
-            onPress={action.onPress}
-            style={({ pressed }) => ({
-              height: 60,
-              borderRadius: radii.action,
-              borderCurve: "continuous",
-              backgroundColor: colors.text,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 10,
-              opacity: action.disabled ? 0.3 : pressed ? 0.85 : 1,
-              transform: [{ scale: pressed ? 0.98 : 1 }],
-            })}
-          >
-            <Text style={{ color: colors.white, fontFamily: fonts.medium, fontSize: 21 }}>
-              {action.label}
-            </Text>
-            <Icon name="forward" size={18} color={colors.white} />
-          </Pressable>
+          <Button kind="primary" size="large" label={action.label} trailingIcon="forward" disabled={action.disabled} onPress={action.onPress} />
           {after}
         </View>
       ) : null}

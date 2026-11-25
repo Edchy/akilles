@@ -60,7 +60,7 @@ export const CLAY_TONE: Record<Family, { card: string; deep: string; ink: string
 };
 
 /** Navy or bone, whichever reads better on a colour. */
-export function wordsOn(color: string): string {
+function wordsOn(color: string): string {
   return contrast(color, BLACK_INK) >= contrast(color, BONE_INK) ? BLACK_INK : BONE_INK;
 }
 
@@ -75,14 +75,13 @@ export function contrast(a: string, b: string): number {
 }
 
 /** Whether a family's card is dark, so what sits on it is lightened rather than darkened. */
-export const darkCard = (family: Family): boolean => CLAY_TONE[family].ink === BONE_INK;
+const darkCard = (family: Family): boolean => CLAY_TONE[family].ink === BONE_INK;
 
 export const CLAY_LOOK = {
   page: "#F3ECE2",
   /** The cream pressed into a card: a list, a number. */
   well: "#FBF5EC",
   ink: "#2A160C",
-  corner: 30,
   /** Lit from above, a little shadow in its foot, and a warm shadow under it. */
   puff: "inset 0 3px 0 rgba(255, 255, 255, 0.4), inset 0 -10px 20px rgba(0, 0, 0, 0.14), 0 16px 26px -12px rgba(80, 40, 10, 0.5)",
   /** The same, smaller: a button, a row. */
@@ -127,6 +126,8 @@ export const colors = {
   /** Text and glyphs on a filled button. */
   ink: CLAY_LOOK.well,
   white: "#FFFFFF",
+  /** Shadows, and the dark that dims what's behind a card. Used with an opacity. */
+  shade: "#000000",
   /** A set not yet done: a cream lump. */
   blank: CLAY_LOOK.well as string,
   /** What a screen paints behind itself. */
@@ -151,6 +152,12 @@ export const FAMILY: Record<Family, { field: string; mark: string; dark: boolean
  * and a soft grey at the foot.
  */
 export const CLAY_CARD = { top: "#F9F9F7", foot: "#E3E0D8" };
+
+/**
+ * The white every exercise picture is drawn on. The how-to sheet takes it as
+ * its own ground, so a picture has no edge: the figure stands on the page.
+ */
+export const PICTURE_WHITE = "#FAFAF8";
 
 /** A family's row or card: its clay, and the ink. */
 export const cardOf = (family: Family): { bg: string; ink: string } => ({ bg: CLAY_TONE[family].card, ink: CLAY_TONE[family].ink });
@@ -185,6 +192,7 @@ export function fieldColors(family: Family): Palette {
     cloud: deep,
     ink: wordsOn(deep),
     white: colors.white,
+    shade: colors.shade,
     wash: deep,
     blank: setBlank(family),
     ground: card,
@@ -192,7 +200,7 @@ export function fieldColors(family: Family): Palette {
 }
 
 /** A not-yet-done set on a family's card: a lump a step lighter (or darker) than the card. */
-export const setBlank = (family: Family): string =>
+const setBlank = (family: Family): string =>
   darkCard(family) ? mix(CLAY_TONE[family].card, "#FFFFFF", 0.14) : CLAY_LOOK.well;
 
 /** Mix two colours: `amount` of the way from one to the other. */
@@ -236,14 +244,122 @@ export const fonts = {
   uiBold: "MPLUSRounded1c_800ExtraBold",
 };
 
-/** Soft and round, like pressed clay: cards, buttons, and the big buttons a pill. */
+/**
+ * The design system's measures. Every screen draws with these and nothing
+ * else: a raw number for a font size, a corner, a padding, a margin or a gap
+ * in a screen fails `tests/design-system.cjs`. Drawings (icons, marks, the
+ * set circle) are left alone; they are pictures, not layout. See DESIGN.md.
+ */
+
+/**
+ * Soft and round, like pressed clay. Five corners, by what carries them;
+ * a circle is `pill` (or size / 2).
+ */
 export const radii = {
-  card: 26,
-  /** Buttons and the bar. */
+  /** A thin bar or track: a progress line, a slider's groove. */
+  hair: 2,
+  /** A small thing inside a card: a tag, a key, a little well. */
+  small: 12,
+  /** A row in a list, a field you type in, a box on a card. */
+  row: 16,
+  /** Buttons, chips and the bar. */
   button: 20,
+  /** Cards and the big rows of a list. */
+  card: 26,
+  /** A card that fills the screen: the workout's card, Today's card. */
+  hero: 30,
   /** The big buttons you move on with: Start, Next, Done. */
   action: 32,
-};
+  /** Round ends, whatever the height. */
+  pill: 999,
+} as const;
+
+/**
+ * Space: between things (`gap`), inside things (`padding`), and around them
+ * (`margin`). Eight steps; nothing in between.
+ */
+export const space = {
+  /** A label and its detail, stacked. */
+  xxs: 2,
+  /** An icon and its word; lines of one thought. */
+  xs: 4,
+  /** Things in one control: chips, an icon and its label. */
+  s: 8,
+  /** Rows in a list; a label over what it labels. */
+  m: 12,
+  /** Inside a row or a card. */
+  l: 16,
+  /** The screen's side margin, and the space inside a sheet. */
+  xl: 22,
+  /** Between sections of a screen. */
+  xxl: 28,
+  /** Above and below a screen's whole content. */
+  xxxl: 40,
+} as const;
+
+/** The screen's side margin: every screen, every sheet, and the bar. */
+export const gutter = space.xl;
+
+/**
+ * Where a screen's content starts below the clock, and ends above the bar:
+ * every tab and every screen pushed from one, so a Back or a first card
+ * sits at the same height everywhere.
+ */
+export const screenEdge = { top: space.l, bottom: space.xxl } as const;
+
+/**
+ * Type, by role. Each is a size with the line it sits on; the face comes
+ * from `Text` (Bebas for `display`/`title` names, M PLUS Rounded for the
+ * rest). Use `<Text variant="body">`, or spread a role (`...font.body`) into a style.
+ * Numbers bigger than `display` (the weight, the clock) are pictures sized
+ * to fit their card, and are left to them.
+ */
+export const font = {
+  /** Section labels, tags, the small print under a row. */
+  caption: { fontSize: 13, lineHeight: 19 },
+  /** A row's detail, a hint, a quiet link. */
+  small: { fontSize: 15, lineHeight: 21 },
+  /** Sentences in lists and sheets; button and row labels. */
+  body: { fontSize: 17, lineHeight: 24 },
+  /** Sentences that are the point of a screen: an explanation, a question. */
+  lead: { fontSize: 19, lineHeight: 27 },
+  /** A sheet's title, a row's big name, a number in a row. */
+  heading: { fontSize: 22, lineHeight: 28 },
+  /** A section's name in Bebas; a big number in a list. */
+  title: { fontSize: 28, lineHeight: 34 },
+  /** A screen's name in Bebas: Today, Plan, Profile. */
+  display: { fontSize: 40, lineHeight: 44 },
+} as const;
+export type FontRole = keyof typeof font;
+
+/** How big a thing you press is. Never smaller than `min`. */
+export const touch = {
+  /** The smallest thing a finger presses: a close, a back, a ⋯. */
+  min: 44,
+  /** A link or a row of text that does something. */
+  link: 48,
+  /** A one-line choice in a list: an exercise to swap to, a machine. */
+  choice: 56,
+  /** A button. */
+  button: 60,
+  /** A row that opens something. */
+  row: 64,
+  /** A big row: a workout in Plan. */
+  rowLarge: 84,
+} as const;
+
+/** How a thing looks when pressed, or when it can't be pressed. */
+export const dimmed = {
+  /** Pressed: a button, a row. */
+  pressed: 0.7,
+  /** Pressed: a word with no box around it (a link, Back, Done). */
+  pressedText: 0.5,
+  /** Can't be pressed right now. Say why next to it. */
+  disabled: 0.35,
+} as const;
+
+/** Line widths: a hairline, an outline (the remove button, a picked chip). */
+export const stroke = { hair: 1, outline: 2 } as const;
 
 /**
  * The bottom bar: a floating white capsule, the same shape whether it
@@ -263,7 +379,7 @@ export const BAR = {
    * lines up with the buttons above it — and to its foot on phones without
    * a home bar.
    */
-  margin: 22,
+  margin: gutter,
   glyph: 24,
   label: 15,
 } as const;

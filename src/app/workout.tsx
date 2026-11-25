@@ -1,16 +1,16 @@
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { Button, ChoiceRow } from "@/components/buttons";
 import { SetCircle } from "@/components/set-circle";
 import {
-  createContext,
+  memo,
   startTransition,
-  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type PropsWithChildren,
   type ReactNode,
   type RefObject,
@@ -38,6 +38,7 @@ import Reanimated, {
   useAnimatedStyle,
   useSharedValue,
   withDecay,
+  withSequence,
   withSpring,
   withTiming,
   type SharedValue,
@@ -65,9 +66,8 @@ import { CardActiveContext, useCardActive, CardContext, useOnCard } from "@/comp
 import { FloatingTip, HINT_LABELS, firstUnseen, isHint, playedHint, type HintId } from "@/components/tips";
 import { GestureHint } from "@/components/hint";
 import { ClayStretch, hasClay } from "@/components/clay";
-import { GoalSheet, Pips, hasTutorial, openTutorial } from "@/components/goals";
 import { Sheet } from "@/components/sheet";
-import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, radii } from "@/constants/theme";
+import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, radii, font, space, dimmed } from "@/constants/theme";
 import { GearIcon, gearOf, type Pictured } from "@/components/gear-icon";
 import { fullName } from "@/lib/exercise-name";
 import { ClayGround } from "@/components/clay-ground";
@@ -78,7 +78,6 @@ import { ownCue } from "@/data/guides";
 import { familyOf, type Family } from "@/data/families";
 import {
   FINISHED_LINES,
-  GOAL_LINES,
   OUTCOME_LINES,
   pickLine,
   type FinishedMood,
@@ -92,8 +91,8 @@ import {
   type MobilityMove,
   type MobilityRoutine,
 } from "@/data/conditioning";
-import { nextStepLine, ruleLine, type Goal, type GoalStep } from "@/data/goals";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
+import { duration, spring } from "@/constants/motion";
 import { chime, cue } from "@/lib/chime";
 import { weightLabel, type WarmupSet } from "@/lib/warmup";
 import type { Feel } from "@/lib/start-weight";
@@ -101,8 +100,6 @@ import {
   allSetsLogged,
   cardioRecord,
   completeCardio,
-  completeExercise,
-  completeGoal,
   conditioningPool,
   currentCardio,
   currentRoutine,
@@ -115,12 +112,9 @@ import {
   exerciseCount,
   editWeight,
   finishWorkout,
-  goalStepOf,
-  goalVerdict,
   isCardio,
   isComplete,
   isConditioning,
-  isGoal,
   isLift,
   itemFamily,
   isMobility,
@@ -134,7 +128,6 @@ import {
   nudgeWeight,
   partnerPrescription,
   removeSuperset,
-  skipGoalSet,
   swapAnywhere,
   atGym,
   skipSet,
@@ -147,11 +140,9 @@ import {
   finishClock,
   pauseClock,
   startClock,
-  setGot,
   setScore,
   swapConditioning,
   swapForSession,
-  tapGoalSet,
   tapSet,
   nextItemName,
   resolveRoutineStep,
@@ -159,6 +150,7 @@ import {
   cardMark,
   finishRoutine,
   cardName,
+  goingUp,
   goToCard,
   seeTip,
   SessionContext,
@@ -171,6 +163,7 @@ import {
   stepHere,
 } from "@/store/session";
 import type { Chain, Placement } from "@/data/chains";
+import { haptic } from "@/lib/haptics";
 
 
 /**
@@ -182,41 +175,31 @@ function PlaceOnChain({ chain, family, onPlace }: { chain: Chain; family: Family
   const colors = useColors();
   const [ask, setAsk] = useState<Placement>(chain.place);
   return (
-    <View style={{ flex: 1, justifyContent: "center", gap: 22, paddingVertical: 24 }}>
-      <View style={{ alignItems: "center", gap: 10 }}>
+    <View style={{ flex: 1, justifyContent: "center", gap: space.xl, paddingVertical: space.xl }}>
+      <View style={{ alignItems: "center", gap: space.m }}>
         <Mark family={family} size={26} color={colors.text} />
-        <Text accessibilityRole="header" style={{ textAlign: "center", color: colors.text, fontFamily: fonts.medium, fontSize: 34, lineHeight: 40 }}>
+        <Text accessibilityRole="header" style={{ textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.display }}>
           {chain.name}
         </Text>
-        <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, fontSize: 19 }}>
+        <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, fontSize: font.lead.fontSize }}>
           First time. Let's find where you start.
         </Text>
       </View>
-      <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.regular, fontSize: 24, lineHeight: 31 }}>
+      <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.regular, ...font.heading }}>
         {ask.question}
       </Text>
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: space.m }}>
         {ask.answers.map((a) => (
-          <Pressable
+          <Button
             key={a.label}
-            accessibilityRole="button"
+            kind="secondary"
+            size="large"
+            label={a.label}
             onPress={() => (a.then ? setAsk(a.then) : a.step !== undefined ? onPlace(a.step) : undefined)}
-            style={({ pressed }) => ({
-              minHeight: 60,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: radii.action,
-              borderCurve: "continuous",
-              borderWidth: 1.5,
-              borderColor: colors.text,
-              backgroundColor: pressed ? colors.surface : "transparent",
-            })}
-          >
-            <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 22 }}>{a.label}</Text>
-          </Pressable>
+          />
         ))}
       </View>
-      <Text style={{ textAlign: "center", color: colors.text, opacity: 0.8, fontFamily: fonts.italic, fontSize: 17 }}>
+      <Text style={{ textAlign: "center", color: colors.text, opacity: 0.8, fontFamily: fonts.italic, fontSize: font.body.fontSize }}>
         Not sure? Pick the lower one. Harder is one tap away.
       </Text>
     </View>
@@ -246,27 +229,27 @@ function StepLine({ chain, at, owned, onAll, onStep }: {
       hitSlop={6}
       style={({ pressed }) => ({
         minHeight: 40,
-        paddingHorizontal: 16,
+        paddingHorizontal: space.l,
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: 999,
+        borderRadius: radii.pill,
         borderWidth: 1.5,
         borderColor: colors.text,
         backgroundColor: strong ? colors.text : pressed ? colors.surface : "transparent",
       })}
     >
-      <Text style={{ color: strong ? colors.bg : colors.text, fontFamily: fonts.medium, fontSize: 17 }}>{label}</Text>
+      <Text style={{ color: strong ? colors.bg : colors.text, fontFamily: fonts.medium, fontSize: font.body.fontSize }}>{label}</Text>
     </Pressable>
   );
   return (
-    <View style={{ marginTop: 6, alignItems: "center", gap: 8 }}>
+    <View style={{ marginTop: space.s, alignItems: "center", gap: space.s }}>
       <Pressable accessibilityRole="button" accessibilityHint="Shows every step." onPress={onAll} hitSlop={8}>
-        <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, fontSize: 18 }}>
+        <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, fontSize: font.body.fontSize }}>
           {offer ? "You own this step. " : ""}
           {chain.name}, step {at + 1} of {chain.steps.length}
         </Text>
       </Pressable>
-      <View style={{ flexDirection: "row", gap: 10 }}>
+      <View style={{ flexDirection: "row", gap: space.m }}>
         {at > 0 ? pill("‹ Easier", at - 1) : null}
         {at < last ? pill(offer ? "Try harder ›" : "Harder ›", at + 1, offer) : null}
       </View>
@@ -284,7 +267,7 @@ function StepsSheet({ visible, chain, at, onClose, onStep }: {
 }) {
   return (
     <Sheet visible={visible} title={`${chain.name}, step by step`} closeLabel="Done" onClose={onClose}>
-      <View style={{ gap: 10, paddingTop: 8 }}>
+      <View style={{ gap: space.m, paddingTop: space.s }}>
         {chain.steps.map((st, i) => {
           const ex = byId(st.exerciseId);
           const here = i === at;
@@ -296,8 +279,8 @@ function StepsSheet({ visible, chain, at, onClose, onStep }: {
               onPress={() => onStep(i)}
               style={({ pressed }) => ({
                 flexDirection: "row",
-                gap: 14,
-                padding: 14,
+                gap: space.l,
+                padding: space.l,
                 borderRadius: radii.card,
                 borderCurve: "continuous",
                 borderWidth: 1.5,
@@ -305,16 +288,16 @@ function StepsSheet({ visible, chain, at, onClose, onStep }: {
                 backgroundColor: pressed ? paper.surface : paper.bg,
               })}
             >
-              <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: here ? paper.text : paper.surface }}>
-                <Text style={{ color: here ? paper.bg : paper.text, fontFamily: fonts.medium, fontSize: 17 }}>{i + 1}</Text>
+              <View style={{ width: 32, height: 32, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", backgroundColor: here ? paper.text : paper.surface }}>
+                <Text style={{ color: here ? paper.bg : paper.text, fontFamily: fonts.medium, fontSize: font.body.fontSize }}>{i + 1}</Text>
               </View>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={{ color: paper.text, fontFamily: fonts.medium, fontSize: 20 }}>
+              <View style={{ flex: 1, gap: space.xs }}>
+                <Text style={{ color: paper.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
                   {ex?.name}
                   {here ? <Text style={{ fontFamily: fonts.italic, color: paper.muted }}>{"  "}you are here</Text> : null}
                 </Text>
-                <Text style={{ color: paper.muted, fontFamily: fonts.regular, fontSize: 16, lineHeight: 21 }}>{st.why}</Text>
-                {ex?.cue ? <Text style={{ color: paper.text, fontFamily: fonts.italic, fontSize: 16, lineHeight: 21 }}>{ex.cue}</Text> : null}
+                <Text style={{ color: paper.muted, fontFamily: fonts.regular, ...font.small }}>{st.why}</Text>
+                {ex?.cue ? <Text style={{ color: paper.text, fontFamily: fonts.italic, ...font.small }}>{ex.cue}</Text> : null}
               </View>
             </Pressable>
           );
@@ -382,16 +365,16 @@ const LAYOUT = {
  * rows as there are close up from the most to the least to fit; the least is
  * still a full thumb's width (44 points and over).
  */
-const ROW = { most: 60, least: 52, gap: 4 } as const;
+const ROW = { most: 60, least: 52, gap: space.xs } as const;
 /** Room under the last row, so it never sits on the fade or the button. */
 const LIST_FOOT = 12;
 /** The way out under the list: a 16-point gap, the 60-point button, 30 under it. */
 const LEAVE_AREA = 106;
 
 const CIRCLES = {
-  solo: { full: 104, gap: 14, font: 56 },
-  main: { full: 86, gap: 12, font: 46 },
-  partner: { full: 52, gap: 12, font: 28 },
+  solo: { full: 104, gap: space.l, font: 56 },
+  main: { full: 86, gap: space.m, font: 46 },
+  partner: { full: 52, gap: space.m, font: 28 },
 } as const;
 
 /**
@@ -497,7 +480,7 @@ function Deck() {
   ]);
 
   const land = (on: number) => {
-    Haptics.selectionAsync();
+    haptic.tick();
     // Turned by a swipe: the swipe is learned, its hint never comes again.
     setState((s) => seeTip(seeTip(goToCard(s, on), "swipe"), "begin"));
   };
@@ -624,8 +607,9 @@ function Deck() {
 
   const lowered = useAnimatedStyle(() => ({ transform: [{ translateY: opened.value * shift }] }));
 
-  // The tip showing now, if any: none while the list is open or typing.
-  const showing = tip && tip !== dismissed && !open && !keyboardOpen && shut > 0 ? tip : undefined;
+  // The tip showing now, if any: none while the list or a ⋯ menu is open, or typing.
+  const menuOpen = useMenuOpen();
+  const showing = tip && tip !== dismissed && !open && !menuOpen && !keyboardOpen && shut > 0 ? tip : undefined;
   // A finger hint moves the real deck a little as it goes: a swipe turns it a
   // touch toward the next card, a pull lowers it a touch. `hintDrive` is how
   // far the finger is through its motion; `hintKind` which thing it moves.
@@ -667,7 +651,7 @@ function Deck() {
         setDismissed(showing);
         if (!isHint(showing)) setState((s) => seeTip(s, showing));
       }}
-      style={{ flex: 1, overflow: "hidden", backgroundColor: colors.surface, paddingTop: insets.top + 4 }}
+      style={{ flex: 1, overflow: "hidden", backgroundColor: colors.surface, paddingTop: insets.top + space.xs }}
     >
       <StatusBar style="dark" />
       <GestureDetector gesture={Gesture.Race(pan, pull)}>
@@ -692,7 +676,9 @@ function Deck() {
                   >
                     {i === cards - 1 ? (
                       <CardContext.Provider value>
-                        <Finished hasSession onCard />
+                        <CardActiveContext.Provider value={i === top && !open}>
+                          <Finished hasSession onCard />
+                        </CardActiveContext.Provider>
                       </CardContext.Provider>
                     ) : (
                       // Every card has its real content from the start. Only the
@@ -733,7 +719,7 @@ function Deck() {
               }}
             />
           ) : null}
-          <FloatingTip id={showing === "short" || showing === "warmup" || showing === "begin" ? showing : undefined} top={deckTop + 14} side={DECK.side} />
+          <FloatingTip id={showing === "short" || showing === "warmup" || showing === "begin" ? showing : undefined} foot={deckTop + cardHeight} side={DECK.side} />
 
           {open ? (
             // The strip of the deck at the foot: a tap brings it back up.
@@ -844,8 +830,7 @@ function DeckCard({
   return (
     <Reanimated.View
       // Only the top card is for the thumb; the rest are the deck.
-      accessibilityElementsHidden={!onTop}
-      importantForAccessibility={onTop ? "auto" : "no-hide-descendants"}
+      aria-hidden={!onTop}
       style={[
         {
           position: "absolute",
@@ -854,7 +839,7 @@ function DeckCard({
           right: DECK.side,
           height,
           overflow: "hidden",
-          borderRadius: CLAY_LOOK.corner,
+          borderRadius: radii.hero,
           borderCurve: "continuous",
           backgroundColor: ground ?? colors.bg,
           // A puffy lump of clay: no line round it, its own light and shadow
@@ -867,7 +852,7 @@ function DeckCard({
     >
       {clay ? <ClayGround /> : null}
       <Reanimated.View style={[{ position: "absolute", top: 0, bottom: 0 }, inner]}>{children}</Reanimated.View>
-      <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#000000" }, shade]} />
+      <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.shade }, shade]} />
     </Reanimated.View>
   );
 }
@@ -878,9 +863,18 @@ function DeckCard({
  * that is this card, wherever the row happens to be. What it writes lands in
  * the real session; only a move along the row — a card's own Done — moves
  * the row with it.
+ *
+ * Only the card on top follows every change. The ones under it hold the
+ * session as it was when their own exercise last changed, and are not drawn
+ * again until it does — so a set logged on top redraws one card, not ten.
+ * A card brought to the top catches up at once.
  */
 function CardStep({ index }: { index: number }) {
-  const { state, setState } = useSession();
+  const { state: live, setState } = useSession();
+  const onTop = useCardActive();
+  const held = useRef(live);
+  if (onTop || held.current.active?.items[index] !== live.active?.items[index]) held.current = live;
+  const state = held.current;
   const value = useMemo(
     () => ({
       state: atCard(state, index),
@@ -898,7 +892,7 @@ function CardStep({ index }: { index: number }) {
   return (
     <SessionContext.Provider value={value}>
       <CardContext.Provider value>
-        <StepBody />
+        <StillBody />
       </CardContext.Provider>
     </SessionContext.Provider>
   );
@@ -911,7 +905,7 @@ function CardStep({ index }: { index: number }) {
  */
 function CardDot({ mark, color, size = 14, current = false }: { mark: CardMark; color: string; size?: number; current?: boolean }) {
   return (
-    <View style={{ alignItems: "center", gap: 4 }}>
+    <View style={{ alignItems: "center", gap: space.xs }}>
       <View
         style={{
           width: size,
@@ -923,7 +917,7 @@ function CardDot({ mark, color, size = 14, current = false }: { mark: CardMark; 
         }}
       />
       {/* Where you are: a short line under the mark. Always laid out. */}
-      <View style={{ width: size, height: 3, borderRadius: 1.5, backgroundColor: current ? colors.text : "transparent" }} />
+      <View style={{ width: size, height: 3, borderRadius: radii.pill, backgroundColor: current ? colors.text : "transparent" }} />
     </View>
   );
 }
@@ -938,6 +932,40 @@ function CardDot({ mark, color, size = 14, current = false }: { mark: CardMark; 
  */
 const TRACK = { mark: 18, here: 24, ring: 36 } as const;
 
+/**
+ * One mark on the track. Filled in its clay when its card is done — and the
+ * moment it fills, it lands: a swell and a spring back, up where your eye
+ * goes next. Every lift finished gets it, a short one as much as a record.
+ */
+function TrackDot({ size, color, done }: { size: number; color: string; done: boolean }) {
+  const still = useReduceMotion();
+  const swell = useSharedValue(1);
+  const was = useRef(done);
+  useEffect(() => {
+    if (done && !was.current && !still) {
+      swell.value = withSequence(withTiming(1.5, { duration: duration.press }), withSpring(1, spring.bouncy));
+    }
+    was.current = done;
+  }, [done, still, swell]);
+  const landing = useAnimatedStyle(() => ({ transform: [{ scale: swell.value }] }));
+  return (
+    <Reanimated.View
+      style={[
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderWidth: 2.5,
+          borderColor: color,
+          // Not done, it still hides the thread behind it.
+          backgroundColor: done ? color : colors.panel,
+        },
+        landing,
+      ]}
+    />
+  );
+}
+
 function DeckTrack() {
   const { state } = useSession();
   const active = state.active;
@@ -951,9 +979,8 @@ function DeckTrack() {
   const { mark, ring } = TRACK;
   return (
     <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ height: ring, marginTop: 4, marginHorizontal: -4 }}
+      aria-hidden
+      style={{ height: ring, marginTop: space.xs, marginHorizontal: -space.xs }}
     >
       {/* The thread, from the first mark's centre to the last's. */}
       <View
@@ -963,7 +990,7 @@ function DeckTrack() {
           left: `${50 / count}%`,
           right: `${50 / count}%`,
           height: 3,
-          borderRadius: 1.5,
+          borderRadius: radii.pill,
           backgroundColor: colors.line,
         }}
       />
@@ -976,7 +1003,7 @@ function DeckTrack() {
             left: `${50 / count}%`,
             width: `${(100 * here) / count}%`,
             height: 3,
-            borderRadius: 1.5,
+            borderRadius: radii.pill,
             backgroundColor: colors.text,
           }}
         />
@@ -988,19 +1015,7 @@ function DeckTrack() {
           const current = i === active.cursor;
           const color = FAMILY[itemFamily(it)].mark;
           const d = current ? TRACK.here : mark;
-          const dot = (
-            <View
-              style={{
-                width: d,
-                height: d,
-                borderRadius: d / 2,
-                borderWidth: 2.5,
-                borderColor: color,
-                // Not done, it still hides the thread behind it.
-                backgroundColor: done ? color : colors.panel,
-              }}
-            />
-          );
+          const dot = <TrackDot size={d} color={color} done={done} />;
           return (
             <View key={i} style={{ flex: 1, alignItems: "center", height: ring, justifyContent: "center" }}>
               {current ? (
@@ -1034,7 +1049,7 @@ function DeckTrack() {
  * The two cards' sizes: the room between them, and how much of the deck
  * still shows, as a strip at the foot, while the workout card is big.
  */
-const MENU = { gap: 10, strip: 92 } as const;
+const MENU = { gap: space.m, strip: 92 } as const;
 
 /**
  * The workout card, above the deck: small, it is the workout's name, how
@@ -1122,7 +1137,7 @@ function WorkoutCard({
           left: DECK.side,
           right: DECK.side,
           overflow: "hidden",
-          borderRadius: CLAY_LOOK.corner,
+          borderRadius: radii.hero,
           borderCurve: "continuous",
           // Off the white, plainly: its own card, not part of the page.
           backgroundColor: colors.panel,
@@ -1139,13 +1154,13 @@ function WorkoutCard({
         onPress={onToggle}
         onLayout={(e) => onShut(e.nativeEvent.layout.height)}
         // Kept close, so the cards under it have the room.
-        style={({ pressed }) => ({ gap: 4, paddingTop: 10, paddingBottom: 18, paddingHorizontal: 18, opacity: pressed ? 0.7 : 1 })}
+        style={({ pressed }) => ({ gap: space.xs, paddingTop: space.m, paddingBottom: space.l, paddingHorizontal: space.l, opacity: pressed ? dimmed.pressed : 1 })}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 30 }}>
-          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 21 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, height: 30 }}>
+          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
             {currentWorkout(state).name}
             {"  "}
-            <Text style={{ fontFamily: fonts.italic, fontSize: 19 }}>
+            <Text style={{ fontFamily: fonts.italic, fontSize: font.lead.fontSize }}>
               {done} of {active.items.length} done
             </Text>
           </Text>
@@ -1157,9 +1172,8 @@ function WorkoutCard({
       </Pressable>
 
       <Reanimated.View
-        accessibilityElementsHidden={!open}
-        importantForAccessibility={open ? "auto" : "no-hide-descendants"}
-        style={[{ flex: 1, paddingHorizontal: 10, pointerEvents: open ? "auto" : "none" }, showList]}
+        aria-hidden={!open}
+        style={[{ flex: 1, paddingHorizontal: space.m, pointerEvents: open ? "auto" : "none" }, showList]}
       >
         <View style={{ flex: 1 }}>
         <Reanimated.ScrollView
@@ -1188,10 +1202,10 @@ function WorkoutCard({
               style={({ pressed }) => ({
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 14,
+                gap: space.l,
                 height: row,
                 marginBottom: ROW.gap,
-                paddingHorizontal: 12,
+                paddingHorizontal: space.m,
                 borderRadius: radii.button,
                 borderWidth: 2,
                 borderColor: current ? colors.text : "transparent",
@@ -1206,15 +1220,14 @@ function WorkoutCard({
                   flex: 1,
                   color: colors.text,
                   fontFamily: current ? fonts.semibold : fonts.regular,
-                  fontSize: 19,
-                  lineHeight: 22,
+                  ...font.lead,
                   textDecorationLine: done && !current ? "line-through" : "none",
                 }}
               >
                 {cardName(state, i)}
               </WholeText>
               {current ? (
-                <Text style={{ color: colors.text, fontFamily: fonts.uiSemibold, fontSize: 15 }}>Now</Text>
+                <Text style={{ color: colors.text, fontFamily: fonts.uiSemibold, fontSize: font.small.fontSize }}>Now</Text>
               ) : done ? (
                 <Icon name="check" size={20} color={colors.text} />
               ) : null}
@@ -1229,10 +1242,10 @@ function WorkoutCard({
           style={({ pressed }) => ({
             flexDirection: "row",
             alignItems: "center",
-            gap: 14,
+            gap: space.l,
             height: row,
             marginBottom: ROW.gap,
-            paddingHorizontal: 12,
+            paddingHorizontal: space.m,
             borderRadius: radii.button,
             borderWidth: 2,
             borderColor: active.cursor >= active.items.length ? colors.text : "transparent",
@@ -1242,7 +1255,7 @@ function WorkoutCard({
           <View style={{ width: 18, alignItems: "center" }}>
             <Icon name="check" size={18} color={colors.text} />
           </View>
-          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.italic, fontSize: 19 }}>
+          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.italic, fontSize: font.lead.fontSize }}>
             Finish
           </Text>
         </Pressable>
@@ -1260,22 +1273,8 @@ function WorkoutCard({
         </Reanimated.View>
         </View>
         {/* Always clear of the list: a fixed gap above the way out. */}
-        <View style={{ paddingHorizontal: 8, paddingTop: 16, paddingBottom: 30, height: LEAVE_AREA }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityHint="Your workout is kept: carry on with it from Next up."
-            onPress={onLeave}
-            style={({ pressed }) => ({
-              minHeight: 60,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: radii.button,
-              backgroundColor: colors.text,
-              opacity: pressed ? 0.8 : 1,
-            })}
-          >
-            <Text style={{ color: colors.bg, fontFamily: fonts.semibold, fontSize: 21 }}>Leave for now</Text>
-          </Pressable>
+        <View style={{ paddingHorizontal: space.s, paddingTop: space.l, paddingBottom: space.xxl, height: LEAVE_AREA }}>
+          <Button kind="primary" size="large" label="Leave for now" onPress={onLeave} />
         </View>
       </Reanimated.View>
 
@@ -1287,7 +1286,7 @@ function WorkoutCard({
           alignSelf: "center",
           width: 40,
           height: 5,
-          borderRadius: 3,
+          borderRadius: radii.hair,
           backgroundColor: colors.text,
           opacity: 0.25,
           pointerEvents: "none",
@@ -1346,19 +1345,10 @@ function StepBody() {
   const active = state.active;
   const done = !active || isComplete(state);
 
-  // A lift done well gets its moment — see `useCheer` — and a send-off on
-  // Next. Reduce Motion keeps the buzzes and drops the movement.
-  const { cheer, well } = useCheer(state);
+  // A lift done well gets its moment — see `useCheer`. Reduce Motion keeps
+  // the buzzes and drops the movement.
+  const { cheer } = useCheer(state);
   const still = useReduceMotion();
-  // Leaving a lift done well: a light passes over the button that comes up
-  // under your thumb — see `SendOff`. It stands for a second, then is spent.
-  const [glint, setGlint] = useState(0);
-  useEffect(() => {
-    if (!glint) return;
-    const spent = setTimeout(() => setGlint(0), 1000);
-    return () => clearTimeout(spent);
-  }, [glint]);
-  const sendOff = still ? 0 : glint;
 
   // What the gaps and the weight came to on this draw (set further down,
   // once the card's layout is known) — read once it is on screen.
@@ -1379,34 +1369,13 @@ function StepBody() {
   const item = active.items[active.cursor];
   const motion = cheer && !still ? cheer : null;
 
-  // A goal's step is its own screen too: circles like a lift's, but the
-  // step you are on where the weight would be. See `GoalBlock`.
-  if (isGoal(item)) {
-    return (
-      <OnField family="goal" sendOff={sendOff}>
-        <GoalBlock
-          key={item.slot}
-          item={item}
-          motion={motion}
-          onNext={(practised) => {
-            if (well) {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setGlint((g) => g + 1);
-            }
-            setState((s) => completeGoal(s, practised));
-          }}
-        />
-      </OnField>
-    );
-  }
-
   // Cardio and mobility are their own screens: no weight, no rep circles and
   // no rep ladder. They still sit inside the same session, so the bar's Back,
   // Leave and Skip work on them exactly as on a lift. Each is drawn on its
   // family's colour, like a lift.
   if (isMobility(item)) {
     return (
-      <OnField family="mobility" sendOff={sendOff}>
+      <OnField family="mobility">
         {/* Ink on white, not the dusk card's cream: see `CLAY_CARD`. */}
         <ClayField>
           <Mobility key={item.slot} item={item} />
@@ -1416,7 +1385,7 @@ function StepBody() {
   }
   if (isConditioning(item)) {
     return (
-      <OnField family="cardio" sendOff={sendOff}>
+      <OnField family="cardio">
         <Conditioning key={item.slot} item={item} />
       </OnField>
     );
@@ -1529,7 +1498,7 @@ function StepBody() {
   squeezing.current = { given, all: givesAll, solo: L === LAYOUT.solo };
 
   return (
-    <OnField family={family} sendOff={sendOff}>
+    <OnField family={family}>
     <View
       ref={root}
       onStartShouldSetResponderCapture={() => {
@@ -1546,7 +1515,7 @@ function StepBody() {
       }}
       style={{ flex: 1, backgroundColor: colors.ground }}
     >
-      <Header showRest />
+      <Header />
 
       <Fit
         // On a card it never moves: a pull down opens the workout's track.
@@ -1554,8 +1523,8 @@ function StepBody() {
         // With the number pad up, a tap on a circle or − and + still counts.
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingHorizontal: 22,
-          paddingBottom: 8,
+          paddingHorizontal: space.xl,
+          paddingBottom: space.s,
           width: "100%",
           maxWidth: COLUMN,
           alignSelf: "center",
@@ -1593,9 +1562,9 @@ function StepBody() {
                   accessibilityLabel="Warm up first. How?"
                   hitSlop={10}
                   onPress={() => setWarming(true)}
-                  style={({ pressed }) => ({ marginTop: 4, alignSelf: "center", opacity: pressed ? 0.6 : 1 })}
+                  style={({ pressed }) => ({ marginTop: space.xs, alignSelf: "center", opacity: pressed ? dimmed.pressedText : 1 })}
                 >
-                  <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.ui, fontSize: 16, lineHeight: 22 }}>
+                  <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.ui, ...font.small }}>
                     {rampLine}
                     {" · "}
                     <Text style={{ textDecorationLine: "underline" }}>How?</Text>
@@ -1606,18 +1575,18 @@ function StepBody() {
                 <Text
                   numberOfLines={1}
                   style={{
-                    marginTop: 4,
+                    marginTop: space.xs,
                     textAlign: "center",
                     color: colors.text,
                     fontFamily: fonts.italic,
-                    fontSize: 19,
+                    fontSize: font.lead.fontSize,
                   }}
                 >
                   {note}
                 </Text>
               ) : null}
               {myNote ? (
-                <View style={{ paddingTop: 8 }}>
+                <View style={{ paddingTop: space.s }}>
                   <NoteLine
                     text={myNote}
                     lines={partner ? 1 : 2}
@@ -1633,7 +1602,7 @@ function StepBody() {
         {/* The lift itself — weight, sets, what they mean — sits in the
             middle of what the card has left, rather than hanging off the name. */}
         <View
-          style={{ flex: 1, justifyContent: "center", paddingBottom: 16 }}
+          style={{ flex: 1, justifyContent: "center", paddingBottom: space.l }}
           onLayout={(e) => setRoom(e.nativeEvent.layout.height - 16)}
         >
           {/* What the lift needs, measured apart from the room it is given. */}
@@ -1646,7 +1615,7 @@ function StepBody() {
           }}
         >
           {p.exercise.unloaded ? (
-            <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.regular, fontSize: 24 }}>
+            <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.regular, fontSize: font.heading.fontSize }}>
               No weight — just the reps
             </Text>
           ) : item.derive ? (
@@ -1750,7 +1719,7 @@ function StepBody() {
 
       {/* The way on: a swipe, or once every circle is filled, a button
           saying where to. Its room is always there, so it arriving moves nothing. */}
-      <View style={{ height: 52, paddingHorizontal: 22, alignItems: "center", justifyContent: "center", marginBottom: barSpace + 6 }}>
+      <View style={{ height: 52, paddingHorizontal: space.xl, alignItems: "center", justifyContent: "center", marginBottom: barSpace + space.s }}>
         {logged ? (
           <NextButton
             next={after}
@@ -1783,7 +1752,7 @@ function StepBody() {
       <Sheet visible={swapping} title="Swap for today" onClose={() => { setSwapping(false); setAnywhere(false); }}>
         {setsIn > 0 ? (
           // On the sheet's white, so the app's own navy, not this field's.
-          <Text style={{ color: paper.text, fontSize: 17, lineHeight: 24, paddingBottom: 14 }}>
+          <Text style={{ color: paper.text, ...font.body, paddingBottom: space.l }}>
             {`You've done ${setsIn} ${setsIn === 1 ? "set" : "sets"} of ${p.exercise.name}. The new one starts from set 1, and ${setsIn === 1 ? "that set won't" : "those sets won't"} be saved.`}
           </Text>
         ) : null}
@@ -1800,7 +1769,7 @@ function StepBody() {
             onBack={() => setAnywhere(false)}
           />
         ) : (
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: space.m }}>
             <SwapList
               options={pool}
               taken={currentTaken(state)}
@@ -1826,6 +1795,9 @@ function StepBody() {
   );
 }
 
+/** A card's body, drawn again only when the session it is given changes: see `CardStep`. */
+const StillBody = memo(StepBody);
+
 /**
  * How to warm up for this lift, in plain words: a couple of lighter rounds
  * before the first real one, with this lift's own numbers. They are never
@@ -1845,23 +1817,23 @@ function WarmupSheet({
   const what = (weight: number) => (exercise.perHand ? `${weight} kg in each hand` : `${weight} kg`);
   return (
     <Sheet visible={visible} title="Warm up first" closeLabel="Done" onClose={onClose} swipeToDismiss>
-      <View style={{ gap: 22, paddingTop: 8 }}>
-        <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 19, lineHeight: 27 }}>
+      <View style={{ gap: space.xl, paddingTop: space.s }}>
+        <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
           Before your first real round, do {sets.length === 2 ? "two" : sets.length === 3 ? "three" : "a few"} lighter
           ones. They wake up the muscles and let you feel the movement. They don&apos;t count, so don&apos;t tap a circle.
         </Text>
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: space.m }}>
           {sets.map((w, i) => (
             <View
               key={i}
-              style={{ flexDirection: "row", alignItems: "baseline", gap: 14, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surface }}
+              style={{ flexDirection: "row", alignItems: "baseline", gap: space.l, paddingVertical: space.m, paddingHorizontal: space.l, borderRadius: radii.row, backgroundColor: colors.surface }}
             >
-              <Text style={{ color: colors.text, fontFamily: fonts.semibold, fontSize: 21 }}>{what(w.weight)}</Text>
-              <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, fontSize: 19 }}>{w.reps} times</Text>
+              <Text style={{ color: colors.text, fontFamily: fonts.semibold, fontSize: font.lead.fontSize }}>{what(w.weight)}</Text>
+              <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, fontSize: font.lead.fontSize }}>{w.reps} times</Text>
             </View>
           ))}
         </View>
-        <Text style={{ color: colors.muted, fontFamily: fonts.italic, fontSize: 18, lineHeight: 25 }}>
+        <Text style={{ color: colors.muted, fontFamily: fonts.italic, ...font.body }}>
           Rest a moment between them. Then start your real rounds.
         </Text>
       </View>
@@ -1870,27 +1842,19 @@ function WarmupSheet({
 }
 
 /**
- * The send-off for a lift done well, while it stands: whichever button comes
- * up under your thumb after Next — the next lift's, its warm-up's Ready,
- * cardio's Done, the stretches' — has a light pass over it. See `Glint`.
- */
-const SendOff = createContext(0);
-
-/**
  * Draws everything inside on the family's colour, with the status bar to
  * match: light over the dark fields, dark over the light ones.
  */
 function OnField({
   family,
-  sendOff = 0,
   children,
-}: PropsWithChildren<{ family: Family; sendOff?: number }>) {
+}: PropsWithChildren<{ family: Family }>) {
   // A card sits under the row's white header, so the status bar stays dark.
   const onCard = useOnCard();
   return (
     <Field family={family}>
       {onCard ? null : <StatusBar style="dark" />}
-      <SendOff.Provider value={sendOff}>{children}</SendOff.Provider>
+      {children}
     </Field>
   );
 }
@@ -1903,7 +1867,7 @@ function OnField({
  * Shared by the lifting screen and the conditioning ones so the bar of
  * progress does not jump or reset when the session moves between them.
  */
-function Header({ showRest = false }: { showRest?: boolean }) {
+function Header() {
   const colors = useColors();
   const { state } = useSession();
   const insets = useSafeAreaInsets();
@@ -1913,10 +1877,10 @@ function Header({ showRest = false }: { showRest?: boolean }) {
   if (!active || onCard) return null;
 
   return (
-    <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 22 }}>
+    <View style={{ paddingTop: insets.top + space.s, paddingHorizontal: space.xl }}>
       <Column>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 32 }}>
-          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 19 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, height: 32 }}>
+          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
             {currentWorkout(state).name}
             {"  "}
             <Text style={{ fontFamily: fonts.italic }}>
@@ -1932,9 +1896,8 @@ function Header({ showRest = false }: { showRest?: boolean }) {
             the family colours sit too close to each other to read on a
             field; on white each one keeps its hue and 3:1. */}
         <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ flexDirection: "row", gap: 2, marginTop: 10, padding: 2, borderRadius: 4, backgroundColor: colors.white }}
+          aria-hidden
+          style={{ flexDirection: "row", gap: space.xxs, marginTop: space.m, padding: space.xxs, borderRadius: radii.hair, backgroundColor: colors.white }}
         >
           {active.items.map((it, i) => (
             <View
@@ -1942,7 +1905,7 @@ function Header({ showRest = false }: { showRest?: boolean }) {
               style={{
                 flex: it.supersetWith ? 2 : 1,
                 height: 4,
-                borderRadius: 2,
+                borderRadius: radii.pill,
                 backgroundColor: FAMILY[itemFamily(it)].mark,
                 opacity: i <= active.cursor ? 1 : 0.28,
               }}
@@ -1981,8 +1944,12 @@ function LiftTitle({
   name: string;
   /** The gear shown at the start of the row on a card. */
   gear?: Pictured | null;
-  /** Opens the menu under the ⋯, which is handed over to anchor it. */
-  onMore: (button: View) => void;
+  /**
+   * Opens the menu under the ⋯, which is handed over to anchor it. Without
+   * it (a routine with nothing to swap to) the ⋯'s place is kept empty, so
+   * the name stays centred.
+   */
+  onMore?: (button: View) => void;
   style?: ViewStyle;
 }>) {
   const colors = useColors();
@@ -1995,7 +1962,7 @@ function LiftTitle({
     // two lines, and the card's height never changes.
     return (
       <View style={style}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
           <View style={{ width: MORE_BUTTON, height: MORE_BUTTON, alignItems: "center", justifyContent: "center" }}>
             {gear ? <GearIcon gear={gear} size={GEAR_ICON} color={colors.text} /> : null}
           </View>
@@ -2017,7 +1984,7 @@ function LiftTitle({
             </WholeText>
           </View>
           {/* A little bump of cream clay, the one way into the menu; pressed, it gives in. */}
-          <Pressable
+          {onMore ? <Pressable
             ref={more}
             accessibilityRole="button"
             accessibilityLabel={`More for ${name}`}
@@ -2036,7 +2003,7 @@ function LiftTitle({
           >
             {/* A cream button: its dots in the dark ink, whatever the card. */}
             <Icon name="more" size={20} color={CLAY_LOOK.ink} />
-          </Pressable>
+          </Pressable> : <View style={{ width: MORE_BUTTON, height: MORE_BUTTON }} />}
         </View>
         {children}
       </View>
@@ -2050,8 +2017,9 @@ function LiftTitle({
         accessibilityRole="button"
         accessibilityLabel={name}
         accessibilityHint="Opens more for this exercise."
-        onPress={() => more.current && onMore(more.current)}
-        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 44, borderRadius: radii.card, backgroundColor: pressed ? colors.surface : "transparent" })}
+        disabled={!onMore}
+        onPress={() => more.current && onMore?.(more.current)}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.m, minHeight: 44, borderRadius: radii.card, backgroundColor: pressed ? colors.surface : "transparent" })}
       >
         <Mark family={family} size={24} color={colors.text} />
         <WholeText
@@ -2061,13 +2029,12 @@ function LiftTitle({
             textAlign: "center",
             color: colors.text,
             fontFamily: fonts.display,
-            fontSize: 27,
-            lineHeight: 33,
+            ...font.title,
           }}
         >
           {name}
         </WholeText>
-        <Icon name="more" size={20} color={colors.text} />
+        {onMore ? <Icon name="more" size={20} color={colors.text} /> : null}
       </Pressable>
       {children}
     </View>
@@ -2088,12 +2055,12 @@ function NextButton({ next, onPress }: { next: string | null | undefined; onPres
         accessibilityLabel={next ? `Next: ${next}` : "Finish the workout"}
         hitSlop={12}
         onPress={() => {
-          Haptics.selectionAsync();
+          haptic.tick();
           onPress();
         }}
-        style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.3 : 0.55 })}
+        style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? dimmed.pressedText : 0.55 })}
       >
-        <Text numberOfLines={1} style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 16 }}>
+        <Text numberOfLines={1} style={{ color: colors.text, fontFamily: fonts.regular, fontSize: font.small.fontSize }}>
           {next ? `Swipe for ${inSentence(next)}` : "Swipe to finish"}
         </Text>
       </Pressable>
@@ -2112,6 +2079,22 @@ type Tool = { icon: IconName; label: string; onPress: () => void };
  * White whatever the field, like the sheets they open; a tap anywhere else
  * closes it.
  */
+/**
+ * How many ⋯ menus are open. While one is, no first-time tip starts: opening
+ * the menu marks its own hint learned, and the next hint in line used to
+ * start at that moment, playing over the menu.
+ */
+const openMenus = { count: 0, listeners: new Set<() => void>() };
+const watchMenus = (listener: () => void) => {
+  openMenus.listeners.add(listener);
+  return () => void openMenus.listeners.delete(listener);
+};
+const countMenus = (by: number) => {
+  openMenus.count += by;
+  openMenus.listeners.forEach((listener) => listener());
+};
+const useMenuOpen = () => useSyncExternalStore(watchMenus, () => openMenus.count > 0);
+
 function ToolsMenu({
   anchor,
   tools,
@@ -2123,6 +2106,10 @@ function ToolsMenu({
 }) {
   const { width: screen } = useWindowDimensions();
   const shown = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    countMenus(1);
+    return () => countMenus(-1);
+  }, []);
   useEffect(() => {
     Animated.timing(shown, {
       toValue: 1,
@@ -2150,8 +2137,8 @@ function ToolsMenu({
           top: anchor.y + anchor.height + 8,
           left,
           width,
-          paddingVertical: 6,
-          borderRadius: 22,
+          paddingVertical: space.s,
+          borderRadius: radii.button,
           borderCurve: "continuous",
           backgroundColor: colors.bg,
           boxShadow: "0 10px 30px rgba(8, 28, 60, 0.28)",
@@ -2176,14 +2163,14 @@ function ToolsMenu({
               style={({ pressed }) => ({
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 14,
+                gap: space.l,
                 minHeight: 52,
-                paddingHorizontal: 18,
+                paddingHorizontal: space.l,
                 backgroundColor: pressed ? colors.surface : "transparent",
               })}
             >
               <Icon name={tool.icon} size={20} color={colors.text} />
-              <Text style={{ color: colors.text, fontFamily: fonts.ui, fontSize: 18 }}>
+              <Text style={{ color: colors.text, fontFamily: fonts.ui, fontSize: font.body.fontSize }}>
                 {tool.label}
               </Text>
             </Pressable>
@@ -2212,6 +2199,20 @@ function unitFor(
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+/**
+ * A weight that changes rolls to its new number — up for heavier, down for
+ * lighter — like the reps in a set circle (see `Roll`). Not while it is
+ * being typed: then each key is the number.
+ */
+function Rolling({ weight, typing, size, children }: { weight: number | string; typing: boolean; size: number; children: ReactNode }) {
+  if (typing || typeof weight !== "number") return <>{children}</>;
+  return (
+    <Roll value={weight} distance={size * 0.45}>
+      {children}
+    </Roll>
+  );
 }
 
 /** The weight and its unit, on one baseline. */
@@ -2245,43 +2246,47 @@ function Weight({
     return (
       <View style={{ alignItems: "center" }}>
         <Underline size={fit} line={line} caret={caret}>
-          <Text
-            style={{
-              color: colors.text,
-              opacity: faint ? 0.4 : 1,
-              fontFamily: fonts.semibold,
-              fontSize: fit,
-              lineHeight: fit,
-              letterSpacing: -fit * 0.02,
-              fontVariant: ["lining-nums", "tabular-nums"],
-            }}
-          >
-            {text}
-          </Text>
+          <Rolling weight={weight} typing={!!caret} size={fit}>
+            <Text
+              style={{
+                color: colors.text,
+                opacity: faint ? 0.4 : 1,
+                fontFamily: fonts.semibold,
+                fontSize: fit,
+                lineHeight: fit,
+                letterSpacing: -fit * 0.02,
+                fontVariant: ["lining-nums", "tabular-nums"],
+              }}
+            >
+              {text}
+            </Text>
+          </Rolling>
         </Underline>
-        <Text ui style={{ marginTop: Math.round(fit * 0.14), color: colors.text, opacity: 0.8, fontSize: 16, lineHeight: 20 }}>
+        <Text ui style={{ marginTop: Math.round(fit * 0.14), color: colors.text, opacity: 0.8, ...font.small }}>
           {said}
         </Text>
       </View>
     );
   }
   return (
-    <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
+    <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
       <Underline size={fit} line={line} caret={caret}>
-        <Text
-          style={{
-            color: colors.text,
-            opacity: faint ? 0.4 : 1,
-            fontFamily: fonts.semibold,
-            fontSize: fit,
-            letterSpacing: -fit * 0.02,
-            fontVariant: ["lining-nums", "tabular-nums"],
-          }}
-        >
-          {text}
-        </Text>
+        <Rolling weight={weight} typing={!!caret} size={fit}>
+          <Text
+            style={{
+              color: colors.text,
+              opacity: faint ? 0.4 : 1,
+              fontFamily: fonts.semibold,
+              fontSize: fit,
+              letterSpacing: -fit * 0.02,
+              fontVariant: ["lining-nums", "tabular-nums"],
+            }}
+          >
+            {text}
+          </Text>
+        </Rolling>
       </Underline>
-      <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 22 }}>{unit}</Text>
+      <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: font.heading.fontSize }}>{unit}</Text>
     </View>
   );
 }
@@ -2321,12 +2326,12 @@ function Underline({
           }}
         >
           {line === "solid" ? (
-            <View style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: colors.text }} />
+            <View style={{ flex: 1, height: 2, borderRadius: radii.pill, backgroundColor: colors.text }} />
           ) : (
             Array.from({ length: count }, (_, i) => (
               <View
                 key={i}
-                style={{ width: dash, height: 2, borderRadius: 1, backgroundColor: colors.text }}
+                style={{ width: dash, height: 2, borderRadius: radii.pill, backgroundColor: colors.text }}
               />
             ))
           )}
@@ -2358,7 +2363,7 @@ function Caret({ size, at }: { size: number; at: "start" | "end" }) {
         bottom: Math.round(size * 0.02),
         width: Math.max(2, Math.round(size * 0.03)),
         height: Math.round(size * 0.7),
-        borderRadius: 2,
+        borderRadius: radii.hair,
         backgroundColor: colors.text,
         opacity: on,
       }}
@@ -2399,10 +2404,10 @@ function Conditioning({ item }: { item: Item }) {
   return (
     <View ref={root} style={{ flex: 1, backgroundColor: colors.ground }}>
       <Header />
-      <View style={{ flex: 1, paddingHorizontal: 22, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>
+      <View style={{ flex: 1, paddingHorizontal: space.xl, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>
         <CardioKeyboardArea>
           <LiftTitle family="cardio" name={cardio.name} onMore={openMenu}>
-            {note ? <View style={{ paddingTop: 8 }}><NoteLine text={note} lines={1} center onPress={() => setNoting(true)} /></View> : null}
+            {note ? <View style={{ paddingTop: space.s }}><NoteLine text={note} lines={1} center onPress={() => setNoting(true)} /></View> : null}
           </LiftTitle>
 
           {clockOnly ? (
@@ -2416,18 +2421,18 @@ function Conditioning({ item }: { item: Item }) {
               onPause={() => setState((s) => pauseClock(s, Date.now()))}
               onFinish={() => setState((s) => finishClock(s))}
             >
-              <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.italic, fontSize: 18, lineHeight: 24, paddingHorizontal: 8 }}>{effort}</Text>
+              <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.italic, ...font.body, paddingHorizontal: space.s }}>{effort}</Text>
             </CardioClock>
           ) : (
             <>
               {/* What to do, as one thing to read: the amount set large in ink,
                   and how hard, in a line. No shape: no other card has one here. */}
-              <View accessible accessibilityLabel={`Target: ${target}. ${effort}`} style={{ alignItems: "center", gap: 6, paddingHorizontal: 8 }}>
+              <View accessible accessibilityLabel={`Target: ${target}. ${effort}`} style={{ alignItems: "center", gap: space.s, paddingHorizontal: space.s }}>
                 <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 72, lineHeight: 82, fontVariant: ["lining-nums"] }}>
                   {amount.value}
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 30, color: colors.muted }}> {amount.unit}</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: font.title.fontSize, color: colors.muted }}> {amount.unit}</Text>
                 </Text>
-                <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.italic, fontSize: 18, lineHeight: 24 }}>{effort}</Text>
+                <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.italic, ...font.body }}>{effort}</Text>
               </View>
 
               <CardioResult key={`${cardio.id}:${item.course !== undefined ? "distance" : "time"}:${item.course ?? item.minutes}`}
@@ -2437,7 +2442,7 @@ function Conditioning({ item }: { item: Item }) {
         </CardioKeyboardArea>
       </View>
 
-      <View style={{ paddingHorizontal: 22, paddingBottom: barSpace + 14 }}>
+      <View style={{ paddingHorizontal: space.xl, paddingBottom: barSpace + space.l }}>
         {/* No Done: what you entered decides that it's done, and a swipe
             moves on. Once it's in, a quiet line says so — and works as a tap,
             for anyone who doesn't swipe. */}
@@ -2476,14 +2481,13 @@ function Mobility({ item }: { item: Item }) {
   const { state, setState } = useSession();
   const [swapping, setSwapping] = useState(false);
   const [menu, setMenu] = useState<Anchor | null>(null);
-  const more = useRef<View>(null);
   const root = useRef<View>(null);
   const colors = useColors();
   const routine = currentRoutine(state);
   const pool = conditioningPool(state, item);
   if (!routine) return null;
-  const openMenu = () =>
-    more.current?.measureInWindow((x, y, width, height) => root.current?.measureInWindow((rx, ry) => setMenu({ x: x - rx, y: y - ry, width, height })));
+  const openMenu = (button: View) =>
+    button.measureInWindow((x, y, width, height) => root.current?.measureInWindow((rx, ry) => setMenu({ x: x - rx, y: y - ry, width, height })));
   // No How to do it: the card already shows the position and says how.
   const tools: Tool[] = pool.length > 1 ? [{ icon: "swap", label: "Swap for today", onPress: () => setSwapping(true) }] : [];
   const count = routine.moves.length;
@@ -2492,41 +2496,15 @@ function Mobility({ item }: { item: Item }) {
     <View ref={root} style={{ flex: 1, backgroundColor: colors.ground }}>
       <Header />
 
-      {/* Not a big title: the moves are the thing here. The routine is a
-          line above them — its shape, its name, how many moves — saying
-          this card is a set of steps, not one exercise. Where there is more
-          (a swap), the whole line is the button, ⋯ at its end. */}
-      <View style={{ paddingHorizontal: 22, paddingTop: 4 }}>
+      {/* The same title row as every card: the name centred, the ⋯ when
+          there is something in it (a swap), and how many moves under it. */}
+      <View style={{ paddingHorizontal: space.xl, paddingTop: space.xs }}>
         <Column>
-          <Pressable
-            ref={more}
-            disabled={!tools.length}
-            accessibilityRole={tools.length ? "button" : "header"}
-            accessibilityLabel={`${routine.name}, ${count} ${count === 1 ? "move" : "moves"}`}
-            accessibilityHint={tools.length ? "Opens more for this routine." : undefined}
-            onPress={openMenu}
-            style={({ pressed }) => ({
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 10,
-              minHeight: 44,
-              paddingHorizontal: 8,
-              marginHorizontal: -8,
-              borderRadius: radii.card,
-              backgroundColor: pressed ? colors.surface : "transparent",
-            })}
-          >
-            <Mark family="mobility" size={18} color={colors.text} />
-            <Text numberOfLines={1} style={{ flexShrink: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 19 }}>
-              {routine.name}
-            </Text>
-            <Text style={{ flex: 1, color: colors.muted, fontFamily: fonts.italic, fontSize: 17 }}>
+          <LiftTitle family="mobility" name={routine.name} onMore={tools.length ? openMenu : undefined} style={{ marginTop: LAYOUT.solo.name }}>
+            <Text ui variant="small" style={{ marginTop: space.xs, textAlign: "center", color: colors.text }}>
               {count} {count === 1 ? "move" : "moves"}
             </Text>
-            {tools.length ? (
-              <Icon name="more" size={20} color={colors.text} />
-            ) : null}
-          </Pressable>
+          </LiftTitle>
         </Column>
       </View>
 
@@ -2560,220 +2538,6 @@ function Mobility({ item }: { item: Item }) {
   );
 }
 
-/**
- * A goal's step, on the goal's violet. Laid out like a lift so it reads at a
- * glance the same way: the drill's name with ⋯ beside it, the goal it is for
- * in italics, then — where a lift has its weight — the step you are on, with
- * the whole ladder in small under it. Then the work, and what it means:
- *
- * - reps are circles exactly like a lift's;
- * - holds are circles too, each its own clock — tap to start, it buzzes at
- *   the target, tap to stop early and log what you held;
- * - practice is one clock, and a button for when you've got it.
- *
- * Owning a step gets the lift's cheer with the goal's stars, and the line
- * under it says what comes next.
- */
-function GoalBlock({
-  item,
-  motion,
-  onNext,
-}: {
-  item: Item;
-  /** A step done well, just now — see `useCheer`. */
-  motion: Cheer | null;
-  /** Next, with the seconds practised where practice was timed. */
-  onNext: (practised?: number) => void;
-}) {
-  const { state, setState } = useSession();
-  const colors = useColors();
-  const barSpace = useBarSpace();
-  const root = useRef<View>(null);
-  const [menu, setMenu] = useState<Anchor | null>(null);
-  const [editing, setEditing] = useState(false);
-  // Practice's clock, here so Next knows how long it ran: what is left, and
-  // when it runs out while it runs. Null until it is started.
-  const [practice, setPractice] = useState<{ left: number; endAt: number | null } | null>(null);
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (!practice?.endAt) return;
-    const endAt = practice.endAt;
-    const timer = setInterval(() => {
-      if (endAt - Date.now() > 0) return tick((t) => t + 1);
-      clearInterval(timer);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setPractice({ left: 0, endAt: null });
-    }, 200);
-    return () => clearInterval(timer);
-  }, [practice?.endAt]);
-
-  const found = goalStepOf(state, item);
-  const after = nextItemName(state);
-  const next = after ? `Next: ${after}` : "Finish workout";
-
-  if (!found) {
-    // Deleted in Plan while the session ran: nothing left to do here.
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
-        <Header />
-        <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 22 }}>
-          <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, fontSize: 22 }}>
-            This goal has been deleted.
-          </Text>
-        </View>
-        <View style={{ paddingHorizontal: 22, paddingBottom: barSpace + 14 }}>
-          <Column>
-            <Action label={next} arrow fill onPress={() => setState((s) => completeExercise(s))} />
-          </Column>
-        </View>
-      </View>
-    );
-  }
-
-  const { goal, step, index } = found;
-  const timed = step.measure === "practice";
-  const total = step.target * 60;
-  const left = practice
-    ? practice.endAt
-      ? Math.max(0, (practice.endAt - Date.now()) / 1000)
-      : practice.left
-    : total;
-  const ready = timed || item.logged.every((r) => r !== null);
-
-  const openMenu = (button: View) =>
-    button.measureInWindow((x, y, width, height) =>
-      root.current?.measureInWindow((rx, ry) => setMenu({ x: x - rx, y: y - ry, width, height })),
-    );
-  const tools: Tool[] = [
-    hasTutorial(goal.link)
-      ? { icon: "play", label: "Watch the tutorial", onPress: () => openTutorial(goal.link) }
-      : null,
-    { icon: "note", label: "Change the goal", onPress: () => setEditing(true) },
-  ].filter((t): t is Tool => t !== null);
-
-  return (
-    <View ref={root} style={{ flex: 1, backgroundColor: colors.ground }}>
-      <Header showRest />
-
-      <Fit
-        contentContainerStyle={{
-          paddingHorizontal: 22,
-          paddingBottom: 8,
-          width: "100%",
-          maxWidth: COLUMN,
-          alignSelf: "center",
-        }}
-      >
-        <LiftTitle family="goal" name={step.name} onMore={openMenu} style={{ marginTop: LAYOUT.solo.name }}>
-          <Text
-            numberOfLines={1}
-            style={{ marginTop: 4, textAlign: "center", color: colors.text, fontFamily: fonts.italic, fontSize: 20 }}
-          >
-            {goal.name}
-          </Text>
-          {step.note ? (
-            <View style={{ paddingTop: 6 }}>
-              <NoteLine text={step.note} lines={2} center onPress={() => setEditing(true)} />
-            </View>
-          ) : null}
-        </LiftTitle>
-
-        <View
-          accessible
-          accessibilityLabel={`Step ${index + 1} of ${goal.steps.length}`}
-          // Practice carries a clock and a button under it, so it sits a little higher.
-          style={{ marginTop: (step.note ? 26 : 40) - (timed ? 8 : 0), alignItems: "center", gap: 12 }}
-        >
-          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
-            <Text
-              style={{
-                color: colors.text,
-                fontFamily: fonts.semibold,
-                fontSize: LAYOUT.solo.number,
-                lineHeight: LAYOUT.solo.number + 4,
-                letterSpacing: -2,
-                fontVariant: ["lining-nums"],
-              }}
-            >
-              {index + 1}
-            </Text>
-            <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 24 }}>
-              of {goal.steps.length}
-            </Text>
-          </View>
-          <Pips goal={goal} at={index} color={colors.text} size="large" />
-        </View>
-
-        <View style={{ marginTop: timed ? 16 : 36 }}>
-          {timed ? (
-            <PracticeClock
-              left={left}
-              total={total}
-              running={!!practice?.endAt}
-              cheer={motion?.id ?? null}
-              onStart={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setPractice({ left, endAt: Date.now() + left * 1000 });
-              }}
-              onPause={() => setPractice({ left, endAt: null })}
-            />
-          ) : step.measure === "hold" ? (
-            <HoldSets
-              logged={item.logged}
-              target={step.target}
-              cheer={motion?.id ?? null}
-              burst={motion?.big ? "goal" : null}
-              hold={holdOn(state, "main")}
-              onStart={(i) => setState((s) => startHold(s, "main", i, Date.now()))}
-              onStop={() => setState((s) => stopHold(s, Date.now()))}
-              onCancel={() => setState((s) => cancelHold(s))}
-              onTap={(i) => setState((s) => tapGoalSet(s, i))}
-              onReset={(i) => setState((s) => skipGoalSet(s, i))}
-            />
-          ) : (
-            <Sets
-              logged={item.logged}
-              target={step.target}
-              cheer={motion?.id ?? null}
-              burst={motion?.big ? "goal" : null}
-              onTap={(i) => setState((s) => tapGoalSet(s, i))}
-              onReset={(i) => setState((s) => skipGoalSet(s, i))}
-            />
-          )}
-        </View>
-
-        <View style={{ minHeight: LAYOUT.solo.under, marginTop: timed ? 14 : LAYOUT.solo.underGap }}>
-          <GoalWhy
-            goal={goal}
-            step={step}
-            index={index}
-            item={item}
-            glow={motion?.big ? motion.id : null}
-          />
-        </View>
-      </Fit>
-
-      <View style={{ paddingHorizontal: 22, paddingBottom: barSpace + 14 }}>
-        <Column>
-          <Action
-            label={next}
-            arrow
-            fill
-            disabled={!ready}
-            onPress={() => {
-              setMenu(null);
-              // Practice counts at what the clock ran, or the whole time if it never started.
-              onNext(timed && practice ? total - left : undefined);
-            }}
-          />
-        </Column>
-      </View>
-
-      {menu ? <ToolsMenu anchor={menu} tools={tools} onClose={() => setMenu(null)} /> : null}
-      <GoalSheet goalId={editing ? goal.id : null} onClose={() => setEditing(false)} />
-    </View>
-  );
-}
 
 /**
  * Circles for timed holds — a plank, a dead hang, a goal's hold step. Tap an
@@ -2829,13 +2593,13 @@ function HoldSets({
       const at = heldFor({ startAt }, time);
       if (said.current !== null && at <= said.current) return;
       said.current = at;
-      if (at < 0) Haptics.selectionAsync().catch(() => {});
+      if (at < 0) haptic.tick();
       else if (at === 0) {
         cue("start");
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+        haptic.go();
       } else if (at === target) {
         cue("end");
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        haptic.done();
       }
     }, 100);
     return () => clearInterval(timer);
@@ -2861,14 +2625,14 @@ function HoldSets({
         onTap={(i) => {
           if (hold) {
             if (hold.set !== i) {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+              haptic.blocked();
               return setBusy(true);
             }
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            haptic.clock();
             return at < 0 ? onCancel() : onStop();
           }
           if (logged[i] === null) {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            haptic.clock();
             setNow(Date.now());
             return onStart(i);
           }
@@ -2881,9 +2645,9 @@ function HoldSets({
       />
       {/* Said where you tapped, laid over what's below so nothing moves. */}
       {busy ? (
-        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: "100%", alignItems: "center", paddingTop: 6 }}>
-          <View style={{ backgroundColor: paper.bg, borderRadius: 14, borderCurve: "continuous", paddingHorizontal: 16, paddingVertical: 10, shadowColor: "#000", shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }}>
-            <Text accessibilityLiveRegion="polite" style={{ color: paper.text, fontFamily: fonts.medium, fontSize: 17 }}>
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: "100%", alignItems: "center", paddingTop: space.s }}>
+          <View style={{ backgroundColor: paper.bg, borderRadius: radii.row, borderCurve: "continuous", paddingHorizontal: space.l, paddingVertical: space.m, shadowColor: colors.shade, shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }}>
+            <Text accessibilityLiveRegion="polite" style={{ color: paper.text, fontFamily: fonts.medium, fontSize: font.body.fontSize }}>
               Stop the hold that's running first.
             </Text>
           </View>
@@ -2893,189 +2657,7 @@ function HoldSets({
   );
 }
 
-/**
- * Practice: one clock for the minutes, and nothing to count. It is a guide,
- * not a gate — Next is there all along — and it buzzes when the time is up.
- */
-function PracticeClock({
-  left,
-  total,
-  running,
-  cheer,
-  onStart,
-  onPause,
-}: {
-  left: number;
-  total: number;
-  running: boolean;
-  /** You've got it, just now: the goal's stars go up from the clock. */
-  cheer: number | null;
-  onStart: () => void;
-  onPause: () => void;
-}) {
-  const colors = useColors();
-  const [width, setWidth] = useState(0);
-  const done = left <= 0;
-  const started = left < total;
-  return (
-    <View
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{ alignItems: "center", gap: 10 }}
-    >
-      {cheer !== null && width > 0 ? (
-        <Burst
-          key={cheer}
-          family="goal"
-          from={[0.3, 0.5, 0.7].map((f, i) => ({ x: width * f, y: 44, at: i * 0.12 }))}
-          radius={40}
-        />
-      ) : null}
-      <View
-        accessible
-        accessibilityLabel={`${timeLabel(Math.ceil(left))} of practice ${done ? "done" : "left"}`}
-        style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}
-      >
-        <Text
-          style={{
-            color: colors.text,
-            fontFamily: fonts.semibold,
-            fontSize: 76,
-            lineHeight: 84,
-            fontVariant: ["lining-nums", "tabular-nums"],
-          }}
-        >
-          {timeLabel(Math.ceil(left))}
-        </Text>
-        <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 22 }}>
-          {done ? "practised" : "practice"}
-        </Text>
-      </View>
-      {done ? null : (
-        <Pressable
-          accessibilityRole="button"
-          onPress={running ? onPause : onStart}
-          style={({ pressed }) => ({
-            minWidth: 180,
-            height: 52,
-            paddingHorizontal: 24,
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: radii.button,
-            backgroundColor: running ? colors.surface : colors.cloud,
-            opacity: pressed ? 0.8 : 1,
-          })}
-        >
-          <Text
-            style={{
-              color: running ? colors.text : colors.ink,
-              fontFamily: fonts.medium,
-              fontSize: 21,
-            }}
-          >
-            {running ? "Pause" : started ? "Resume" : "Start"}
-          </Text>
-        </Pressable>
-      )}
-    </View>
-  );
-}
 
-/**
- * The words under a step, like a lift's: before it is done, a line from
- * Klay and what owning the step takes; once every circle is in, what
- * that means for next time — the next step, lit up, when this one is owned.
- * Practice says it is your call, and carries the button that makes it.
- */
-function GoalWhy({
-  goal,
-  step,
-  index,
-  item,
-  glow,
-}: {
-  goal: Goal;
-  step: GoalStep;
-  index: number;
-  item: Item;
-  glow: number | null;
-}) {
-  const { state, setState } = useSession();
-  const colors = useColors();
-  const seed = `${state.active?.startedAt}:${item.slot}`;
-  const verdict = goalVerdict(state, item);
-  const line = { textAlign: "center", color: colors.text, fontFamily: fonts.regular, fontSize: 19, lineHeight: 24 } as const;
-  const voice = { textAlign: "center", color: colors.text, fontFamily: fonts.italic, fontSize: 24, lineHeight: 28 } as const;
-
-  const live = Math.min(goal.at, goal.steps.length - 1) === index && !goal.learned;
-  const said = !verdict
-    ? null
-    : verdict.learned
-      ? "learned"
-      : verdict.outcome === "owned"
-        ? step.measure === "practice"
-          ? "got"
-          : "owned"
-        : verdict.outcome === "hit"
-          ? "hit"
-          : "miss";
-  const quip = said
-    ? pickLine(GOAL_LINES[said], seed)
-    : step.measure === "practice"
-      ? null
-      : pickLine(live && goal.streak > 0 ? GOAL_LINES.once : GOAL_LINES.start, seed);
-  const fact = verdict
-    ? verdict.outcome === "owned"
-      ? nextStepLine(goal, index)
-      : verdict.outcome === "hit"
-        ? "Same step next time. Once more moves you on."
-        : "Same step next time."
-    : ruleLine(step);
-
-  return (
-    <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: 6 }}>
-      {quip ? (
-        <Text style={voice}>
-          {quip}
-        </Text>
-      ) : null}
-      <View>
-        {glow !== null ? <Glow key={glow} /> : null}
-        <Text style={line}>
-          {fact}
-        </Text>
-      </View>
-      {step.measure === "practice" ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ checked: !!item.got }}
-          onPress={() => setState((s) => setGot(s, !item.got))}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-            minHeight: 44,
-            marginTop: 4,
-            paddingHorizontal: 20,
-            borderRadius: radii.button,
-            backgroundColor: item.got ? colors.cloud : colors.surface,
-            opacity: pressed ? 0.8 : 1,
-          })}
-        >
-          {item.got ? <Icon name="check" size={16} color={colors.ink} /> : null}
-          <Text
-            style={{
-              color: item.got ? colors.ink : colors.text,
-              fontFamily: item.got ? fonts.medium : fonts.regular,
-              fontSize: 19,
-            }}
-          >
-            {item.got ? "Got it — tap to undo" : "I've got it — next step"}
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
 
 /** Seconds between one move and the next, to get into position. */
 const CHANGE_SECONDS = 5;
@@ -3188,7 +2770,7 @@ function MobilityDeck({
   /** Hold now: heard and felt, and the clock runs. */
   const begin = (seconds: number) => {
     cue("start");
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    haptic.go();
     setRunning({ endAt: Date.now() + seconds * 1000 });
   };
 
@@ -3209,7 +2791,7 @@ function MobilityDeck({
       const rem = (running.endAt - Date.now()) / 1000;
       if (rem > 0) return setHere({ left: rem });
       clearInterval(tick);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic.done();
       onStep(first[page] + here.side, "done");
       if (move.perSide && here.side === 0) {
         // The other side, straight on, on the same clock: the end chime says
@@ -3321,12 +2903,12 @@ function MobilityDeck({
   // it says so — and offers another round.
   if ((finished || completed?.every(Boolean)) && !again && moves.length) {
     return (
-      <View style={{ flex: 1, paddingHorizontal: 22, paddingTop: 8, paddingBottom: barSpace + 14 }}>
-        <Column style={{ flex: 1, gap: 18 }}>
-          <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 10 }}>
+      <View style={{ flex: 1, paddingHorizontal: space.xl, paddingTop: space.s, paddingBottom: barSpace + space.l }}>
+        <Column style={{ flex: 1, gap: space.l }}>
+          <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: space.m }}>
             <Icon name="check" size={44} color={colors.text} />
-            <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 30 }}>Done</Text>
-            <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.regular, fontSize: 18, lineHeight: 24 }}>
+            <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: font.title.fontSize }}>Done</Text>
+            <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.regular, ...font.body }}>
               {moves.map((m) => m.name).join(" · ")}
             </Text>
           </View>
@@ -3350,7 +2932,7 @@ function MobilityDeck({
     );
   }
 
-  if (!moves.length) return <View style={{ flex: 1, justifyContent: "center", padding: 22 }}><Text style={{ color: colors.text, fontSize: 22 }}>No movements in this routine.</Text><Action label="Continue" fill onPress={onFinish} /></View>;
+  if (!moves.length) return <View style={{ flex: 1, justifyContent: "center", padding: space.xl }}><Text style={{ color: colors.text, fontSize: font.heading.fontSize }}>No movements in this routine.</Text><Action label="Continue" fill onPress={onFinish} /></View>;
 
   /**
    * Straight to another move, back or ahead, from the segments. The move left
@@ -3364,7 +2946,7 @@ function MobilityDeck({
     setTurned(false);
     setHeld(false);
     setAt((all) => all.map((a, k) => (k === i ? { side: 0, left: holdOf(moves[i]) } : a)));
-    Haptics.selectionAsync();
+    haptic.tick();
     setPage(i);
   };
 
@@ -3393,13 +2975,13 @@ function MobilityDeck({
     <>
       {/* The steps, across the top like a story's: one a move, done ones in
           the routine's colour, the one on screen in ink. */}
-      <View style={{ paddingHorizontal: 22, paddingTop: 4, paddingBottom: 12 }}>
+      <View style={{ paddingHorizontal: space.xl, paddingTop: space.xs, paddingBottom: space.m }}>
         <Column>
           {/* The whole routine, one segment a move: done ones fill in its
               colour, the one on screen in ink. */}
           {/* Each segment is a way to that move: tap it to go back, or ahead.
               Drawn a little thicker than a line, with a finger's room to hit. */}
-          <View style={{ flexDirection: "row", gap: 4 }}>
+          <View style={{ flexDirection: "row", gap: space.xs }}>
             {moves.map((m, i) => (
               <Pressable
                 key={i}
@@ -3413,7 +2995,7 @@ function MobilityDeck({
                 <View
                   style={{
                     height: 7,
-                    borderRadius: 4,
+                    borderRadius: radii.hair,
                     // In the card's own ink: the routine's yellow would vanish on its yellow.
                     backgroundColor: i <= page ? colors.text : colors.line,
                     opacity: i === page && !done ? 0.55 : 1,
@@ -3426,7 +3008,7 @@ function MobilityDeck({
       </View>
       <View
         // Edge to edge: the picture runs to the card's sides; the words keep their own margin.
-        style={{ flex: 1, paddingBottom: 8 }}
+        style={{ flex: 1, paddingBottom: space.s }}
         onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
       >
         <GestureDetector gesture={swipe}>
@@ -3441,7 +3023,7 @@ function MobilityDeck({
                   accessibilityActions={[{ name: "activate" }, { name: "next", label: last ? "Finish" : "Next move" }]}
                   onAccessibilityAction={(e) => (e.nativeEvent.actionName === "next" ? throwAway() : tap.onPress())}
                   onPress={tap.onPress}
-                  style={{ flex: 1, paddingBottom: barSpace + 14 }}
+                  style={{ flex: 1, paddingBottom: barSpace + space.l }}
                 >
                   <MobilityCard
                     move={moves[i]}
@@ -3503,11 +3085,10 @@ function MoveSheet({
   return (
     <Reanimated.View
       pointerEvents={onTop ? "auto" : "none"}
-      accessibilityElementsHidden={!onTop}
-      importantForAccessibility={onTop ? "auto" : "no-hide-descendants"}
+      aria-hidden={!onTop}
       style={[
         StyleSheet.absoluteFill,
-        { shadowColor: "#000", shadowRadius: 18, shadowOffset: { width: 0, height: 10 } },
+        { shadowColor: colors.shade, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } },
         style,
       ]}
     >
@@ -3549,7 +3130,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
   return (
     // No frame of its own: the move is drawn straight on the routine's card,
     // and thrown off it whole.
-    <View style={{ flex: 1, gap: 4 }}>
+    <View style={{ flex: 1, gap: space.xs }}>
       <View
         accessible
         accessibilityLabel={`Move ${number} of ${count}${side ? `, ${side.toLowerCase()}` : ""}`}
@@ -3570,12 +3151,12 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
         )}
       </View>
 
-      <View style={{ alignItems: "center", gap: 2, paddingHorizontal: 30 }}>
-        <WholeText style={{ textAlign: "center", color: colors.text, fontFamily: fonts.medium, fontSize: 28, lineHeight: 34 }}>
+      <View style={{ alignItems: "center", gap: space.xxs, paddingHorizontal: space.xxl }}>
+        <WholeText style={{ textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.title }}>
           {move.name}
         </WholeText>
         {side ? (
-          <Text style={{ color: colors.text, fontFamily: turned ? fonts.medium : fonts.italic, fontSize: 18, opacity: turned ? 1 : 0.75 }}>
+          <Text style={{ color: colors.text, fontFamily: turned ? fonts.medium : fonts.italic, fontSize: font.body.fontSize, opacity: turned ? 1 : 0.75 }}>
             {side}
           </Text>
         ) : null}
@@ -3595,11 +3176,11 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
             words changing move nothing. */}
         <Text
           accessibilityLiveRegion="polite"
-          style={{ height: 26, textAlign: "center", color: colors.text, fontFamily: status && turned ? fonts.medium : fonts.italic, fontSize: 19 }}
+          style={{ height: 26, textAlign: "center", color: colors.text, fontFamily: status && turned ? fonts.medium : fonts.italic, fontSize: font.lead.fontSize }}
         >
           {status || (breath === "inhale" ? "Breathe in" : breath === "exhale" ? "Breathe out" : "")}
         </Text>
-        <Text style={{ marginTop: 4, textAlign: "center", color: colors.muted, fontFamily: fonts.regular, fontSize: 17, lineHeight: 23 }}>
+        <Text style={{ marginTop: space.xs, textAlign: "center", color: colors.muted, fontFamily: fonts.regular, ...font.body }}>
           {/* Never capped: the picture above gives up the room, so the whole cue
               always shows. Every move runs on a clock; for one done for reps,
               the reps are a pace, not a count. */}
@@ -3608,9 +3189,9 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
         </Text>
       </View>
       {/* How to move on, always: the card says it, so it never needs a tip. */}
-      <View style={{ height: 30, marginTop: 6, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+      <View style={{ height: 30, marginTop: space.s, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s }}>
         <Icon name="collapse" size={18} color={colors.text} />
-        <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 18 }}>{away}</Text>
+        <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: font.body.fontSize }}>{away}</Text>
       </View>
     </View>
   );
@@ -3627,46 +3208,10 @@ function ConditioningSwap({
   onPick: (id: string) => void;
 }) {
   return (
-    <View
-      style={{
-        gap: 2,
-        borderRadius: radii.card,
-        borderCurve: "continuous",
-        backgroundColor: colors.surface,
-        padding: 10,
-      }}
-    >
-      {options.map((o) => {
-        const active = o.id === current;
-        return (
-          <Pressable
-            key={o.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
-            onPress={() => onPick(o.id)}
-            style={({ pressed }) => ({
-              flexDirection: "row",
-              alignItems: "center",
-              minHeight: 50,
-              paddingHorizontal: 14,
-              borderRadius: 12,
-              backgroundColor: active ? colors.cloud : "transparent",
-              opacity: pressed ? 0.7 : 1,
-            })}
-          >
-            <Text
-              style={{
-                flex: 1,
-                color: active ? colors.ink : colors.text,
-                fontSize: 16,
-                fontWeight: active ? "800" : "600",
-              }}
-            >
-              {o.name}
-            </Text>
-          </Pressable>
-        );
-      })}
+    <View style={{ gap: space.s }}>
+      {options.map((o) => (
+        <ChoiceRow key={o.id} label={o.name} current={o.id === current} action="swap" onPress={() => onPick(o.id)} />
+      ))}
     </View>
   );
 }
@@ -3690,51 +3235,18 @@ function SwapList({
   onPick: (id: string) => void;
 }) {
   return (
-    <View style={{ gap: 8 }}>
-      {options.map((id) => {
-        const active = id === current;
-        const used = taken.has(id) && !active;
-        const tone = CLAY_TONE[familyOf(byId(id))];
-        return (
-          <Pressable
-            key={id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active, disabled: used }}
-            disabled={used}
-            onPress={() => onPick(id)}
-            style={({ pressed }) => ({
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 10,
-              minHeight: 56,
-              paddingHorizontal: 16,
-              borderRadius: radii.button,
-              borderCurve: "continuous",
-              backgroundColor: tone.card,
-              borderWidth: 2.5,
-              borderColor: active ? tone.ink : "transparent",
-              boxShadow: CLAY_LOOK.bump,
-              opacity: used ? 0.4 : pressed ? 0.75 : 1,
-            })}
-          >
-            <Text
-              style={{
-                flex: 1,
-                color: tone.ink,
-                fontSize: 17,
-                fontFamily: active ? fonts.bold : fonts.semibold,
-              }}
-            >
-              {byId(id)!.name}
-            </Text>
-            {active ? (
-              <Text style={{ color: tone.ink, fontSize: 15, fontFamily: fonts.bold }}>Now</Text>
-            ) : used ? (
-              <Text style={{ color: tone.ink, fontSize: 14 }}>in use</Text>
-            ) : null}
-          </Pressable>
-        );
-      })}
+    <View style={{ gap: space.s }}>
+      {options.map((id) => (
+        <ChoiceRow
+          key={id}
+          family={familyOf(byId(id))}
+          label={byId(id)!.name}
+          current={id === current}
+          taken={taken.has(id)}
+          action="swap"
+          onPress={() => onPick(id)}
+        />
+      ))}
     </View>
   );
 }
@@ -3900,19 +3412,14 @@ function Sets({
           <Animated.View key={i}>
             <SetCircle
               size={size}
-              seed={i}
               filled={filled}
               zero={zero}
-              short={short}
-              level={filled && target > 0 ? reps / target : 0}
               // Three colours a set can be, told apart at a glance: deep clay
               // on target, a pale clay short of it, and the card's own colour,
               // hollow, not done. Cream is only ever a set not yet started.
               wash={short ? mix(colors.blank, colors.wash, 0.42) : colors.wash}
               card={colors.bg}
               blank={colors.blank}
-              ink={colors.text}
-              ringWidth={role === "partner" ? 2 : 3}
               label={
                 seconds
                   ? `Hold ${i + 1}${
@@ -3971,7 +3478,7 @@ function Sets({
                 top: 0,
                 width: size,
                 height: size,
-                borderRadius: 999,
+                borderRadius: radii.pill,
                 borderWidth: 2,
                 borderColor: colors.text,
                 opacity: ringFade,
@@ -4169,7 +3676,7 @@ function WeightControl({
           onAccessibilityAction={(e) => onNudge(e.nativeEvent.actionName === "increment" ? 1 : -1)}
           onPress={() => (editing ? close() : start())}
           hitSlop={12}
-          style={({ pressed }) => ({ opacity: pressed && !editing ? 0.6 : 1 })}
+          style={({ pressed }) => ({ opacity: pressed && !editing ? dimmed.pressedText : 1 })}
         >
           {label ? (
             <Underline size={half} line={line} caret={caret}>
@@ -4227,8 +3734,7 @@ function WeightControl({
         <Animated.View
           key={direction}
           onStartShouldSetResponderCapture={mine}
-          accessibilityElementsHidden={!editing}
-          importantForAccessibility={editing ? "auto" : "no-hide-descendants"}
+          aria-hidden={!editing}
           style={{
             position: "absolute",
             // Level with the figures, whatever hangs under them.
@@ -4259,7 +3765,7 @@ function Step({ label, onPress }: { label: "−" | "+"; onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={label === "+" ? "More" : "Less"}
       onPress={() => {
-        Haptics.selectionAsync();
+        haptic.tick();
         onPress();
       }}
       hitSlop={9}
@@ -4268,7 +3774,7 @@ function Step({ label, onPress }: { label: "−" | "+"; onPress: () => void }) {
         height: 48,
         alignItems: "center",
         justifyContent: "center",
-        opacity: pressed ? 0.6 : 1,
+        opacity: pressed ? dimmed.pressedText : 1,
       })}
     >
       <View
@@ -4277,7 +3783,7 @@ function Step({ label, onPress }: { label: "−" | "+"; onPress: () => void }) {
           height: size,
           alignItems: "center",
           justifyContent: "center",
-          borderRadius: 999,
+          borderRadius: radii.pill,
           backgroundColor: "transparent",
           borderWidth: 1.5,
           borderColor: colors.line,
@@ -4317,28 +3823,22 @@ const SETTLE_MS = 650;
  * already done well is not the moment. A circle put wrong while it plays
  * takes it away at once. A success buzz says it under the thumb; the
  * heavier weight gets a second, firmer one.
- *
- * `well` is the lift as it stands, done well or not, for the send-off on Next.
  */
 function useCheer(state: ReturnType<typeof useSession>["state"]): {
   cheer: Cheer | null;
-  well: boolean;
 } {
   const cardActive = useCardActive();
   const active = state.active;
   const item = active && !isComplete(state) ? active.items[active.cursor] : undefined;
   const lift = !!item && isLift(item) && currentWarmup(state).length === 0;
   const say = lift && allSetsLogged(state) ? nextTime(state)?.say : undefined;
-  // A goal's step: on target, and more so when that owns it — or practice
-  // you've got, which owns it outright.
-  const goal = item && isGoal(item) ? goalVerdict(state, item)?.outcome : undefined;
-  const good = lift ? say === "hit" || say === "owned" : goal === "hit" || goal === "owned";
-  const big = lift ? say === "owned" : goal === "owned";
+  const good = say === "hit" || say === "owned";
+  const big = say === "owned";
   const key = active && item ? `${active.startedAt}:${active.cursor}` : "";
   // What the circles say now, the partner's too: any tap starts the wait again.
   const circles =
-    (lift || goal !== undefined) && item
-      ? `${item.logged.join()}|${item.supersetLogged?.join() ?? ""}|${item.got ? 1 : 0}`
+    lift && item
+      ? `${item.logged.join()}|${item.supersetLogged?.join() ?? ""}`
       : "";
 
   const [track, setTrack] = useState<{
@@ -4379,9 +3879,9 @@ function useCheer(state: ReturnType<typeof useSession>["state"]): {
   const firm = track.cheer?.big;
   useEffect(() => {
     if (id === undefined) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    haptic.done();
     const second = firm
-      ? setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium), 220)
+      ? setTimeout(haptic.set, 220)
       : undefined;
     // Spent once it has played, so a line drawn again later stays still.
     const spent = setTimeout(
@@ -4394,7 +3894,7 @@ function useCheer(state: ReturnType<typeof useSession>["state"]): {
     };
   }, [id, firm]);
 
-  return { cheer: good && track.cheer?.key === key ? track.cheer : null, well: good };
+  return { cheer: good && track.cheer?.key === key ? track.cheer : null };
 }
 
 /** How long the ripple takes to run through the circles and settle. */
@@ -4461,8 +3961,7 @@ function Burst({
 
   return (
     <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      aria-hidden
       style={{
         position: "absolute",
         left: 0,
@@ -4571,15 +4070,15 @@ function Why({
 }) {
   const colors = useColors();
   if (!prescription) return null;
-  const line = { textAlign: "center", color: colors.text, fontFamily: fonts.regular, fontSize: 19, lineHeight: 24 } as const;
+  const line = { textAlign: "center", color: colors.text, fontFamily: fonts.regular, ...font.lead } as const;
 
   if (result && feel) {
     return (
-      <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: 10 }}>
-        <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, fontSize: 22, lineHeight: 26 }}>
+      <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: space.m }}>
+        <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, ...font.heading }}>
           How did that feel?
         </Text>
-        <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flexDirection: "row", gap: space.s }}>
           {(Object.keys(FEEL_LABEL) as Feel[]).map((f) => {
             const on = feel.said === f;
             return (
@@ -4588,21 +4087,21 @@ function Why({
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  haptic.tick();
                   feel.onSay(f);
                 }}
                 style={({ pressed }) => ({
                   minHeight: 44,
-                  paddingHorizontal: 14,
+                  paddingHorizontal: space.l,
                   justifyContent: "center",
                   borderRadius: radii.button,
                   borderWidth: 2,
                   borderColor: colors.text,
                   backgroundColor: on ? colors.text : "transparent",
-                  opacity: pressed ? 0.7 : 1,
+                  opacity: pressed ? dimmed.pressed : 1,
                 })}
               >
-                <Text style={{ color: on ? colors.bg : colors.text, fontFamily: fonts.uiMedium, fontSize: 16 }}>
+                <Text style={{ color: on ? colors.bg : colors.text, fontFamily: fonts.uiMedium, fontSize: font.small.fontSize }}>
                   {FEEL_LABEL[f]}
                 </Text>
               </Pressable>
@@ -4622,9 +4121,9 @@ function Why({
     // Two voices, told apart by weight and strength, not by a box: the
     // fact that matters — what happens next time — in bold, and Klay's
     // remark over it, lighter and softer.
-    const remark = { textAlign: "center", color: colors.text, opacity: 0.72, fontFamily: fonts.regular, fontSize: 18, lineHeight: 23 } as const;
+    const remark = { textAlign: "center", color: colors.text, opacity: 0.72, fontFamily: fonts.regular, ...font.body } as const;
     return (
-      <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: 8 }}>
+      <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: space.s }}>
         {compact ? (
           <FitText least={0.75} style={remark}>
             {result.quip}
@@ -4636,7 +4135,7 @@ function Why({
         )}
         <View>
           {glow !== null ? <Glow key={glow} /> : null}
-          <FitText least={0.8} style={{ textAlign: "center", color: colors.text, fontFamily: fonts.bold, fontSize: 20 }}>
+          <FitText least={0.8} style={{ textAlign: "center", color: colors.text, fontFamily: fonts.bold, fontSize: font.lead.fontSize }}>
             {result.fact}
           </FitText>
         </View>
@@ -4704,11 +4203,11 @@ function Why({
       accessible
       accessibilityLabel={`Last time: ${weight}, ${last.reps.join(", ")} reps`}
       // "5 kg per hand" is long: where the circles don't fit beside it, they go under.
-      style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 10, rowGap: 6, minHeight: 32 }}
+      style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: space.m, rowGap: space.s, minHeight: 32 }}
     >
-      <Text style={{ color: colors.text, fontFamily: fonts.italic, fontSize: 19 }}>Last time</Text>
-      <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 19 }}>{weight}</Text>
-      <View style={{ flexDirection: "row", gap: 6, marginLeft: 4 }}>
+      <Text style={{ color: colors.text, fontFamily: fonts.italic, fontSize: font.lead.fontSize }}>Last time</Text>
+      <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>{weight}</Text>
+      <View style={{ flexDirection: "row", gap: space.s, marginLeft: space.xs }}>
         {last.reps.map((r, i) => (
           <View
             key={i}
@@ -4717,13 +4216,13 @@ function Why({
               height: mini,
               alignItems: "center",
               justifyContent: "center",
-              borderRadius: 999,
+              borderRadius: radii.pill,
               backgroundColor: r < last.target ? colors.raised : colors.cloud,
             }}
           >
             <Text
               style={{
-                marginTop: -2,
+                marginTop: -space.xxs,
                 color: r < last.target ? colors.text : colors.ink,
                 fontFamily: fonts.semibold,
                 fontSize: Math.round(mini * 0.6),
@@ -4785,18 +4284,18 @@ function Partner({
   return (
     <View
       style={{
-        gap: 8,
-        marginTop: 12,
-        borderRadius: 20,
+        gap: space.s,
+        marginTop: space.m,
+        borderRadius: radii.button,
         borderCurve: "continuous",
         backgroundColor: colors.surface,
-        paddingHorizontal: 16,
-        paddingTop: 10,
-        paddingBottom: 14,
+        paddingHorizontal: space.l,
+        paddingTop: space.m,
+        paddingBottom: space.l,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.italic, fontSize: 18 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+        <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.italic, fontSize: font.body.fontSize }}>
           Superset · {sets} sets of {target}
           {timed ? " seconds" : ""}
         </Text>
@@ -4809,25 +4308,25 @@ function Partner({
           style={({ pressed }) => ({
             width: 36,
             height: 36,
-            marginRight: -8,
+            marginRight: -space.s,
             alignItems: "center",
             justifyContent: "center",
-            opacity: pressed ? 0.5 : 1,
+            opacity: pressed ? dimmed.pressedText : 1,
           })}
         >
           <Icon name="close" size={16} color={colors.text} />
         </Pressable>
       </View>
 
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 12 }}>
-        <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 21 }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
+        <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
           {name}
         </Text>
         <Text
           style={{
             color: colors.text,
             fontFamily: fonts.semibold,
-            fontSize: 24,
+            fontSize: font.heading.fontSize,
             fontVariant: ["lining-nums", "tabular-nums"],
           }}
         >
@@ -4867,98 +4366,17 @@ function Action({
   arrow?: boolean;
   disabled?: boolean;
 }) {
-  const colors = useColors();
-  const glint = useContext(SendOff);
-  const on = !!fill && !disabled;
+  // The shared big button, in the card's colours: see `Button`.
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
+    <Button
+      label={label}
+      kind={fill ? "primary" : "secondary"}
+      size="large"
+      flex={1}
+      trailingIcon={arrow && fill && !disabled ? "forward" : undefined}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => ({
-        flex: 1,
-        minHeight: 60,
-        alignItems: "center",
-        justifyContent: "center",
-        flexDirection: "row",
-        gap: 10,
-        paddingHorizontal: 18,
-        borderRadius: radii.action,
-        borderCurve: "continuous",
-        backgroundColor: on ? colors.cloud : colors.surface,
-        opacity: pressed ? 0.8 : 1,
-      })}
-    >
-      <Text
-        numberOfLines={1}
-        style={{
-          flexShrink: 1,
-          color: on ? colors.ink : colors.text,
-          opacity: disabled ? 0.6 : 1,
-          fontFamily: on ? fonts.uiSemibold : fonts.ui,
-          fontSize: 19,
-        }}
-      >
-        {label}
-      </Text>
-      {arrow && on ? <Icon name="forward" size={20} color={colors.ink} /> : null}
-      {glint > 0 ? <Glint key={glint} /> : null}
-    </Pressable>
-  );
-}
-
-/**
- * The send-off for a lift done well: as you press Next, a soft band of light
- * passes over the button now in its place, left to right, once. The screen
- * has already moved on, so it is whatever comes next that carries it.
- */
-function Glint() {
-  const [width, setWidth] = useState(0);
-  const t = useMemo(() => new Animated.Value(0), []);
-  useEffect(() => {
-    if (!width) return;
-    Animated.timing(t, {
-      toValue: 1,
-      duration: 700,
-      easing: Easing.inOut(Easing.quad),
-      useNativeDriver: true,
-    }).start();
-  }, [t, width]);
-  return (
-    <View
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{
-        position: "absolute",
-        left: 0,
-        right: 0,
-        top: 0,
-        bottom: 0,
-        overflow: "hidden",
-        borderRadius: radii.action,
-        borderCurve: "continuous",
-        pointerEvents: "none",
-      }}
-    >
-      {width ? (
-        <Animated.View
-          style={{
-            position: "absolute",
-            top: -24,
-            bottom: -24,
-            left: 0,
-            width: 16,
-            backgroundColor: "rgba(255, 255, 255, 0.7)",
-            boxShadow: "0 0 22px 10px rgba(255, 255, 255, 0.45)",
-            opacity: t.interpolate({ inputRange: [0, 0.15, 0.8, 1], outputRange: [0, 1, 1, 0] }),
-            transform: [
-              { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [-40, width + 40] }) },
-              { rotate: "16deg" },
-            ],
-          }}
-        />
-      ) : null}
-    </View>
+    />
   );
 }
 
@@ -4970,13 +4388,15 @@ function Glint() {
  * tap goes back to it, and finishing as it is is always fine. How it went is
  * a short list of facts, one to a line. Nothing about tomorrow here.
  */
-function EndCard({ left, nothing, quip, facts, onFinish }: {
+function EndCard({ left, nothing, quip, facts, ups, onFinish }: {
   /** The cards not done, by index. */
   left: number[];
   /** Not one card done. */
   nothing: boolean;
   quip: string;
   facts: string[];
+  /** What moves up next time, a line a lift: see `goingUp`. */
+  ups: string[];
   onFinish: () => void;
 }) {
   const { state, setState } = useSession();
@@ -4984,40 +4404,42 @@ function EndCard({ left, nothing, quip, facts, onFinish }: {
   const items = state.active?.items ?? [];
   const headline = nothing ? "Nothing done yet" : left.length > 0 ? `${left.length} not done` : "Done";
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground, paddingHorizontal: 24, paddingTop: 28, paddingBottom: 22 }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 22, paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
-        <View style={{ gap: 6 }}>
-          <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: 14, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" }}>
+    <View style={{ flex: 1, backgroundColor: colors.ground, paddingHorizontal: space.xl, paddingTop: space.xxl, paddingBottom: space.xl }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: space.xl, paddingBottom: space.m }} showsVerticalScrollIndicator={false}>
+        <View style={{ gap: space.s }}>
+          <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" }}>
             End of workout
           </Text>
           <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 52, lineHeight: 58 }}>
             {headline}
           </Text>
           {nothing ? (
-            <Text style={{ color: colors.text, opacity: 0.85, fontFamily: fonts.regular, fontSize: 20, lineHeight: 27 }}>
+            <Text style={{ color: colors.text, opacity: 0.85, fontFamily: fonts.regular, ...font.lead }}>
               Swipe back to start, or end it here. It won't count, and {currentWorkout(state).name || "this workout"} stays next.
             </Text>
           ) : (
-            <Text style={{ color: colors.text, fontFamily: fonts.italic, fontSize: 24, lineHeight: 30 }}>{quip}</Text>
+            <Text style={{ color: colors.text, fontFamily: fonts.italic, ...font.heading }}>{quip}</Text>
           )}
         </View>
 
         {!nothing && facts.length > 0 ? (
           <View style={{ borderTopWidth: 1, borderTopColor: colors.line }}>
             {facts.map((fact) => (
-              <View key={fact} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-                <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 19, lineHeight: 25 }}>{fact}</Text>
+              <View key={fact} style={{ paddingVertical: space.m, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+                <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.lead }}>{fact}</Text>
               </View>
             ))}
           </View>
         ) : null}
 
+        {!nothing && ups.length > 0 ? <Receipt lines={ups} /> : null}
+
         {left.length > 0 && !nothing ? (
-          <View style={{ gap: 6 }}>
-            <Text style={{ color: colors.text, opacity: 0.85, fontFamily: fonts.regular, fontSize: 19, lineHeight: 25 }}>
+          <View style={{ gap: space.s }}>
+            <Text style={{ color: colors.text, opacity: 0.85, fontFamily: fonts.regular, ...font.lead }}>
               Swipe back to {left.length === 1 ? "it" : "them"}, or finish as it is.
             </Text>
-            <View style={{ gap: 6, marginTop: 4 }}>
+            <View style={{ gap: space.s, marginTop: space.xs }}>
               {left.slice(0, 5).map((i) => (
                 <Pressable
                   key={i}
@@ -5027,23 +4449,23 @@ function EndCard({ left, nothing, quip, facts, onFinish }: {
                   style={({ pressed }) => ({
                     flexDirection: "row",
                     alignItems: "center",
-                    gap: 14,
+                    gap: space.l,
                     minHeight: 52,
-                    paddingHorizontal: 14,
+                    paddingHorizontal: space.l,
                     borderRadius: radii.button,
                     borderCurve: "continuous",
                     backgroundColor: pressed ? colors.raised : colors.surface,
                   })}
                 >
                   <Mark family={itemFamily(items[i])} size={18} color={colors.text} />
-                  <WholeText style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, fontSize: 20 }}>
+                  <WholeText style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, fontSize: font.lead.fontSize }}>
                     {cardName(state, i)}
                   </WholeText>
                   <Icon name="previous" size={15} color={colors.text} />
                 </Pressable>
               ))}
               {left.length > 5 ? (
-                <Text style={{ color: colors.text, opacity: 0.75, fontFamily: fonts.italic, fontSize: 17, paddingLeft: 14 }}>
+                <Text style={{ color: colors.text, opacity: 0.75, fontFamily: fonts.italic, fontSize: font.body.fontSize, paddingLeft: space.l }}>
                   and {left.length - 5} more
                 </Text>
               ) : null}
@@ -5052,26 +4474,53 @@ function EndCard({ left, nothing, quip, facts, onFinish }: {
         ) : null}
       </ScrollView>
 
-      <Pressable
-        accessibilityRole="button"
+      <Button
+        kind="primary"
+        size="large"
+        label={nothing ? "End without training" : left.length > 0 ? "Finish as it is" : "Finish workout"}
         onPress={onFinish}
-        style={({ pressed }) => ({
-          minHeight: 60,
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: radii.button,
-          borderCurve: "continuous",
-          backgroundColor: colors.cloud,
-          opacity: pressed ? 0.8 : 1,
-        })}
-      >
-        <Text style={{ color: colors.ink, fontFamily: fonts.semibold, fontSize: 21 }}>
-          {nothing ? "End without training" : left.length > 0 ? "Finish as it is" : "Finish workout"}
-        </Text>
-      </Pressable>
+      />
     </View>
   );
 }
+
+/**
+ * What the workout earned, read out: the lifts going up next time, one line
+ * at a time with a soft tick each, the first time you reach the end card —
+ * a receipt for the work. Laid out from the start, so nothing moves as the
+ * lines arrive; with Reduce Motion they are simply there.
+ */
+function Receipt({ lines }: { lines: string[] }) {
+  const colors = useColors();
+  const onTop = useCardActive();
+  const still = useReduceMotion();
+  const [shown, setShown] = useState(still ? lines.length : 0);
+  const playing = onTop && shown < lines.length;
+  useEffect(() => {
+    if (!playing) return;
+    const next = setTimeout(() => {
+      haptic.tick();
+      setShown((n) => n + 1);
+    }, shown === 0 ? RECEIPT.first : RECEIPT.each);
+    return () => clearTimeout(next);
+  }, [playing, shown]);
+  return (
+    <View style={{ gap: space.s }}>
+      <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" }}>
+        Going up
+      </Text>
+      <View style={{ gap: space.xs }}>
+        {lines.map((line, i) => (
+          <Text key={line} variant="lead" style={{ color: colors.text, fontFamily: fonts.medium, opacity: i < shown ? 1 : 0 }}>
+            {line}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+/** The receipt's pace: a beat before the first line, then one line each. */
+const RECEIPT = { first: 450, each: 320 } as const;
 
 function Finished({
   hasSession,
@@ -5126,6 +4575,7 @@ function Finished({
           nothing={items.length > 0 && left.length === items.length}
           quip={quip}
           facts={facts as string[]}
+          ups={goingUp(state)}
           onFinish={close}
         />
       </Field>
@@ -5139,12 +4589,12 @@ function Finished({
         justifyContent: "space-between",
         backgroundColor: colors.bg,
         paddingTop: insets.top + 90,
-        paddingHorizontal: 22,
+        paddingHorizontal: space.xl,
         // The floating bar sits over the foot of the screen; clear it.
-        paddingBottom: barSpace + 14,
+        paddingBottom: barSpace + space.l,
       }}
     >
-      <Column style={{ gap: 12 }}>
+      <Column style={{ gap: space.m }}>
         <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 60, lineHeight: 66 }}>
           Done.
         </Text>
@@ -5154,13 +4604,12 @@ function Finished({
               style={{
                 color: mood === "perfect" ? colors.rise : colors.text,
                 fontFamily: fonts.italic,
-                fontSize: 28,
-                lineHeight: 34,
+                ...font.title,
               }}
             >
               {quip}
             </Text>
-            <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 19, lineHeight: 26 }}>
+            <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.lead }}>
               {facts.join(" ")}
             </Text>
           </>

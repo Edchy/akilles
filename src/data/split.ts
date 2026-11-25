@@ -25,10 +25,10 @@ import type { WorkoutKind } from "@/data/kinds";
  * lighter bench another — and each scheme keeps its own weight and its own
  * rung. See the `history` key in `store/session.ts`.
  */
-export type NamedScheme = "strength" | "volume" | "pump" | "speed";
+type NamedScheme = "strength" | "volume" | "pump" | "speed";
 export type Scheme = NamedScheme | `${number}-${number}`;
 
-export const LADDERS: Record<NamedScheme, number[]> = {
+const LADDERS: Record<NamedScheme, number[]> = {
   strength: [5, 6, 8],
   volume: [8, 10, 12],
   pump: [12, 15, 20],
@@ -37,7 +37,7 @@ export const LADDERS: Record<NamedScheme, number[]> = {
   speed: [3],
 };
 
-export const SETS: Record<NamedScheme, number> = {
+const SETS: Record<NamedScheme, number> = {
   strength: 4,
   volume: 3,
   pump: 3,
@@ -77,7 +77,7 @@ export const HIGH_REPS_SCHEME: Scheme = `${HIGH_REPS_RANGE.min}-${HIGH_REPS_RANG
  * only add tiredness. Lifts that do their best work elsewhere keep their own
  * range in any slot — see `ownRange` in `lib/progression.ts`.
  */
-export const DEFAULT_REPS = { min: 6, max: 10 } as const;
+const DEFAULT_REPS = { min: 6, max: 10 } as const;
 export const DEFAULT_SCHEME: Scheme = `${DEFAULT_REPS.min}-${DEFAULT_REPS.max}`;
 
 /** Snap a rep count onto the range's even steps. */

@@ -38,7 +38,7 @@ const CLAY_SET = "inset 0 3px 0 rgba(255, 255, 255, 0.9), inset 0 -6px 10px rgba
 /** A set not done: pressed into the card, not standing on it. */
 const HOLLOW = "inset 0 4px 9px rgba(80, 40, 10, 0.32)";
 /** How far it stands off the card, on its ledge — and how far a press takes it down. */
-export const LEDGE = 4;
+const LEDGE = 4;
 /** A set logged: how long the colour takes to rise and fill it. Quick: it is there as the finger lifts. */
 const FILL_MS = 140;
 /** Let go: back up off the ledge, with a small bounce. */
@@ -48,14 +48,9 @@ export function SetCircle({
   size,
   filled,
   zero = false,
-  short,
-  level = 1,
   wash,
   card,
   blank = CLAY_LOOK.well,
-  ink,
-  ringWidth = 3,
-  seed = 0,
   label,
   hint,
   onTap,
@@ -68,24 +63,12 @@ export function SetCircle({
   filled: boolean;
   /** Logged as 0, a set not done: no wash, just the 0. */
   zero?: boolean;
-  /** Logged under the target: an outline instead of a filled circle. */
-  short: boolean;
-  /**
-   * How full a logged set is, the reps over the target: 1 on target, 0.9 for
-   * 9 of 10. The letterpress stamp fills to this level, like a glass.
-   */
-  level?: number;
   /** What a done set fills with: the deep clay on target, a paler one short of it. */
   wash: string;
   /** The card's own colour: a set not done (0) is a hollow pressed into it. */
   card: string;
   /** A set not yet done: a lump a step off the card. Cream unless the card is dark. */
   blank?: string;
-  /** The ring's colour. */
-  ink: string;
-  ringWidth?: number;
-  /** Which circle: each one's ring and wash are drawn a little differently. */
-  seed?: number;
   label: string;
   hint: string;
   onTap: () => void;

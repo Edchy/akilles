@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Button } from "@/components/buttons";
+import { Button, ChoiceRow, ConfirmRemove, UndoLine } from "@/components/buttons";
 import { Pressable, View } from "react-native";
 import Animated, { useAnimatedProps, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { duration, PRESS_SCALE, spring } from "@/constants/motion";
@@ -13,8 +13,6 @@ import { AddExerciseSheet, AnyExerciseRow, SwapBrowser, type AddBlock } from "@/
 import { Count, Setting, Step } from "@/components/controls";
 import { DragList, type Drag } from "@/components/drag-list";
 import { useDraft } from "@/components/draft-scope";
-import { WorkoutGoals } from "@/components/goals";
-import { GOALS_ON } from "@/data/goals";
 import { ClaySheen } from "@/components/card-clay";
 import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
@@ -31,7 +29,7 @@ import {
 } from "@/components/sheet";
 import { NoteField } from "@/components/note";
 import { WeightField } from "@/components/weight-field";
-import { CLAY_LOOK, cardOf, colors, fonts, radii } from "@/constants/theme";
+import { CLAY_LOOK, cardOf, colors, fonts, radii, font, space, dimmed } from "@/constants/theme";
 import {
   cardioPool,
   mobilityPool,
@@ -90,6 +88,7 @@ import {
   seeTip,
   seenTip,
 } from "@/store/session";
+import { DECORATIVE } from "@/lib/decorative";
 
 /** Screen-reader stand-ins for dragging: step a row up or down one place. */
 const moveActions = (drag: Drag) => ({
@@ -175,12 +174,12 @@ export function Modules({ onDragChange }: { onDragChange: (dragging: boolean) =>
   };
 
   return (
-    <View style={{ gap: 16 }} onTouchStart={() => rowHint && setRowHintGone(true)}>
+    <View style={{ gap: space.l }} onTouchStart={() => rowHint && setRowHintGone(true)}>
       {/* What the list is and how to handle it, said once (see `components/tips.tsx`). */}
       <InlineTip id="plan" />
       {/* A plan just made in Settings: nothing in it yet. */}
       {items.length === 1 ? (
-        <Text style={{ color: colors.text, fontSize: 19, lineHeight: 27 }}>
+        <Text style={{ color: colors.text, ...font.lead }}>
           No workouts in this plan yet. Add your first with the + button.
         </Text>
       ) : null}
@@ -228,18 +227,13 @@ export function Modules({ onDragChange }: { onDragChange: (dragging: boolean) =>
       </Round>
 
       {notice && (!notice.after || state === notice.after) ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-          <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: colors.text, fontSize: 17, lineHeight: 24 }}>
+        notice.before ? (
+          <UndoLine text={notice.text} onUndo={() => { setState((s) => (s === notice.after ? notice.before! : s)); setNotice(null); }} />
+        ) : (
+          <Text accessibilityLiveRegion="polite" variant="body" style={{ color: colors.text }}>
             {notice.text}
           </Text>
-          {notice.before ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Undo" hitSlop={8}
-              onPress={() => { setState((s) => (s === notice.after ? notice.before! : s)); setNotice(null); }}
-              style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
-              <Text ui style={{ color: colors.rise, fontSize: 17 }}>Undo</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        )
       ) : null}
     </View>
   );
@@ -286,7 +280,7 @@ function Round({ count, rowHeight, children }: { count: number; rowHeight: numbe
       </View>
       <View style={{ width: ROUND }}>
         {shown ? (
-          <Svg pointerEvents="none" width={ROUND} height={height} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Svg pointerEvents="none" width={ROUND} height={height} {...DECORATIVE}>
             <AnimatedPath
               d={`M2 ${last} H10 Q${ROUND - 6} ${last} ${ROUND - 6} ${last - 18} V${first + 18} Q${ROUND - 6} ${first} 10 ${first} H4`}
               stroke={colors.muted}
@@ -342,7 +336,7 @@ export function NewWorkoutButton({ bottom }: { bottom: number }) {
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: colors.text,
-          shadowColor: "#000",
+          shadowColor: colors.shade,
           shadowOpacity: 0.18,
           shadowRadius: 10,
           shadowOffset: { width: 0, height: 4 },
@@ -361,17 +355,17 @@ export function NewWorkoutOptions({ onKind, onCopy }: { onKind: (kind: WorkoutKi
   const sources = planWorkouts(state);
   const row = (key: string, label: string, detail: string, onPress: () => void, mark?: Family) => (
     <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${label}. ${detail}`} onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 60, flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderCurve: "continuous", backgroundColor: colors.surface, opacity: pressed ? 0.6 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 60, flexDirection: "row", alignItems: "center", gap: space.l, paddingHorizontal: space.l, paddingVertical: space.m, borderRadius: radii.row, borderCurve: "continuous", backgroundColor: colors.surface, opacity: pressed ? dimmed.pressedText : 1 })}>
       <View style={{ width: 20, alignItems: "center" }}>{mark ? <Mark family={mark} size={18} /> : <Icon name="plus" size={16} color={colors.muted} />}</View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ color: colors.text, fontSize: 19 }}>{label}</Text>
-        <Text style={{ color: colors.muted, fontSize: 16, fontStyle: "italic" }}>{detail}</Text>
+      <View style={{ flex: 1, gap: space.xxs }}>
+        <Text style={{ color: colors.text, fontSize: font.lead.fontSize }}>{label}</Text>
+        <Text style={{ color: colors.muted, fontSize: font.small.fontSize, fontStyle: "italic" }}>{detail}</Text>
       </View>
     </Pressable>
   );
 
   return (
-    <View style={{ gap: 10, paddingTop: 12 }}>
+    <View style={{ gap: space.m, paddingTop: space.m }}>
       <SectionLabel>{copying ? "Copy which workout?" : "What kind of workout?"}</SectionLabel>
       {copying
         ? sources.map((w) => row(w.id, w.name || "Untitled", `${w.exercises.length} exercise${w.exercises.length === 1 ? "" : "s"}`, () => onCopy(w.id), workoutFamily(state, w)))
@@ -398,7 +392,7 @@ const KIND_MARK: Record<WorkoutKind, Family | undefined> = {
  * What the Plan calls the workout the Next up tab shows: the one you are
  * doing, else the one up next — whichever day you get to it.
  */
-export const nextWord = (state: SessionState): string =>
+const nextWord = (state: SessionState): string =>
   state.active ? "In progress" : "Next up";
 
 /**
@@ -461,11 +455,11 @@ function WorkoutRow({
         style={({ pressed }) => ({
           flexDirection: "row",
           alignItems: "center",
-          gap: 14,
+          gap: space.l,
           minHeight: 84,
-          paddingLeft: 24,
-          paddingRight: 20,
-          paddingVertical: 16,
+          paddingLeft: space.xl,
+          paddingRight: space.xl,
+          paddingVertical: space.l,
           borderRadius: radii.card,
           borderCurve: "continuous",
           backgroundColor: paused ? colors.surface : fill.bg,
@@ -474,36 +468,37 @@ function WorkoutRow({
           // A soft lump of clay.
           boxShadow: paused ? undefined : CLAY_LOOK.bump,
           overflow: "hidden",
-          opacity: pressed && !drag.active ? 0.7 : 1,
+          opacity: pressed && !drag.active ? dimmed.pressed : 1,
         })}
       >
         <ClaySheen id={`plan-${workout.id}`} />
         {/* Paused: the shape goes grey and the words step back, so it reads
             as out of the loop at a glance; "Paused" says it in words too, and
             it comes back with a swipe left, Resume. */}
-        <View style={{ flex: 1, gap: 2, opacity: paused ? 0.5 : 1 }}>
+        <View style={{ flex: 1, gap: space.xxs, opacity: paused ? dimmed.disabled : 1 }}>
+          {/* "Next up" on the name's line, so the line under it has the whole width. */}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
+            <Text
+              numberOfLines={1}
+              style={{ flex: 1, color: ink, fontFamily: fonts.display, ...font.title }}
+            >
+              {workout.name || "Untitled"}
+            </Text>
+            {!paused && isNext ? (
+              <Text ui style={{ color: ink, fontSize: font.small.fontSize, fontWeight: "600" }}>
+                {nextWord(state)}
+              </Text>
+            ) : null}
+          </View>
           <Text
             numberOfLines={1}
-            style={{ color: ink, fontFamily: fonts.display, fontSize: 28, lineHeight: 34 }}
-          >
-            {workout.name || "Untitled"}
-          </Text>
-          <Text
-            numberOfLines={1}
-            style={{ color: paused ? colors.muted : ink, fontSize: 16, fontStyle: "italic" }}
+            style={{ color: paused ? colors.muted : ink, fontSize: font.small.fontSize, fontStyle: "italic" }}
           >
             {[paused ? "Paused" : "", workout.subtitle, `${count} exercise${count === 1 ? "" : "s"}`]
               .filter(Boolean)
               .join(" · ")}
           </Text>
         </View>
-        {paused ? null : isNext ? (
-          <Text ui
-            style={{ color: ink, fontSize: 15, fontWeight: "600" }}
-          >
-            {nextWord(state)}
-          </Text>
-        ) : null}
         {paused ? (
           // Resuming is the one thing you come to a paused row for: in sight,
           // not behind a swipe.
@@ -514,16 +509,16 @@ function WorkoutRow({
             onPress={onPause}
             style={({ pressed }) => ({
               minHeight: 40,
-              paddingHorizontal: 14,
+              paddingHorizontal: space.l,
               justifyContent: "center",
               borderRadius: radii.button,
               borderCurve: "continuous",
               borderWidth: 1.5,
               borderColor: colors.text,
-              opacity: pressed ? 0.6 : 1,
+              opacity: pressed ? dimmed.pressedText : 1,
             })}
           >
-            <Text ui style={{ color: colors.text, fontSize: 15, fontWeight: "700" }}>Resume</Text>
+            <Text ui style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "700" }}>Resume</Text>
           </Pressable>
         ) : (
           <Icon name="open" size={15} color={ink} />
@@ -563,6 +558,13 @@ export function WorkoutSheet({
   const [adding, setAdding] = useState<EntryPart | "main" | null>(null);
   const [dragging, setDragging] = useState(false);
   const draft = useDraft();
+  // A row just swiped away, held so it can be put back, said under its block.
+  const [removed, setRemoved] = useState<{ text: string; part: BlockName; before: SessionState; after: SessionState } | null>(null);
+  const remove = (name: BlockName, what: string, change: (s: SessionState) => SessionState) => {
+    const after = change(state);
+    setRemoved({ text: `${what} removed.`, part: name, before: state, after });
+    setState(() => after);
+  };
 
   const close = () => {
     setSlot(null);
@@ -580,7 +582,10 @@ export function WorkoutSheet({
   // remove, as anywhere.
   const part = (name: BlockName) => {
     const list = partContents(state, workout, name);
-    return list.length ? (
+    const undo = removed && removed.part === name && state === removed.after ? removed : null;
+    return (
+      <>
+      {list.length ? (
       <DragList
         data={list}
         keyOf={(p) => p.id}
@@ -601,7 +606,7 @@ export function WorkoutSheet({
                 entry={e}
                 drag={drag}
                 onOpen={() => embedded ? router.push({ pathname: "/plan-editor/exercise", params: { id: workout.id, slot: e.id } }) : setSlot(e.id)}
-                onRemove={() => setState((s) => removeEntry(s, workout.id, e.id))}
+                onRemove={() => remove(name, byId(chosen(state, workout.id, e))?.name ?? "Exercise", (s) => removeEntry(s, workout.id, e.id))}
               />
             );
           }
@@ -614,7 +619,7 @@ export function WorkoutSheet({
                 detail={cardioAmount(plan)}
                 drag={drag}
                 onPress={() => setBlock({ placed: p, part: name })}
-                onRemove={() => setState((s) => setCardio(s, workout.id, p.cardio, null))}
+                onRemove={() => remove(name, plan.machine.name, (s) => setCardio(s, workout.id, p.cardio, null))}
               />
             );
           }
@@ -626,12 +631,17 @@ export function WorkoutSheet({
               detail={`about ${routineMinutes(routine)} min`}
               drag={drag}
               onPress={() => setBlock({ placed: p, part: name })}
-              onRemove={() => setState((s) => chooseRoutine(s, workout.id, p.routine, null))}
+              onRemove={() => remove(name, routine.name, (s) => chooseRoutine(s, workout.id, p.routine, null))}
             />
           );
         }}
       />
-    ) : null;
+    ) : null}
+      {undo ? (
+        <UndoLine text={undo.text} onUndo={() => { setState((s) => (s === undo.after ? undo.before : s)); setRemoved(null); }} />
+      ) : null}
+      </>
+    );
   };
 
   // One "Add" at the foot of each block, and one sheet behind it: exercises,
@@ -660,7 +670,7 @@ export function WorkoutSheet({
       detail: name === "start" ? "To get moving" : "Stretches and moves",
       family: "mobility",
       choose: (done) => (
-        <View style={{ gap: 6 }}>
+        <View style={{ gap: space.s }}>
           {routinesFor(state, name === "start" ? "warmup" : "end").map((m) => (
             <Choice
               key={m.id}
@@ -686,18 +696,18 @@ export function WorkoutSheet({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 8,
+        gap: space.s,
         minHeight: 52,
         borderRadius: radii.card,
         borderCurve: "continuous",
         borderWidth: 1.5,
         borderStyle: "dashed",
         borderColor: colors.muted,
-        opacity: pressed ? 0.6 : 1,
+        opacity: pressed ? dimmed.pressedText : 1,
       })}
     >
       <Icon name="plus" size={16} color={colors.text} />
-      <Text ui style={{ color: colors.text, fontSize: 17, fontWeight: "700" }}>Add</Text>
+      <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>Add</Text>
     </Pressable>
   );
 
@@ -705,9 +715,9 @@ export function WorkoutSheet({
     <Sheet embedded={embedded} visible full title={draft?.isNew ? "New workout" : "Edit workout"} closeLabel="Done" scrollEnabled={!dragging} onClose={close}
       page={entry ? <SlotSheet key={entry.id} embedded workoutId={workout.id} entry={entry} onClose={() => setSlot(null)} /> : undefined}
     >
-      <View style={{ gap: 28, paddingTop: 4 }}>
+      <View style={{ gap: space.xxl, paddingTop: space.xs }}>
         {/* The name, and what it trains, ready to type in: no Rename step. */}
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: space.m }}>
           <Field
             value={workout.name}
             placeholder="Name"
@@ -734,7 +744,7 @@ export function WorkoutSheet({
           {part("main")}
           {addButton("main")}
           {balanceNotes(state, workout).map((note) => (
-            <Text key={note} style={{ color: colors.text, fontSize: 16, lineHeight: 22, fontStyle: "italic" }}>{note}</Text>
+            <Text key={note} style={{ color: colors.text, ...font.small, fontStyle: "italic" }}>{note}</Text>
           ))}
         </Part>
 
@@ -743,7 +753,6 @@ export function WorkoutSheet({
           {addButton("finish")}
         </Part>
 
-        {GOALS_ON ? <WorkoutGoals workoutId={workout.id} /> : null}
       </View>
 
       {/* Adding and conditioning keep their own editors. Lifts use the page above. */}
@@ -779,7 +788,7 @@ const BLOCK_NAME: Record<EntryPart | "main", string> = { start: "Start", main: "
 /** One part of a workout: its name, small, and what is in it. */
 function Part({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: space.s }}>
       <SectionLabel>{label}</SectionLabel>
       {children}
     </View>
@@ -827,11 +836,11 @@ function Row({
         style={({ pressed }) => ({
           flexDirection: "row",
           alignItems: "center",
-          gap: 12,
+          gap: space.m,
           minHeight: 64,
-          paddingLeft: drag ? 10 : 16,
-          paddingRight: 16,
-          paddingVertical: 10,
+          paddingLeft: drag ? space.m : space.l,
+          paddingRight: space.l,
+          paddingVertical: space.m,
           borderRadius: radii.card,
           borderCurve: "continuous",
           backgroundColor: fill.bg,
@@ -839,15 +848,15 @@ function Row({
           borderColor: lifted ? colors.text : "transparent",
           boxShadow: CLAY_LOOK.bump,
           overflow: "hidden",
-          opacity: pressed && !lifted ? 0.6 : 1,
+          opacity: pressed && !lifted ? dimmed.pressedText : 1,
         })}
       >
         {drag ? <Icon name="grip" size={16} color={ink} /> : null}
         <View style={{ width: 18, alignItems: "center" }}><Mark family={family} size={16} color={ink} /></View>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: space.xxs }}>
           {/* An exercise's name is never cut: it comes down a little, then wraps. */}
-          <WholeText least={0.85} style={{ color: ink, fontSize: 19 }}>{title}</WholeText>
-          {detail ? <Text ui style={{ color: ink, opacity: 0.85, fontSize: 15 }}>{detail}</Text> : null}
+          <WholeText least={0.85} style={{ color: ink, fontSize: font.lead.fontSize }}>{title}</WholeText>
+          {detail ? <Text ui style={{ color: ink, opacity: 0.85, fontSize: font.small.fontSize }}>{detail}</Text> : null}
         </View>
         <Icon name="open" size={14} color={ink} />
       </Pressable>
@@ -919,24 +928,24 @@ function CardioSheet({
   const target = plan.course !== undefined ? { course: plan.course } : { minutes: plan.minutes };
 
   return (
-    <Sheet visible title={choosing ? "Choose cardio" : "Cardio"}
-      closeLabel={choosing ? "Back" : "Done"} onClose={choosing ? () => setChoosing(false) : close}>
+    <Sheet visible title={choosing ? "Choose cardio" : "Cardio"} closeLabel="Done"
+      onBack={choosing ? () => setChoosing(false) : undefined} onClose={close}>
       {choosing ? (
-        <View style={{ gap: 12, paddingTop: 12 }}>
+        <View style={{ gap: space.m, paddingTop: space.m }}>
           <CardioChoices options={cardioPool()} current={plan.machine.id} onPick={(id) => {
             setState((s) => chooseCardio(restoreConditioning(s, id), workout.id, where, id));
             setChoosing(false);
           }} />
         </View>
       ) : (
-        <View style={{ gap: 28, paddingTop: 12 }}>
+        <View style={{ gap: space.xxl, paddingTop: space.m }}>
           <OpenRow title={plan.machine.name} detail="Swap for another" onPress={() => setChoosing(true)} />
           <CardioTarget
             exercise={plan.machine}
             target={target}
             onChange={(length) => setState((s) => setCardio(s, workout.id, where, { machine: plan.machine.id, ...length }))}
           />
-          <Text style={{ color: colors.muted, fontSize: 17, lineHeight: 23 }}>
+          <Text style={{ color: colors.muted, ...font.body }}>
             Changes here are for {workout.name || "this workout"} only.
           </Text>
           <BigButton label="Remove from this workout" quiet onPress={() => { setState((s) => setCardio(s, workout.id, where, null)); close(); }} />
@@ -974,8 +983,8 @@ function MobilitySheet({
 
   return (
     <Sheet visible title="Mobility" closeLabel="Done" onClose={onClose}>
-      <View style={{ gap: 28, paddingTop: 12 }}>
-        <View style={{ gap: 6 }}>
+      <View style={{ gap: space.xxl, paddingTop: space.m }}>
+        <View style={{ gap: space.s }}>
           {routinesFor(state, use).map((m) => (
             <Choice
               key={m.id}
@@ -986,7 +995,7 @@ function MobilitySheet({
             />
           ))}
         </View>
-        <Text style={{ color: colors.muted, fontSize: 17, lineHeight: 23 }}>
+        <Text style={{ color: colors.muted, ...font.body }}>
           To change the moves in a routine, open it in the Library, under Mobility.
         </Text>
         {routine ? (
@@ -1035,13 +1044,11 @@ export function SlotSheet({
   onClose: () => void;
 }) {
   const { state, setState } = useSession();
-  const [confirming, setConfirming] = useState(false);
   const [choosing, setChoosing] = useState(false);
   // "Any exercise": the whole library, not only this kind.
   const [anywhere, setAnywhere] = useState(false);
 
   const close = () => {
-    setConfirming(false);
     setChoosing(false);
     setAnywhere(false);
     onClose();
@@ -1093,8 +1100,8 @@ export function SlotSheet({
     }
     return (
       <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title={`Replace ${exercise?.name ?? "exercise"}`} onClose={cancel}>
-        <View style={{ gap: 6, paddingTop: 12 }}>
-          <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 22, marginBottom: 12 }}>
+        <View style={{ gap: space.s, paddingTop: space.m }}>
+          <Text style={{ color: colors.muted, ...font.small, marginBottom: space.m }}>
             Choose a replacement for future sessions of this workout.
           </Text>
           {[...options, ...library.map((e) => e.id)].filter((id) => id !== exerciseId).map((id) => (
@@ -1107,7 +1114,7 @@ export function SlotSheet({
               onPreview={() => preview(id)}
             />
           ))}
-          <View style={{ marginTop: 12 }}>
+          <View style={{ marginTop: space.m }}>
             <AnyExerciseRow onPress={() => setAnywhere(true)} />
           </View>
         </View>
@@ -1117,23 +1124,23 @@ export function SlotSheet({
 
   return (
     <Sheet embedded={embedded} visible onBack={close} scrollKey="settings" title={exercise?.name ?? "Exercise"} closeLabel="Done" onClose={close}>
-      <View style={{ gap: 36, paddingTop: 12 }}>
-        <View style={{ flexDirection: "row", gap: 10 }}>
+      <View style={{ gap: space.xxxl, paddingTop: space.m }}>
+        <View style={{ flexDirection: "row", gap: space.m }}>
           <Action icon="swap" label="Swap exercise" onPress={() => embedded ? router.push({ pathname: "/plan-editor/replacements", params: { id: workoutId, slot: entry.id } }) : setChoosing(true)} />
           <Action icon="info" label="How to do it" onPress={() => preview(exerciseId)} />
         </View>
 
         {entry.derive ? null : <WeightField key={exerciseId} exerciseId={exerciseId} />}
 
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: space.m }}>
           <SectionLabel>Sets and reps</SectionLabel>
           <View
             style={{
               borderRadius: radii.card,
               borderCurve: "continuous",
               backgroundColor: colors.surface,
-              paddingHorizontal: 18,
-              paddingVertical: 6,
+              paddingHorizontal: space.l,
+              paddingVertical: space.s,
             }}
           >
             <Setting label="Sets">
@@ -1154,7 +1161,7 @@ export function SlotSheet({
 
             {fixedRange ? (
               <Setting label="Reps" last>
-                <Text style={{ color: colors.faint, fontSize: 15 }}>
+                <Text style={{ color: colors.faint, fontSize: font.small.fontSize }}>
                   {repLabel(entry.scheme)}, fast
                 </Text>
               </Setting>
@@ -1196,7 +1203,7 @@ export function SlotSheet({
             )}
           </View>
           {fixedRange ? null : (
-            <Text style={{ color: colors.faint, fontSize: 13, lineHeight: 19 }}>
+            <Text style={{ color: colors.faint, ...font.caption }}>
               Reps climb two at a time from the fewest to the most, then the weight goes up.
               {own ? ` This one does its best work at ${own.min} to ${own.max} reps, so it stays there.` : ""}
             </Text>
@@ -1205,23 +1212,20 @@ export function SlotSheet({
 
         {/* The exercise's own note: the one the Library edits and the
             workout shows under the name. */}
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: space.m }}>
           <SectionLabel>Note</SectionLabel>
           <NoteField key={exerciseId} id={exerciseId} hint="Shows under the name whenever you do this exercise, in any workout." />
         </View>
-        <View style={{ gap: 4 }}>
-          {confirming ? (
-            <>
-              <BigButton label={`Remove ${exercise?.name ?? "exercise"}`} danger onPress={() => {
-                setState((s) => removeEntry(s, workoutId, entry.id));
-                close();
-              }} />
-              <TextButton label="Keep it" onPress={() => setConfirming(false)} />
-            </>
-          ) : (
-            <BigButton label="Remove from this workout" quiet onPress={() => setConfirming(true)} />
-          )}
-        </View>
+        <ConfirmRemove
+          key={entry.id}
+          label="Remove from this workout"
+          confirmLabel={`Remove ${exercise?.name ?? "exercise"}`}
+          warning="It leaves this workout only. It stays in the Library and in your history."
+          onConfirm={() => {
+            setState((s) => removeEntry(s, workoutId, entry.id));
+            close();
+          }}
+        />
       </View>
     </Sheet>
   );
@@ -1235,7 +1239,7 @@ function Action({ icon, label, onPress }: { icon: "swap" | "info"; label: string
 
 /**
  * One of a list to pick from: an exercise for a slot, a machine, a routine.
- * The picked one is filled in and ticked; one another slot is using is dimmed.
+ * Drawn by the shared `ChoiceRow`: the picked one says Now, one in use is faded.
  */
 function Choice({
   label,
@@ -1255,58 +1259,21 @@ function Choice({
   onPreview?: () => void;
 }) {
   const choice = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: active, disabled: used }}
-      disabled={used}
-      onPress={() => {
-        if (!active) onPress();
-      }}
-      style={({ pressed }) => ({
-        flex: onPreview ? 1 : undefined,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        minHeight: 58,
-        paddingHorizontal: 16,
-        borderRadius: 16,
-        borderCurve: "continuous",
-        backgroundColor: active ? colors.cloud : colors.surface,
-        opacity: used ? 0.35 : pressed ? 0.7 : 1,
-      })}
-    >
-      <Text
-        style={{
-          flex: 1,
-          color: active ? colors.ink : colors.text,
-          fontSize: 17,
-          fontWeight: active ? "800" : "600",
+    <View style={{ flex: onPreview ? 1 : undefined }}>
+      <ChoiceRow
+        label={label}
+        detail={detail}
+        current={active}
+        taken={used}
+        onPress={() => {
+          if (!active) onPress();
         }}
-      >
-        {label}
-      </Text>
-      {detail ? (
-        <Text ui
-          style={{
-            color: active ? colors.ink : colors.faint,
-            fontSize: 14,
-            fontWeight: "700",
-            fontVariant: ["tabular-nums"],
-          }}
-        >
-          {detail}
-        </Text>
-      ) : null}
-      {used ? (
-        <Text ui style={{ color: colors.faint, fontSize: 14, fontStyle: "italic" }}>in use</Text>
-      ) : active ? (
-        <Icon name="check" size={16} color={colors.ink} />
-      ) : null}
-    </Pressable>
+      />
+    </View>
   );
   if (!onPreview) return choice;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
       {choice}
       <Pressable
         accessibilityRole="button"
@@ -1315,11 +1282,11 @@ function Choice({
         style={({ pressed }) => ({
           width: 44,
           height: 44,
-          borderRadius: 22,
+          borderRadius: radii.pill,
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: colors.raised,
-          opacity: pressed ? 0.7 : 1,
+          opacity: pressed ? dimmed.pressed : 1,
         })}
       >
         <Icon name="info" size={22} color={colors.text} />
@@ -1358,11 +1325,11 @@ function Field({
       returnKeyType="done"
       style={{
         minHeight: size ? 64 : 52,
-        paddingHorizontal: 16,
-        borderRadius: 16,
+        paddingHorizontal: space.l,
+        borderRadius: radii.row,
         backgroundColor: colors.surface,
         color: colors.text,
-        fontSize: size ? 26 : 16,
+        fontSize: size ? font.title.fontSize : font.small.fontSize,
         fontWeight: size ? "700" : "600",
       }}
     />

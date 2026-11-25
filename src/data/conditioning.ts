@@ -16,7 +16,7 @@
  */
 
 /** What a machine measures, and in what unit the number is entered. */
-export type CardioMetric = {
+type CardioMetric = {
   /** Unit the distance is entered and stored in. */
   unit: "km" | "m" | "skips" | "reps";
   /** Decimals shown and accepted. Metres are whole; kilometres are fine. */
@@ -232,7 +232,7 @@ export const STRETCHES: Stretch[] = [
 export const stretchById = (id: string): Stretch | undefined => STRETCHES.find((s) => s.id === id);
 
 /** A rep, at the slow pace a warm-up move is done at. */
-export const SECONDS_PER_REP = 3;
+const SECONDS_PER_REP = 3;
 
 /** Fewest and most reps a move done for reps can be set to. */
 export const REPS_RANGE_MOVE = { min: 5, max: 30 } as const;
@@ -373,7 +373,7 @@ export const EVERYDAY_WARMUP = "warmup";
 export const DAILY = "daily";
 
 /** Retired for the day warm-ups. Read only by old saves and sessions. */
-export const SHOULDER_WARMUP = "shoulder_warmup";
+const SHOULDER_WARMUP = "shoulder_warmup";
 
 /**
  * The built-in routines: one, and a good one. The best of the stretches for
@@ -545,8 +545,8 @@ export const RETIRED_MOBILITY = ["full_body", "hips", "shoulders", "spine", "qui
  *
  * Everything else ships removed and is one tap from coming back.
  */
-export const LEAN_CARDIO: string[] = ["treadmill", "ski_erg", "row"];
-export const LEAN_MOBILITY: string[] = [DEFAULT_MOBILITY, DAILY, WARMUP.push, WARMUP.pull, WARMUP.legs, "yoga", "kung_fu", "animal"];
+const LEAN_CARDIO: string[] = ["treadmill", "ski_erg", "row"];
+const LEAN_MOBILITY: string[] = [DEFAULT_MOBILITY, DAILY, WARMUP.push, WARMUP.pull, WARMUP.legs, "yoga", "kung_fu", "animal"];
 
 /** Built-in machines and routines a new phone starts without — added from the foot of their list. */
 export const leanHiddenConditioning = (): string[] => [

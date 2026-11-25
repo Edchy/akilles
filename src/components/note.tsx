@@ -5,7 +5,7 @@ import { useColors } from "@/components/field";
 import { Icon } from "@/components/icon";
 import { Sheet, TextButton } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, font, space, radii, dimmed } from "@/constants/theme";
 import { NOTE_MAX, noteFor, setNote, sessionNoteFor, setSessionNote, useSession } from "@/store/session";
 
 /**
@@ -42,8 +42,8 @@ export function NoteLine({
         flexDirection: "row",
         alignItems: "flex-start",
         alignSelf: center ? "center" : undefined,
-        gap: 8,
-        opacity: pressed ? 0.6 : 1,
+        gap: space.s,
+        opacity: pressed ? dimmed.pressedText : 1,
       })}
     >
       <View style={{ height: size * 1.35, justifyContent: "center" }}>
@@ -89,7 +89,7 @@ export function NoteField({
   const [draft, setDraft] = useState(() => sessionOnly || kind === "cardio" ? sessionNoteFor(state, id, kind) : noteFor(state, id, kind));
 
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: space.m }}>
       <TextInput
         value={draft}
         onChangeText={(text) => {
@@ -109,18 +109,17 @@ export function NoteField({
         selectionColor={colors.text}
         style={{
           minHeight: 96,
-          paddingHorizontal: 16,
-          paddingTop: 14,
-          paddingBottom: 14,
-          borderRadius: 16,
+          paddingHorizontal: space.l,
+          paddingTop: space.l,
+          paddingBottom: space.l,
+          borderRadius: radii.row,
           backgroundColor: colors.surface,
           color: colors.text,
-          fontSize: 19,
-          lineHeight: 26,
+          ...font.lead,
           textAlignVertical: "top",
         }}
       />
-      <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>
+      <Text style={{ color: colors.muted, ...font.caption }}>
         {draft.length >= NOTE_MAX - 20 ? `${NOTE_MAX - draft.length} characters left. ` : ""}
         {hint}
       </Text>
@@ -150,7 +149,7 @@ export function NoteSheet({
     <Sheet visible={visible} title={name} closeLabel="Done" onClose={onClose}>
       {/* Mounted only while open, so the field starts from the note as it is now. */}
       {visible ? (
-        <View style={{ gap: 12, paddingTop: 8 }}>
+        <View style={{ gap: space.m, paddingTop: space.s }}>
           <NoteField
             id={id}
             kind={kind}

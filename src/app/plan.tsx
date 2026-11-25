@@ -4,24 +4,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBarSpace } from "@/components/bottom-bar";
 import { Catalogue } from "@/components/catalogue";
-import { Goals } from "@/components/goals";
-import { GOALS_ON } from "@/data/goals";
 import { Modules, NEW_SIZE, NewWorkoutButton } from "@/components/modules";
 import { COLUMN } from "@/components/screen";
 import { InlineTip } from "@/components/tips";
 import { Segments } from "@/components/segments";
-import { colors } from "@/constants/theme";
+import { colors, space, screenEdge } from "@/constants/theme";
 
 
-type Segment = "modules" | "exercises" | "goals";
+type Segment = "modules" | "exercises";
 
 /**
  * Two views of the same thing: what your week is made of, and what it can be
  * made of. Kept on one tab because you rarely need the raw catalogue — but
  * kept as separate lists, since a program and a catalogue answer different
- * questions. A third, Goals, holds what you are learning — skills you climb
- * to a step at a time, done inside the workouts you choose; it is put away
- * for now (see `GOALS_ON`).
+ * questions.
  */
 export default function PlanScreen() {
   const insets = useSafeAreaInsets();
@@ -44,21 +40,20 @@ export default function PlanScreen() {
       keyboardShouldPersistTaps="handled"
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{
-        paddingTop: insets.top + 28,
-        paddingHorizontal: 22,
+        paddingTop: insets.top + screenEdge.top,
+        paddingHorizontal: space.xl,
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
         // Room for the floating New workout button above the bar.
-        paddingBottom: barSpace + (segment === "modules" ? NEW_SIZE + 24 : 28),
-        gap: 22,
+        paddingBottom: barSpace + (segment === "modules" ? NEW_SIZE + space.xl : space.xxl),
+        gap: space.xl,
       }}
     >
       <Segments
         options={[
           { value: "modules", label: "Workouts" },
           { value: "exercises", label: "Library" },
-          ...(GOALS_ON ? [{ value: "goals" as const, label: "Goals" }] : []),
         ]}
         value={segment}
         onChange={setSegment}
@@ -70,8 +65,6 @@ export default function PlanScreen() {
 
       {segment === "modules" ? (
         <Modules onDragChange={setDragging} />
-      ) : segment === "goals" ? (
-        <Goals />
       ) : (
         <Catalogue />
       )}

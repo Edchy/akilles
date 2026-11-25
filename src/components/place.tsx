@@ -7,9 +7,10 @@ import { Icon } from "@/components/icon";
 import { SectionLabel } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
 import { parseWeight } from "@/components/weight-field";
-import { colors } from "@/constants/theme";
+import { colors, font, space, radii, dimmed } from "@/constants/theme";
 import type { Gear, Kit, Load } from "@/data/kit";
 import { DECORATIVE } from "@/lib/decorative";
+import { PRESS_SCALE } from "@/constants/motion";
 
 /**
  * What a plan is trained with: a full gym, some equipment — a pair of
@@ -83,12 +84,12 @@ export function KitChooser({ kit, onChange }: { kit: Kit | undefined; onChange: 
   const [some, setSome] = useState(!!kit && kit.gear.length > 0);
   const mode = !kit ? "gym" : some ? "some" : "body";
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: space.m }}>
       <Option label="Full gym" on={mode === "gym"} onPress={() => { setSome(false); onChange(undefined); }} />
       <Option label="Some equipment" on={mode === "some"} onPress={() => { setSome(true); onChange(kit ?? { gear: [] }); }} />
       <Option label="Just bodyweight" on={mode === "body"} onPress={() => { setSome(false); onChange({ gear: [] }); }} />
       {mode === "some" && kit ? (
-        <View style={{ paddingTop: 20, gap: 12 }}>
+        <View style={{ paddingTop: space.xl, gap: space.m }}>
           <SectionLabel>What do you have?</SectionLabel>
           <KitPicker kit={kit} onChange={onChange} />
         </View>
@@ -101,7 +102,7 @@ export function KitChooser({ kit, onChange }: { kit: Kit | undefined; onChange: 
  * Tick what you have. Dumbbells and kettlebells open a row of weights:
  * "Any weight" until you tick the ones that are there.
  */
-export function KitPicker({ kit, onChange }: { kit: Kit; onChange: (kit: Kit) => void }) {
+function KitPicker({ kit, onChange }: { kit: Kit; onChange: (kit: Kit) => void }) {
   const has = (g: Gear) => kit.gear.includes(g);
   const toggle = (g: Gear) => {
     const gear = has(g) ? kit.gear.filter((x) => x !== g) : [...kit.gear, g];
@@ -118,9 +119,9 @@ export function KitPicker({ kit, onChange }: { kit: Kit; onChange: (kit: Kit) =>
     });
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: space.m }}>
       {THINGS.map(({ gear, label }) => (
-        <View key={gear} style={{ gap: 12 }}>
+        <View key={gear} style={{ gap: space.m }}>
           <Option
             label={label}
             icon={<GearIcon gear={gear} />}
@@ -177,13 +178,13 @@ export function WeightChips({
   // The usual weights, and any you typed that aren't among them.
   const shown = [...new Set([...WEIGHTS[load], ...chosen])].sort((a, b) => a - b);
   return (
-    <View style={{ gap: 10, paddingLeft: bare ? 0 : 16 }}>
+    <View style={{ gap: space.m, paddingLeft: bare ? 0 : space.l }}>
       {bare ? null : (
-        <Text style={{ color: colors.faint, fontSize: 15 }}>
+        <Text style={{ color: colors.faint, fontSize: font.small.fontSize }}>
           {load === "kettlebell" ? "Which kettlebells?" : "Which pairs of dumbbells?"}
         </Text>
       )}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
         <Chip label="Any weight" on={chosen.length === 0} onPress={() => onChange([])} />
         {shown.map((w) => (
           <Chip key={w} label={`${w} kg`} on={chosen.includes(w)} onPress={() => toggle(w)} />
@@ -191,7 +192,7 @@ export function WeightChips({
         {typing ? null : <Chip label="Another weight" on={false} onPress={() => setTyping(true)} />}
       </View>
       {typing ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
           <TextInput
             value={text}
             onChangeText={setText}
@@ -204,25 +205,25 @@ export function WeightChips({
             style={{
               flex: 1,
               minHeight: 52,
-              paddingHorizontal: 16,
-              borderRadius: 16,
+              paddingHorizontal: space.l,
+              borderRadius: radii.row,
               backgroundColor: colors.surface,
               color: colors.text,
-              fontSize: 20,
+              fontSize: font.lead.fontSize,
             }}
           />
-          <Text style={{ color: colors.muted, fontSize: 17 }}>kg</Text>
+          <Text style={{ color: colors.muted, fontSize: font.body.fontSize }}>kg</Text>
           <Chip label="Add" on={typed !== null && typed > 0} onPress={add} />
         </View>
       ) : null}
       {/* "16 kg" alone can't say one bell or two, and a bell in each hand
           needs two: asked once there are bells to ask about. */}
       {pairs && onPairs && chosen.length > 0 ? (
-        <View style={{ gap: 10, paddingTop: 8 }}>
-          <Text style={{ color: bare ? colors.text : colors.faint, fontSize: bare ? 18 : 15 }}>
+        <View style={{ gap: space.m, paddingTop: space.s }}>
+          <Text style={{ color: bare ? colors.text : colors.faint, fontSize: bare ? font.body.fontSize : font.small.fontSize }}>
             Do you have two of any of them?
           </Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
             {chosen.map((w) => (
               <Chip
                 key={w}
@@ -262,18 +263,18 @@ export function Option({
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
-        gap: 14,
+        gap: space.l,
         minHeight: 60,
-        paddingHorizontal: 18,
-        borderRadius: 18,
+        paddingHorizontal: space.l,
+        borderRadius: radii.row,
         borderCurve: "continuous",
         backgroundColor: on ? colors.riseWash : colors.surface,
-        opacity: pressed ? 0.8 : 1,
-        transform: [{ scale: pressed ? 0.98 : 1 }],
+        opacity: pressed ? dimmed.pressed : 1,
+        transform: [{ scale: pressed ? PRESS_SCALE : 1 }],
       })}
     >
       {icon}
-      <Text style={{ flex: 1, color: colors.text, fontSize: 18, fontWeight: on ? "600" : "400" }}>
+      <Text style={{ flex: 1, color: colors.text, fontSize: font.body.fontSize, fontWeight: on ? "600" : "400" }}>
         {label}
       </Text>
       <View
@@ -282,7 +283,7 @@ export function Option({
           height: 26,
           alignItems: "center",
           justifyContent: "center",
-          borderRadius: check ? 8 : 999,
+          borderRadius: check ? radii.small : radii.pill,
           borderWidth: on ? 0 : 2,
           borderColor: colors.line,
           backgroundColor: on ? colors.cloud : "transparent",

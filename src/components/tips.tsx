@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { View, type ViewStyle } from "react-native";
 
+import { space } from "@/constants/theme";
 import { Callout, CalloutSteps } from "@/components/hint";
 import { seeTip, seenTip, useSession, type SessionState } from "@/store/session";
 
@@ -18,15 +19,15 @@ import { seeTip, seenTip, useSession, type SessionState } from "@/store/session"
  * after a while; in Plan and the Library a small × closes it, and a long tip
  * is told one point at a time. Either way it counts as seen once it has shown.
  */
-export const TIPS = {
+const TIPS = {
   begin: "Do this one, fill in what you did, then swipe to the next card. Not today? Swipe now to skip it.",
   short: "Fewer than the number is fine. You'll try for the same again next time.",
   warmup: "Your first lift starts with a few lighter rounds. Tap “Warm up first” to see them.",
-  library: "Every exercise is here. Change one here, and it changes in every workout that uses it.",
+  library: "Every exercise Klay knows is here, sorted by body area.",
 } as const;
 
 /** The Plan tip, one point at a time. */
-export const PLAN_STEPS = [
+const PLAN_STEPS = [
   "Your workouts take turns, top to bottom.",
   "Tap a workout to change it. Only that workout changes.",
   "Hold and drag to move one up or down.",
@@ -42,7 +43,7 @@ export const HINT_LABELS = {
 } as const;
 
 export type HintId = keyof typeof HINT_LABELS;
-export type TipId = keyof typeof TIPS | "plan" | HintId;
+type TipId = keyof typeof TIPS | "plan" | HintId;
 
 export const isHint = (id: TipId): id is HintId => id in HINT_LABELS;
 
@@ -66,8 +67,14 @@ export const playedHint = (state: SessionState, id: HintId): SessionState =>
  * never pushing anything: the deck closes it on any touch, and it goes by
  * itself after a while. Counts as seen once it has shown.
  */
-export function FloatingTip({ id, top, side }: { id: keyof typeof TIPS | undefined; top: number; side: number }) {
+/**
+ * A tip floating at the foot of the card on top, `foot` being the card's
+ * bottom edge: below the name, the ⋯, the weight and the circles, so it
+ * never hides what it talks about. Placed once its own height is known.
+ */
+export function FloatingTip({ id, foot, side }: { id: keyof typeof TIPS | undefined; foot: number; side: number }) {
   const { setState } = useSession();
+  const [height, setHeight] = useState(0);
   useEffect(() => {
     if (!id) return;
     const timer = setTimeout(() => setState((s) => seeTip(s, id)), FLOAT_MS);
@@ -75,7 +82,11 @@ export function FloatingTip({ id, top, side }: { id: keyof typeof TIPS | undefin
   }, [id, setState]);
   if (!id) return null;
   return (
-    <View pointerEvents="none" style={{ position: "absolute", top, left: side + 12, right: side + 12, zIndex: 50 }}>
+    <View
+      pointerEvents="none"
+      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+      style={{ position: "absolute", top: foot - height - space.l, left: side + space.m, right: side + space.m, zIndex: 50, opacity: height ? 1 : 0 }}
+    >
       <Callout key={id} point="none">
         {TIPS[id]}
       </Callout>

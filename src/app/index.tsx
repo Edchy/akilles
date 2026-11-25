@@ -15,8 +15,8 @@ import { Icon } from "@/components/icon";
 import { ClaySheen } from "@/components/card-clay";
 import { Mark } from "@/components/mark";
 import { Column, COLUMN } from "@/components/screen";
-import { Sheet, OpenRow } from "@/components/sheet";
-import { CLAY_LOOK, CLAY_TONE, colors, FAMILY, fonts, mix, radii } from "@/constants/theme";
+import { Sheet } from "@/components/sheet";
+import { CLAY_LOOK, CLAY_TONE, colors, contrast, FAMILY, fonts, mix, radii, font, space } from "@/constants/theme";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import type { Family } from "@/data/families";
 import type { Workout } from "@/data/split";
@@ -56,12 +56,12 @@ function EmptyPlan() {
   const insets = useSafeAreaInsets();
   const barSpace = useBarSpace();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 16, paddingHorizontal: 22, paddingBottom: barSpace + 16 }}>
-      <Column style={{ flex: 1, justifyContent: "center", gap: 16 }}>
-        <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, fontSize: 40, lineHeight: 48 }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + space.l, paddingHorizontal: space.xl, paddingBottom: barSpace + space.l }}>
+      <Column style={{ flex: 1, justifyContent: "center", gap: space.l }}>
+        <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, ...font.display }}>
           {loopName(state, loopInUse(state))}
         </Text>
-        <Text style={{ color: colors.text, fontSize: 19, lineHeight: 27 }}>
+        <Text style={{ color: colors.text, ...font.lead }}>
           There are no workouts in this plan yet. Add your first one, and it will be here, ready to start.
         </Text>
       </Column>
@@ -188,12 +188,12 @@ function Deck() {
       <View
         style={{
           flex: 1,
-          paddingTop: insets.top + 16,
-          paddingHorizontal: 22,
+          paddingTop: insets.top + space.l,
+          paddingHorizontal: space.xl,
           width: "100%",
           maxWidth: COLUMN,
           alignSelf: "center",
-          gap: 20,
+          gap: space.xl,
         }}
       >
         {inProgress ? null : <EasyWeek />}
@@ -216,7 +216,7 @@ function Deck() {
                   bottom: -8 * depth,
                   left: 10 * depth,
                   right: 10 * depth,
-                  borderRadius: CLAY_LOOK.corner,
+                  borderRadius: radii.hero,
                   borderCurve: "continuous",
                   boxShadow: "inset 0 -6px 12px rgba(0, 0, 0, 0.12), 0 8px 14px -8px rgba(80, 50, 20, 0.4)",
                   backgroundColor: CLAY_TONE[workoutFamily(state, w)].card,
@@ -230,9 +230,9 @@ function Deck() {
                     bottom: 0,
                     left: 0,
                     right: 0,
-                    borderRadius: CLAY_LOOK.corner,
+                    borderRadius: radii.hero,
                     borderCurve: "continuous",
-                    backgroundColor: "#000000",
+                    backgroundColor: colors.shade,
                     opacity: SHADE * (depth + 1),
                   }}
                 />
@@ -258,7 +258,7 @@ function Deck() {
             is today's, so it says where you are in the cycle. A tap goes
             straight to one. */}
         {round.length > 1 ? (
-          <View style={{ marginTop: -6, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6 }}>
+          <View style={{ marginTop: -space.s, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: space.s }}>
             {inPlanOrder.map((w) => {
               const lit = w.id === workout.id;
               return (
@@ -280,16 +280,15 @@ function Deck() {
       </View>
 
       {/* Always a clear gap between the card and the buttons. */}
-      <View style={{ paddingHorizontal: 22, paddingTop: 14, paddingBottom: barSpace + 16 }}>
-        <Column style={{ gap: 18 }}>
+      <View style={{ paddingHorizontal: space.xl, paddingTop: space.l, paddingBottom: barSpace + space.l }}>
+        <Column style={{ gap: space.l }}>
           {/* Klay's word, kept apart from the day it comments on: under
               the list, just before you start. */}
           {line ? (
             <Text
               style={{
                 color: colors.text,
-                fontSize: 19,
-                lineHeight: 25,
+                ...font.lead,
                 // Klay's remark in italics; a plain fact in roman.
                 fontStyle: fact ? "normal" : "italic",
               }}
@@ -297,23 +296,20 @@ function Deck() {
               {line}
             </Text>
           ) : null}
-          <View style={{ flexDirection: "row", gap: 12 }}>
+          <View style={{ flexDirection: "row", gap: space.m }}>
             {inProgress ? <BigButton label="End" onPress={() => setEnding(true)} /> : null}
             <BigButton label={inProgress ? "Continue" : "Start"} primary={family} onPress={start} />
           </View>
         </Column>
       </View>
       <Sheet visible={ending} title={workout.name} onClose={() => setEnding(false)}>
-        <View style={{ paddingTop: 12, gap: 12 }}>
-          <OpenRow
-            title="End workout"
-            detail={
-              didTrain(state.active)
-                ? "What you logged counts. The rest is marked skipped and the cycle moves on."
-                : `Nothing logged yet, so ${workout.name} stays next.`
-            }
-            onPress={end}
-          />
+        <View style={{ paddingTop: space.m, gap: space.l }}>
+          <Text variant="body" style={{ color: colors.text }}>
+            {didTrain(state.active)
+              ? "What you logged counts. The rest is marked skipped and the cycle moves on."
+              : `Nothing logged yet, so ${workout.name} stays next.`}
+          </Text>
+          <Button label="End workout" kind="primary" onPress={end} />
         </View>
       </Sheet>
     </View>
@@ -383,16 +379,15 @@ function DeckSlot({
   return (
     <Animated.View
       pointerEvents={onTop ? "auto" : "none"}
-      accessibilityElementsHidden={!onTop}
-      importantForAccessibility={onTop ? "auto" : "no-hide-descendants"}
+      aria-hidden={!onTop}
       style={[{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }, style]}
     >
       {children}
       <Animated.View
         pointerEvents="none"
         style={[
-          { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "#000000" },
-          { borderRadius: CLAY_LOOK.corner, borderCurve: "continuous" },
+          { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: colors.shade },
+          { borderRadius: radii.hero, borderCurve: "continuous" },
           shade,
         ]}
       />
@@ -419,7 +414,7 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
     <View
       style={{
         flex: 1,
-        borderRadius: CLAY_LOOK.corner,
+        borderRadius: radii.hero,
         borderCurve: "continuous",
         backgroundColor: CLAY_TONE[family].card,
         // A puffy lump of clay.
@@ -428,22 +423,22 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
       }}
     >
       <ClaySheen id={`today-${workout.id}`} />
-      <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14 }}>
+      <View style={{ paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.l }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: GAP }}>
           <Text
             accessibilityRole="header"
             numberOfLines={2}
-            style={{ flex: 1, color: card.ink, fontFamily: fonts.display, fontSize: 40, lineHeight: 48 }}
+            style={{ flex: 1, color: card.ink, fontFamily: fonts.display, ...font.display }}
           >
             {workout.name || "Untitled"}
           </Text>
         </View>
         {workout.subtitle ? (
-          <Text style={{ color: card.soft, fontSize: 19, fontStyle: "italic" }}>{workout.subtitle}</Text>
+          <Text style={{ color: card.soft, fontSize: font.lead.fontSize, fontStyle: "italic" }}>{workout.subtitle}</Text>
         ) : null}
       </View>
       {/* A fine line pressed into the clay between the day and its list. */}
-      <View style={{ marginHorizontal: 16, height: 2, borderRadius: 1, backgroundColor: CLAY_TONE[family].deep, boxShadow: "0 1px 0 rgba(255, 255, 255, 0.35)" }} />
+      <View style={{ marginHorizontal: space.l, height: 2, borderRadius: radii.pill, backgroundColor: CLAY_TONE[family].deep, boxShadow: "0 1px 0 rgba(255, 255, 255, 0.35)" }} />
       <View style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1 }}
@@ -452,11 +447,11 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         onScroll={(e) => setAtFoot(e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height >= e.nativeEvent.contentSize.height - 4)}
         scrollEventThrottle={32}
         // Room under the last row, so it can be scrolled clear of the fade.
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: overflows ? FADE : 16, gap: 12 }}
+        contentContainerStyle={{ paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: overflows ? FADE : space.l, gap: space.m }}
       >
         {inProgress ? <Progress ink={body} /> : <Preview rows={rows} ink={body} />}
         {missing.length > 0 ? (
-          <Text style={{ marginLeft: INDENT, color: body.soft, fontSize: 16, lineHeight: 22 }}>
+          <Text style={{ marginLeft: INDENT, color: body.soft, ...font.small }}>
             {missingLine(missing.map((e) => e.slot))}
           </Text>
         ) : null}
@@ -509,7 +504,9 @@ const cardInk = (family: Family): CardInk => {
 
 /** A shape in a list: its own colours in the well, else the card's ink. */
 function RowMark({ family, size, ink }: { family: Family; size: number; ink: CardInk }) {
-  return <Mark family={family} size={size} color={ink.marks ? undefined : ink.ink} />;
+  // Edged in the card's ink when its own colour would vanish on this card.
+  const faint = contrast(FAMILY[family].mark, ink.field) < 1.3;
+  return <Mark family={family} size={size} color={ink.marks && !faint ? undefined : ink.ink} />;
 }
 
 /** The left column every shape sits in, and the edge every word starts on. */
@@ -525,8 +522,8 @@ function Preview({ rows, rowHeight = ROWS.most, ink }: { rows: PreviewRow[]; row
   return (
     <View accessibilityRole="list">
       {rows.map((r, i) => {
-        const timed = r.family === "cardio" || r.family === "mobility" || r.family === "goal";
-        const strong = !!r.adjustmentLabel || r.family === "goal";
+        const timed = r.family === "cardio" || r.family === "mobility";
+        const strong = !!r.adjustmentLabel;
         const figure = timed ? r.amount : r.guess ? undefined : (r.weight ?? r.amount);
         return (
           <View
@@ -538,7 +535,7 @@ function Preview({ rows, rowHeight = ROWS.most, ink }: { rows: PreviewRow[]; row
               alignItems: "center",
               gap: GAP,
               minHeight: rowHeight,
-              paddingVertical: rowHeight >= ROWS.most ? 6 : 4,
+              paddingVertical: rowHeight >= ROWS.most ? space.s : space.xs,
               // A hairline between rows, faint, in the card's ink.
               ...(i > 0 && ink.line ? { borderTopWidth: 1, borderTopColor: ink.line } : {}),
             }}
@@ -546,7 +543,7 @@ function Preview({ rows, rowHeight = ROWS.most, ink }: { rows: PreviewRow[]; row
             <View style={{ width: MARKS, alignItems: "center" }}>
               <RowMark family={r.family} size={22} ink={ink} />
             </View>
-            <Text style={{ flex: 1, color: ink.ink, fontFamily: fonts.regular, fontSize: 17, lineHeight: 22 }}>
+            <Text style={{ flex: 1, color: ink.ink, fontFamily: fonts.regular, ...font.body }}>
               {r.name}
             </Text>
             {figure ? (
@@ -555,8 +552,7 @@ function Preview({ rows, rowHeight = ROWS.most, ink }: { rows: PreviewRow[]; row
                   style={{
                     color: strong ? ink.ink : ink.soft,
                     fontFamily: strong ? fonts.medium : fonts.regular,
-                    fontSize: 15,
-                    lineHeight: 19,
+                    ...font.small,
                     textAlign: "right",
                     fontVariant: ["lining-nums", "tabular-nums"],
                   }}
@@ -564,7 +560,7 @@ function Preview({ rows, rowHeight = ROWS.most, ink }: { rows: PreviewRow[]; row
                   {figure}
                 </Text>
                 {r.adjustmentLabel ? (
-                  <Text style={{ color: ink.soft, fontFamily: fonts.italic, fontSize: 13, lineHeight: 16, textAlign: "right" }}>
+                  <Text style={{ color: ink.soft, fontFamily: fonts.italic, ...font.caption, textAlign: "right" }}>
                     {r.adjustmentLabel}
                   </Text>
                 ) : null}
@@ -592,10 +588,13 @@ function Progress({ ink }: { ink: CardInk }) {
   const active = state.active;
   if (!active) return null;
   return (
-    <View accessibilityRole="list" style={{ gap: 4 }}>
+    <View accessibilityRole="list" style={{ gap: space.xs }}>
       {active.items.map((it, i) => {
         const done = cardMark(state, i) === "done";
-        const color = ink.marks ? FAMILY[itemFamily(it)].mark : ink.ink;
+        // Its own colour, unless that vanishes on this card (a push ring on
+        // the push card): then the card's ink.
+        const own = FAMILY[itemFamily(it)].mark;
+        const color = ink.marks && contrast(own, ink.field) >= 1.3 ? own : ink.ink;
         // Done is a band in its own colour with a tick, as in the workout's
         // own list (the pull-down): the same list, marked the same way.
         // Padded out past the column, so the words stay where they were.
@@ -609,8 +608,8 @@ function Progress({ ink }: { ink: CardInk }) {
               alignItems: "center",
               gap: GAP,
               minHeight: 44,
-              marginHorizontal: -10,
-              paddingHorizontal: 10,
+              marginHorizontal: -space.m,
+              paddingHorizontal: space.m,
               borderRadius: radii.button,
               borderCurve: "continuous",
               // Done: a solid band, a clear shade darker than the card.
@@ -622,7 +621,7 @@ function Progress({ ink }: { ink: CardInk }) {
                 style={{
                   width: 18,
                   height: 18,
-                  borderRadius: 9,
+                  borderRadius: radii.pill,
                   borderWidth: 2,
                   borderColor: color,
                   backgroundColor: done ? color : "transparent",
@@ -635,7 +634,7 @@ function Progress({ ink }: { ink: CardInk }) {
                 flex: 1,
                 color: ink.ink,
                 fontFamily: fonts.regular,
-                fontSize: 17,
+                fontSize: font.body.fontSize,
                 textDecorationLine: done ? "line-through" : "none",
               }}
             >
@@ -669,6 +668,7 @@ function BigButton({
       onFill={primary ? CLAY_TONE[primary].ink : colors.bg}
       // Start is the answer nearly every time, so it takes twice the room.
       flex={primary ? 2 : 1}
+      size="large"
       onPress={onPress}
     />
   );

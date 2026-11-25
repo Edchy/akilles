@@ -2,7 +2,7 @@ import { Pressable, View } from "react-native";
 import { Text } from "@/components/text";
 
 import { Icon, type IconName } from "@/components/icon";
-import { colors } from "@/constants/theme";
+import { colors, font, space, radii, dimmed } from "@/constants/theme";
 
 /*
  * The small controls a settings panel is built from: a labelled row, a pair
@@ -19,7 +19,7 @@ export function Count({ value }: { value: number | string }) {
         minWidth: 36,
         textAlign: "center",
         color: colors.text,
-        fontSize: 22,
+        fontSize: font.heading.fontSize,
         fontWeight: "800",
         fontVariant: ["tabular-nums"],
       }}
@@ -44,16 +44,16 @@ export function Setting({
       style={{
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
+        gap: space.m,
         minHeight: 68,
         borderBottomWidth: last ? 0 : 1,
         borderBottomColor: colors.line,
       }}
     >
-      <Text style={{ flex: 1, color: colors.text, fontSize: 17, fontWeight: "600" }}>
+      <Text style={{ flex: 1, color: colors.text, fontSize: font.body.fontSize, fontWeight: "600" }}>
         {label}
       </Text>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>{children}</View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>{children}</View>
     </View>
   );
 }
@@ -82,10 +82,10 @@ export function Step({
         height: 48,
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: 999,
+        borderRadius: radii.pill,
         // Sits on a surface panel, so one step lighter.
         backgroundColor: colors.raised,
-        opacity: disabled ? 0.3 : pressed ? 0.7 : 1,
+        opacity: disabled ? dimmed.disabled : pressed ? dimmed.pressed : 1,
       })}
     >
       <Icon name={icon} size={18} color={colors.text} />

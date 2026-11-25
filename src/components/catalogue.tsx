@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LinkButton, Chip } from "@/components/buttons";
+import { Chip, ConfirmRemove, LinkButton } from "@/components/buttons";
 import { Image, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 
@@ -7,9 +7,9 @@ import { Create, LibraryBrowser } from "@/components/add-exercise";
 import { Icon } from "@/components/icon";
 import { NoteField } from "@/components/note";
 import { RoutineEditor } from "@/components/routine";
-import { BigButton, OpenRow, SectionLabel, Sheet, TextButton } from "@/components/sheet";
+import { OpenRow, SectionLabel, Sheet } from "@/components/sheet";
 import { WeightField } from "@/components/weight-field";
-import { FAMILY, colors, radii } from "@/constants/theme";
+import { FAMILY, colors, radii, font, space, dimmed } from "@/constants/theme";
 import { Mark } from "@/components/mark";
 import { kitSummary } from "@/components/place";
 import { CLAY } from "@/data/clay";
@@ -90,9 +90,9 @@ export function Catalogue() {
   // The same library as adding to a workout, so it looks and works the same;
   // here a tap opens a thing to change it everywhere.
   return (
-    <View style={{ gap: gym ? 0 : 16 }}>
+    <View style={{ gap: gym ? 0 : space.l }}>
       {gym ? null : (
-        <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 22 }}>
+        <Text style={{ color: colors.muted, ...font.small }}>
           {`Only what you can do with ${kitSummary(kitAt(state))}.`}
         </Text>
       )}
@@ -166,12 +166,12 @@ function AddPanel({
   return (
     <View
       style={{
-        gap: 6,
-        borderRadius: 16,
+        gap: space.s,
+        borderRadius: radii.row,
         borderCurve: "continuous",
         backgroundColor: colors.raised,
-        padding: 12,
-        marginBottom: 8,
+        padding: space.m,
+        marginBottom: space.s,
       }}
     >
       {creating ? (
@@ -183,10 +183,10 @@ function AddPanel({
           style={({ pressed }) => ({
             justifyContent: "center",
             minHeight: 48,
-            opacity: pressed ? 0.5 : 1,
+            opacity: pressed ? dimmed.pressedText : 1,
           })}
         >
-          <Text style={{ color: colors.muted, fontSize: 14, fontWeight: "700" }}>
+          <Text style={{ color: colors.muted, fontSize: font.caption.fontSize, fontWeight: "700" }}>
             + Create your own
           </Text>
         </Pressable>
@@ -203,12 +203,12 @@ function AddPanel({
               style={({ pressed }) => ({
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 10,
+                gap: space.m,
                 minHeight: 48,
-                opacity: pressed ? 0.6 : 1,
+                opacity: pressed ? dimmed.pressedText : 1,
               })}
             >
-              <Text style={{ flex: 1, color: colors.text, fontSize: 16, fontWeight: "600" }}>
+              <Text style={{ flex: 1, color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>
                 {row.name}
               </Text>
               <Icon name="plus" size={18} color={colors.rise} />
@@ -248,12 +248,11 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
   const parsedStep = Number(weightStep.trim().replace(",", "."));
   const validStep = /^\d*([.,]\d*)?$/.test(weightStep.trim()) &&
     Number.isFinite(parsedStep) && parsedStep > 0;
-  const [confirming, setConfirming] = useState(false);
   const removable = canRemove(state, exercise.id);
   const mine = isCustom(state, exercise.id);
 
   return (
-    <View style={{ gap: 36, paddingTop: 12 }}>
+    <View style={{ gap: space.xxxl, paddingTop: space.m }}>
       <TextInput
         value={name}
         onChangeText={(text) => {
@@ -267,11 +266,11 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
         placeholderTextColor={colors.faint}
         style={{
           minHeight: 64,
-          paddingHorizontal: 16,
-          borderRadius: 16,
+          paddingHorizontal: space.l,
+          borderRadius: radii.row,
           backgroundColor: colors.surface,
           color: colors.text,
-          fontSize: 24,
+          fontSize: font.heading.fontSize,
           fontWeight: "700",
         }}
       />
@@ -285,9 +284,9 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
       {/* A hold steps a second at a time and a timed hold not at all:
           there is no weight step to choose. */}
       {exercise.unloaded || exercise.holds || exercise.timed ? null : (
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: space.m }}>
           <SectionLabel>Weight step</SectionLabel>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
             <TextInput
               value={weightStep}
               onChangeText={(text) => {
@@ -306,17 +305,17 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
               style={{
                 flex: 1,
                 minHeight: 64,
-                paddingHorizontal: 16,
-                borderRadius: 16,
+                paddingHorizontal: space.l,
+                borderRadius: radii.row,
                 backgroundColor: colors.surface,
                 color: colors.text,
-                fontSize: 24,
+                fontSize: font.heading.fontSize,
                 fontWeight: "700",
               }}
             />
-            <Text style={{ color: colors.muted, fontSize: 17 }}>kg</Text>
+            <Text style={{ color: colors.muted, fontSize: font.body.fontSize }}>kg</Text>
           </View>
-          <Text style={{ color: validStep ? colors.muted : colors.bend, fontSize: 13, lineHeight: 19 }}>
+          <Text style={{ color: validStep ? colors.muted : colors.bend, ...font.caption }}>
             {validStep
               ? `Used by the − and + buttons and automatic weight increases${exercise.perHand ? ", per dumbbell" : ""}. Changes save automatically.`
               : "Enter a number greater than 0. Your previous step is kept until then."}
@@ -324,7 +323,7 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
         </View>
       )}
 
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: space.m }}>
         <SectionLabel>Note</SectionLabel>
         <NoteField id={exercise.id} hint="Shared by every workout that uses this exercise. Notes edited during training are for that session only." />
       </View>
@@ -332,38 +331,20 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
       {/* Only one you made can be deleted: the app's own exercises are the
           library itself. To stop using one, swap it in the workout. */}
       {mine ? (
-        <View style={{ gap: 8 }}>
-          {confirming ? (
-            <>
-              <Text style={{ color: colors.text, fontSize: 17, lineHeight: 24 }}>
-                {`${exercise.name} will be deleted for good. Workouts that use it get another exercise of the same kind instead.`}
-              </Text>
-              <BigButton
-                label={`Delete ${exercise.name}`}
-                danger
-                onPress={() => {
-                  setConfirming(false);
-                  setState((s) => removeExercise(s, exercise.id));
-                  onRemoved();
-                }}
-              />
-              <TextButton label="Keep it" onPress={() => setConfirming(false)} />
-            </>
-          ) : (
-            <BigButton
-              label="Delete exercise"
-              quiet
-              // The last exercise of a type cannot go: a slot of that type
-              // would have nothing to prescribe.
-              disabled={!removable}
-              onPress={() => setConfirming(true)}
-            />
-          )}
-          {!removable ? (
-            <Text style={{ color: colors.faint, fontSize: 13, lineHeight: 19, textAlign: "center" }}>
-              The last of its kind stays, so a workout always has one to use.
-            </Text>
-          ) : null}
+        <View>
+          <ConfirmRemove
+            label="Delete exercise"
+            confirmLabel={`Delete ${exercise.name}`}
+            warning={`${exercise.name} will be deleted for good. Workouts that use it get another exercise of the same kind instead.`}
+            // The last exercise of a type cannot go: a slot of that type
+            // would have nothing to prescribe.
+            disabled={!removable}
+            reason="The last of its kind stays, so a workout always has one to use."
+            onConfirm={() => {
+              setState((s) => removeExercise(s, exercise.id));
+              onRemoved();
+            }}
+          />
         </View>
       ) : null}
     </View>
@@ -386,7 +367,7 @@ function CardioSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
 
   return (
     <Sheet visible={visible} title="Cardio" closeLabel="Done" onClose={close}>
-      <View style={{ gap: 12, paddingTop: 12 }}>
+      <View style={{ gap: space.m, paddingTop: space.m }}>
         {machines.map((c) => (
           <OpenRow
             key={c.id}
@@ -436,16 +417,16 @@ function MachineEditor({ id, onRemoved }: { id: string; onRemoved: () => void })
   const exercise = cardioById(id);
   if (!exercise) return null;
   return (
-    <View style={{ gap: 28, paddingTop: 12 }}>
-      <Text style={{ color: colors.text, fontSize: 28, fontWeight: "500" }}>{exercise.name}</Text>
-      <View style={{ gap: 8 }}>
+    <View style={{ gap: space.xxl, paddingTop: space.m }}>
+      <Text style={{ color: colors.text, fontSize: font.title.fontSize, fontWeight: "500" }}>{exercise.name}</Text>
+      <View style={{ gap: space.s }}>
         <SectionLabel>Usual target</SectionLabel>
-        <Text style={{ color: colors.text, fontSize: 24 }}>{cardioTarget(state, id).course !== undefined ? courseLabel(exercise, cardioTarget(state, id).course!) : `${cardioTarget(state, id).minutes} min`}</Text>
+        <Text style={{ color: colors.text, fontSize: font.heading.fontSize }}>{cardioTarget(state, id).course !== undefined ? courseLabel(exercise, cardioTarget(state, id).course!) : `${cardioTarget(state, id).minutes} min`}</Text>
       </View>
-      <Text style={{ color: colors.muted, fontSize: 17, lineHeight: 23 }}>
+      <Text style={{ color: colors.muted, ...font.body }}>
         Change this target in Workouts. It applies wherever {exercise.name} is used. Each distance or time target keeps its own records.
       </Text>
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: space.m }}>
         <SectionLabel>Note</SectionLabel>
         <NoteField id={id} kind="cardio" hint={`Saved for ${exercise.name} in every workout.`} />
       </View>
@@ -512,26 +493,26 @@ function MobilitySheet({
   return (
     <Sheet visible={visible} title="Mobility" closeLabel="Done" onClose={close}>
       {shown ? (
-        <View style={{ gap: 20, paddingTop: 8 }}>
+        <View style={{ gap: space.xl, paddingTop: space.s }}>
           <LinkButton kind="back" label="All moves" onPress={() => setMove(null)} />
-          <Text style={{ color: colors.text, fontSize: 28, fontWeight: "700" }}>{shown.name}</Text>
+          <Text style={{ color: colors.text, fontSize: font.title.fontSize, fontWeight: "700" }}>{shown.name}</Text>
           {hasIllustration(shown.id) ? (
             <Illustration key={shown.id} id={shown.id} style={{ height: 240, borderRadius: radii.card, borderCurve: "continuous" }} />
           ) : null}
-          <Text ui style={{ color: colors.muted, fontSize: 16 }}>{moveAmount(shown)}</Text>
+          <Text ui style={{ color: colors.muted, fontSize: font.small.fontSize }}>{moveAmount(shown)}</Text>
           {guideFor(shown.id) ? (
             <GuideInstructions key={shown.id} id={shown.id} />
           ) : shown.cue ? (
-            <Text style={{ color: colors.text, fontSize: 18, lineHeight: 25 }}>{shown.cue}</Text>
+            <Text style={{ color: colors.text, ...font.body }}>{shown.cue}</Text>
           ) : null}
-          <Text ui style={{ color: colors.muted, fontSize: 15, lineHeight: 21 }}>
+          <Text ui style={{ color: colors.muted, ...font.small }}>
             {inRoutines(shown.id).length > 0
               ? `In ${inRoutines(shown.id).map((r) => r.name).join(", ")}.`
               : "Not in any routine yet. Open a routine to add it."}
           </Text>
         </View>
       ) : browsing ? (
-        <View style={{ gap: 16, paddingTop: 8 }}>
+        <View style={{ gap: space.l, paddingTop: space.s }}>
           <LinkButton kind="back" label="Routines" onPress={() => { setBrowsing(false); setQuery(""); }} />
           <TextInput
             ui
@@ -542,24 +523,24 @@ function MobilitySheet({
             accessibilityLabel="Search moves"
             autoCorrect={false}
             clearButtonMode="while-editing"
-            style={{ minHeight: 50, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surface, color: colors.text, fontSize: 17 }}
+            style={{ minHeight: 50, paddingHorizontal: space.l, borderRadius: radii.row, backgroundColor: colors.surface, color: colors.text, fontSize: font.body.fontSize }}
           />
-          <View style={{ gap: 8 }}>
+          <View style={{ gap: space.s }}>
             {moves.map((m) => (
               <OpenRow key={m.id} title={m.name} detail={moveAmount(m)} onPress={() => setMove(m.id)} />
             ))}
           </View>
         </View>
       ) : (
-        <View style={{ gap: 28, paddingTop: 12 }}>
-          <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22 }}>
+        <View style={{ gap: space.xxl, paddingTop: space.m }}>
+          <Text style={{ color: colors.muted, ...font.small }}>
             A routine is a few stretches and mobility moves, done one after
             another. A workout can start with one to warm you up, and end with
             one to cool you down. You choose which in the workout, under
             Workouts. Change a routine here and it changes in every workout
             that uses it.
           </Text>
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: space.m }}>
             <SectionLabel>Routines</SectionLabel>
             {routines.map((m) => (
               <RoutineCard
@@ -571,9 +552,9 @@ function MobilitySheet({
             ))}
             <AddLink label="New routine" onPress={() => setAdding(true)} />
           </View>
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: space.m }}>
             <SectionLabel>Moves</SectionLabel>
-            <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22 }}>
+            <Text style={{ color: colors.muted, ...font.small }}>
               Every move on its own: how to do it, and which routines it is in.
             </Text>
             <OpenRow
@@ -596,8 +577,8 @@ function MobilitySheet({
         onClose={() => setEditing(null)}
       >
         {routine ? (
-          <View style={{ gap: 36, paddingTop: 12 }}>
-            <View style={{ gap: 8 }}>
+          <View style={{ gap: space.xxxl, paddingTop: space.m }}>
+            <View style={{ gap: space.s }}>
               <TextInput
                 value={routine.name}
                 onChangeText={(name) => setState((s) => editRoutine(s, routine.id, { name }))}
@@ -606,19 +587,19 @@ function MobilitySheet({
                 returnKeyType="done"
                 style={{
                   minHeight: 64,
-                  paddingHorizontal: 16,
-                  borderRadius: 16,
+                  paddingHorizontal: space.l,
+                  borderRadius: radii.row,
                   backgroundColor: colors.surface,
                   color: colors.text,
-                  fontSize: 26,
+                  fontSize: font.title.fontSize,
                   fontWeight: "700",
                 }}
               />
-              <Text ui style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>
+              <Text ui style={{ color: colors.muted, ...font.caption }}>
                 {usedBy(workoutsUsing(state, routine.id).map((w) => w.name || "Untitled"))}
               </Text>
             </View>
-            <View style={{ gap: 12 }}>
+            <View style={{ gap: space.m }}>
               <SectionLabel>Moves</SectionLabel>
               <RoutineEditor routineId={routine.id} onDragChange={setDragging} />
             </View>
@@ -683,31 +664,31 @@ function RoutineCard({
       accessibilityLabel={`${routine.name}, ${plural(routine.moves.length, "move", "moves")}, about ${routineMinutes(routine)} minutes`}
       onPress={onPress}
       style={({ pressed }) => ({
-        gap: 10,
-        padding: 16,
+        gap: space.m,
+        padding: space.l,
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: `${FAMILY.mobility.field}2E`,
-        opacity: pressed ? 0.7 : 1,
+        opacity: pressed ? dimmed.pressed : 1,
       })}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
         <Mark family="mobility" size={18} />
-        <Text style={{ flex: 1, color: colors.text, fontSize: 22, fontWeight: "600" }}>{routine.name}</Text>
+        <Text style={{ flex: 1, color: colors.text, fontSize: font.heading.fontSize, fontWeight: "600" }}>{routine.name}</Text>
         <Icon name="open" size={14} color={colors.muted} />
       </View>
       {pictures.length > 0 ? (
-        <View style={{ flexDirection: "row", gap: 6 }}>
+        <View style={{ flexDirection: "row", gap: space.s }}>
           {pictures.map((p, i) => (
-            <Image key={i} source={p} resizeMode="cover" style={{ width: 48, height: 48, borderRadius: 10, backgroundColor: colors.bg }} />
+            <Image key={i} source={p} resizeMode="cover" style={{ width: 48, height: 48, borderRadius: radii.small, backgroundColor: colors.bg }} />
           ))}
         </View>
       ) : null}
-      <Text ui style={{ color: colors.text, fontSize: 15 }}>
+      <Text ui style={{ color: colors.text, fontSize: font.small.fontSize }}>
         {`${plural(routine.moves.length, "move", "moves")} · about ${routineMinutes(routine)} min · ${routineUse(routine) === "warmup" ? "best before lifting" : "best after lifting"}`}
       </Text>
       {usedIn.length > 0 ? (
-        <Text ui style={{ color: colors.muted, fontSize: 14 }}>{`In ${usedIn.join(", ")}`}</Text>
+        <Text ui style={{ color: colors.muted, fontSize: font.caption.fontSize }}>{`In ${usedIn.join(", ")}`}</Text>
       ) : null}
     </Pressable>
   );
@@ -736,47 +717,28 @@ function RemoveConditioning({
   onRemoved: () => void;
 }) {
   const { state, setState } = useSession();
-  const [confirming, setConfirming] = useState(false);
   const removable = canRemoveConditioning(state, id);
   const mine = isCustomConditioning(state, id);
   const routine = !!mobilityById(id);
   const usual = routine ? "Klay's usual routine" : "Klay's usual cardio";
 
+  // Said before you do it: what goes, what happens to workouts, and the way back.
   return (
-    <View style={{ gap: 8 }}>
-      {confirming ? (
-        <>
-          {/* Said before you do it: what goes, what happens to workouts, and the way back. */}
-          <Text style={{ color: colors.text, fontSize: 17, lineHeight: 24 }}>
-            {mine
-              ? `${name} will be deleted for good. Workouts that use it get ${usual} instead.`
-              : `${name} leaves this list, and workouts that use it get ${usual} instead. You can add it again any time, at the bottom of this page.`}
-          </Text>
-          <BigButton
-            label={`${mine ? "Delete" : "Remove"} ${name}`}
-            danger
-            onPress={() => {
-              setConfirming(false);
-              setState((s) => removeConditioning(s, id));
-              onRemoved();
-            }}
-          />
-          <TextButton label="Keep it" onPress={() => setConfirming(false)} />
-        </>
-      ) : (
-        <BigButton
-          label={mine ? "Delete" : "Remove"}
-          quiet
-          disabled={!removable}
-          onPress={() => setConfirming(true)}
-        />
-      )}
-      {!removable ? (
-        <Text style={{ color: colors.faint, fontSize: 13, lineHeight: 19, textAlign: "center" }}>
-          The last one stays, so there is always one to choose.
-        </Text>
-      ) : null}
-    </View>
+    <ConfirmRemove
+      label={mine ? "Delete" : "Remove"}
+      confirmLabel={`${mine ? "Delete" : "Remove"} ${name}`}
+      warning={
+        mine
+          ? `${name} will be deleted for good. Workouts that use it get ${usual} instead.`
+          : `${name} leaves this list, and workouts that use it get ${usual} instead. You can add it again any time, at the bottom of this page.`
+      }
+      disabled={!removable}
+      reason="The last one stays, so there is always one to choose."
+      onConfirm={() => {
+        setState((s) => removeConditioning(s, id));
+        onRemoved();
+      }}
+    />
   );
 }
 
@@ -793,10 +755,10 @@ function RemovedList({ kind }: { kind: "cardio" | "mobility" }) {
     // The foot of the page, boxed off in red: out of use, a tap from coming back.
     <View
       style={{
-        gap: 4,
-        marginTop: 16,
-        padding: 14,
-        borderRadius: 16,
+        gap: space.xs,
+        marginTop: space.l,
+        padding: space.l,
+        borderRadius: radii.row,
         borderCurve: "continuous",
         borderWidth: 1.5,
         borderStyle: "dashed",
@@ -805,8 +767,8 @@ function RemovedList({ kind }: { kind: "cardio" | "mobility" }) {
     >
       <SectionLabel>Not in your list</SectionLabel>
       {removed.map((row) => (
-        <View key={row.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}>
-          <Text style={{ flex: 1, color: colors.muted, fontSize: 18 }}>{row.name}</Text>
+        <View key={row.id} style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 48 }}>
+          <Text style={{ flex: 1, color: colors.muted, fontSize: font.body.fontSize }}>{row.name}</Text>
           <LinkButton
             kind="add"
             label="Add"
@@ -847,12 +809,12 @@ function AddCardio({
   return (
     <View
       style={{
-        gap: 12,
+        gap: space.m,
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: colors.surface,
-        padding: 14,
-        marginBottom: 8,
+        padding: space.l,
+        marginBottom: space.s,
       }}
     >
       <TextInput
@@ -863,18 +825,18 @@ function AddCardio({
         placeholderTextColor={colors.faint}
         style={{
           minHeight: 48,
-          paddingHorizontal: 14,
-          borderRadius: 12,
+          paddingHorizontal: space.l,
+          borderRadius: radii.small,
           backgroundColor: colors.raised,
           color: colors.text,
-          fontSize: 16,
+          fontSize: font.small.fontSize,
           fontWeight: "600",
         }}
       />
 
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: space.s }}>
         <Label>Measured in</Label>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
           {METRICS.map((m, i) => (
             <Chip
               key={m.label}
@@ -886,7 +848,7 @@ function AddCardio({
         </View>
       </View>
 
-      <Text style={{ color: colors.faint, fontSize: 12, lineHeight: 17 }}>
+      <Text style={{ color: colors.faint, ...font.caption }}>
         Choose a time or distance target after adding it. No machine needed — outdoor runs and bodyweight cardio belong here too.
       </Text>
 
@@ -910,12 +872,12 @@ function AddMobility({ onAdd }: { onAdd: (name: string) => void }) {
   return (
     <View
       style={{
-        gap: 12,
+        gap: space.m,
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: colors.surface,
-        padding: 14,
-        marginBottom: 8,
+        padding: space.l,
+        marginBottom: space.s,
       }}
     >
       <TextInput
@@ -926,15 +888,15 @@ function AddMobility({ onAdd }: { onAdd: (name: string) => void }) {
         placeholderTextColor={colors.faint}
         style={{
           minHeight: 48,
-          paddingHorizontal: 14,
-          borderRadius: 12,
+          paddingHorizontal: space.l,
+          borderRadius: radii.small,
           backgroundColor: colors.raised,
           color: colors.text,
-          fontSize: 16,
+          fontSize: font.small.fontSize,
           fontWeight: "600",
         }}
       />
-      <Text style={{ color: colors.faint, fontSize: 12, lineHeight: 17 }}>
+      <Text style={{ color: colors.faint, ...font.caption }}>
         It starts as a copy of the everyday stretch. Add, take out and reorder
         stretches from there.
       </Text>
@@ -948,7 +910,7 @@ function Label({ children }: { children: string }) {
     <Text
       style={{
         color: colors.faint,
-        fontSize: 15,
+        fontSize: font.small.fontSize,
         fontStyle: "italic",
       }}
     >
@@ -983,13 +945,13 @@ function Submit({
         borderRadius: radii.button,
         borderCurve: "continuous",
         backgroundColor: subtle ? colors.raised : colors.cloud,
-        opacity: disabled ? 0.35 : pressed ? 0.8 : 1,
+        opacity: disabled ? dimmed.disabled : pressed ? dimmed.pressed : 1,
       })}
     >
       <Text
         style={{
           color: subtle ? colors.text : colors.ink,
-          fontSize: subtle ? 14 : 15,
+          fontSize: subtle ? font.caption.fontSize : font.small.fontSize,
           fontWeight: "800",
         }}
       >

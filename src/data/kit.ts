@@ -56,7 +56,7 @@ export const TWO_BELLS = new Set(["kb_floor_press", "double_kb_press", "double_k
 /** Whether a kit's bells are listed one by one, so pairs have to be said. */
 const bellsListed = (kit: Kit): boolean => !!kit.weights?.kettlebell?.length;
 
-export const ALL_GEAR: Gear[] = [
+const ALL_GEAR: Gear[] = [
   "barbell",
   "dumbbells",
   "kettlebell",
@@ -306,7 +306,7 @@ export const fits = (ex: Pick<Exercise, "id">, kit: Kit): boolean =>
   !(TWO_BELLS.has(ex.id) && bellsListed(kit) && !kit.pairs?.length);
 
 /** The gear that carries an exercise's weight, if it is one that may come in only some weights. */
-export const loadOf = (ex: Pick<Exercise, "id">): Load | null => {
+const loadOf = (ex: Pick<Exercise, "id">): Load | null => {
   const needs = needsOf(ex);
   return needs.includes("dumbbells") ? "dumbbells" : needs.includes("kettlebell") ? "kettlebell" : null;
 };

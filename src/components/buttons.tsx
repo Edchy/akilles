@@ -1,11 +1,14 @@
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { duration, PRESS_SCALE, spring } from "@/constants/motion";
-import { colors, radii } from "@/constants/theme";
+import { duration, SINK, spring } from "@/constants/motion";
+import { useColors } from "@/components/field";
+import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, radii, space, stroke, touch, type Palette } from "@/constants/theme";
+import type { Family } from "@/data/families";
 
 /**
  * Every button in the app, by what it does — so the same kind of action
@@ -30,14 +33,26 @@ import { colors, radii } from "@/constants/theme";
  * All in the interface face (see `Text ui`), sentence case, no capitals.
  */
 
-export type ButtonKind = "primary" | "secondary" | "remove" | "danger";
+type ButtonKind = "primary" | "secondary" | "remove" | "danger";
 
-const LOOK: Record<ButtonKind, { bg: string; border: string; text: string }> = {
-  primary: { bg: colors.text, border: colors.text, text: colors.white },
-  secondary: { bg: colors.surface, border: colors.surface, text: colors.text },
-  remove: { bg: colors.bg, border: colors.danger, text: colors.danger },
+/**
+ * Each kind, in the palette it sits on: on the page, ink and sand; on a
+ * family's card (`Field`), the card's clay pressed deeper for the primary,
+ * a step off the card for the secondary. Red stays red everywhere.
+ */
+const lookOf = (palette: Palette): Record<ButtonKind, { bg: string; border: string; text: string }> => ({
+  primary: { bg: palette.cloud, border: palette.cloud, text: palette.ink },
+  secondary: { bg: palette.surface, border: palette.surface, text: palette.text },
+  remove: { bg: palette.bg, border: colors.danger, text: colors.danger },
   danger: { bg: colors.danger, border: colors.danger, text: colors.white },
-};
+});
+
+/**
+ * Two sizes. `regular` for everything; `large` for the one big button you
+ * move on with — Start, Continue, Finish, Leave for now — rounder, with
+ * bigger words.
+ */
+type ButtonSize = "regular" | "large";
 
 export function Button({
   label,
@@ -48,11 +63,19 @@ export function Button({
   disabled,
   on,
   flex,
+  size = "regular",
+  trailingIcon,
   accessibilityLabel,
   onPress,
+  children,
 }: {
   label: string;
   kind?: ButtonKind;
+  size?: ButtonSize;
+  /** An icon after the words: the arrow on Next. */
+  trailingIcon?: IconName;
+  /** Drawn over the button, clipped to it: a shine when a lift is done. */
+  children?: React.ReactNode;
   icon?: IconName;
   /** A primary in a family's colour — Start on Next up — instead of navy. */
   fill?: string;
@@ -67,17 +90,22 @@ export function Button({
   onPress: () => void;
 }) {
   const reduce = useReduceMotion();
-  // On paper the main button is the day's colour, flat, so it says which
-  // day it is; with no day it is plain ink.
-  const inked = kind === "primary" && !on && !disabled;
-  const scale = useSharedValue(1);
-  const feedback = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const palette = useColors();
+  const LOOK = lookOf(palette);
+  const large = size === "large";
+  // A clay button stands a little off the page and a press pushes it in:
+  // down a few points, its raised edge turned to a dent — the set circles'
+  // press, the same everywhere. Moved, never scaled. An outlined one (remove)
+  // is drawn, not modelled, so it fades instead.
+  const raised = (kind === "primary" || kind === "secondary" || on) && !disabled;
+  const sink = useSharedValue(0);
+  const feedback = useAnimatedStyle(() => ({ transform: [{ translateY: sink.value }] }));
   const press = () => {
     if (reduce) return;
-    scale.value = withTiming(PRESS_SCALE, { duration: duration.press });
+    sink.value = withTiming(SINK, { duration: duration.press });
   };
   const release = () => {
-    scale.value = withSpring(1, spring.bouncy);
+    sink.value = withSpring(0, spring.bouncy);
   };
   const look = on ? LOOK[kind === "remove" ? "danger" : "primary"] : LOOK[kind];
   const bg = kind === "primary" && fill ? fill : look.bg;
@@ -97,29 +125,32 @@ export function Button({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 8,
-        minHeight: 60,
-        paddingHorizontal: 18,
-        borderRadius: radii.button,
+        gap: space.s,
+        minHeight: touch.button,
+        paddingHorizontal: space.l,
+        borderRadius: large ? radii.action : radii.button,
         borderCurve: "continuous",
         backgroundColor: bg,
-        borderWidth: 2,
+        borderWidth: stroke.outline,
         // No ink edge: it sits beside Skip, which has none, as a pair.
         borderColor: kind === "primary" && fill ? fill : look.border,
-        opacity: disabled ? 0.35 : pressed ? (inked ? 0.88 : 0.75) : 1,
+        boxShadow: raised ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
+        opacity: disabled ? dimmed.disabled : pressed && !raised ? dimmed.pressed : 1,
       })}
     >
       {icon ? <Icon name={icon} size={18} color={text} /> : null}
-      <Text ui style={{ color: text, fontSize: 17, fontWeight: "700" }}>
+      <Text ui numberOfLines={1} style={{ flexShrink: 1, color: text, fontSize: (large ? font.lead : font.body).fontSize, fontWeight: "700" }}>
         {label}
       </Text>
+      {trailingIcon ? <Icon name={trailingIcon} size={large ? 20 : 18} color={text} /> : null}
+      {children}
     </Pressable>
     </Animated.View>
     </Animated.View>
   );
 }
 
-export type LinkKind = "add" | "back" | "link" | "quiet";
+type LinkKind = "add" | "back" | "link" | "quiet";
 
 export function LinkButton({
   label,
@@ -148,15 +179,15 @@ export function LinkButton({
         flexDirection: "row",
         alignItems: "center",
         alignSelf: quiet ? "center" : "flex-start",
-        gap: 8,
-        minHeight: 48,
-        paddingHorizontal: quiet ? 20 : 0,
-        opacity: disabled ? 0.35 : pressed ? 0.55 : 1,
+        gap: space.s,
+        minHeight: touch.link,
+        paddingHorizontal: quiet ? space.xl : 0,
+        opacity: disabled ? dimmed.disabled : pressed ? dimmed.pressedText : 1,
       })}
     >
       {kind === "add" ? <Icon name="plus" size={15} color={tint} /> : null}
       {kind === "back" ? <Icon name="previous" size={15} color={tint} /> : null}
-      <Text ui style={{ color: tint, fontSize: quiet ? 16 : 17, fontWeight: "700" }}>
+      <Text ui style={{ color: tint, fontSize: quiet ? font.small.fontSize : font.body.fontSize, fontWeight: "700" }}>
         {label}
       </Text>
     </Pressable>
@@ -179,21 +210,250 @@ export function Chip({
       onPress={onPress}
       style={({ pressed }) => ({
         justifyContent: "center",
-        minHeight: 44,
-        paddingHorizontal: 16,
+        minHeight: touch.min,
+        paddingHorizontal: space.l,
         borderRadius: radii.button,
         backgroundColor: on ? colors.text : colors.surface,
-        opacity: pressed ? 0.7 : 1,
+        opacity: pressed ? dimmed.pressed : 1,
       })}
     >
-      <Text ui style={{ color: on ? colors.white : colors.text, fontSize: 16, fontWeight: on ? "600" : "400" }}>
+      <Text ui style={{ color: on ? colors.white : colors.text, fontSize: font.small.fontSize, fontWeight: on ? "600" : "400" }}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
-/** Chips in a row that wraps. */
-export function Chips({ children }: { children: React.ReactNode }) {
-  return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{children}</View>;
+/**
+ * Taking something away, the one way the app does it: a red outline first
+ * ("Delete plan"); tapped, it says plainly what will go and what stays, then
+ * a filled red button that does it, and "Keep it" under that to back out.
+ * Every delete, remove, reset and forget in the app is this, so they all
+ * read alike. `disabled` with a `reason` says why it can't be done, right
+ * under the button.
+ */
+export function ConfirmRemove({
+  label,
+  confirmLabel = label,
+  warning,
+  disabled,
+  reason,
+  onConfirm,
+}: {
+  /** The first tap: "Delete plan", "Remove from this workout". */
+  label: string;
+  /** The second tap, when it says more: "Delete it and its progress". */
+  confirmLabel?: string;
+  /** What goes, what stays, and whether it can come back. A full sentence. */
+  warning?: string;
+  disabled?: boolean;
+  /** Why it can't be removed. Shown under the button when disabled. */
+  reason?: string;
+  onConfirm: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (asking) {
+    return (
+      <ConfirmStep
+        warning={warning}
+        confirmLabel={confirmLabel}
+        onConfirm={() => {
+          setAsking(false);
+          onConfirm();
+        }}
+        onKeep={() => setAsking(false)}
+      />
+    );
+  }
+  return (
+    <View style={{ gap: space.s }}>
+      <Button label={label} kind="remove" disabled={disabled} onPress={() => setAsking(true)} />
+      {disabled && reason ? (
+        <Text ui variant="caption" style={{ color: colors.faint, textAlign: "center" }}>
+          {reason}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The second half of `ConfirmRemove` on its own, for a removal that starts
+ * somewhere else (a file picked to restore from): the warning, the filled
+ * red button, and "Keep it".
+ */
+export function ConfirmStep({
+  warning,
+  confirmLabel,
+  keepLabel = "Keep it",
+  onConfirm,
+  onKeep,
+}: {
+  warning?: string;
+  confirmLabel: string;
+  keepLabel?: string;
+  onConfirm: () => void;
+  onKeep: () => void;
+}) {
+  return (
+    <View style={{ gap: space.m }}>
+      {warning ? (
+        <Text variant="body" style={{ color: colors.text }}>
+          {warning}
+        </Text>
+      ) : null}
+      <Button label={confirmLabel} kind="danger" onPress={onConfirm} />
+      <LinkButton kind="quiet" label={keepLabel} onPress={onKeep} />
+    </View>
+  );
+}
+
+/**
+ * The way back, everywhere: top left, a chevron and the word "Back". On a
+ * screen, in a sheet's page, in a picker inside a sheet. Swiping from the
+ * left edge does the same where the platform allows it.
+ */
+export function BackButton({
+  onPress,
+  accessibilityLabel,
+  color = colors.text,
+}: {
+  onPress: () => void;
+  /** Where it goes, for a screen reader: "Back to Profile". */
+  accessibilityLabel?: string;
+  color?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? "Back"}
+      onPress={onPress}
+      hitSlop={space.s}
+      style={({ pressed }) => ({
+        alignSelf: "flex-start",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.xs,
+        minWidth: touch.min * 2,
+        minHeight: touch.min,
+        opacity: pressed ? dimmed.pressedText : 1,
+      })}
+    >
+      <Icon name="back" size={18} color={color} />
+      <Text ui variant="body" style={{ color, fontWeight: "700" }}>
+        Back
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Said right after something was removed with a swipe: what went, and Undo.
+ * The swipe removes at once (it was already a deliberate gesture), so the
+ * way back is always right there. Every swipe-to-remove in the app shows
+ * this, in the same words and the same place: under the list it left.
+ */
+export function UndoLine({ text, onUndo }: { text: string; onUndo: () => void }) {
+  return (
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
+      <Text variant="body" style={{ flex: 1, color: colors.text }}>
+        {text}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Undo: ${text}`}
+        hitSlop={space.s}
+        onPress={onUndo}
+        style={({ pressed }) => ({ minHeight: touch.min, justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
+      >
+        <Text ui variant="body" style={{ color: colors.text, fontWeight: "700" }}>
+          Undo
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/**
+ * One choice in a list you pick from: swap for today, choose cardio, add an
+ * exercise. A lump of its family's clay (or the page's surface), the name,
+ * one line of detail. The one you have now is outlined and says "Now"; one
+ * that can't be picked (already in this workout) is faded, with a tick and
+ * "Already in". Otherwise the end says what a tap does: + adds, ⇄ swaps.
+ */
+export function ChoiceRow({
+  label,
+  detail,
+  family,
+  current,
+  taken,
+  action,
+  accessibilityLabel,
+  onPress,
+}: {
+  label: string;
+  detail?: string;
+  /** Drawn in this family's clay; the page's surface without one. */
+  family?: Family;
+  /** The one in use now: outlined, "Now". */
+  current?: boolean;
+  /** Already in the workout: can't be picked again. */
+  taken?: boolean;
+  /** What a tap does, at the end of the row. */
+  action?: IconName;
+  accessibilityLabel?: string;
+  onPress: () => void;
+}) {
+  const tone = family ? CLAY_TONE[family] : { card: colors.surface, ink: colors.text };
+  const blocked = !!taken && !current;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? (blocked ? `${label}, already in this workout` : current ? `${label}, the one now` : label)}
+      accessibilityState={{ selected: !!current, disabled: blocked }}
+      disabled={blocked}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.m,
+        minHeight: detail ? touch.row : touch.choice,
+        paddingHorizontal: space.l,
+        paddingVertical: space.s,
+        borderRadius: radii.button,
+        borderCurve: "continuous",
+        backgroundColor: tone.card,
+        borderWidth: stroke.outline,
+        borderColor: current ? tone.ink : "transparent",
+        boxShadow: family ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
+        transform: [{ translateY: family && pressed ? SINK : 0 }],
+        opacity: blocked ? dimmed.disabled : pressed && !family ? dimmed.pressed : 1,
+      })}
+    >
+      <View style={{ flex: 1, gap: space.xxs }}>
+        <Text variant="body" style={{ color: tone.ink, fontWeight: current ? "800" : "600" }}>
+          {label}
+        </Text>
+        {detail ? (
+          <Text ui variant="caption" style={{ color: tone.ink, opacity: 0.8 }}>
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+      {current ? (
+        <Text ui variant="small" style={{ color: tone.ink, fontWeight: "800" }}>
+          Now
+        </Text>
+      ) : blocked ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+          <Icon name="check" size={16} color={tone.ink} />
+          <Text ui variant="caption" style={{ color: tone.ink }}>
+            Already in
+          </Text>
+        </View>
+      ) : action ? (
+        <Icon name={action} size={18} color={tone.ink} />
+      ) : null}
+    </Pressable>
+  );
 }

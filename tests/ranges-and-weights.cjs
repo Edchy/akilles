@@ -183,7 +183,7 @@ test("Today continues a workout you stepped out of, and End commits it", () => {
   assert.equal(state.active.items[at].logged[0], 6);
 
   button("End").props.onPress();
-  find(render(), (node) => node.props?.title === "End workout").props.onPress();
+  find(render(), (node) => node.props?.label === "End workout").props.onPress();
   assert.equal(state.active, null);
   assert.equal(state.log.length, 1);
   assert.notEqual(store.upNext(state).id, workoutId);

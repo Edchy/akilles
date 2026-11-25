@@ -17,6 +17,8 @@ function load(name) {
     // Animations land at once: a card thrown is gone.
     withTiming: (to, _config, done) => { done?.(true); return to; },
     withSpring: (to) => to,
+    withSequence: (...steps) => steps.at(-1),
+    Easing: { bezier: () => (t) => t, out: (f) => f, inOut: (f) => f, cubic: (t) => t, quad: (t) => t },
   };
   if (name === "react-native-worklets") return { scheduleOnRN: (fn, ...args) => fn(...args) };
   if (name === "react-native-gesture-handler") {
@@ -94,9 +96,9 @@ test("twenty-card overview keeps every row scrollable and its current progress m
   for (const cursor of [0, 9, 19]) {
     state = store.goToCard(state, cursor);
     const track = render(DeckTrack);
-    const circles = findAll(track, (n) => n.props?.style?.borderWidth === 2.5);
+    const circles = findAll(track, (n) => n.type?.name === "TrackDot");
     assert.equal(circles.length, 10);
-    assert.equal(circles.filter((n) => n.props.style.width === 24).length, 1, "the current circle remains in the visible window");
+    assert.equal(circles.filter((n) => n.props.size === 24).length, 1, "the current circle remains in the visible window");
     assert.equal(findAll(track, (n) => n.props?.style?.borderWidth === 3).length, 1, "the current circle sits inside one navy ring");
   }
   let picked;

@@ -1,12 +1,12 @@
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBarSpace } from "@/components/bottom-bar";
-import { Icon } from "@/components/icon";
+import { BackButton } from "@/components/buttons";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, font, space, radii, screenEdge } from "@/constants/theme";
 
 /**
  * What Klay believes, in plain words: the philosophy in PRODUCT.md, said to
@@ -57,56 +57,41 @@ export default function AboutScreen() {
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{
-        paddingTop: insets.top + 12,
-        paddingHorizontal: 22,
+        paddingTop: insets.top + screenEdge.top,
+        paddingHorizontal: space.xl,
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
-        paddingBottom: barSpace + 28,
-        gap: 28,
+        paddingBottom: barSpace + screenEdge.bottom,
+        gap: space.xxl,
       }}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Back to Settings"
-        onPress={() => router.back()}
-        hitSlop={8}
-        style={({ pressed }) => ({
-          width: 44,
-          height: 44,
-          marginLeft: -10,
-          alignItems: "center",
-          justifyContent: "center",
-          opacity: pressed ? 0.5 : 1,
-        })}
-      >
-        <Icon name="back" size={20} color={colors.text} />
-      </Pressable>
+      <BackButton accessibilityLabel="Back to Settings" onPress={() => router.back()} />
       {/* The motto: everything below serves one of its two lines. */}
-      <View style={{ gap: 14, padding: 20, borderRadius: 20, borderCurve: "continuous", backgroundColor: colors.surface }}>
-        <View style={{ gap: 2 }}>
-          <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 30, lineHeight: 36 }}>Extreme consistency.</Text>
-          <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 30, lineHeight: 36 }}>
+      <View style={{ gap: space.l, padding: space.xl, borderRadius: radii.button, borderCurve: "continuous", backgroundColor: colors.surface }}>
+        <View style={{ gap: space.xxs }}>
+          <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.title }}>Extreme consistency.</Text>
+          <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.title }}>
             Obsessive quality of execution.
           </Text>
         </View>
-        <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 19, lineHeight: 28 }}>
+        <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
           Two things change your body: showing up again and again, and doing every rep as well as you can.
           Everything in Klay serves one or the other. Workouts are small enough to do every day, and each rep is
           slow and clean enough to own. Not a perfect week, but a good rep, today, and again tomorrow.
         </Text>
       </View>
       {IDEAS.map((idea) => (
-        <View key={idea.title} style={{ gap: 8 }}>
-          <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, fontSize: 28 }}>
+        <View key={idea.title} style={{ gap: space.s }}>
+          <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, fontSize: font.title.fontSize }}>
             {idea.title}
           </Text>
-          <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 19, lineHeight: 28 }}>
+          <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
             {idea.body}
           </Text>
         </View>
       ))}
-      <Text style={{ color: colors.text, fontFamily: fonts.italic, fontSize: 22, lineHeight: 30 }}>
+      <Text style={{ color: colors.text, fontFamily: fonts.italic, ...font.heading }}>
         Leave the ego at the door. Lighter today is how you get stronger for good.
       </Text>
     </ScrollView>

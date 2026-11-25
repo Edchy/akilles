@@ -11,9 +11,9 @@ import { Text } from "@/components/text";
 import { Plain } from "@/components/field";
 import { Column } from "@/components/screen";
 import { Icon } from "@/components/icon";
-import { Button, LinkButton } from "@/components/buttons";
+import { BackButton, Button, LinkButton } from "@/components/buttons";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
-import { colors, radii } from "@/constants/theme";
+import { colors, radii, font, space, dimmed } from "@/constants/theme";
 
 /**
  * A native iOS sheet for picking from a list mid-workout.
@@ -71,7 +71,7 @@ export function Sheet({
           keyboardDismissMode="interactive"
           // Keeps a field low in the sheet — a note under the weight — above the keyboard.
           automaticallyAdjustKeyboardInsets
-          contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 40 }}
+          contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}
         >
           <Column>{children}</Column>
         </ScrollView>
@@ -82,20 +82,14 @@ export function Sheet({
           style={{
             flexDirection: onBack ? "column" : "row",
             alignItems: onBack ? "stretch" : "center",
-            gap: onBack ? 8 : 10,
-            paddingHorizontal: 22,
-            paddingTop: full ? 8 : 18,
-            paddingBottom: 8,
+            gap: onBack ? space.s : space.m,
+            paddingHorizontal: space.xl,
+            paddingTop: full ? space.s : space.l,
+            paddingBottom: space.s,
           }}
         >
-          {onBack ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack}
-              style={({ pressed }) => ({ alignSelf: "flex-start", minWidth: 80, minHeight: 44, flexDirection: "row", gap: 6, alignItems: "center", opacity: pressed ? 0.5 : 1 })}>
-              <Icon name="back" size={16} color={colors.text} />
-              <Text ui style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>Back</Text>
-            </Pressable>
-          ) : null}
-          <Text style={{ flex: onBack ? undefined : 1, color: colors.text, fontSize: onBack ? 24 : 20, fontWeight: "700" }}>
+          {onBack ? <BackButton onPress={onBack} /> : null}
+          <Text style={{ flex: onBack ? undefined : 1, color: colors.text, fontSize: onBack ? font.heading.fontSize : font.lead.fontSize, fontWeight: "700" }}>
             {title}
           </Text>
           {onBack ? null : <Pressable
@@ -105,14 +99,14 @@ export function Sheet({
             style={({ pressed }) => ({
               justifyContent: "center",
               minHeight: 44,
-              paddingHorizontal: 4,
-              opacity: pressed ? 0.5 : 1,
+              paddingHorizontal: space.xs,
+              opacity: pressed ? dimmed.pressedText : 1,
             })}
           >
             <Text ui
               style={{
                 color: closeLabel === "Done" ? colors.text : colors.muted,
-                fontSize: 16,
+                fontSize: font.small.fontSize,
                 fontWeight: "700",
               }}
             >
@@ -157,6 +151,19 @@ function Clear({ full, background, children }: PropsWithChildren<{ full: boolean
   return <View style={{ flex: 1, paddingTop: top, backgroundColor: background }}>{children}</View>;
 }
 
+/**
+ * A group on a screen or in a sheet: its label, then its rows, `space.m`
+ * apart. Put groups in a column `space.xxl` apart.
+ */
+export function Section({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: space.m }}>
+      {label ? <SectionLabel>{label}</SectionLabel> : null}
+      {children}
+    </View>
+  );
+}
+
 /** A small heading over a group in a sheet. */
 export function SectionLabel({ children }: { children: string }) {
   return (
@@ -164,7 +171,7 @@ export function SectionLabel({ children }: { children: string }) {
       ui
       style={{
         color: colors.muted,
-        fontSize: 14,
+        fontSize: font.caption.fontSize,
         fontWeight: "600",
       }}
     >
@@ -233,35 +240,35 @@ export function OpenRow({
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
-        gap: 12,
+        gap: space.m,
         minHeight: large ? 84 : 64,
-        paddingHorizontal: large ? 20 : 16,
-        paddingVertical: 12,
-        borderRadius: large ? radii.card : 18,
+        paddingHorizontal: large ? space.xl : space.l,
+        paddingVertical: space.m,
+        borderRadius: large ? radii.card : radii.row,
         borderCurve: "continuous",
         backgroundColor: colors.surface,
-        opacity: pressed ? 0.7 : 1,
+        opacity: pressed ? dimmed.pressed : 1,
       })}
     >
-      <View style={{ flex: 1, gap: 3 }}>
+      <View style={{ flex: 1, gap: space.xs }}>
         <Text
           style={{
             color: muted ? colors.muted : colors.text,
-            fontSize: large ? 21 : 17,
+            fontSize: large ? font.lead.fontSize : font.body.fontSize,
             fontWeight: large ? "700" : "600",
           }}
         >
           {title}
         </Text>
         {detail ? (
-          <Text ui style={{ color: colors.faint, fontSize: large ? 14 : 13 }}>{detail}</Text>
+          <Text ui style={{ color: colors.faint, fontSize: large ? font.caption.fontSize : font.caption.fontSize }}>{detail}</Text>
         ) : null}
       </View>
       {tag ? (
         <Text
           style={{
             color: colors.rise,
-            fontSize: 15,
+            fontSize: font.small.fontSize,
             fontStyle: "italic",
           }}
         >

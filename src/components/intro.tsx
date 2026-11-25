@@ -4,10 +4,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { Image, Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Icon } from "@/components/icon";
+import { Button } from "@/components/buttons";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
-import { colors, fonts, radii } from "@/constants/theme";
+import { colors, fonts, font, space, dimmed } from "@/constants/theme";
 import { Onboarding } from "@/components/onboarding";
 import { seeIntro, useSession, wantsIntro, wantsOnboarding } from "@/store/session";
 
@@ -61,14 +61,14 @@ function Intro({ visible, again, onDone }: { visible: boolean; again: boolean; o
   return (
     <Modal visible={visible} animationType={again ? "slide" : "fade"} presentationStyle="fullScreen" onRequestClose={onDone}>
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
-        <View style={{ height: 44, paddingHorizontal: 16, alignItems: "flex-end", justifyContent: "center" }}>
+        <View style={{ height: 44, paddingHorizontal: space.l, alignItems: "flex-end", justifyContent: "center" }}>
           <Pressable
             accessibilityRole="button"
             onPress={onDone}
             hitSlop={8}
-            style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: "center", opacity: pressed ? 0.5 : 1 })}
+            style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
           >
-            <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 18 }}>{again ? "Close" : "Skip"}</Text>
+            <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: font.body.fontSize }}>{again ? "Close" : "Skip"}</Text>
           </Pressable>
         </View>
         {visible ? <IntroFilm /> : null}
@@ -77,9 +77,9 @@ function Intro({ visible, again, onDone }: { visible: boolean; again: boolean; o
             width: "100%",
             maxWidth: COLUMN,
             alignSelf: "center",
-            paddingHorizontal: 22,
-            paddingTop: 10,
-            paddingBottom: Math.max(insets.bottom, 16),
+            paddingHorizontal: space.xl,
+            paddingTop: space.m,
+            paddingBottom: Math.max(insets.bottom, space.l),
           }}
         >
           <MainButton label={again ? "Done" : "Get started"} onPress={onDone} />
@@ -155,14 +155,14 @@ export function IntroFilm() {
             alignSelf: "center",
             bottom: 12,
             minHeight: 44,
-            paddingHorizontal: 18,
+            paddingHorizontal: space.l,
             flexDirection: "row",
             alignItems: "center",
-            gap: 8,
-            opacity: pressed ? 0.5 : 1,
+            gap: space.s,
+            opacity: pressed ? dimmed.pressedText : 1,
           })}
         >
-          <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 19 }}>{ended ? "Watch again" : "Play"}</Text>
+          <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>{ended ? "Watch again" : "Play"}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -171,26 +171,7 @@ export function IntroFilm() {
 
 /** The one big button under the film. */
 export function MainButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => ({
-        height: 60,
-        borderRadius: radii.action,
-        borderCurve: "continuous",
-        backgroundColor: colors.text,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 10,
-        opacity: pressed ? 0.85 : 1,
-      })}
-    >
-      <Text style={{ color: colors.white, fontFamily: fonts.medium, fontSize: 21 }}>{label}</Text>
-      <Icon name="forward" size={18} color={colors.white} />
-    </Pressable>
-  );
+  return <Button kind="primary" size="large" label={label} trailingIcon="forward" onPress={onPress} />;
 }
 
 /** The clay fellow in the gym with his phone, relieved (art/clay/gym_lost-2.png): the onboarding's last page. */

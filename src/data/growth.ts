@@ -40,7 +40,7 @@ export const GROWTH_SESSIONS = 12;
 export const LONGER_STRETCH = "yoga";
 
 /** How many lifts a starting workout begins with. */
-export const START_LIFTS = 3;
+const START_LIFTS = 3;
 
 /** Klay's own workouts, which start small and grow. */
 const GROWING = ["push", "pull", "legs"];

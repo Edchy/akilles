@@ -96,20 +96,6 @@ import {
 } from "@/data/growth";
 import { KIND_LIFTS, KIND_NAME, KIND_SUBTITLE, LONG_WORKOUT, familyOfLifts, kindOf, type WorkoutKind } from "@/data/kinds";
 import {
-  applyGoal,
-  currentStep,
-  type Goal,
-  GOAL_HOLD_STEP,
-  GOAL_SETS,
-  type GoalOutcome,
-  GOALS_ON,
-  type GoalStep,
-  isStarted,
-  type Measure,
-  STARTING_GOALS,
-  TARGET_LIMITS,
-} from "@/data/goals";
-import {
   applyDecay,
   applyResult,
   daysBetween,
@@ -132,10 +118,10 @@ import {
  * What kind of block an item is.
  *
  * Lifting is the default and everything about the progression engine assumes
- * it. Cardio, mobility and a goal's step are their own things — no weight, no
+ * it. Cardio and mobility are their own things — no weight, no
  * rep ladder — so they are marked rather than squeezed into the same shape.
  */
-export type Kind = "lift" | "cardio" | "mobility" | "goal";
+export type Kind = "lift" | "cardio" | "mobility";
 
 /** The two cardio blocks, by where they sit in the session. */
 export const CARDIO_SLOTS: Record<CardioEnd, string> = { open: "Cardio · open", close: "Cardio · finish" };
@@ -189,20 +175,12 @@ export type Item = Entry & {
    */
   feel?: Feel;
   /**
-   * A goal block's step, by id: the one you were on when the workout was
-   * built. `exerciseId` holds the goal's id; `logged` holds reps, seconds
-   * held, or — for practice — the seconds practised, in one entry.
-   */
-  step?: string;
-  /**
    * The chain this lift is a step of — "pullup" — when the workout named the
    * chain rather than one of its steps. `exerciseId` holds the step.
    */
   chain?: string;
   /** The chain's first time: the card asks where you are before anything else. */
   placing?: boolean;
-  /** Practice only: you said you've got it, so the goal moves on. */
-  got?: boolean;
   /** The exercise currently filling this slot. */
   exerciseId: string;
   /** Exercise id supersetted into this one, if any. */
@@ -284,19 +262,19 @@ export type LogEntry =
     }
   | {
       /**
-       * A goal's step as it went. The names are kept as they were, like a
-       * workout's, so renaming a step later does not rewrite the past.
+       * A goal's step as it went. Goals are gone from the app (2026-11-25);
+       * the entries stay, so the past still reads as it happened.
        */
       kind: "goal";
       goalId: string;
       stepId: string;
       goal: string;
       step: string;
-      measure: Measure;
+      measure: "reps" | "hold" | "practice";
       target: number;
       /** Reps, seconds held, or seconds practised. */
       reps: (number | null)[];
-      outcome: GoalOutcome;
+      outcome: "owned" | "hit" | "miss" | "practised";
     }
   | {
       kind: "cardio";
@@ -328,7 +306,7 @@ export type SessionLog = {
  * what's next in it, what's waiting and what's paused — so switching back
  * carries on exactly where it left off.
  */
-export type LoopBody = Pick<
+type LoopBody = Pick<
   SessionState,
   "workouts" | "nextWorkout" | "workoutQueue" | "postponed" | "removedWorkouts" | "planOrder"
 >;
@@ -349,7 +327,7 @@ export type Growth = {
  * state's own. `kit` is what it is trained with — a home with a pair of
  * dumbbells, a hotel with nothing — and absent for a full gym.
  */
-export type Loop = { id: string; name: string; body?: LoopBody; kit?: Kit };
+type Loop = { id: string; name: string; body?: LoopBody; kit?: Kit };
 
 export type SessionState = {
   /**
@@ -430,12 +408,6 @@ export type SessionState = {
   cardioTargets?: Record<string, CardioLength>;
   /** One-time correction of treadmill targets saved during the time-based trial. */
   treadmillTargetRevision?: 1;
-  /**
-   * What you are learning, step by step — see `data/goals.ts`. Learned goals
-   * stay, out of every workout, for Progress. Absent from saves made before
-   * goals existed, which simply start with none.
-   */
-  goals: Goal[];
   /**
    * When the intro — why Klay, and how it works, a short film — was finished or skipped.
    * Absent until then. It opens by itself only on a phone that has trained
@@ -724,7 +696,7 @@ const trainedLifts = (state: SessionState): { exercise: Exercise; weight: number
  * Klay's first weight for a lift you have never done: from your own lifts
  * once there are some, else from the first questions. See lib/start-weight.
  */
-export const startFor = (state: SessionState, ex: Exercise): ExerciseState =>
+const startFor = (state: SessionState, ex: Exercise): ExerciseState =>
   freshState(ex, firstWeight(ex, trainedLifts(state), state.lifter));
 
 /**
@@ -987,7 +959,7 @@ export const kitOfLoop = (state: SessionState, id: string): Kit | undefined =>
 export const kitAt = (state: SessionState): Kit => kitOfLoop(state, loopInUse(state)) ?? GYM;
 
 /** One exercise that changes when a plan's equipment does: null is left out. `why` in a few words. */
-export type EquipmentChange = { workout: string; from: string; to: string | null; why: string };
+type EquipmentChange = { workout: string; from: string; to: string | null; why: string };
 
 /** What a missing thing is called, in "no bench", "needs a barbell". */
 const MISSING: Partial<Record<Gear, string>> = {
@@ -1151,7 +1123,7 @@ export const workoutById = (state: SessionState, id: string): Workout | undefine
 
 /**
  * What a workout will ask of you if you start it now, in the order it runs:
- * the opening cardio, its goals, each lift with the sets, reps and weight it
+ * the opening cardio, each lift with the sets, reps and weight it
  * would prescribe, the closing cardio, then mobility. For the Today screen,
  * before anything is built.
  */
@@ -1265,14 +1237,6 @@ export const workoutPreview = (state: SessionState, workout: Workout, now = Date
   };
   const routine = (r: MobilityRoutine | null, id: string): PreviewRow[] =>
     r ? [{ id, name: r.name, amount: `about ${routineMinutes(r)} min`, family: "mobility" }] : [];
-  const goals = goalsIn(state, workout.id).map(
-    (g): PreviewRow => ({
-      id: `goal/${g.id}`,
-      name: g.name,
-      amount: `step ${Math.min(g.at, g.steps.length - 1) + 1} of ${g.steps.length}`,
-      family: "goal",
-    }),
-  );
   // As the session runs them: see `buildWorkout`.
   const lift = new Map(lifts.map((l) => [l.id, l]));
   const rows = (part: Block): PreviewRow[] =>
@@ -1281,7 +1245,7 @@ export const workoutPreview = (state: SessionState, workout: Workout, now = Date
       : "cardio" in p ? block(p.cardio, p.id)
       : routine(p.routine === "warmup" ? warmupHere(state, workout) : routinePlan(state, workout, p.routine), p.id),
     );
-  return [...rows("start"), ...goals, ...rows("main"), ...rows("finish")];
+  return [...rows("start"), ...rows("main"), ...rows("finish")];
 };
 
 /**
@@ -1292,14 +1256,14 @@ export const workoutPreview = (state: SessionState, workout: Workout, now = Date
 export const workoutFamily = (state: SessionState, workout: Workout): Family => {
   const rows = workoutPreview(state, workout);
   const lifts = rows.filter(
-    (r) => r.family !== "cardio" && r.family !== "mobility" && r.family !== "goal",
+    (r) => r.family !== "cardio" && r.family !== "mobility",
   );
   return familyOfLifts(kindOf(workout), lifts.map((r) => r.family)) ?? rows[0]?.family ?? "push";
 };
 
 /** The family of the item on screen, for the lift screen's colour. */
 export const itemFamily = (item: Item): Family =>
-  item.kind === "cardio" || item.kind === "mobility" || item.kind === "goal"
+  item.kind === "cardio" || item.kind === "mobility"
     ? item.kind
     : familyOf(byId(item.exerciseId));
 
@@ -1404,10 +1368,6 @@ export const copyWorkout = (state: SessionState, fromId: string, id: string): Se
   return {
     ...state,
     choices,
-    // Its goals come along: the copy is everything the workout had.
-    goals: state.goals.map((g) =>
-      g.workouts.includes(fromId) ? { ...g, workouts: [...g.workouts, id] } : g,
-    ),
     // A copy is the same kind of workout, including Klay's own that predate kinds.
     workouts: [...state.workouts, { ...from, id, name: `${base} ${n}`, kind: kindOf(from) }],
   };
@@ -1580,7 +1540,6 @@ export const deleteWorkout = (state: SessionState, id: string): SessionState => 
     nextWorkout: state.nextWorkout === id ? following(state, id) : state.nextWorkout,
     workoutQueue: state.workoutQueue?.filter((workoutId) => workoutId !== id),
     postponed: state.postponed?.filter((workoutId) => workoutId !== id),
-    goals: state.goals.map((goal) => ({ ...goal, workouts: goal.workouts.filter((workoutId) => workoutId !== id) })),
     removedWorkouts: state.removedWorkouts.filter((r) => r.workout.id !== id),
   };
 };
@@ -1638,7 +1597,7 @@ const waitingBody = (workouts: Workout[]): LoopBody => ({
 });
 
 /** The plans everyone starts with: Push, pull, legs in use, the others waiting. */
-export const startingLoops = (): Loop[] => [
+const startingLoops = (): Loop[] => [
   { id: "ppl", name: PLAN_NAME.ppl },
   { id: "pplppl", name: PLAN_NAME.pplppl, body: waitingBody(PLANS.pplppl) },
   { id: "kettlebell_flow", name: PLAN_NAME.kettlebell_flow, body: waitingBody(PLANS.kettlebell_flow) },
@@ -1717,7 +1676,7 @@ export const switchLoop = (state: SessionState, id: string): SessionState => {
   };
 };
 
-export type LoopSummary = { id: string; name: string; inUse: boolean; workouts: Workout[] };
+type LoopSummary = { id: string; name: string; inUse: boolean; workouts: Workout[] };
 
 /** Every plan with its workouts as Plan lists them, paused ones too. */
 export const loopsOf = (state: SessionState): LoopSummary[] =>
@@ -1775,14 +1734,13 @@ export const deleteLoop = (state: SessionState, id: string): SessionState => {
     ...state,
     loops: state.loops!.filter((l) => l.id !== id),
     choices: Object.fromEntries(Object.entries(state.choices).filter(([k]) => !gone.has(k.split("/")[0]))),
-    goals: state.goals.map((g) => ({ ...g, workouts: g.workouts.filter((w) => !gone.has(w)) })),
   };
 };
 
 // ---- restoring a built-in plan ----
 
 /** Push, pull, legs, advanced and Kettlebell Flow: the plans Klay ships. */
-export const isBuiltInPlan = (id: string): id is PlanId => (["ppl", "pplppl", "kettlebell_flow"] as string[]).includes(id);
+const isBuiltInPlan = (id: string): id is PlanId => (["ppl", "pplppl", "kettlebell_flow"] as string[]).includes(id);
 
 /**
  * Push, pull, legs as Klay made it for you — filled as the first questions
@@ -1902,7 +1860,7 @@ export const loopOfWorkout = (state: SessionState, workoutId: string): string | 
   loopsOf(state).find((l) => l.workouts.some((w) => w.id === workoutId))?.id;
 
 /** Every running workout in every plan: for what reaches across them all. */
-export const everyLoopWorkout = (state: SessionState): Workout[] =>
+const everyLoopWorkout = (state: SessionState): Workout[] =>
   state.loops ? state.loops.flatMap((l) => viewLoop(state, l.id).workouts) : state.workouts;
 
 /**
@@ -1953,6 +1911,23 @@ export const intoLoops = (state: SessionState): SessionState => {
  * exercise the workout already has is refused — the same lift twice in one
  * session.
  */
+/**
+ * The exercises a workout really serves: each slot's pick, and for a chain
+ * (push-ups, pull-ups) the step you are on. A chain at the incline step is
+ * an incline push-up today, so adding one would be dropped from the session
+ * as a repeat: it counts as already in.
+ */
+export const servedIn = (state: SessionState, workout: Workout): Set<string> =>
+  new Set(
+    workout.exercises.flatMap((e) => {
+      const id = chosen(state, workout.id, e);
+      const chain = chainFor(id);
+      if (!chain) return [id];
+      const at = Math.min(state.steps?.[chain.id] ?? chain.start, chain.steps.length - 1);
+      return [id, chain.steps[at].exerciseId];
+    }),
+  );
+
 export const addExerciseToWorkout = (
   state: SessionState,
   workoutId: string,
@@ -1963,7 +1938,7 @@ export const addExerciseToWorkout = (
   const w = workoutById(state, workoutId);
   const ex = lookup(state, exerciseId);
   if (!w || !ex) return state;
-  if (w.exercises.some((e) => chosen(state, workoutId, e) === exerciseId)) return state;
+  if (servedIn(state, w).has(exerciseId)) return state;
   const pattern = ex.patterns[0];
   const entry: Entry = {
     id: entryId,
@@ -2055,7 +2030,6 @@ export const initialState: SessionState = {
   custom: [],
   exerciseEdits: {},
   notes: {},
-  goals: STARTING_GOALS,
   customCardio: [],
   customMobility: [],
   mobilityEdits: {},
@@ -2120,7 +2094,7 @@ export const correctTreadmillTarget = (state: SessionState): SessionState => {
  * are yours: the app can notice you have been away, but it should not quietly
  * rewrite what you lift while you were gone.
  */
-export type DecayOffer = {
+type DecayOffer = {
   /** History key, so accepting can find the record again. */
   key: string;
   exerciseId: string;
@@ -2286,10 +2260,7 @@ export const buildWorkout = (
               : routineBlock(routinePlan(state, workout, p.routine), p.id);
             return item ? [item] : [];
           });
-        // Skills straight after the start, while you are fresh: a handstand
-        // is no place for tired shoulders.
-        const goals = goalsIn(state, workout.id).map(goalBlock);
-        return [...run("start"), ...goals, ...run("main"), ...run("finish")];
+        return [...run("start"), ...run("main"), ...run("finish")];
       })(),
       cursor: 0,
       startedAt: Date.now(),
@@ -2538,7 +2509,7 @@ export type HoldClock = {
 };
 
 /** Seconds to get into position — hands on the bar, down on the floor — before a hold counts. */
-export const GET_READY = 3;
+const GET_READY = 3;
 
 /** The running hold on the card on screen, for these circles, if there is one. */
 export const holdOn = (state: SessionState, which: HoldClock["which"]): HoldClock | null => {
@@ -2566,17 +2537,14 @@ export const cancelHold = (state: SessionState): SessionState => {
   return { ...state, active };
 };
 
-/** Stop the clock and log what it read — on a lift, or on a goal's hold step. */
+/** Stop the clock and log what it read. */
 export const stopHold = (state: SessionState, now: number): SessionState => {
   const hold = state.active?.hold;
   if (!hold) return state;
   const cleared = cancelHold(state);
   const held = heldFor(hold, now);
   if (held < 1 || cleared.active!.cursor !== hold.item) return cleared;
-  const item = cleared.active!.items[hold.item];
-  return isGoal(item)
-    ? logGoalSet(cleared, hold.set, held)
-    : writeSet(cleared, hold.set, hold.which, () => held);
+  return writeSet(cleared, hold.set, hold.which, () => held);
 };
 
 /** Every circle filled — including the partner's? Then it's logged, hit or miss. */
@@ -2593,11 +2561,13 @@ export const allSetsLogged = (state: SessionState): boolean => {
  * what actually happens. Null until every set is logged, and for work that
  * does not progress.
  */
-export type Verdict = {
+type Verdict = {
   outcome: Outcome;
   /** Which of Klay's lists answers it — a hit that starts or ends a reload has its own. */
   say: Say;
   fact: string;
+  /** What next time moves up to — "45 kg", "9 reps" — when it moves up at all. */
+  up?: string;
 };
 
 /**
@@ -2678,7 +2648,7 @@ const verdictFor = (state: SessionState, item: Item): Verdict | null => {
   if (item.feel === "light" || item.feel === "heavy") {
     const weight = weightLabel(exercise, after.weight);
     return item.feel === "light"
-      ? { outcome, say: "hit", fact: `Heavier next time: ${weight}.` }
+      ? { outcome, say: "hit", fact: `Heavier next time: ${weight}.`, up: weight }
       : { outcome, say: "drop", fact: `Lighter next time: ${weight}.` };
   }
   const weight = weightLabel(exercise, after.weight);
@@ -2717,18 +2687,29 @@ const verdictFor = (state: SessionState, item: Item): Verdict | null => {
     };
   }
   if (after.weight !== before.weight) {
-    return { outcome, say: before.reloading ? "owned" : "hit", fact: `Up to ${weight} next time.` };
+    return { outcome, say: before.reloading ? "owned" : "hit", fact: `Up to ${weight} next time.`, up: weight };
   }
   if ((after.extra ?? 0) > (before.extra ?? 0)) {
-    return { outcome, say: "hit", fact: `${target} next time, on the same ${weight}. Then the next weight.` };
+    return { outcome, say: "hit", fact: `${target} next time, on the same ${weight}. Then the next weight.`, up: target };
   }
   if (after.rung === before.rung) {
     // At the top with nowhere further to go: the same again, which is the point.
     const again = exercise.holds && after.weight > 0 ? `${target} with a ${weight}` : target;
     return { outcome, say: "hit", fact: `${again} again next time. That's the top.` };
   }
-  return { outcome, say: "hit", fact: `${target} next time.` };
+  return { outcome, say: "hit", fact: `${target} next time.`, up: target };
 };
+
+/**
+ * What this session earned, one plain line a lift: "DB bench press: 45 kg
+ * next time." Only the lifts that move up — heavier, or more reps — in the
+ * order they were done. The end card reads them out one by one.
+ */
+export const goingUp = (state: SessionState): string[] =>
+  (state.active?.items ?? []).flatMap((item) => {
+    const up = verdictFor(state, item)?.up;
+    return up ? [`${byId(item.exerciseId)!.name}: ${up} next time.`] : [];
+  });
 
 /**
  * How the whole session went, lift by lift, for the finished screen. Only
@@ -3184,31 +3165,7 @@ export const finishWorkout = (
     });
   };
 
-  let goals = state.goals ?? [];
-
   for (const item of state.active?.items ?? []) {
-    // A goal moves up its ladder — or doesn't — by `applyGoal`. One deleted
-    // since, or a step taken out of it, has nothing left to move.
-    if (isGoal(item)) {
-      const goal = goals.find((g) => g.id === item.exerciseId);
-      const step = goal?.steps.find((st) => st.id === item.step);
-      const touched = item.logged.some((r) => r !== null);
-      if (!goal || !step || item.skipped || (!touched && !item.got)) continue;
-      const applied = applyGoal(goal, step.id, item.logged, !!item.got, now);
-      goals = goals.map((g) => (g.id === goal.id ? applied.goal : g));
-      entries.push({
-        kind: "goal",
-        goalId: goal.id,
-        stepId: step.id,
-        goal: goal.name,
-        step: step.name,
-        measure: step.measure,
-        target: step.target,
-        reps: item.logged,
-        outcome: applied.outcome,
-      });
-      continue;
-    }
     // Cardio keeps its own record: last and best over the block length or
     // the course. A block with no score entered — skipped, or left before the
     // number went in — writes nothing, so the mark to beat stays where it was.
@@ -3297,7 +3254,6 @@ export const finishWorkout = (
     ...state,
     history,
     conditioning,
-    goals,
     log: [...(state.log ?? []), session],
     ...advanceWorkout(state, active.workoutId),
     active: null,
@@ -3336,7 +3292,6 @@ export const cardMark = (state: SessionState, index: number): CardMark => {
   if (!item) return "todo";
   if (isCardio(item)) return cardioDone(item) ? "done" : "todo";
   if (isMobility(item)) return item.finished || (item.moves?.length && item.moves.every(Boolean)) ? "done" : "todo";
-  if (isGoal(item)) return item.logged.every((r) => r !== null) || !!item.got ? "done" : "todo";
   return allSetsLogged(atCard(state, index)) ? "done" : "todo";
 };
 
@@ -3381,7 +3336,7 @@ export const scoreOf = (item: Item): number | null =>
 export const cardioDone = (item: Item): boolean => scoreOf(item) !== null || !!item.ran;
 
 /** Better means further in the minutes, but faster over a course. */
-export const isBetter = (item: Item, score: number, than: number): boolean =>
+const isBetter = (item: Item, score: number, than: number): boolean =>
   isTimed(item) ? score < than : score > than;
 
 /** The fields an item carries for a block of this length, score still to enter. */
@@ -3402,13 +3357,11 @@ export const isCardio = (item: Item): boolean => item.kind === "cardio";
 export const isMobility = (item: Item): boolean => item.kind === "mobility";
 export const isConditioning = (item: Item): boolean =>
   item.kind === "cardio" || item.kind === "mobility";
-/** A goal's step, done as its own block — see `data/goals.ts`. */
-export const isGoal = (item: Item): boolean => item.kind === "goal";
-/** Anything with a weight and a rep ladder: not cardio, mobility or a goal. */
+/** Anything with a weight and a rep ladder: not cardio or mobility. */
 export const isLift = (item: Item): boolean => !item.kind || item.kind === "lift";
 
 /** A workout's cardio block at one end, worked out: the machine and how long. */
-export type CardioPlan = { machine: CardioExercise } & CardioLength;
+type CardioPlan = { machine: CardioExercise } & CardioLength;
 
 /**
  * What a workout runs at one end of the session, or null if it has no cardio
@@ -3467,7 +3420,7 @@ export const cardioTarget = (state: SessionState, id: string): CardioLength => {
  * one swap away — for as many minutes as the workout's own block runs, and
  * the closing block is left out.
  */
-export const cardioHere = (
+const cardioHere = (
   state: SessionState,
   workout: Workout,
   where: CardioWhere,
@@ -3869,9 +3822,7 @@ export const nextItemName = (state: SessionState): string | null => {
     ? cardioById(item.exerciseId)?.name
     : isMobility(item)
       ? mobilityById(item.exerciseId)?.name
-      : isGoal(item)
-        ? goalStepOf(state, item)?.step.name
-        : byId(item.exerciseId)?.name;
+      : byId(item.exerciseId)?.name;
   return name || "Next";
 };
 
@@ -4101,7 +4052,7 @@ export const resetRoutine = (state: SessionState, routineId: string): SessionSta
 };
 
 /** Which routine of a workout: Daily, the day's warm-up after it, or the stretch it ends on. */
-export type RoutineEnd = "daily" | "warmup" | "end";
+type RoutineEnd = "daily" | "warmup" | "end";
 
 /**
  * A routine you create from scratch starts as a copy of the everyday stretch,
@@ -4169,7 +4120,7 @@ export const addCardio = (
   syncConditioning({ ...state, customCardio: [...state.customCardio, cardio] });
 
 /** Add a mobility routine to the pool. */
-export const addMobility = (
+const addMobility = (
   state: SessionState,
   routine: MobilityRoutine,
 ): SessionState =>
@@ -4219,263 +4170,6 @@ export const hiddenConditioningList = (
     kind: "mobility" as const,
   })),
 ];
-
-// ---- goals ----
-
-/** A goal by id. */
-export const goalById = (state: SessionState, id: string): Goal | undefined =>
-  state.goals.find((g) => g.id === id);
-
-/**
- * The goals a workout practises, in the order they sit in Plan. Not one
- * already learned, and not one with no steps yet — there would be nothing
- * to do.
- */
-export const goalsIn = (state: SessionState, workoutId: string): Goal[] =>
-  GOALS_ON
-    ? state.goals.filter((g) => !g.learned && g.steps.length > 0 && g.workouts.includes(workoutId))
-    : [];
-
-/** The workouts a goal is practised in, by name, in loop order. */
-export const goalWorkouts = (state: SessionState, goal: Goal): Workout[] =>
-  state.workouts.filter((w) => goal.workouts.includes(w.id));
-
-/** A goal's block in a session: the step you are on, its circles empty. */
-const goalBlock = (goal: Goal): Item => {
-  const step = currentStep(goal)!;
-  const slot = `goal/${goal.id}`;
-  return {
-    kind: "goal",
-    id: slot,
-    slot,
-    pattern: "abs",
-    options: [],
-    scheme: "volume",
-    exerciseId: goal.id,
-    step: step.id,
-    weight: 0,
-    // Practice keeps one entry — the seconds practised — not a circle a set.
-    logged: Array<number | null>(step.measure === "practice" ? 1 : step.sets).fill(null),
-  };
-};
-
-/**
- * A goal block's goal and step, read live, so an edit in Plan — a note, a
- * name — shows straight away. Null once either has been deleted.
- */
-export const goalStepOf = (
-  state: SessionState,
-  item: Item,
-): { goal: Goal; step: GoalStep; index: number } | null => {
-  const goal = goalById(state, item.exerciseId);
-  const index = goal ? goal.steps.findIndex((st) => st.id === item.step) : -1;
-  return goal && index >= 0 ? { goal, step: goal.steps[index], index } : null;
-};
-
-/**
- * What today's work on a step means, worked out by `applyGoal` itself, so
- * the screen can never disagree with what happens. Null until every circle
- * is in — or, for practice, until you say you've got it.
- */
-export type GoalVerdict = {
-  outcome: GoalOutcome;
-  /** That was the last step: the goal is learned. */
-  learned: boolean;
-};
-
-export const goalVerdict = (state: SessionState, item: Item): GoalVerdict | null => {
-  const found = goalStepOf(state, item);
-  if (!found || item.skipped) return null;
-  const { goal, step } = found;
-  const done = step.measure === "practice" ? !!item.got : item.logged.every((r) => r !== null);
-  if (!done) return null;
-  const after = applyGoal(goal, step.id, item.logged, !!item.got, Date.now());
-  return { outcome: after.outcome, learned: !!after.goal.learned && !goal.learned };
-};
-
-/** Write one circle of the goal block on screen. Filling an empty one starts the rest. */
-const writeGoalSet = (
-  state: SessionState,
-  index: number,
-  next: (current: number | null, step: GoalStep) => number | null,
-): SessionState => {
-  const item = state.active?.items[state.active.cursor];
-  const found = item && isGoal(item) ? goalStepOf(state, item) : null;
-  if (!state.active || !item || !found) return state;
-  const logged = item.logged.map((r, i) => (i === index ? next(r, found.step) : r));
-  // Corrections and clearing a circle are edits, not another finished set.
-  const newlyLogged = item.logged[index] === null && logged[index] !== null;
-  const patched = patchItem(state, (it) => ({ ...it, logged }));
-  return newlyLogged
-    ? { ...patched, active: { ...patched.active!, lastSetAt: Date.now() } }
-    : patched;
-};
-
-/**
- * Tap a circle of a goal step: reps go empty → target → one fewer a tap →
- * empty, like a lift's. A hold already in comes down five seconds a tap; an
- * empty one is started by its own clock on screen instead — see `logGoalSet`.
- */
-export const tapGoalSet = (state: SessionState, index: number): SessionState =>
-  writeGoalSet(state, index, (current, step) => {
-    const by = step.measure === "hold" ? GOAL_HOLD_STEP : 1;
-    return current === null ? step.target : current === 0 ? null : Math.max(0, current - by);
-  });
-
-/** Long press: a set not done, as for a lift's (see `skipSet`). */
-export const skipGoalSet = (state: SessionState, index: number): SessionState =>
-  writeGoalSet(state, index, () => 0);
-
-/** A hold's clock stopped or ran out: what it read, in whole seconds. */
-export const logGoalSet = (state: SessionState, index: number, seconds: number): SessionState =>
-  writeGoalSet(state, index, () => Math.max(1, Math.round(seconds)));
-
-/** Practice: you've got it — or, tapped again, not yet. */
-export const setGot = (state: SessionState, got: boolean): SessionState =>
-  patchItem(state, (it) => (isGoal(it) ? { ...it, got } : it));
-
-/**
- * Next on a goal block. Practice counts as done when you move on — the clock
- * is a guide, not a gate — at what it ran, or the whole time if you never
- * started it. Skipping is how you say you didn't.
- */
-export const completeGoal = (state: SessionState, practised?: number): SessionState => {
-  const item = state.active?.items[state.active.cursor];
-  const found = item && isGoal(item) ? goalStepOf(state, item) : null;
-  if (!found || found.step.measure !== "practice") return completeExercise(state);
-  const seconds = Math.round(practised ?? found.step.target * 60);
-  return completeExercise(patchItem(state, (it) => ({ ...it, logged: [Math.max(1, seconds)] })));
-};
-
-/** Change one goal. */
-const patchGoal = (state: SessionState, id: string, fn: (goal: Goal) => Goal): SessionState => ({
-  ...state,
-  goals: state.goals.map((g) => {
-    if (g.id !== id) return g;
-    const next = fn(g);
-    // A starting goal begins the day you take it up, not the day it came.
-    return next.since === 0 && isStarted(next) ? { ...next, since: Date.now() } : next;
-  }),
-});
-
-/** A new goal: a name, no steps yet, in no workout yet. */
-export const addGoal = (
-  state: SessionState,
-  id: string,
-  name: string,
-  now: number = Date.now(),
-): SessionState => ({
-  ...state,
-  goals: [
-    ...state.goals,
-    { id, name, steps: [], at: 0, streak: 0, owned: {}, workouts: [], since: now },
-  ],
-});
-
-export const updateGoal = (
-  state: SessionState,
-  id: string,
-  patch: { name?: string; link?: string },
-): SessionState => patchGoal(state, id, (g) => ({ ...g, ...patch }));
-
-/**
- * Delete a goal and everything it learned. A session running it keeps the
- * block on screen — it was already under way — but drops it from further on.
- */
-export const deleteGoal = (state: SessionState, id: string): SessionState => {
-  const active = state.active && {
-    ...state.active,
-    items: state.active.items.filter(
-      (it, i) => i <= state.active!.cursor || !(isGoal(it) && it.exerciseId === id),
-    ),
-  };
-  return { ...state, active, goals: state.goals.filter((g) => g.id !== id) };
-};
-
-/** Put a goal in a workout, or take it out. From the next time it runs. */
-export const practiseIn = (
-  state: SessionState,
-  goalId: string,
-  workoutId: string,
-  on: boolean,
-): SessionState =>
-  patchGoal(state, goalId, (g) => ({
-    ...g,
-    workouts: on
-      ? [...g.workouts.filter((w) => w !== workoutId), workoutId]
-      : g.workouts.filter((w) => w !== workoutId),
-  }));
-
-/** A step as the step sheet opens it: three sets, at a measure's starting number. */
-export const newStep = (id: string, measure: Measure = "reps"): GoalStep => ({
-  id,
-  name: "",
-  measure,
-  sets: GOAL_SETS.start,
-  target: TARGET_LIMITS[measure].start,
-});
-
-/**
- * Add a step at the top of the ladder. A goal already learned has somewhere
- * to go again: the new step becomes the one you are on.
- */
-export const addStep = (state: SessionState, goalId: string, step: GoalStep): SessionState =>
-  patchGoal(state, goalId, (g) => ({
-    ...g,
-    steps: [...g.steps, step],
-    ...(g.learned ? { learned: undefined, at: g.steps.length, streak: 0 } : {}),
-  }));
-
-export const updateStep = (
-  state: SessionState,
-  goalId: string,
-  stepId: string,
-  patch: Partial<Omit<GoalStep, "id">>,
-): SessionState =>
-  patchGoal(state, goalId, (g) => ({
-    ...g,
-    steps: g.steps.map((st) => (st.id === stepId ? { ...st, ...patch } : st)),
-  }));
-
-/**
- * Take a step out. You stay on the same step if it was another; take out
- * the one you are on and the next one up is yours to work on — at the top,
- * the one below.
- */
-export const removeStep = (state: SessionState, goalId: string, stepId: string): SessionState =>
-  patchGoal(state, goalId, (g) => {
-    const index = g.steps.findIndex((st) => st.id === stepId);
-    if (index < 0) return g;
-    const steps = g.steps.filter((st) => st.id !== stepId);
-    const at = Math.max(0, Math.min(index < g.at ? g.at - 1 : g.at, steps.length - 1));
-    return { ...g, steps, at, streak: index === g.at ? 0 : g.streak };
-  });
-
-/** Reorder the ladder. The step you are on stays the one you are on. */
-export const moveStep = (
-  state: SessionState,
-  goalId: string,
-  from: number,
-  to: number,
-): SessionState =>
-  patchGoal(state, goalId, (g) => {
-    const current = currentStep(g)?.id;
-    const steps = [...g.steps];
-    const [moved] = steps.splice(from, 1);
-    steps.splice(to, 0, moved);
-    return { ...g, steps, at: Math.max(0, steps.findIndex((st) => st.id === current)) };
-  });
-
-/**
- * Work on a goal from a step — further up because it's already easy, or
- * back down because it isn't. The count of sessions on target starts again.
- */
-export const startFrom = (state: SessionState, goalId: string, index: number): SessionState =>
-  patchGoal(state, goalId, (g) =>
-    index < 0 || index >= g.steps.length
-      ? g
-      : { ...g, at: index, streak: 0, learned: undefined },
-  );
 
 // ---- the intro ----
 
@@ -4599,7 +4293,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export type GrowthChange = { workoutId: string; workout: string; what: string };
 
 /** One choice in an offer: a track, and exactly what saying yes changes. */
-export type GrowthChoice = { track: Track; changes: GrowthChange[] };
+type GrowthChoice = { track: Track; changes: GrowthChange[] };
 
 /** The workouts growth may change: Klay's own, running in the loop in use. */
 const growable = (state: SessionState): Workout[] =>
@@ -4618,7 +4312,7 @@ const nextSlot = (state: SessionState, workout: Workout): Entry | undefined => {
 };
 
 /** What saying yes to a track would change right now. */
-export const growthChanges = (state: SessionState, track: Track): GrowthChange[] =>
+const growthChanges = (state: SessionState, track: Track): GrowthChange[] =>
   growable(state).flatMap((w): GrowthChange[] => {
     if (track === "lift") {
       const entry = nextSlot(state, w);
@@ -4701,7 +4395,7 @@ const EASY_EVERY_DAYS = 84;
 const EASY_SESSIONS = 36;
 const EASY_DAYS = 7;
 const EASY_ASK_AGAIN_DAYS = 21;
-export const EASY_WEIGHT = 0.6;
+const EASY_WEIGHT = 0.6;
 
 /** Where the count to the next easy week starts: the end of the last, or your start. */
 const easyBase = (state: SessionState): number | undefined => {
@@ -4720,7 +4414,7 @@ export const easyWeek = (state: SessionState, now = Date.now()): { day: number }
  * A lift in an easy week: about 60% of the weight and a set fewer. Seconds
  * held and assistance stay as they are; the reps are the same.
  */
-export const easyLoad = (state: SessionState, ex: Exercise, entry: Entry, weight: number): { weight: number; sets: number } => {
+const easyLoad = (state: SessionState, ex: Exercise, entry: Entry, weight: number): { weight: number; sets: number } => {
   const sets = Math.max(1, setsFor(entry) - 1);
   const loaded = !ex.holds && !ex.assistable && !entry.derive && weight > 0;
   const step = ex.increment || 2.5;
@@ -4780,7 +4474,7 @@ export const seeIntro = (state: SessionState, now = Date.now()): SessionState =>
 
 // ---- context ----
 
-export type SessionContextValue = {
+type SessionContextValue = {
   state: SessionState;
   setState: React.Dispatch<React.SetStateAction<SessionState>>;
 };

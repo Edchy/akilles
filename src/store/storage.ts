@@ -14,8 +14,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import {
   CARDIO_DEFAULT,
-  DEFAULT_MOBILITY,
   DAILY as DAILY_ROUTINE,
+  DEFAULT_MOBILITY,
   EVERYDAY_WARMUP,
   WARMUP,
   RETIRED_PPLPPL,
@@ -288,7 +288,7 @@ const ADDED_IN_11: string[] = [
 /** What actually goes to disk. Older blobs carry a cycle position, not an id. */
 type Saved = {
   version: number;
-  state: SessionState & { cycleIndex?: number; courses?: Record<string, number> };
+  state: SessionState & { cycleIndex?: number; courses?: Record<string, number>; goals?: unknown };
 };
 
 /**
@@ -636,8 +636,17 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
   try {
 
     // Pre-4 blobs carry a cycle position; the new program starts at the top.
-    const { cycleIndex: _position, ...stored } = saved.state;
+    // Goals left the app on 2026-11-25: their list is dropped, and a workout
+    // left open with a goal's step in it carries on without it. The log's
+    // goal entries stay, so History still shows them.
+    const { cycleIndex: _position, goals: _goals, ...stored } = saved.state;
     const restored: SessionState = { ...initialState, ...stored };
+    if (restored.active?.items.some((it) => (it.kind as string) === "goal")) {
+      const cursorItem = restored.active.items[restored.active.cursor];
+      const items = restored.active.items.filter((it) => (it.kind as string) !== "goal");
+      const at = items.indexOf(cursorItem);
+      restored.active = { ...restored.active, items, cursor: at >= 0 ? at : Math.min(restored.active.cursor, Math.max(0, items.length - 1)) };
+    }
     // Plans are made from what an older save has (`intoLoops`), never filled in.
     if (saved.version < 23) restored.loops = stored.loops;
     if (saved.version < 5) {
@@ -863,7 +872,7 @@ export const toThreeSets = (state: SessionState): SessionState => {
  * Version 27: Kettlebell Flow joins your plans, waiting until you use it in
  * Settings — unless it is there already.
  */
-export const withKettlebellFlow = (state: SessionState): SessionState => {
+const withKettlebellFlow = (state: SessionState): SessionState => {
   if (!state.loops || state.loops.some((l) => l.id === "kettlebell_flow")) return state;
   const workouts = PLANS.kettlebell_flow;
   return {
@@ -885,7 +894,7 @@ export const withKettlebellFlow = (state: SessionState): SessionState => {
  * two sets of a minute each side. A slot you changed stays as you made it;
  * so does a swap. In use, they leave the library for your list.
  */
-export const toOneBell = (state: SessionState): SessionState => {
+const toOneBell = (state: SessionState): SessionState => {
   const swaps: Record<string, { from: string; to: string; sets?: [number, number] }> = {
     "Single-leg hinge": { from: "single_leg_rdl", to: "kb_single_leg_rdl" },
     Carry: { from: "suitcase_carry", to: "kb_suitcase_carry", sets: [3, 2] },
@@ -944,7 +953,6 @@ export const toAdvanced = (state: SessionState): SessionState => {
       l.id === "pplppl" && l.name === OLD_PPLPPL_NAME ? { ...l, name: PLAN_NAME.pplppl } : l,
     ),
     choices: Object.fromEntries(Object.entries(rebuilt.choices).filter(([k]) => !gone.has(k.split("/")[0]))),
-    goals: rebuilt.goals.map((g) => ({ ...g, workouts: g.workouts.filter((w) => !gone.has(w)) })),
     ...(inUse
       ? {
           hidden: rebuilt.hidden.filter((id) => !lifts.has(id)),

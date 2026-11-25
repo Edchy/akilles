@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/icon";
 import { COLUMN } from "@/components/screen";
-import { BAR, colors, fieldColors, fonts, radii } from "@/constants/theme";
+import { BAR, colors, fieldColors, fonts, radii, space } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { isComplete, itemFamily, useSession } from "@/store/session";
 
@@ -125,7 +125,7 @@ export function BottomBar({ children }: PropsWithChildren) {
 }
 
 /** The bar's labels: the interface face, in sentence case like everything else. */
-export const barLabel = {
+const barLabel = {
   // Read when drawn: a look from the Lab can change the face.
   get fontFamily() {
     return fonts.ui;
@@ -168,7 +168,7 @@ export function Slot({
         borderRadius: radii.button,
         alignItems: "center",
         justifyContent: "center",
-        gap: 3,
+        gap: space.xs,
         overflow: "hidden",
         backgroundColor: fill ?? "transparent",
         opacity: dim ? 0.45 : 1,

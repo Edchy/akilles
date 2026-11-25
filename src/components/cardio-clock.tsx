@@ -1,12 +1,13 @@
-import * as Haptics from "expo-haptics";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppState, Pressable, View } from "react-native";
 
 import { useColors } from "@/components/field";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { fonts, radii } from "@/constants/theme";
+import { fonts, radii, font, space, dimmed } from "@/constants/theme";
 import { cue } from "@/lib/chime";
+import { PRESS_SCALE } from "@/constants/motion";
+import { haptic } from "@/lib/haptics";
 
 const clockLabel = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
@@ -52,7 +53,7 @@ export function CardioClock({
       stop();
       if (loud) {
         cue("finish");
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        haptic.done();
       }
       onFinish();
     };
@@ -84,7 +85,7 @@ export function CardioClock({
   const spoken = `${Math.floor(left / 60)} minutes ${left % 60} seconds left`;
 
   return (
-    <View style={{ alignItems: "center", gap: 18 }}>
+    <View style={{ alignItems: "center", gap: space.l }}>
       <Text
         accessibilityLabel={done ? `${minutes} minutes done` : spoken}
         accessibilityLiveRegion={done ? "polite" : "none"}
@@ -106,7 +107,7 @@ export function CardioClock({
         accessibilityState={{ disabled: done }}
         disabled={done}
         onPress={() => {
-          Haptics.selectionAsync().catch(() => {});
+          haptic.tick();
           if (running) onPause();
           else {
             if (!paused) cue("start");
@@ -119,16 +120,16 @@ export function CardioClock({
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: 12,
+          gap: space.m,
           borderRadius: radii.card,
           borderCurve: "continuous",
           backgroundColor: colors.surface,
-          opacity: pressed ? 0.8 : 1,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
+          opacity: pressed ? dimmed.pressed : 1,
+          transform: [{ scale: pressed ? PRESS_SCALE : 1 }],
         })}
       >
         <Icon name={done ? "check" : running ? "pause" : "play"} size={22} color={colors.text} />
-        <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 26 }}>
+        <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: font.title.fontSize }}>
           {done ? `Done · ${minutes} min` : label}
         </Text>
       </Pressable>

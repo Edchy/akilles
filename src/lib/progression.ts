@@ -39,7 +39,7 @@ import {
 } from "@/data/split";
 
 /** How a session felt. No longer asked — kept so older saved records still read. */
-export type Feedback = "up" | "down";
+type Feedback = "up" | "down";
 
 /** What we remember about one exercise. One record per exercise, not per session. */
 export type ExerciseState = {
@@ -161,7 +161,7 @@ export type Prescription = {
  * the lift screen is already the adjusted one. It never touches an exercise
  * you have never trained.
  */
-export type DecayKind = "layoff" | "backoff";
+type DecayKind = "layoff" | "backoff";
 
 export type Decay = {
   kind: DecayKind;
@@ -410,14 +410,14 @@ export const ladderOf = (exercise: Exercise | undefined, scheme: Scheme): number
  * second more to hold. A plank has neither, and a holds lift at `HOLD_MAX`
  * has gone as far as it goes.
  */
-export const canStepUp = (exercise: Exercise, weight: number): boolean =>
+const canStepUp = (exercise: Exercise, weight: number): boolean =>
   exercise.increment > 0 && !(exercise.holds && weight + exercise.increment > HOLD_MAX);
 
 /**
  * A step up this much heavier or more is a jump: 10 → 16 kg is 60%. Below
  * it — a 12 kg bell after a 10, 20 % — the usual step is close enough.
  */
-export const BIG_JUMP = 1.25;
+const BIG_JUMP = 1.25;
 
 /** How far past the ladder's top a lift may climb before a jump: about 40%, in twos. */
 export const extraCap = (ladder: readonly number[]): number =>
@@ -470,7 +470,7 @@ export const prescribe = (
  * the ladder is what takes the time. But it would leave a light lift 40–50%
  * heavier before it ever stops to consolidate.
  */
-export const RELOAD_AFTER = 2;
+const RELOAD_AFTER = 2;
 
 /**
  * Where a reload starts: one rung below the top, so 8 reps on 6–10 and 10

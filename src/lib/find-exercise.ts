@@ -3,7 +3,7 @@ import { MOVEMENT_LABEL, MUSCLE_LABEL, movementsOf, musclesOf } from "@/data/exe
 
 import { needsOf, type Gear } from "@/data/kit";
 
-export const GEAR_NAME: Record<Gear, string> = {
+const GEAR_NAME: Record<Gear, string> = {
   barbell: "Barbell", dumbbells: "Dumbbells", kettlebell: "Kettlebell", cable: "Cable",
   machine: "Machine", pullup_bar: "Pull-up bar", bench: "Bench", gym: "Gym",
   resistance_band: "Resistance band", band_anchor: "Band anchor", stability_ball: "Stability ball",
@@ -23,7 +23,7 @@ export const exerciseTags = (exercise: Exercise): string[] => [
  */
 
 /** Lower case, letters and digits only: "Pull-ups" and "pullups" are one word. */
-export const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** "Squats" finds Squat; "press" and "abs" stay as they are. */
 const singular = (s: string) =>

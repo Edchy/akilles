@@ -4,11 +4,11 @@ import { Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Icon } from "@/components/icon";
+import { BackButton } from "@/components/buttons";
 import { useBarSpace } from "@/components/bottom-bar";
 import { COLUMN } from "@/components/screen";
 import { Segments } from "@/components/segments";
-import { FAMILY, colors, fonts, radii } from "@/constants/theme";
+import { FAMILY, colors, fonts, radii, font, space, screenEdge, dimmed } from "@/constants/theme";
 import { cardioById, courseLabel, distanceLabel, timeLabel } from "@/data/conditioning";
 import { byId, GROUP_LABEL, GROUP_ORDER, groupOf, type Exercise } from "@/data/exercises";
 import type { Scheme } from "@/data/split";
@@ -42,23 +42,16 @@ export default function HistoryScreen() {
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{
-        paddingTop: insets.top + 28,
-        paddingHorizontal: 22,
+        paddingTop: insets.top + screenEdge.top,
+        paddingHorizontal: space.xl,
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
-        paddingBottom: barSpace + 28,
-        gap: 22,
+        paddingBottom: barSpace + screenEdge.bottom,
+        gap: space.xl,
       }}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Back to Profile"
-        onPress={() => router.back()}
-        style={({ pressed }) => ({ width: 44, height: 44, marginLeft: -10, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
-      >
-        <Icon name="back" size={20} color={colors.text} />
-      </Pressable>
+      <BackButton accessibilityLabel="Back to Profile" onPress={() => router.back()} />
       <Text
         accessibilityRole="header"
         style={{
@@ -127,7 +120,7 @@ function Sessions({ log }: { log: SessionLog[] }) {
   }
 
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: space.m }}>
       {[...log].reverse().map((s) => (
         <SessionCard
           key={s.finishedAt}
@@ -164,44 +157,44 @@ function SessionCard({
       accessibilityState={{ expanded: open }}
       onPress={onToggle}
       style={({ pressed }) => ({
-        gap: 12,
+        gap: space.m,
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: colors.surface,
-        padding: 18,
-        opacity: pressed ? 0.85 : 1,
+        padding: space.l,
+        opacity: pressed ? dimmed.pressed : 1,
       })}
     >
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
         <Text
           numberOfLines={1}
           style={{
             flex: 1,
             color: colors.text,
             fontFamily: fonts.display,
-            fontSize: 28,
+            fontSize: font.title.fontSize,
           }}
         >
           {session.name}
         </Text>
-        <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>
+        <Text style={{ color: colors.muted, fontSize: font.caption.fontSize, fontWeight: "700" }}>
           {dayLabel(session.startedAt)}
         </Text>
       </View>
 
       {scored.length > 0 ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
           {scored.map((e, i) => (
             <Dot key={i} outcome={e.outcome} />
           ))}
-          <Text style={{ marginLeft: 6, color: colors.faint, fontSize: 13, fontWeight: "600" }}>
+          <Text style={{ marginLeft: space.s, color: colors.faint, fontSize: font.caption.fontSize, fontWeight: "600" }}>
             {hits} of {scored.length} hit
           </Text>
         </View>
       ) : null}
 
       {open ? (
-        <View style={{ gap: 2, marginTop: 2 }}>
+        <View style={{ gap: space.xxs, marginTop: space.xxs }}>
           {session.entries.map((e, i) =>
             e.kind === "lift" ? (
               <LiftLine key={i} entry={e} first={i === 0} />
@@ -225,7 +218,7 @@ function Dot({ outcome }: { outcome: LiftEntry["outcome"] }) {
       style={{
         width: 14,
         height: 14,
-        borderRadius: 7,
+        borderRadius: radii.pill,
         backgroundColor: !filled ? "transparent" : outcome === "hit" ? colors.rise : colors.bend,
         borderWidth: filled ? 0 : 1.5,
         borderColor: colors.line,
@@ -242,21 +235,21 @@ function LiftLine({ entry, first }: { entry: LiftEntry; first: boolean }) {
   return (
     <View
       style={{
-        gap: 8,
-        paddingVertical: 12,
+        gap: space.s,
+        paddingVertical: space.m,
         borderTopWidth: first ? 0 : 1,
         borderTopColor: colors.line,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
-        <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontWeight: "600" }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
+        <Text style={{ flex: 1, color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>
           {exercise.name}
         </Text>
         {hasWeight ? (
           <Text
             style={{
               color: colors.rise,
-              fontSize: 15,
+              fontSize: font.small.fontSize,
               fontWeight: "800",
               fontVariant: ["tabular-nums"],
             }}
@@ -266,7 +259,7 @@ function LiftLine({ entry, first }: { entry: LiftEntry; first: boolean }) {
         ) : null}
       </View>
       {entry.outcome === "skipped" ? (
-        <Text style={{ color: colors.faint, fontSize: 13, fontWeight: "600" }}>Skipped</Text>
+        <Text style={{ color: colors.faint, fontSize: font.caption.fontSize, fontWeight: "600" }}>Skipped</Text>
       ) : (
         <Reps reps={entry.reps} target={entry.target} />
       )}
@@ -288,7 +281,7 @@ function Reps({
   size?: number;
 }) {
   return (
-    <View style={{ flexDirection: "row", gap: 6 }}>
+    <View style={{ flexDirection: "row", gap: space.s }}>
       {reps.map((r, i) => {
         const hit = r !== null && (target === undefined || r >= target);
         return (
@@ -340,18 +333,18 @@ function CardioLine({ entry, first }: { entry: CardioEntry; first: boolean }) {
       style={{
         flexDirection: "row",
         alignItems: "baseline",
-        gap: 10,
-        paddingVertical: 12,
+        gap: space.m,
+        paddingVertical: space.m,
         borderTopWidth: first ? 0 : 1,
         borderTopColor: colors.line,
       }}
     >
-      <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontWeight: "600" }}>
+      <Text style={{ flex: 1, color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>
         {machine.name} <Text style={{ color: colors.faint, fontWeight: "500" }}>{over}</Text>
       </Text>
       {entry.best ? <Text style={[caps, { color: colors.rise }]}>Best</Text> : null}
       <Text
-        style={{ color: colors.rise, fontSize: 15, fontWeight: "800", fontVariant: ["tabular-nums"] }}
+        style={{ color: colors.rise, fontSize: font.small.fontSize, fontWeight: "800", fontVariant: ["tabular-nums"] }}
       >
         {score}
       </Text>
@@ -367,14 +360,14 @@ function GoalLine({ entry, first }: { entry: GoalEntry; first: boolean }) {
   return (
     <View
       style={{
-        gap: 8,
-        paddingVertical: 12,
+        gap: space.s,
+        paddingVertical: space.m,
         borderTopWidth: first ? 0 : 1,
         borderTopColor: colors.line,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
-        <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontWeight: "600" }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
+        <Text style={{ flex: 1, color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>
           {entry.step}{" "}
           <Text style={{ color: colors.faint, fontWeight: "500", fontStyle: "italic" }}>
             {entry.goal}
@@ -385,7 +378,7 @@ function GoalLine({ entry, first }: { entry: GoalEntry; first: boolean }) {
         ) : null}
       </View>
       {entry.measure === "practice" ? (
-        <Text style={{ color: colors.muted, fontSize: 15 }}>
+        <Text style={{ color: colors.muted, fontSize: font.small.fontSize }}>
           {Math.max(1, Math.round((entry.reps[0] ?? 0) / 60))} min practice
         </Text>
       ) : (
@@ -438,10 +431,10 @@ function Lifts({ state }: { state: SessionState }) {
   const toggle = (k: string) => setOpen((o) => (o === k ? null : k));
 
   return (
-    <View style={{ gap: 26 }}>
+    <View style={{ gap: space.xxl }}>
       {groups.map(({ group, rows }) => (
-        <View key={group} style={{ gap: 2 }}>
-          <Text style={[caps, { color: colors.muted, marginBottom: 4 }]}>
+        <View key={group} style={{ gap: space.xxs }}>
+          <Text style={[caps, { color: colors.muted, marginBottom: space.xs }]}>
             {GROUP_LABEL[group]}
           </Text>
           {rows.map((r, i) => (
@@ -458,8 +451,8 @@ function Lifts({ state }: { state: SessionState }) {
       ))}
 
       {cardio.length > 0 ? (
-        <View style={{ gap: 2 }}>
-          <Text style={[caps, { color: colors.muted, marginBottom: 4 }]}>Cardio</Text>
+        <View style={{ gap: space.xxs }}>
+          <Text style={[caps, { color: colors.muted, marginBottom: space.xs }]}>Cardio</Text>
           {cardio.map(({ key, rec, machine }, i) => (
             <CardioRow key={key} rec={rec} name={machine.name} machine={machine} first={i === 0} />
           ))}
@@ -508,36 +501,36 @@ function LiftRowView({
       accessibilityState={{ expanded: open }}
       onPress={onToggle}
       style={({ pressed }) => ({
-        gap: 6,
-        paddingVertical: 14,
+        gap: space.s,
+        paddingVertical: space.l,
         borderTopWidth: first ? 0 : 1,
         borderTopColor: colors.line,
-        opacity: pressed ? 0.6 : 1,
+        opacity: pressed ? dimmed.pressedText : 1,
       })}
     >
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
-        <Text style={{ flex: 1, color: colors.text, fontSize: 16, fontWeight: "600" }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
+        <Text style={{ flex: 1, color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>
           {exercise.name}
         </Text>
         <Text
           style={{
             color: colors.rise,
             fontFamily: fonts.displayBold,
-            fontSize: 22,
+            fontSize: font.heading.fontSize,
             fontVariant: ["tabular-nums"],
           }}
         >
           {weightLabel(exercise, st.weight)}
         </Text>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
         <Text style={[caps, { color: colors.faint }]}>{schemeOf(exercise, scheme)}</Text>
-        <Text style={{ color: colors.muted, fontSize: 13 }}>next {target} {exercise.timed ? "s" : "reps"}</Text>
+        <Text style={{ color: colors.muted, fontSize: font.caption.fontSize }}>next {target} {exercise.timed ? "s" : "reps"}</Text>
         <Text
           style={{
             marginLeft: "auto",
             color: st.skippedLast ? colors.bend : colors.faint,
-            fontSize: 13,
+            fontSize: font.caption.fontSize,
             fontWeight: st.skippedLast ? "700" : "400",
             fontVariant: ["tabular-nums"],
           }}
@@ -547,25 +540,25 @@ function LiftRowView({
       </View>
 
       {open ? (
-        <View style={{ gap: 12, marginTop: 10 }}>
+        <View style={{ gap: space.m, marginTop: space.m }}>
           {since ? (
-            <Text style={{ color: colors.rise, fontSize: 14, fontWeight: "700" }}>{since}</Text>
+            <Text style={{ color: colors.rise, fontSize: font.caption.fontSize, fontWeight: "700" }}>{since}</Text>
           ) : null}
           {past.length === 0 ? (
-            <Text style={{ color: colors.faint, fontSize: 13, lineHeight: 19 }}>
+            <Text style={{ color: colors.faint, ...font.caption }}>
               Sessions from now on show here.
             </Text>
           ) : (
             past.slice(0, 8).map(({ at, e }, i) => (
-              <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                <Text style={{ width: 52, color: colors.muted, fontSize: 13, fontWeight: "700" }}>
+              <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
+                <Text style={{ width: 52, color: colors.muted, fontSize: font.caption.fontSize, fontWeight: "700" }}>
                   {shortDate(at)}
                 </Text>
                 <Text
                   style={{
                     minWidth: 84,
                     color: colors.text,
-                    fontSize: 14,
+                    fontSize: font.caption.fontSize,
                     fontWeight: "700",
                     fontVariant: ["tabular-nums"],
                   }}
@@ -573,7 +566,7 @@ function LiftRowView({
                   {weightLabel(exercise, e.weight)}
                 </Text>
                 {e.outcome === "skipped" ? (
-                  <Text style={{ color: colors.faint, fontSize: 13, fontWeight: "600" }}>
+                  <Text style={{ color: colors.faint, fontSize: font.caption.fontSize, fontWeight: "600" }}>
                     Skipped
                   </Text>
                 ) : (
@@ -606,30 +599,30 @@ function CardioRow({
   return (
     <View
       style={{
-        gap: 6,
-        paddingVertical: 14,
+        gap: space.s,
+        paddingVertical: space.l,
         borderTopWidth: first ? 0 : 1,
         borderTopColor: colors.line,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
-        <Text style={{ flex: 1, color: colors.text, fontSize: 16, fontWeight: "600" }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
+        <Text style={{ flex: 1, color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>
           {name} <Text style={{ color: colors.faint, fontWeight: "500" }}>{over}</Text>
         </Text>
         <Text
           style={{
             color: colors.rise,
             fontFamily: fonts.displayBold,
-            fontSize: 22,
+            fontSize: font.heading.fontSize,
             fontVariant: ["tabular-nums"],
           }}
         >
           {label(rec.best)}
         </Text>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
         <Text style={[caps, { color: colors.faint }]}>Best</Text>
-        <Text style={{ marginLeft: "auto", color: colors.faint, fontSize: 13 }}>
+        <Text style={{ marginLeft: "auto", color: colors.faint, fontSize: font.caption.fontSize }}>
           last {label(rec.last)} · {rec.sessions} {rec.sessions === 1 ? "go" : "goes"}
         </Text>
       </View>
@@ -640,10 +633,10 @@ function CardioRow({
 // ---- bits ----
 
 const caps = {
-  fontSize: 15,
+  fontSize: font.small.fontSize,
   fontStyle: "italic",
 } as const;
 
 function Empty({ children }: { children: string }) {
-  return <Text style={{ color: colors.faint, fontSize: 15, lineHeight: 22 }}>{children}</Text>;
+  return <Text style={{ color: colors.faint, ...font.small }}>{children}</Text>;
 }

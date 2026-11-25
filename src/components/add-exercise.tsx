@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { LinkButton, Chip } from "@/components/buttons";
+import { Button, Chip, ChoiceRow, LinkButton } from "@/components/buttons";
 import { Pressable, View } from "react-native";
 import Svg, { Polygon } from "react-native-svg";
 
@@ -7,7 +7,7 @@ import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { SectionLabel, Sheet, TextButton } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { CLAY_LOOK, CLAY_TONE, colors, radii } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, radii, font, space, dimmed } from "@/constants/theme";
 import type { Exercise, Pattern } from "@/data/exercises";
 import { familyOf, type Family } from "@/data/families";
 import { newId, type EntryPart, type Workout } from "@/data/split";
@@ -16,7 +16,7 @@ import { byMovement, exerciseTags, hasName, searchExercises } from "@/lib/find-e
 import { fitsKind, kindOf, type WorkoutKind } from "@/data/kinds";
 import {
   addExerciseToWorkout,
-  chosen,
+  servedIn,
   createExerciseInWorkout,
   doableHere,
   everyExercise,
@@ -78,7 +78,7 @@ export function AddExerciseSheet({
   };
 
   const name = workout.name || "this workout";
-  const inIt = new Set(workout.exercises.map((e) => chosen(state, workout.id, e)));
+  const inIt = servedIn(state, workout);
   // Only what this plan's equipment can do.
   const all = doableHere(state, everyExercise(state));
   const typed = query.trim();
@@ -97,9 +97,9 @@ export function AddExerciseSheet({
   return (
     <Sheet visible={visible} title={part === "start" ? "Add to Start" : part === "finish" ? "Add to Finish" : `Add to ${name}`} onClose={close}>
       {chosenBlock ? (
-        <View style={{ gap: 16, paddingTop: 8 }}>
+        <View style={{ gap: space.l, paddingTop: space.s }}>
           <BackRow label="Everything" onPress={() => setBlock(null)} />
-          <Text style={{ color: colors.text, fontSize: 28, fontWeight: "700" }}>{chosenBlock.label}</Text>
+          <Text style={{ color: colors.text, fontSize: font.title.fontSize, fontWeight: "700" }}>{chosenBlock.label}</Text>
           {chosenBlock.choose(close)}
         </View>
       ) : creating ? (
@@ -151,21 +151,21 @@ export function AnyExerciseRow({ onPress }: { onPress: () => void }) {
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
-        gap: 12,
+        gap: space.m,
         minHeight: 58,
-        paddingHorizontal: 16,
-        borderRadius: 16,
+        paddingHorizontal: space.l,
+        borderRadius: radii.row,
         borderCurve: "continuous",
         borderWidth: 1.5,
         borderStyle: "dashed",
         borderColor: colors.line,
-        opacity: pressed ? 0.6 : 1,
+        opacity: pressed ? dimmed.pressedText : 1,
       })}
     >
       <Icon name="search" size={18} color={colors.text} />
-      <View style={{ flex: 1, gap: 2, paddingVertical: 8 }}>
-        <Text style={{ color: colors.text, fontSize: 18, fontWeight: "600" }}>Any exercise…</Text>
-        <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 20 }}>Search the whole library</Text>
+      <View style={{ flex: 1, gap: space.xxs, paddingVertical: space.s }}>
+        <Text style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "600" }}>Any exercise…</Text>
+        <Text style={{ color: colors.muted, ...font.small }}>Search the whole library</Text>
       </View>
       <Icon name="forward" size={16} color={colors.muted} />
     </Pressable>
@@ -191,9 +191,9 @@ export function SwapBrowser({
   onBack: () => void;
 }) {
   return (
-    <View style={{ gap: 4, paddingTop: 8 }}>
+    <View style={{ gap: space.xs, paddingTop: space.s }}>
       <BackRow label="Similar exercises" onPress={onBack} />
-      {note ? <Text style={{ color: colors.text, fontSize: 17, lineHeight: 24, paddingTop: 8 }}>{note}</Text> : null}
+      {note ? <Text style={{ color: colors.text, ...font.body, paddingTop: space.s }}>{note}</Text> : null}
       <LibraryBrowser mode="swap" exercises={exercises} blocks={[]} onBlock={() => {}} inIt={inIt} onPick={onPick} />
     </View>
   );
@@ -305,13 +305,13 @@ export function LibraryBrowser({
   if (opened && !typed) {
     const list = exercises.filter((e) => e.patterns.some((p) => opened.patterns.includes(p))).sort(byMovement);
     return (
-      <View style={{ gap: 14, paddingTop: 8 }}>
+      <View style={{ gap: space.l, paddingTop: space.s }}>
         <BackRow label="All areas" onPress={() => setArea(null)} />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
           <Mark family={opened.family} size={24} />
-          <Text style={{ flex: 1, color: colors.text, fontSize: 30, fontWeight: "600" }}>{opened.label}</Text>
+          <Text style={{ flex: 1, color: colors.text, fontSize: font.title.fontSize, fontWeight: "600" }}>{opened.label}</Text>
         </View>
-        <Text style={{ color: colors.muted, fontSize: 18, fontStyle: "italic" }}>
+        <Text style={{ color: colors.muted, fontSize: font.body.fontSize, fontStyle: "italic" }}>
           {mode === "add" ? "Tap one to add it." : mode === "swap" ? "Tap one to use it instead." : "Tap one to change it."}
         </Text>
         {(() => {
@@ -323,7 +323,7 @@ export function LibraryBrowser({
           // One movement only: no heading over the whole list.
           if (groups.length < 2) return <Rows list={list} mode={mode} inIt={inIt} onPick={onPick} />;
           return groups.map((g) => (
-            <View key={g.p} style={{ gap: 8, marginTop: 6 }}>
+            <View key={g.p} style={{ gap: space.s, marginTop: space.s }}>
               <SectionLabel>{MOVEMENT_HEADING[g.p]}</SectionLabel>
               <Rows list={g.list} mode={mode} inIt={inIt} onPick={onPick} />
             </View>
@@ -335,9 +335,9 @@ export function LibraryBrowser({
   }
 
   return (
-    <View style={{ gap: 26, paddingTop: 8 }}>
+    <View style={{ gap: space.xxl, paddingTop: space.s }}>
       {/* What to do here, in one line. */}
-      <Text style={{ color: colors.muted, fontSize: 18, lineHeight: 24, fontStyle: "italic" }}>
+      <Text style={{ color: colors.muted, ...font.body, fontStyle: "italic" }}>
         {mode !== "edit"
           ? "Search, or tap a group to see what is in it."
           : "Change something here and it changes in every workout that uses it."}
@@ -346,10 +346,10 @@ export function LibraryBrowser({
         style={{
           flexDirection: "row",
           alignItems: "center",
-          gap: 12,
+          gap: space.m,
           minHeight: 54,
-          paddingHorizontal: 16,
-          borderRadius: radii.action,
+          paddingHorizontal: space.l,
+          borderRadius: radii.pill,
           borderWidth: 1.5,
           borderColor: colors.line,
           backgroundColor: colors.bg,
@@ -366,12 +366,12 @@ export function LibraryBrowser({
           autoCapitalize="none"
           clearButtonMode="while-editing"
           returnKeyType="search"
-          style={{ flex: 1, minHeight: 54, color: colors.text, fontSize: 19 }}
+          style={{ flex: 1, minHeight: 54, color: colors.text, fontSize: font.lead.fontSize }}
         />
       </View>
 
       {typed ? (
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: space.m }}>
           {(() => {
             const found = searchExercises(exercises, typed);
             const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
@@ -379,12 +379,12 @@ export function LibraryBrowser({
               ? moves.filter((m) => words.every((w) => m.name.toLowerCase().includes(w)))
               : [];
             return found.length === 0 && foundMoves.length === 0 ? (
-              <Text style={{ color: colors.muted, fontSize: 18, fontStyle: "italic" }}>Nothing by that name.</Text>
+              <Text style={{ color: colors.muted, fontSize: font.body.fontSize, fontStyle: "italic" }}>Nothing by that name.</Text>
             ) : (
               <>
                 {found.length > 0 ? <Rows list={found} mode={mode} inIt={inIt} onPick={onPick} /> : null}
                 {foundMoves.length > 0 ? (
-                  <View style={{ gap: 6, marginTop: found.length > 0 ? 12 : 0 }}>
+                  <View style={{ gap: space.s, marginTop: found.length > 0 ? space.m : 0 }}>
                     <SectionLabel>Mobility</SectionLabel>
                     <MoveRows list={foundMoves} onPick={onMove!} />
                   </View>
@@ -397,24 +397,24 @@ export function LibraryBrowser({
       ) : (
         <>
           {suggested.length > 0 ? (
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: space.s }}>
               <SectionLabel>{suggestedLabel ?? "Suggested"}</SectionLabel>
               <Rows list={suggested} mode={mode} inIt={inIt} onPick={onPick} />
             </View>
           ) : null}
           {blocks.length > 0 ? (
-            <View style={{ gap: 12 }}>
+            <View style={{ gap: space.m }}>
               <SectionLabel>Cardio and mobility</SectionLabel>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.m }}>
                 {blocks.map((b) => (
                   <Tile key={b.id} label={b.label} detail={b.detail} family={b.family} onPress={() => onBlock(b.id)} />
                 ))}
               </View>
             </View>
           ) : null}
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: space.m }}>
             <SectionLabel>Exercises by body area</SectionLabel>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.m }}>
               {AREAS.map((a) => (
                 <Tile
                   key={a.id}
@@ -438,7 +438,7 @@ export function LibraryBrowser({
 function MoveRows({ list, onPick }: { list: { id: string; name: string }[]; onPick: (id: string) => void }) {
   const tone = CLAY_TONE.mobility;
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: space.s }}>
       {list.map((m) => (
         <Pressable
           key={m.id}
@@ -448,20 +448,20 @@ function MoveRows({ list, onPick }: { list: { id: string; name: string }[]; onPi
           style={({ pressed }) => ({
             flexDirection: "row",
             alignItems: "center",
-            gap: 12,
+            gap: space.m,
             minHeight: 64,
-            paddingHorizontal: 16,
-            paddingVertical: 10,
+            paddingHorizontal: space.l,
+            paddingVertical: space.m,
             borderRadius: radii.button,
             borderCurve: "continuous",
             backgroundColor: tone.card,
             boxShadow: CLAY_LOOK.bump,
-            opacity: pressed ? 0.75 : 1,
+            opacity: pressed ? dimmed.pressed : 1,
           })}
         >
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: tone.ink, fontSize: 18, fontWeight: "600" }}>{m.name}</Text>
-            <Text style={{ color: tone.ink, opacity: 0.75, fontSize: 14 }}>Stretch</Text>
+          <View style={{ flex: 1, gap: space.xxs }}>
+            <Text style={{ color: tone.ink, fontSize: font.body.fontSize, fontWeight: "600" }}>{m.name}</Text>
+            <Text style={{ color: tone.ink, opacity: 0.75, fontSize: font.caption.fontSize }}>Stretch</Text>
           </View>
           <Icon name="forward" size={18} color={tone.ink} />
         </Pressable>
@@ -507,14 +507,14 @@ function Tile({
         flexBasis: "47%",
         flexGrow: 1,
         minHeight: 108,
-        gap: 6,
-        padding: 14,
+        gap: space.s,
+        padding: space.l,
         overflow: "hidden",
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: CLAY_TONE[family].card,
         boxShadow: CLAY_LOOK.bump,
-        opacity: pressed ? 0.75 : 1,
+        opacity: pressed ? dimmed.pressed : 1,
       })}
     >
       {also ? (
@@ -526,14 +526,14 @@ function Tile({
         </View>
       ) : null}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <View style={{ flexDirection: "row", gap: 6 }}>
+        <View style={{ flexDirection: "row", gap: space.s }}>
           <Mark family={family} size={22} color={ink} />
           {also ? <Mark family={also} size={22} color={ink} /> : null}
         </View>
         <Icon name="forward" size={16} color={ink} />
       </View>
-      <Text numberOfLines={2} style={{ color: ink, fontSize: 21, lineHeight: 25, fontWeight: "600" }}>{label}</Text>
-      <Text style={{ marginTop: "auto", color: ink, fontSize: 16, fontStyle: "italic" }}>{detail}</Text>
+      <Text numberOfLines={2} style={{ color: ink, ...font.lead, fontWeight: "600" }}>{label}</Text>
+      <Text style={{ marginTop: "auto", color: ink, fontSize: font.small.fontSize, fontStyle: "italic" }}>{detail}</Text>
     </Pressable>
   );
 }
@@ -557,49 +557,19 @@ function Rows({
   // wherever the library is met: adding, swapping, or the Library tab. What
   // a tap does is said at the end: a + to add, a swap, or an arrow to open.
   return (
-    <View style={{ gap: 8 }}>
-      {list.map((e) => {
-        const used = mode !== "edit" && inIt.has(e.id);
-        const tone = CLAY_TONE[familyOf(e)];
-        return (
-          <Pressable
-            key={e.id}
-            accessibilityRole="button"
-            accessibilityLabel={
-              used ? `${e.name}, already in this workout` : mode === "add" ? `Add ${e.name}` : mode === "swap" ? `Use ${e.name} instead` : e.name
-            }
-            accessibilityState={{ disabled: used }}
-            disabled={used}
-            onPress={() => onPick(e.id)}
-            style={({ pressed }) => ({
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-              minHeight: 64,
-              paddingHorizontal: 16,
-              paddingVertical: 10,
-              borderRadius: radii.button,
-              borderCurve: "continuous",
-              backgroundColor: tone.card,
-              boxShadow: CLAY_LOOK.bump,
-              opacity: used ? 0.4 : pressed ? 0.75 : 1,
-            })}
-          >
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ color: tone.ink, fontSize: 18, fontWeight: "600" }}>{e.name}</Text>
-              <Text style={{ color: tone.ink, opacity: 0.75, fontSize: 14 }}>{exerciseTags(e).join(" · ")}</Text>
-            </View>
-            {used ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                <Icon name="check" size={16} color={tone.ink} />
-                <Text style={{ color: tone.ink, fontSize: 14 }}>In it</Text>
-              </View>
-            ) : (
-              <Icon name={mode === "add" ? "plus" : mode === "swap" ? "swap" : "forward"} size={18} color={tone.ink} />
-            )}
-          </Pressable>
-        );
-      })}
+    <View style={{ gap: space.s }}>
+      {list.map((e) => (
+        <ChoiceRow
+          key={e.id}
+          family={familyOf(e)}
+          label={e.name}
+          detail={exerciseTags(e).join(" · ")}
+          taken={mode !== "edit" && inIt.has(e.id)}
+          action={mode === "add" ? "plus" : mode === "swap" ? "swap" : "forward"}
+          accessibilityLabel={mode !== "edit" && inIt.has(e.id) ? undefined : mode === "add" ? `Add ${e.name}` : mode === "swap" ? `Use ${e.name} instead` : e.name}
+          onPress={() => onPick(e.id)}
+        />
+      ))}
     </View>
   );
 }
@@ -614,18 +584,18 @@ function CreateButton({ label, onPress }: { label: string; onPress: () => void }
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 8,
+        gap: space.s,
         minHeight: 54,
         borderRadius: radii.card,
         borderCurve: "continuous",
         borderWidth: 1.5,
         borderStyle: "dashed",
         borderColor: colors.muted,
-        opacity: pressed ? 0.6 : 1,
+        opacity: pressed ? dimmed.pressedText : 1,
       })}
     >
       <Icon name="plus" size={16} color={colors.text} />
-      <Text style={{ color: colors.text, fontSize: 19, fontWeight: "600" }}>{label}</Text>
+      <Text style={{ color: colors.text, fontSize: font.lead.fontSize, fontWeight: "600" }}>{label}</Text>
     </Pressable>
   );
 }
@@ -703,7 +673,7 @@ const worksIn = (name: string): Pattern[] => {
 
 /** Why a question is asked, or that it is already answered by a guess. */
 function Why({ children }: { children: string }) {
-  return <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 21, fontStyle: "italic" }}>{children}</Text>;
+  return <Text style={{ color: colors.muted, ...font.small, fontStyle: "italic" }}>{children}</Text>;
 }
 
 /** What it works, in gym words, by family — the slot's movement underneath. */
@@ -786,7 +756,7 @@ export function Create({
   };
 
   return (
-    <View style={{ gap: 32, paddingTop: 8 }}>
+    <View style={{ gap: space.xxl, paddingTop: space.s }}>
       <TextInput
         value={name}
         onChangeText={(text) => {
@@ -801,21 +771,21 @@ export function Create({
         returnKeyType="done"
         style={{
           minHeight: 56,
-          paddingHorizontal: 18,
-          borderRadius: radii.action,
+          paddingHorizontal: space.l,
+          borderRadius: radii.pill,
           backgroundColor: colors.surface,
           color: colors.text,
-          fontSize: 22,
+          fontSize: font.heading.fontSize,
           fontWeight: "600",
         }}
       />
 
-      <View style={{ gap: 12 }}>
-        <View style={{ gap: 2 }}>
+      <View style={{ gap: space.m }}>
+        <View style={{ gap: space.xxs }}>
           <SectionLabel>What do you lift?</SectionLabel>
           <Why>{guessedGear ? "Guessed from the name. Change it if it's wrong." : "So Klay knows how much to add each time."}</Why>
         </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
           {GEAR.map((g, i) => (
             <Chip key={g.label} label={g.label} on={gear === i} onPress={() => { setGear(i); setGearChosen(true); }} />
           ))}
@@ -823,18 +793,18 @@ export function Create({
         </View>
       </View>
 
-      <View style={{ gap: 12 }}>
-        <View style={{ gap: 2 }}>
+      <View style={{ gap: space.m }}>
+        <View style={{ gap: space.xxs }}>
           <SectionLabel>What does it work?</SectionLabel>
           <Why>{guessedWorks ? "Guessed from the name. Change it if it's wrong." : "So it's listed in the right place, and Swap offers sensible ones. Pick one or more."}</Why>
         </View>
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: space.l }}>
           {WORKS.map(({ family, options }) => (
-            <View key={family} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+            <View key={family} style={{ flexDirection: "row", alignItems: "flex-start", gap: space.m }}>
               <View style={{ height: 44, justifyContent: "center" }}>
                 <Mark family={family} size={16} />
               </View>
-              <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
                 {options.map((o) => (
                   <Chip
                     key={o.pattern}
@@ -849,32 +819,14 @@ export function Create({
               </View>
             </View>
           ))}
-          <View style={{ paddingLeft: 28, flexDirection: "row" }}>
+          <View style={{ paddingLeft: space.xxl, flexDirection: "row" }}>
             <Chip label="Not sure" on={patterns.length === 0} onPress={() => { setPatterns([]); setWorksChosen(true); }} />
           </View>
         </View>
       </View>
 
-      <View style={{ gap: 4 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !ready }}
-          disabled={!ready}
-          onPress={submit}
-          style={({ pressed }) => ({
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: 56,
-            borderRadius: radii.action,
-            // Navy, not a family's colour: what you make could be any family.
-            backgroundColor: colors.text,
-            opacity: !ready ? 0.3 : pressed ? 0.8 : 1,
-          })}
-        >
-          <Text ui style={{ color: colors.ink, fontSize: 17, fontWeight: "700" }}>
-            Add to {workoutName}
-          </Text>
-        </Pressable>
+      <View style={{ gap: space.xs }}>
+        <Button kind="primary" size="large" label={`Add to ${workoutName}`} disabled={!ready} onPress={submit} />
         <TextButton label="Back to the list" onPress={onBack} />
       </View>
     </View>

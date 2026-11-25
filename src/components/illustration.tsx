@@ -4,7 +4,7 @@ import { Text } from "@/components/text";
 import { useCardActive } from "@/components/card-context";
 import { ClayStretch, hasClay } from "@/components/clay";
 import { Icon } from "@/components/icon";
-import { colors } from "@/constants/theme";
+import { colors, font, space } from "@/constants/theme";
 
 /** Whether there is a picture: the clay figure's. */
 export const hasIllustration = (id: string): boolean => hasClay(id);
@@ -41,13 +41,12 @@ export function Illustration({
 
   return (
     <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      aria-hidden
       style={[
         {
           alignItems: "center",
           justifyContent: "center",
-          gap: 10,
+          gap: space.m,
           backgroundColor: colors.raised,
         },
         style,
@@ -58,7 +57,7 @@ export function Illustration({
         <Text
           style={{
             color: colors.faint,
-            fontSize: 15,
+            fontSize: font.small.fontSize,
             fontStyle: "italic",
           }}
         >

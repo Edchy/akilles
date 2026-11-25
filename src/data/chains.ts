@@ -14,7 +14,7 @@
  * most — and puts you on your step (`place`).
  */
 
-export type ChainStep = {
+type ChainStep = {
   exerciseId: string;
   /** Why this step comes where it does, in one sentence. */
   why: string;
@@ -36,7 +36,7 @@ export type Chain = {
   place: Placement;
 };
 
-export const CHAINS: Chain[] = [
+const CHAINS: Chain[] = [
   {
     id: "pullup",
     name: "Pull-up",

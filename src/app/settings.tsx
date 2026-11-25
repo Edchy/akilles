@@ -1,19 +1,19 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Backup } from "@/components/backup";
+import { BackButton, ConfirmRemove } from "@/components/buttons";
 import { useBarSpace } from "@/components/bottom-bar";
-import { Icon } from "@/components/icon";
 import { useOpenIntro } from "@/components/intro";
 import { COLUMN } from "@/components/screen";
 import { PlansSheet } from "@/components/plans-sheet";
-import { BigButton, OpenRow, SectionLabel, Sheet } from "@/components/sheet";
+import { OpenRow, Section, Sheet } from "@/components/sheet";
 import { TestMode } from "@/components/test-mode";
 import { TEST_MODE_OFFERED } from "@/store/test-mode";
 import { Text } from "@/components/text";
-import { colors, fonts } from "@/constants/theme";
+import { colors, space, screenEdge } from "@/constants/theme";
 import { forgetBody, loopInUse, loopName, loopsOf, useSession } from "@/store/session";
 
 /**
@@ -40,65 +40,51 @@ export default function SettingsScreen() {
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{
-        paddingTop: insets.top + 12,
-        paddingHorizontal: 22,
+        paddingTop: insets.top + screenEdge.top,
+        paddingHorizontal: space.xl,
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
-        paddingBottom: barSpace + 28,
-        gap: 12,
+        paddingBottom: barSpace + screenEdge.bottom,
+        gap: space.xxl,
       }}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Back to Profile"
-        onPress={() => router.back()}
-        hitSlop={8}
-        style={({ pressed }) => ({
-          width: 44,
-          height: 44,
-          marginLeft: -10,
-          alignItems: "center",
-          justifyContent: "center",
-          opacity: pressed ? 0.5 : 1,
-        })}
-      >
-        <Icon name="back" size={20} color={colors.text} />
-      </Pressable>
+      <BackButton accessibilityLabel="Back to Profile" onPress={() => router.back()} />
 
-      <SectionLabel>Your plan</SectionLabel>
-      <OpenRow
-        title={loopName(state, loopInUse(state))}
-        detail={others > 0 ? `${others === 1 ? "One other plan" : `${others} other plans`} waiting. Switch, add or rename.` : "Add a plan, or rename this one."}
-        onPress={() => setSheet("plan")}
-      />
-
-      <View style={{ height: 14 }} />
-      <SectionLabel>About Klay</SectionLabel>
-      <OpenRow title="How Klay works" detail="A one-minute film" onPress={openIntro} />
-      <OpenRow title="What Klay believes" detail="Why it works the way it does" onPress={() => router.push("/about")} />
-
-      <View style={{ height: 14 }} />
-      <SectionLabel>Your training</SectionLabel>
-      <OpenRow
-        title="Backup & restore"
-        detail="Save everything to a file, or put it back"
-        onPress={() => setSheet("backup")}
-      />
-      {TEST_MODE_OFFERED ? (
+      <Section label="Your plan">
         <OpenRow
-          title="Test mode"
-          detail="Try things out without touching your training"
-          onPress={() => setSheet("test")}
+          title={loopName(state, loopInUse(state))}
+          detail={others > 0 ? `${others === 1 ? "One other plan" : `${others} other plans`} waiting. Switch, add or rename.` : "Add a plan, or rename this one."}
+          onPress={() => setSheet("plan")}
         />
-      ) : null}
-      {body ? (
+      </Section>
+
+      <Section label="About Klay">
+        <OpenRow title="How Klay works" detail="A one-minute film" onPress={openIntro} />
+        <OpenRow title="What Klay believes" detail="Why it works the way it does" onPress={() => router.push("/about")} />
+      </Section>
+
+      <Section label="Your training">
         <OpenRow
-          title="What you told Klay"
-          detail="Your weight, sex and push-ups, used only to guess first weights"
-          onPress={() => setSheet("body")}
+          title="Backup & restore"
+          detail="Save everything to a file, or put it back"
+          onPress={() => setSheet("backup")}
         />
-      ) : null}
+        {TEST_MODE_OFFERED ? (
+          <OpenRow
+            title="Test mode"
+            detail="Try things out without touching your training"
+            onPress={() => setSheet("test")}
+          />
+        ) : null}
+        {body ? (
+          <OpenRow
+            title="What you told Klay"
+            detail="Your weight, sex and push-ups, used only to guess first weights"
+            onPress={() => setSheet("body")}
+          />
+        ) : null}
+      </Section>
 
       <PlansSheet visible={sheet === "plan"} onClose={() => setSheet(null)} />
       <Sheet
@@ -123,8 +109,8 @@ export default function SettingsScreen() {
         closeLabel="Done"
         onClose={() => setSheet(null)}
       >
-        <View style={{ gap: 20, paddingTop: 8 }}>
-          <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 19, lineHeight: 27 }}>
+        <View style={{ gap: space.xl, paddingTop: space.s }}>
+          <Text variant="lead" style={{ color: colors.text }}>
             {[
               state.lifter?.bodyweight !== undefined ? `${state.lifter.bodyweight} kg` : null,
               state.lifter?.sex ? (state.lifter.sex === "woman" ? "Female" : "Male") : null,
@@ -133,14 +119,14 @@ export default function SettingsScreen() {
               .filter(Boolean)
               .join(" · ")}
           </Text>
-          <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: 19, lineHeight: 27 }}>
+          <Text variant="lead" style={{ color: colors.text }}>
             Klay uses these only to guess the weight for an exercise you have never done. They stay
             on your phone. Once you have trained, your own weights matter more.
           </Text>
-          <BigButton
+          <ConfirmRemove
             label="Forget them"
-            danger
-            onPress={() => {
+            warning="Klay forgets what you told it. Your weights and your history stay."
+            onConfirm={() => {
               setState((s) => forgetBody(s));
               setSheet(null);
             }}

@@ -22,7 +22,7 @@ import { nearestWeight, weightsFor, type Kit } from "@/data/kit";
 export type Fit = "ok" | "light" | "heavy" | "outgrown";
 
 /** Below this share of the weight you are due, a lift is too light to be worth much. */
-export const LIGHT = 0.6;
+const LIGHT = 0.6;
 /**
  * Above this multiple of the weight you are due, a lift is too heavy to do
  * well. Up to it, the lift stays and starts at the bottom of its reps (see

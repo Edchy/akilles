@@ -38,10 +38,10 @@ export type Lifter = { experience: Experience; bodyweight?: number; sex?: Sex; p
  * upper body in place of sex, which only guesses at it. "Some", 11 to 25,
  * is a man who has lifted a bit, and a little more.
  */
-export const PUSH_UPS: Record<PushUps, number> = { none: 0.55, few: 0.8, some: 1.15, many: 1.4 };
+const PUSH_UPS: Record<PushUps, number> = { none: 0.55, few: 0.8, some: 1.15, many: 1.4 };
 
 /** How far each answer to "Have you lifted weights before?" moves a guess. */
-export const EXPERIENCE: Record<Experience, number> = { new: 0.6, some: 1, lots: 1.3 };
+const EXPERIENCE: Record<Experience, number> = { new: 0.6, some: 1, lots: 1.3 };
 
 /**
  * Women's working weights as a share of men's at the same body weight, from
@@ -55,7 +55,7 @@ const SEX: Record<Sex | "unsaid", { upper: number; lower: number }> = {
 };
 
 /** The weight assumed when you chose not to say it: on the light side, for a man if you said so. */
-export const UNSAID_BODYWEIGHT = 60;
+const UNSAID_BODYWEIGHT = 60;
 const UNSAID_MAN = 75;
 /** The weight assumed before the questions existed — a phone set up earlier. */
 const EARLIER_BODYWEIGHT = 75;
@@ -66,7 +66,7 @@ export const BODYWEIGHT_RANGE = { min: 30, max: 250 } as const;
 const LOWER = new Set<Pattern>(["squat", "hinge", "lunge", "quads", "hamstrings", "calves"]);
 
 /** Whether a lift is mostly legs and hips, which the sex adjustment treats apart. */
-export const isLower = (ex: Exercise): boolean => LOWER.has(ex.patterns[0]);
+const isLower = (ex: Exercise): boolean => LOWER.has(ex.patterns[0]);
 
 /**
  * Klay's first guess for a lift from the answers alone, or undefined for one
@@ -102,7 +102,7 @@ const settle = (raw: number, step: number, bar: number): number =>
  * what it says when it is above one, so a single heavy lift never makes every
  * new one heavy. Undefined when there is nothing to go on.
  */
-export const personalFactor = (
+const personalFactor = (
   ex: Exercise,
   trained: { exercise: Exercise; weight: number }[],
   lifter?: Lifter,
@@ -130,7 +130,7 @@ export const personalFactor = (
  * bench say about 225 kg on a bar; 85% of that is about 190 — close to the
  * usual rule that a bar takes a fifth more than both dumbbells together.
  */
-export const NEW_GEAR_SHARE = 0.85;
+const NEW_GEAR_SHARE = 0.85;
 
 /**
  * The weight a new lift takes from the same lift on other gear you have
@@ -138,7 +138,7 @@ export const NEW_GEAR_SHARE = 0.85;
  * the two lifts' ratios and taken down to `NEW_GEAR_SHARE`. A twin moves
  * weight for weight. Undefined with no such lift trained.
  */
-export const fromSameLift = (
+const fromSameLift = (
   ex: Exercise,
   trained: { exercise: Exercise; weight: number }[],
 ): number | undefined => {
@@ -184,7 +184,7 @@ export const firstWeight = (
 export type Feel = "light" | "right" | "heavy";
 
 /** How far each answer moves next time's weight. */
-export const FEEL_STEP = { light: 1.2, heavy: 0.85 } as const;
+const FEEL_STEP = { light: 1.2, heavy: 0.85 } as const;
 
 /**
  * Next time's weight after a first time that felt too light or too heavy:

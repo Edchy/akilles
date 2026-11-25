@@ -8,7 +8,7 @@ import { inLoop, loopInUse, loopOfWorkout, SessionContext, useSession, viewLoop 
  * loop only (see `inLoop`). With no loop, or the loop in use, it changes
  * nothing — so a screen written for the loop in use works for any loop.
  */
-export function LoopScope({ loop, children }: { loop?: string; children: ReactNode }) {
+function LoopScope({ loop, children }: { loop?: string; children: ReactNode }) {
   const root = useSession();
   const value = useMemo(() => {
     if (!loop || loop === loopInUse(root.state)) return root;

@@ -18,14 +18,14 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
-import { BarActionsProvider, useBarHidden, useBarSlot } from "@/components/bar-actions";
+import { BarActionsProvider, useBarHidden } from "@/components/bar-actions";
 import { BottomBar } from "@/components/bottom-bar";
 import { IntroProvider } from "@/components/intro";
 import { TabButtons } from "@/components/tab-bar";
 import { TestStrip } from "@/components/test-mode";
 import { Button } from "@/components/buttons";
 import { Text } from "@/components/text";
-import { colors, fonts } from "@/constants/theme";
+import { colors, fonts, font, space } from "@/constants/theme";
 import { FROM_MAC } from "@/store/storage";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { SessionContext } from "@/store/session";
@@ -38,7 +38,6 @@ function Shell() {
   // mounted once here, floating over the screens, and never animates — so
   // screens slide underneath it.
   const reduce = useReduceMotion();
-  const slot = useBarSlot();
   const hidden = useBarHidden();
   // In test mode the strip takes the top of the screen, status bar and all,
   // so the screens below are told there is nothing left to keep clear up
@@ -80,7 +79,7 @@ function Shell() {
                 the screen it must not also mean "go back". */}
             <Stack.Screen name="workout" options={{ gestureEnabled: false }} />
           </Stack>
-          {hidden ? null : <BottomBar>{slot ?? <TabButtons />}</BottomBar>}
+          {hidden ? null : <BottomBar><TabButtons /></BottomBar>}
         </View>
       </SafeAreaInsetsContext.Provider>
     </View>
@@ -166,16 +165,16 @@ export default function RootLayout() {
  */
 function Newer({ testing, onLeave }: { testing: boolean; onLeave: () => void }) {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center", padding: 32, gap: 18 }}>
-      <Text style={{ color: colors.text, fontSize: 30, lineHeight: 36, fontFamily: fonts.medium }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center", padding: space.xxl, gap: space.l }}>
+      <Text style={{ color: colors.text, ...font.title, fontFamily: fonts.medium }}>
         {testing ? "This test is from a newer version." : "Your training is safe."}
       </Text>
-      <Text style={{ color: colors.text, fontSize: 19, lineHeight: 26 }}>
+      <Text style={{ color: colors.text, ...font.lead }}>
         {testing
           ? "This version of Klay is older than the test it found, so it leaves the test alone."
           : "It was saved by a newer version of Klay than this one. Nothing has been changed."}
       </Text>
-      <Text style={{ color: colors.muted, fontSize: 17, lineHeight: 24 }}>
+      <Text style={{ color: colors.muted, ...font.body }}>
         To get the newest version, close Klay completely and open it again.
       </Text>
       {testing ? <Button label="Back to my training" kind="primary" onPress={onLeave} /> : null}

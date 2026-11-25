@@ -4,7 +4,7 @@ import { AppState, View } from "react-native";
 import { useColors } from "@/components/field";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { fonts } from "@/constants/theme";
+import { fonts, space, font } from "@/constants/theme";
 
 /**
  * Past this it is a break, not a rest — a workout left and come back to
@@ -66,14 +66,14 @@ export function RestClock({ since }: { since: number | undefined }) {
           ? "More than ten minutes since your last set"
           : `${Math.floor(elapsed / 60)} minutes ${elapsed % 60} seconds since your last set`
       }
-      style={{ height: HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}
+      style={{ height: HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s }}
     >
       <Icon name="timer" size={22} color={colors.text} />
       <Text
         style={{
           color: colors.text,
           fontFamily: long ? fonts.medium : fonts.bold,
-          fontSize: long ? 17 : 24,
+          fontSize: long ? font.body.fontSize : font.heading.fontSize,
           fontVariant: ["tabular-nums"],
         }}
       >

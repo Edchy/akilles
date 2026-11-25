@@ -17,6 +17,7 @@ function load(name) {
   if (name === "react-native") return { View: "View", Pressable: "Pressable", Keyboard: { dismiss: () => {} } };
   if (name === "@react-native-async-storage/async-storage") return {};
   if (name === "@/components/field") return { useColors: () => load("@/constants/theme").colors };
+  if (name === "@/components/buttons") return { ChoiceRow: "ChoiceRow", Button: "Button" };
   if (name === "@/components/cardio-keyboard") return { CardioInput: "TextInput" };
   if (name === "@/components/text") return { Text: "Text", TextInput: "TextInput" };
   if (!name.startsWith("@/")) return require(name);

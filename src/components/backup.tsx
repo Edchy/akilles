@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Button } from "@/components/buttons";
+import { Button, ConfirmStep } from "@/components/buttons";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/text";
 
-import { colors } from "@/constants/theme";
+import { colors, font, space, dimmed } from "@/constants/theme";
 import { exportBackup, pickBackup } from "@/store/backup";
 import { dailyCopies, keepAside, type DailyCopy } from "@/store/storage";
 import { resetToDefault, useSession, type SessionState } from "@/store/session";
@@ -60,8 +60,8 @@ export function Backup() {
   // reach the test — neither is what Backup is for.
   if (testing) {
     return (
-      <View style={{ gap: 14, paddingTop: 8 }}>
-        <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22 }}>
+      <View style={{ gap: space.l, paddingTop: space.s }}>
+        <Text style={{ color: colors.muted, ...font.small }}>
           Backup is off in test mode, so a test never ends up in a backup. Leave test mode to save
           or put back your real training.
         </Text>
@@ -70,55 +70,40 @@ export function Backup() {
   }
 
   return (
-    <View style={{ gap: 14, paddingTop: 8 }}>
-      <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22 }}>
+    <View style={{ gap: space.l, paddingTop: space.s }}>
+      <Text style={{ color: colors.muted, ...font.small }}>
         Your training lives only on this phone. Save a backup to Files or iCloud
         Drive now and then, and you can put everything back if the app is ever
         reset.
       </Text>
 
       {resetting ? (
-        <View style={{ gap: 10 }}>
-          <Text style={{ color: colors.bend, fontSize: 14, lineHeight: 20, fontWeight: "600" }}>
-            Reset everything to how the app first starts? Your workouts, exercises,
-            edits and history on this phone are all replaced.
-          </Text>
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <Action label="Cancel" onPress={() => setResetting(false)} />
-            <Action
-              label="Reset"
-              tone="danger"
-              onPress={() => {
-                setState(resetToDefault());
-                setResetting(false);
-                setNote("Reset to the starting program.");
-              }}
-            />
-          </View>
-        </View>
+        <ConfirmStep
+          warning="Everything goes back to how Klay first starts. Your workouts, exercises, edits and history on this phone are all replaced."
+          confirmLabel="Reset everything"
+          onConfirm={() => {
+            setState(resetToDefault());
+            setResetting(false);
+            setNote("Reset to the starting program.");
+          }}
+          onKeep={() => setResetting(false)}
+        />
       ) : pending ? (
-        <View style={{ gap: 10 }}>
-          <Text style={{ color: colors.bend, fontSize: 14, lineHeight: 20, fontWeight: "600" }}>
-            Replace everything on this phone with this {source}?
-            What is here now is replaced.
-          </Text>
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <Action label="Cancel" onPress={() => setPending(null)} />
-            <Action
-              label="Replace"
-              tone="danger"
-              onPress={() => {
-                void keepAside(state);
-                setState(pending);
-                setPending(null);
-                setNote("Restored.");
-              }}
-            />
-          </View>
-        </View>
+        <ConfirmStep
+          warning={`Everything on this phone is replaced with this ${source}.`}
+          confirmLabel="Replace everything"
+          keepLabel="Cancel"
+          onConfirm={() => {
+            void keepAside(state);
+            setState(pending);
+            setPending(null);
+            setNote("Restored.");
+          }}
+          onKeep={() => setPending(null)}
+        />
       ) : (
-        <View style={{ gap: 8 }}>
-          <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ gap: space.s }}>
+          <View style={{ flexDirection: "row", gap: space.s }}>
             <Action label="Save backup" tone="primary" disabled={busy} onPress={save} />
             <Action label="Restore" disabled={busy} onPress={open} />
           </View>
@@ -132,22 +117,22 @@ export function Backup() {
               alignItems: "center",
               justifyContent: "center",
               minHeight: 44,
-              opacity: pressed ? 0.5 : 1,
+              opacity: pressed ? dimmed.pressedText : 1,
             })}
           >
-            <Text style={{ color: colors.faint, fontSize: 14, fontWeight: "700" }}>
+            <Text style={{ color: colors.faint, fontSize: font.caption.fontSize, fontWeight: "700" }}>
               Reset to default
             </Text>
           </Pressable>
         </View>
       )}
 
-      {note ? <Text style={{ color: colors.muted, fontSize: 13 }}>{note}</Text> : null}
+      {note ? <Text style={{ color: colors.muted, fontSize: font.caption.fontSize }}>{note}</Text> : null}
 
       {copies.length && !pending && !resetting ? (
-        <View style={{ gap: 4, marginTop: 10 }}>
-          <Text style={{ color: colors.text, fontSize: 17, fontWeight: "700" }}>Earlier copies</Text>
-          <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22, marginBottom: 6 }}>
+        <View style={{ gap: space.xs, marginTop: space.m }}>
+          <Text style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>Earlier copies</Text>
+          <Text style={{ color: colors.muted, ...font.small, marginBottom: space.s }}>
             The phone keeps a copy of your training each day, for two weeks. Tap one to go back to it.
           </Text>
           {copies.map((c) => (
@@ -167,11 +152,11 @@ export function Backup() {
                 justifyContent: "space-between",
                 borderTopWidth: 1,
                 borderTopColor: colors.line,
-                opacity: pressed ? 0.6 : 1,
+                opacity: pressed ? dimmed.pressedText : 1,
               })}
             >
-              <Text style={{ color: colors.text, fontSize: 17 }}>{dayName(c.day)}</Text>
-              <Text style={{ color: colors.muted, fontSize: 15 }}>{workoutsLabel(c.workouts)}</Text>
+              <Text style={{ color: colors.text, fontSize: font.body.fontSize }}>{dayName(c.day)}</Text>
+              <Text style={{ color: colors.muted, fontSize: font.small.fontSize }}>{workoutsLabel(c.workouts)}</Text>
             </Pressable>
           ))}
         </View>
@@ -201,10 +186,10 @@ function Action({
   onPress,
 }: {
   label: string;
-  tone?: "plain" | "primary" | "danger";
+  tone?: "plain" | "primary";
   disabled?: boolean;
   onPress: () => void;
 }) {
-  const kind = tone === "primary" ? "primary" : tone === "danger" ? "danger" : "secondary";
+  const kind = tone === "primary" ? "primary" : "secondary";
   return <Button label={label} kind={kind} disabled={disabled} flex={1} onPress={onPress} />;
 }

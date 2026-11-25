@@ -10,7 +10,7 @@ import { Icon } from "@/components/icon";
 import { Illustration } from "@/components/illustration";
 import { Segments } from "@/components/segments";
 import { SectionLabel, Sheet, TextButton } from "@/components/sheet";
-import { colors, radii } from "@/constants/theme";
+import { colors, radii, font, space, dimmed } from "@/constants/theme";
 import {
   HOLD_RANGE,
   MOBILITY,
@@ -32,7 +32,7 @@ import {
 } from "@/store/session";
 
 /** "60s each side", "45s", "15 reps", "12 reps each side". */
-export const holdLabel = (move: Pick<MobilityMove, "seconds" | "perSide" | "reps">): string =>
+const holdLabel = (move: Pick<MobilityMove, "seconds" | "perSide" | "reps">): string =>
   `${move.reps ? `${move.reps} reps` : `${move.seconds}s`}${move.perSide ? " each side" : ""}`;
 
 /**
@@ -59,7 +59,7 @@ export function RoutineEditor({
   const last = routine.moves.length <= 1;
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: space.s }}>
       <DragList
         data={routine.moves}
         keyOf={(m) => m.id}
@@ -129,7 +129,7 @@ function HoldRow({
   return (
     <View
       style={{
-        borderRadius: 16,
+        borderRadius: radii.row,
         borderCurve: "continuous",
         backgroundColor: drag.active ? colors.raised : colors.surface,
         borderWidth: 1,
@@ -139,7 +139,7 @@ function HoldRow({
     >
       {/* The ⓘ sits beside the row's tap target rather than inside it: a
           button inside a button is one screen readers cannot reach. */}
-      <View style={{ flexDirection: "row", alignItems: "center", paddingRight: 10 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", paddingRight: space.m }}>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
@@ -160,22 +160,22 @@ function HoldRow({
             flex: 1,
             flexDirection: "row",
             alignItems: "center",
-            gap: 12,
+            gap: space.m,
             minHeight: 64,
-            paddingLeft: 8,
-            paddingRight: 8,
-            paddingVertical: 8,
-            opacity: pressed && !drag.active ? 0.7 : 1,
+            paddingLeft: space.s,
+            paddingRight: space.s,
+            paddingVertical: space.s,
+            opacity: pressed && !drag.active ? dimmed.pressed : 1,
           })}
         >
           <Illustration
             id={pictureOf(move)}
             compact
-            style={{ width: 64, height: 46, borderRadius: 10, borderCurve: "continuous" }}
+            style={{ width: 64, height: 46, borderRadius: radii.small, borderCurve: "continuous" }}
           />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600" }}>{move.name}</Text>
-            <Text style={{ color: colors.faint, fontSize: 13, fontVariant: ["tabular-nums"] }}>
+          <View style={{ flex: 1, gap: space.xxs }}>
+            <Text style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>{move.name}</Text>
+            <Text style={{ color: colors.faint, fontSize: font.caption.fontSize, fontVariant: ["tabular-nums"] }}>
               {holdLabel(move)}
             </Text>
           </View>
@@ -206,7 +206,7 @@ function HoldControls({
   onRemove: () => void;
 }) {
   return (
-    <View style={{ gap: 12, paddingHorizontal: 14, paddingBottom: 14 }}>
+    <View style={{ gap: space.m, paddingHorizontal: space.l, paddingBottom: space.l }}>
       <View style={{ borderTopWidth: 1, borderTopColor: colors.line }}>
         {move.reps ? (
           <Setting label="Reps" last>
@@ -280,8 +280,8 @@ function AddStretch({
 
   return (
     <Sheet visible={visible} title="Add a move" onClose={onClose}>
-      <View style={{ gap: 28, paddingTop: 12 }}>
-        <View style={{ gap: 8 }}>
+      <View style={{ gap: space.xxl, paddingTop: space.m }}>
+        <View style={{ gap: space.s }}>
           {STRETCHES.map((s) => (
             <Pressable
               key={s.id}
@@ -291,28 +291,28 @@ function AddStretch({
               style={({ pressed }) => ({
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 12,
+                gap: space.m,
                 minHeight: 64,
-                paddingLeft: 8,
-                paddingRight: 14,
-                paddingVertical: 8,
-                borderRadius: 16,
+                paddingLeft: space.s,
+                paddingRight: space.l,
+                paddingVertical: space.s,
+                borderRadius: radii.row,
                 borderCurve: "continuous",
                 backgroundColor: colors.surface,
-                opacity: pressed ? 0.7 : 1,
+                opacity: pressed ? dimmed.pressed : 1,
               })}
             >
               <Illustration
                 id={s.id}
                 compact
-                style={{ width: 64, height: 46, borderRadius: 10, borderCurve: "continuous" }}
+                style={{ width: 64, height: 46, borderRadius: radii.small, borderCurve: "continuous" }}
               />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ color: colors.text, fontSize: 16, fontWeight: "600" }}>{s.name}</Text>
-                <Text style={{ color: colors.faint, fontSize: 13 }}>{holdLabel(s)}</Text>
+              <View style={{ flex: 1, gap: space.xxs }}>
+                <Text style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>{s.name}</Text>
+                <Text style={{ color: colors.faint, fontSize: font.caption.fontSize }}>{holdLabel(s)}</Text>
               </View>
               {inRoutine.has(s.id) ? (
-                <Text style={{ color: colors.faint, fontSize: 14, fontStyle: "italic" }}>in it</Text>
+                <Text style={{ color: colors.faint, fontSize: font.caption.fontSize, fontStyle: "italic" }}>in it</Text>
               ) : (
                 <Icon name="plus" size={16} color={colors.rise} />
               )}
@@ -322,11 +322,11 @@ function AddStretch({
 
         <View
           style={{
-            gap: 10,
+            gap: space.m,
             borderRadius: radii.card,
             borderCurve: "continuous",
             backgroundColor: colors.surface,
-            padding: 14,
+            padding: space.l,
           }}
         >
           <SectionLabel>Your own</SectionLabel>
@@ -339,15 +339,15 @@ function AddStretch({
             returnKeyType="done"
             style={{
               minHeight: 48,
-              paddingHorizontal: 14,
-              borderRadius: 12,
+              paddingHorizontal: space.l,
+              borderRadius: radii.small,
               backgroundColor: colors.raised,
               color: colors.text,
-              fontSize: 16,
+              fontSize: font.small.fontSize,
               fontWeight: "600",
             }}
           />
-          <Text style={{ color: colors.faint, fontSize: 13, lineHeight: 19 }}>
+          <Text style={{ color: colors.faint, ...font.caption }}>
             Starts at 45 seconds. One you type in has no photo or guide.
           </Text>
           <Pressable
@@ -361,10 +361,10 @@ function AddStretch({
               minHeight: 48,
               borderRadius: radii.button,
               backgroundColor: colors.raised,
-              opacity: !name.trim() ? 0.4 : pressed ? 0.7 : 1,
+              opacity: !name.trim() ? 0.4 : pressed ? dimmed.pressed : 1,
             })}
           >
-            <Text style={{ color: colors.text, fontSize: 15, fontWeight: "800" }}>Add</Text>
+            <Text style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "800" }}>Add</Text>
           </Pressable>
         </View>
       </View>

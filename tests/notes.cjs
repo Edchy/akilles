@@ -106,3 +106,25 @@ test("a cardio note left in memory by an older app version is retained on finish
   assert.equal(store.sessionNoteFor(s, "treadmill", "cardio"), "");
   assert.equal(store.noteFor(store.finishWorkout(s), "treadmill", "cardio"), "");
 });
+
+test("a save from when Klay had goals loads: the list goes, the past stays, an open workout carries on", () => {
+  let state = store.buildWorkout(store.resetToDefault());
+  const items = state.active.items;
+  const goalStep = { ...items[0], kind: "goal", slot: "goal/handstand", exerciseId: "handstand", step: "wall", logged: [null] };
+  const entry = { kind: "goal", goalId: "handstand", stepId: "wall", goal: "Handstand", step: "Wall hold", measure: "hold", target: 20, reps: [20], outcome: "hit" };
+  const old = {
+    ...state,
+    goals: [{ id: "handstand", name: "Handstand", steps: [], workouts: [] }],
+    active: { ...state.active, items: [items[0], goalStep, ...items.slice(1)], cursor: 2 },
+    log: [{ ...(state.log?.[0] ?? { startedAt: 1, endedAt: 2, workoutId: state.active.workoutId, workout: "Push" }), entries: [entry] }],
+  };
+  const raw = storage.toSaved(old);
+  const back = storage.fromSaved(raw);
+  assert.equal(typeof back, "object");
+  assert.equal("goals" in back, false);
+  assert.equal(back.active.items.length, items.length);
+  assert.ok(back.active.items.every((it) => it.kind !== "goal"));
+  // You were on the card after the goal's: you still are.
+  assert.equal(back.active.items[back.active.cursor].slot, items[1].slot);
+  assert.equal(JSON.stringify(back.log[0].entries[0]), JSON.stringify(entry));
+});

@@ -240,3 +240,19 @@ test("legacy records without timestamps resolve to one consistent weight across 
   const built = store.buildWorkout(store.setNextWorkout(state, "legacy"));
   assert.equal(built.active.items[0].weight, store.nextWeight(state, "db_bench"));
 });
+
+test("the end card's receipt names each lift going up, and only those", () => {
+  let state = store.buildWorkout(store.resetToDefault());
+  const lifts = state.active.items.map((it, i) => [it, i]).filter(([it]) => store.isLift(it) && !it.derive);
+  assert.ok(lifts.length >= 2);
+  const [[first, a], [second, b]] = lifts;
+  // The first on target in every set; the second short in every set.
+  const log = (s, i, reps) => ({ ...s, active: { ...s.active, items: s.active.items.map((it, j) => (j === i ? { ...it, logged: it.logged.map(() => reps(it)) } : it)) } });
+  state = log(state, a, (it) => it.target ?? 10);
+  state = log(state, b, () => 1);
+  const lines = store.goingUp(state);
+  const name = (it) => store.everyExercise(state).find((e) => e.id === it.exerciseId).name;
+  assert.equal(lines.length, 1, lines.join(" | "));
+  assert.match(lines[0], new RegExp(`^${name(first)}: .+ next time\\.$`));
+  assert.ok(!lines.some((l) => l.startsWith(name(second) + ":")));
+});

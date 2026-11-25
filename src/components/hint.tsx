@@ -17,7 +17,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import Svg, { Path, Rect } from "react-native-svg";
 
 import { Text } from "@/components/text";
-import { colors } from "@/constants/theme";
+import { colors, font, space, radii, dimmed } from "@/constants/theme";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 
 /**
@@ -47,7 +47,7 @@ function Fingertip() {
         height: TIP.height,
         transform: [{ rotate: "-14deg" }],
         transformOrigin: [TIP.x, TIP.y, 0],
-        shadowColor: "#000",
+        shadowColor: colors.shade,
         shadowOpacity: 0.28,
         shadowRadius: 8,
         shadowOffset: { width: 0, height: 6 },
@@ -173,7 +173,7 @@ export function GestureHint({
             left: from.x,
             top: from.y - 3,
             height: 6,
-            borderRadius: 3,
+            borderRadius: radii.pill,
             backgroundColor: "rgba(255, 255, 255, 0.45)",
             transform: [{ rotate: `${angle}rad` }],
             transformOrigin: [0, 3, 0],
@@ -184,14 +184,14 @@ export function GestureHint({
       {/* A tap's ripple. */}
       <Animated.View
         style={[
-          { position: "absolute", left: from.x - 17, top: from.y - 17, width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: "rgba(255, 255, 255, 0.75)" },
+          { position: "absolute", left: from.x - 17, top: from.y - 17, width: 34, height: 34, borderRadius: radii.pill, borderWidth: 2, borderColor: "rgba(255, 255, 255, 0.75)" },
           ring,
         ]}
       />
       <Animated.View style={[{ position: "absolute", left: from.x - TIP.x, top: from.y - TIP.y }, finger]}>
         <Animated.View
           style={[
-            { position: "absolute", left: TIP.x - 13, top: TIP.y - 13, width: 26, height: 26, borderRadius: 13, backgroundColor: "rgba(255, 255, 255, 0.55)" },
+            { position: "absolute", left: TIP.x - 13, top: TIP.y - 13, width: 26, height: 26, borderRadius: radii.pill, backgroundColor: "rgba(255, 255, 255, 0.55)" },
             touch,
           ]}
         />
@@ -200,19 +200,19 @@ export function GestureHint({
       <Animated.View style={[{ position: "absolute", left: 0, right: 0, top: labelAt.y - 15, alignItems: "center" }, word]}>
         <View
           style={{
-            paddingHorizontal: 12,
+            paddingHorizontal: space.m,
             height: 30,
             justifyContent: "center",
-            borderRadius: 15,
+            borderRadius: radii.pill,
             backgroundColor: colors.bg,
-            shadowColor: "#000",
+            shadowColor: colors.shade,
             shadowOpacity: 0.2,
             shadowRadius: 8,
             shadowOffset: { width: 0, height: 3 },
             transform: [{ translateX: labelAt.x }],
           }}
         >
-          <Text ui style={{ color: colors.text, fontSize: 14, fontWeight: "700" }}>
+          <Text ui style={{ color: colors.text, fontSize: font.caption.fontSize, fontWeight: "700" }}>
             {label}
           </Text>
         </View>
@@ -248,12 +248,12 @@ export function Callout({
       <View
         style={{
           backgroundColor: colors.bg,
-          borderRadius: 14,
+          borderRadius: radii.row,
           borderCurve: "continuous",
-          paddingLeft: 16,
-          paddingRight: onClose ? 44 : 16,
-          paddingVertical: 13,
-          shadowColor: "#000",
+          paddingLeft: space.l,
+          paddingRight: onClose ? space.xxxl : space.l,
+          paddingVertical: space.m,
+          shadowColor: colors.shade,
           shadowOpacity: 0.22,
           shadowRadius: 14,
           shadowOffset: { width: 0, height: 8 },
@@ -264,17 +264,17 @@ export function Callout({
             style={{
               position: "absolute",
               left: `${pointAt * 100}%`,
-              marginLeft: -7,
+              marginLeft: -space.s,
               [point === "down" ? "bottom" : "top"]: -6,
               width: 14,
               height: 14,
-              borderRadius: 2,
+              borderRadius: radii.hair,
               backgroundColor: colors.bg,
               transform: [{ rotate: "45deg" }],
             }}
           />
         ) : null}
-        <Text ui style={{ color: colors.text, fontSize: 16, lineHeight: 22 }}>
+        <Text ui style={{ color: colors.text, ...font.small }}>
           {children}
         </Text>
         {foot}
@@ -292,10 +292,10 @@ export function Callout({
               height: 32,
               alignItems: "center",
               justifyContent: "center",
-              opacity: pressed ? 0.5 : 1,
+              opacity: pressed ? dimmed.pressedText : 1,
             })}
           >
-            <Text ui style={{ color: colors.muted, fontSize: 22, lineHeight: 24 }}>
+            <Text ui style={{ color: colors.muted, ...font.heading }}>
               ×
             </Text>
           </Pressable>
@@ -308,14 +308,14 @@ export function Callout({
 /** Steps under a callout told one point at a time: a dot for each, and Next or Done. */
 export function CalloutSteps({ at, count, onNext }: { at: number; count: number; onNext: () => void }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10, marginRight: -28 }}>
-      <View style={{ flexDirection: "row", gap: 5 }} accessibilityLabel={`${at + 1} of ${count}`}>
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.m, marginRight: -space.xxl }}>
+      <View style={{ flexDirection: "row", gap: space.xs }} accessibilityLabel={`${at + 1} of ${count}`}>
         {Array.from({ length: count }, (_, i) => (
-          <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i === at ? colors.text : colors.line }} />
+          <View key={i} style={{ width: 6, height: 6, borderRadius: radii.pill, backgroundColor: i === at ? colors.text : colors.line }} />
         ))}
       </View>
-      <Pressable accessibilityRole="button" onPress={onNext} hitSlop={10} style={({ pressed }) => ({ paddingVertical: 4, paddingHorizontal: 4, opacity: pressed ? 0.5 : 1 })}>
-        <Text ui style={{ color: colors.text, fontSize: 15, fontWeight: "700" }}>
+      <Pressable accessibilityRole="button" onPress={onNext} hitSlop={10} style={({ pressed }) => ({ paddingVertical: space.xs, paddingHorizontal: space.xs, opacity: pressed ? dimmed.pressedText : 1 })}>
+        <Text ui style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "700" }}>
           {at < count - 1 ? "Next" : "Done"}
         </Text>
       </Pressable>

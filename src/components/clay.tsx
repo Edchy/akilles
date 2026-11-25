@@ -3,7 +3,7 @@ import { Image, View, type ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { Text } from "@/components/text";
-import { colors } from "@/constants/theme";
+import { colors, font } from "@/constants/theme";
 import { CLAY, type Breath } from "@/data/clay";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 
@@ -111,8 +111,7 @@ export function ClayStretch({
 
   return (
     <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      aria-hidden
       style={[{ overflow: "hidden", backgroundColor: colors.bg }, style]}
     >
       <Image source={frames[0]} resizeMode={fill ? "cover" : "contain"} style={FILL} />
@@ -127,7 +126,7 @@ export function ClayStretch({
             bottom: 12,
             alignSelf: "center",
             color: colors.muted,
-            fontSize: 17,
+            fontSize: font.body.fontSize,
             fontWeight: "600",
           }}
         >

@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { useColors } from "@/components/field";
 import { Text } from "@/components/text";
 import { CardioInput } from "@/components/cardio-keyboard";
-import { fonts, radii } from "@/constants/theme";
+import { fonts, radii, font, space } from "@/constants/theme";
 import { distanceLabel, parseTime, timeLabel, type CardioExercise } from "@/data/conditioning";
 import { cardioRecord, isTimed, scoreOf, type Item } from "@/store/session";
 
@@ -28,11 +28,11 @@ export function CardioResult({ cardio, item, record, onSet }: {
 
   return (
     // A soft panel: the one place on the card you write in.
-    <View style={{ alignItems: "center", gap: 6, paddingTop: 16, paddingBottom: 18, paddingHorizontal: 16, borderRadius: radii.card, borderCurve: "continuous", backgroundColor: colors.surface }}>
-      <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 18 }}>
+    <View style={{ alignItems: "center", gap: space.s, paddingTop: space.l, paddingBottom: space.l, paddingHorizontal: space.l, borderRadius: radii.card, borderCurve: "continuous", backgroundColor: colors.surface }}>
+      <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: font.body.fontSize }}>
         {timed ? "Your time" : counted ? "Reps completed" : "Your distance"}
       </Text>
-      <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 10 }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: space.m }}>
         <CardioInput value={draft} placeholder={timed ? "0:00" : counted || cardio.metric.decimals === 0 ? "0" : "0.00"}
           placeholderTextColor={colors.dim} selectTextOnFocus keyboardType={timed ? "numbers-and-punctuation" : counted ? "number-pad" : "decimal-pad"}
           returnKeyType="done" submitBehavior="blurAndSubmit" accessibilityLabel={timed ? "Your time, minutes and seconds" : `Result in ${cardio.metric.unit}`}
@@ -40,16 +40,16 @@ export function CardioResult({ cardio, item, record, onSet }: {
           onBlur={() => { const value = parse(draft); if (value !== null) setDraft(timed ? timeLabel(value) : value.toFixed(cardio.metric.decimals)); }}
           // Tall enough for the whole of the figures at this size: shorter,
           // and iOS cuts their foot off.
-          style={{ width: timed ? 220 : 170, height: 96, paddingVertical: 0, paddingHorizontal: 4, color: colors.text, fontFamily: fonts.medium, fontSize: 64, fontVariant: ["lining-nums", "tabular-nums"], textAlign: "center" }} />
-        {!timed ? <Text style={{ color: colors.text, fontSize: 21 }}>{cardio.metric.unit}</Text> : null}
+          style={{ width: timed ? 220 : 170, height: 96, paddingVertical: 0, paddingHorizontal: space.xs, color: colors.text, fontFamily: fonts.medium, fontSize: 64, fontVariant: ["lining-nums", "tabular-nums"], textAlign: "center" }} />
+        {!timed ? <Text style={{ color: colors.text, fontSize: font.lead.fontSize }}>{cardio.metric.unit}</Text> : null}
       </View>
-      {invalid ? <Text style={{ color: colors.text, fontSize: 16, textAlign: "center" }}>
+      {invalid ? <Text style={{ color: colors.text, fontSize: font.small.fontSize, textAlign: "center" }}>
         {timed ? "Enter a valid time." : "Enter a result greater than zero."}
       </Text> : null}
       {record ? (
-        <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 17, textAlign: "center" }}>
+        <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: font.body.fontSize, textAlign: "center" }}>
           Last time: {label(record.last)}
-          <Text style={{ fontFamily: fonts.italic, fontSize: 17 }}>
+          <Text style={{ fontFamily: fonts.italic, fontSize: font.body.fontSize }}>
             {` · ${timed ? "Fastest" : counted ? "Most reps" : "Furthest"}: ${label(record.best)}`}
           </Text>
         </Text>

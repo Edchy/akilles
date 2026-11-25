@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { Text } from "@/components/text";
 import { spring } from "@/constants/motion";
-import { colors, radii } from "@/constants/theme";
+import { colors, radii, font, space, dimmed } from "@/constants/theme";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 
@@ -24,7 +24,7 @@ export function Segments<T extends string>({ options, value, onChange }: {
   }, [index, itemWidth, width, reduce, x]);
   const selection = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: "row", gap: 4, borderRadius: radii.button + 2, backgroundColor: colors.surface, padding: 4 }}>
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: "row", gap: space.xs, borderRadius: radii.button + radii.hair, backgroundColor: colors.surface, padding: space.xs }}>
       {width > 0 ? <Animated.View pointerEvents="none" style={[{
         position: "absolute", top: 4, bottom: 4, left: 4, width: itemWidth,
         borderRadius: radii.button - 2, backgroundColor: colors.bg,
@@ -34,8 +34,8 @@ export function Segments<T extends string>({ options, value, onChange }: {
         const active = o.value === value;
         return <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: active }}
           onPress={() => { if (!active) { haptic.tick(); onChange(o.value); } }}
-          style={({ pressed }) => ({ flex: 1, alignItems: "center", justifyContent: "center", minHeight: 44, borderRadius: radii.button - 2, opacity: pressed ? 0.7 : 1 })}>
-          <Text style={{ color: active ? colors.text : colors.muted, fontSize: 15, fontWeight: active ? "600" : "400" }}>{o.label}</Text>
+          style={({ pressed }) => ({ flex: 1, alignItems: "center", justifyContent: "center", minHeight: 44, borderRadius: radii.button - 2, opacity: pressed ? dimmed.pressed : 1 })}>
+          <Text style={{ color: active ? colors.text : colors.muted, fontSize: font.small.fontSize, fontWeight: active ? "600" : "400" }}>{o.label}</Text>
         </Pressable>;
       })}
     </View>

@@ -165,59 +165,6 @@ export const FINISHED_LINES = {
 export type FinishedMood = keyof typeof FINISHED_LINES;
 
 /**
- * A goal's step. Learning a skill is slow and mostly not yet, so the voice
- * is patient with a short count — every session on the ladder is practice —
- * and saves its swagger for a step owned.
- */
-export const GOAL_LINES = {
-  /** Before anything is in, on a step not yet on target. */
-  start: [
-    "One rung at a time.",
-    "Own this step. The goal comes after.",
-    "Slow is smooth. Smooth is a handstand, eventually.",
-    "Today's step, not the whole staircase.",
-    "Skills are built, not found.",
-  ],
-  /** Before anything is in, with one session on target already. */
-  once: ["Owned it once already.", "Once more on target and it's yours."],
-  /** On target, the first of two. */
-  hit: [
-    "On target. Once more and it's yours.",
-    "One clean session down.",
-    "Good. Now do it again.",
-    "Halfway to owning it.",
-  ],
-  /** Short of the target: the count starts again, the step stays. */
-  miss: [
-    "Not yet. That's what steps are for.",
-    "Honest count. The step will wait.",
-    "Skills come slowly, then all at once.",
-    "Short today. Still practice.",
-  ],
-  /** Two sessions running, or practice you've got: the next step. */
-  owned: [
-    "Owned twice. Next rung.",
-    "That one's yours now.",
-    "Two in a row. Not luck.",
-    "Step owned. The next one's nervous.",
-    "Earned, not skipped to.",
-  ],
-  /** Practice you've got: your call, so it moves on today. */
-  got: [
-    "Your call. Good call.",
-    "Got it. On to the next.",
-    "Practice did its job.",
-    "Easy now. That was the point.",
-  ],
-  /** The last step owned: the goal is learned. */
-  learned: [
-    "Learned. Go show someone.",
-    "That's the whole ladder. Climbed.",
-    "From the first rung to this. Yours.",
-  ],
-} as const;
-
-/**
  * One line from a list, chosen by a seed rather than at random, so the same
  * moment always says the same thing — going Back and forward again does not
  * reshuffle it — while the next exercise or session says something else.
@@ -227,3 +174,4 @@ export const pickLine = (lines: readonly string[], seed: string): string => {
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
   return lines[Math.abs(h) % lines.length];
 };
+

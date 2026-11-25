@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 
 import { SectionLabel } from "@/components/sheet";
-import { colors } from "@/constants/theme";
+import { colors, font, space, radii } from "@/constants/theme";
 import { HOLD_MAX } from "@/lib/progression";
 import { lookup, nextWeight, setExerciseWeight, useSession } from "@/store/session";
 
@@ -43,9 +43,9 @@ export function WeightField({ exerciseId }: { exerciseId: string }) {
     : `What you will lift next time${perDumbbell}.`;
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: space.m }}>
       <SectionLabel>{holds ? "Hold" : "Current weight"}</SectionLabel>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
         <TextInput
           value={text}
           onChangeText={(next) => {
@@ -62,19 +62,19 @@ export function WeightField({ exerciseId }: { exerciseId: string }) {
           style={{
             flex: 1,
             minHeight: 64,
-            paddingHorizontal: 16,
-            borderRadius: 16,
+            paddingHorizontal: space.l,
+            borderRadius: radii.row,
             backgroundColor: colors.surface,
             color: colors.text,
-            fontSize: 24,
+            fontSize: font.heading.fontSize,
             fontWeight: "700",
           }}
         />
-        <Text style={{ color: colors.muted, fontSize: 17 }}>
+        <Text style={{ color: colors.muted, fontSize: font.body.fontSize }}>
           {holds ? "s" : exercise.perHand ? "kg / hand" : "kg"}
         </Text>
       </View>
-      <Text style={{ color: valid ? colors.muted : colors.bend, fontSize: 13, lineHeight: 19 }}>
+      <Text style={{ color: valid ? colors.muted : colors.bend, ...font.caption }}>
         {valid
           ? `${hint} Shared by every workout using this exercise. Changes save automatically.`
           : holds

@@ -124,7 +124,7 @@ export const hitRate = (log: SessionLog[], now = Date.now()) => {
 
 // ---- getting stronger ----
 
-export type Gain = {
+type Gain = {
   exerciseId: string;
   name: string;
   /** "+7.5 kg", "+5 kg per hand", "10 kg less assist" or "+2 s hold". */
@@ -176,7 +176,7 @@ export const strengthGains = (state: SessionState): Gain[] => {
 
 // ---- records ----
 
-export type PersonalRecord = { exerciseId: string; name: string; weight: string; at: number; date: string };
+type PersonalRecord = { exerciseId: string; name: string; weight: string; at: number; date: string };
 
 /**
  * A heavier weight than you had ever done on that exercise before, in any
@@ -209,7 +209,7 @@ export const records = (log: SessionLog[]): PersonalRecord[] => {
 
 // ---- cardio ----
 
-export type CardioGain = { key: string; name: string; label: string; since: string };
+type CardioGain = { key: string; name: string; label: string; since: string };
 
 /**
  * Each machine and length: your best against your first go. Faster over a

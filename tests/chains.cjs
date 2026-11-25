@@ -73,3 +73,13 @@ test("a step is owned at the top of its ladder, on target, and then the next is 
   const owned = { ...state, history: { ...state.history, [k]: { exerciseId: "knee_push_up", weight: 0, rung: 0, downStreak: 0, deloads: 0, maxed: true, lastPerformed: { weight: 0, reps: [12, 12, 12], target: 12 } } } };
   assert.equal(store.stepHere(owned).owned, true);
 });
+
+test("a chain's step counts as in the workout: adding it again is refused, not silently dropped", () => {
+  const state = store.resetToDefault();
+  const push = store.workoutById(state, "push");
+  const built = store.buildWorkout(store.setNextWorkout(state, "push"));
+  const step = built.active.items.find((it) => it.chain === "push_up").exerciseId;
+  assert.ok(store.servedIn(state, push).has(step), `${step} is served by the push-up chain`);
+  const added = store.addExerciseToWorkout(state, "push", step, "s_again");
+  assert.equal(store.workoutById(added, "push").exercises.length, push.exercises.length);
+});
