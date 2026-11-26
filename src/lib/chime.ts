@@ -57,6 +57,24 @@ export function say(line: string): boolean {
   return true;
 }
 
+/**
+ * Stop the voice mid-line: the routine it was talking about has gone off
+ * the top. A chime rings on; the music comes back once nothing is left.
+ */
+export function hush() {
+  try {
+    for (const [id, player] of Object.entries(players)) if (id.startsWith("voice:")) player.pause();
+    until = Date.now() + AFTER_MS;
+    if (release) clearTimeout(release);
+    release = setTimeout(() => {
+      release = undefined;
+      setIsAudioActiveAsync(false).catch(() => {});
+    }, AFTER_MS);
+  } catch {
+    // Nothing to stop.
+  }
+}
+
 function play(id: string, source: number, ms: number) {
   try {
     if (!ready) {

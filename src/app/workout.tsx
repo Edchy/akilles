@@ -94,7 +94,7 @@ import {
 } from "@/data/conditioning";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { duration, spring } from "@/constants/motion";
-import { cue, say, sayMs } from "@/lib/chime";
+import { cue, hush, say, sayMs } from "@/lib/chime";
 import { weightLabel, type WarmupSet } from "@/lib/warmup";
 import type { Feel } from "@/lib/start-weight";
 import {
@@ -2809,15 +2809,29 @@ function MobilityDeck({
     if (move) onMove?.(move);
   }, [move]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Leaving this card stops the routine where it is; back on top, it gets
-  // going again after the usual moment to get in position.
+  // Leaving this card stops the routine where it is, the voice mid-word
+  // included; back on top, it gets going again after the usual moment to get
+  // in position.
+  const wasOnTop = useRef(cardActive);
   useEffect(() => {
+    const left = wasOnTop.current && !cardActive;
+    wasOnTop.current = cardActive;
     if (cardActive) return;
+    // Only a card that was talking: one waiting under the deck has nothing to stop.
+    if (left) {
+      hush();
+      said.current = null;
+    }
     setFlowing(false);
     if (!running) return;
     setHere({ left: Math.max(0, (running.endAt - Date.now()) / 1000) });
     setRunning(null);
   }, [cardActive]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Out of the workout altogether, the voice stops with it.
+  useEffect(() => () => {
+    if (wasOnTop.current) hush();
+  }, []);
 
   // No button to start it: on top, the routine starts by itself — unless it
   // was paused by a tap.

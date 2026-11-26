@@ -32,7 +32,7 @@ function load(name) {
   if (name === "@/components/field") return { useColors: () => load("@/constants/theme").colors };
   if (name === "@/components/card-context") return { useCardActive: () => true };
   if (name.startsWith("@/components/")) return new Proxy({}, { get: (_, key) => String(key) });
-  if (name === "@/lib/chime") return { chime() {}, cue() {} };
+  if (name === "@/lib/chime") return { chime() {}, cue() {}, hush() {} };
   if (!name.startsWith("@/")) return require(name);
   const base = path.resolve(__dirname, "../src", name.slice(2));
   const file = fs.existsSync(base + ".ts") ? base + ".ts" : base + ".tsx";

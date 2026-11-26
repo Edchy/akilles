@@ -35,8 +35,12 @@ const PLAY_MS = 3200;
 /** How many times it plays before it goes by itself. */
 const PLAYS = 3;
 
-/** The fingertip drawing, and where its tip is in it. */
-const TIP = { width: 26, height: 64, x: 13, y: 3 } as const;
+/**
+ * The fingertip drawing, and the point in it that presses: the middle of the
+ * pad, under the nail, which is what sits on the thing tapped. (The very top
+ * of the finger, as it once was, left the pad below and beside the button.)
+ */
+const TIP = { width: 26, height: 64, x: 13, y: 14 } as const;
 
 /** A finger, leaning in, drawn simply: a nail and two creases. Placed by its tip. */
 function Fingertip() {
