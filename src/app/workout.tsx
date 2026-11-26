@@ -463,7 +463,7 @@ function Deck() {
   }, [top, still, aim, turned]);
 
   // A first-time tip for the card on top, one at a time (see `components/tips.tsx`).
-  // None for a stretch: its card says "Swipe up" in its own words.
+  // None for a stretch: its arrows and count say how to move on.
   const onCard = top < cards - 1 ? active.items[top] : undefined;
   const lifting = !!onCard && !isCardio(onCard) && !isMobility(onCard);
   // A chain's first card asks where you start before it shows the lift: no
@@ -2812,9 +2812,6 @@ function HoldSets({
 }
 
 
-
-/** How far up a card must be thrown to go. */
-const THROW = 90;
 /**
  * How long one side of a move runs: its own time, always. A move done for
  * reps says how long they take (`seconds`, see `Stretch`) — fifty quick
@@ -2841,11 +2838,12 @@ const stepsOf = (moves: MobilityMove[]) => {
 };
 
 /**
- * The routine's moves, one at a time, drawn on its card. A move is thrown
- * off upwards when you are done with it — a swipe up, like a note off a pad
- * — and the next comes in where it was; or it goes by itself once its clock
- * runs out, so the phone can lie on the floor from the first move to the
- * last. Every move runs on a clock, one done for reps too (`holdOf`).
+ * The routine's moves, one at a time, drawn on its card. The arrows at its
+ * foot go back and on: on, the move is thrown off upwards, like a note off a
+ * pad, and the next comes in where it was; back, the last one comes down
+ * onto it again. A move also goes by itself once its clock runs out, so the
+ * phone can lie on the floor from the first move to the last. Every move
+ * runs on a clock, one done for reps too (`holdOf`).
  *
  * A move with two sides is one clock: left, then a chime and "Now your right
  * side" as it starts again. Every hold ends with the chime and a buzz, so you
@@ -3069,6 +3067,36 @@ function MobilityDeck({
   });
   useEffect(() => () => setRoutineProgress(owner, null), [owner]);
 
+  /** Carry on after a pause: straight on, with the count-in if there is one. */
+  const start = () => {
+    setHeld(false);
+    setFlowing(true);
+  };
+  // How to do it: the clock waits, without a word, while it is open, and
+  // carries on after if it was running.
+  const wasGuiding = useRef(guiding);
+  useEffect(() => {
+    if (guiding === wasGuiding.current) return;
+    wasGuiding.current = guiding;
+    if (guiding) {
+      resumeAfterHow.current = flowing && !held;
+      if (!resumeAfterHow.current) return;
+      setFlowing(false);
+      if (running) {
+        setHere({ left: Math.max(0, (running.endAt - Date.now()) / 1000) });
+        setRunning(null);
+      }
+    } else if (resumeAfterHow.current) {
+      resumeAfterHow.current = false;
+      setFlowing(true);
+    }
+  });
+  // The paused button on the card carries on from here; and the card is told
+  // when a tap has paused it.
+  if (controls) controls.current = { resume: start };
+  useEffect(() => {
+    if (cardActive) onHeld?.(held && !done);
+  }, [held, done, cardActive]);
   // The card in the air, thrown up and off.
   const [size, setSize] = useState({ width: 0, height: 0 });
   const lift = useSharedValue(0);
@@ -3089,11 +3117,17 @@ function MobilityDeck({
     }
     setPage(page + 1);
   };
-  // In step with the page however it changed: thrown (already there), Reduce
-  // Motion, or Do it again.
+  // Back a move: it comes down from above onto the stack, the way it left.
+  const dropIn = useRef(false);
+  // In step with the page however it changed: thrown (already there), back,
+  // Reduce Motion, or Do it again.
   useLayoutEffect(() => {
     topAt.value = page;
-    lift.value = 0;
+    if (dropIn.current && !still && size.height) {
+      lift.value = -size.height - 60;
+      lift.value = withTiming(0, { duration: 260 });
+    } else lift.value = 0;
+    dropIn.current = false;
   }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
   const advanceRef = useRef(advance);
   advanceRef.current = advance;
@@ -3119,21 +3153,20 @@ function MobilityDeck({
     });
   };
 
-  const swipe = Gesture.Pan()
-    .activeOffsetY(-12)
-    .failOffsetX([-18, 18])
-    .onUpdate((e) => {
-      lift.value = Math.min(0, e.translationY);
-    })
-    .onEnd((e) => {
-      if (e.translationY < -THROW || e.velocityY < -900) {
-        lift.value = withTiming(-height - 60, { duration: 200 }, (finished) => {
-          if (finished) handOn(false, last);
-        });
-      } else {
-        lift.value = withSpring(0, { damping: 20, stiffness: 260 });
-      }
-    });
+  /**
+   * Back a move. The move left counts as skipped if it was started and not
+   * finished; the one before gets its whole clock again, from its first
+   * side, and starts after a moment to get in position.
+   */
+  const back = () => {
+    if (page === 0) return;
+    setRunning(null);
+    if (!done && here.left < holdOf(move)) onStep(first[page] + here.side, "skipped");
+    setTurned(false);
+    setAt((all) => all.map((a, k) => (k === page - 1 ? { side: 0, left: holdOf(moves[k]) } : a)));
+    dropIn.current = true;
+    setPage(page - 1);
+  };
 
 
   // Done: the routine is over, so the stack is too. Back on this card later,
@@ -3171,43 +3204,12 @@ function MobilityDeck({
 
   if (!moves.length) return <View style={{ flex: 1, justifyContent: "center", padding: space.xl }}><Text style={{ color: colors.text, fontSize: font.heading.fontSize }}>No movements in this routine.</Text><Action label="Continue" fill onPress={onFinish} /></View>;
 
-  /** Carry on after a pause: straight on, with the count-in if there is one. */
-  const start = () => {
-    setHeld(false);
-    setFlowing(true);
-  };
-  // How to do it: the clock waits, without a word, while it is open, and
-  // carries on after if it was running.
-  const wasGuiding = useRef(guiding);
-  useEffect(() => {
-    if (guiding === wasGuiding.current) return;
-    wasGuiding.current = guiding;
-    if (guiding) {
-      resumeAfterHow.current = flowing && !held;
-      if (!resumeAfterHow.current) return;
-      setFlowing(false);
-      if (running) {
-        setHere({ left: Math.max(0, (running.endAt - Date.now()) / 1000) });
-        setRunning(null);
-      }
-    } else if (resumeAfterHow.current) {
-      resumeAfterHow.current = false;
-      setFlowing(true);
-    }
-  });
-  // The paused button on the card carries on from here; and the card is told
-  // when a tap has paused it.
-  if (controls) controls.current = { resume: start };
-  useEffect(() => {
-    if (cardActive) onHeld?.(held && !done);
-  }, [held, done, cardActive]);
-  const away = last ? "Swipe up to finish" : "Swipe up for the next";
-  // What a tap on the card does now, and the words under it.
+  // What a tap on the card does now. The arrows at its foot go back and on.
   const tap = running || waiting
-    ? { hint: `Tap to pause · ${away.toLowerCase()}`, onPress: pause }
+    ? { hint: "Tap to pause", onPress: pause }
     : done
-      ? { hint: away, onPress: () => throwAway() }
-      : { hint: `Tap to carry on · ${away.toLowerCase()}`, onPress: start };
+      ? { hint: last ? "Tap to finish" : "Tap for the next move", onPress: () => throwAway() }
+      : { hint: "Tap to carry on", onPress: start };
   // Under the clock: what is happening now, when there is something to say;
   // otherwise the breath, where the picture keeps one.
   // One short line: there is room for one, over the move's own words.
@@ -3231,8 +3233,7 @@ function MobilityDeck({
         style={{ flex: 1, paddingBottom: space.s }}
         onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
       >
-        <GestureDetector gesture={swipe}>
-          <View style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
             {shown.map((i) => (
               <MoveSheet key={i} index={i} topAt={topAt} lift={lift} height={height} onTop={i === page}>
                 <Pressable
@@ -3240,8 +3241,14 @@ function MobilityDeck({
                   accessibilityRole="button"
                   accessibilityLabel={`${moves[i].name}${moves[i].perSide ? `, ${at[i].side === 0 ? "left side" : "right side"}` : ""}`}
                   accessibilityHint={i === page ? tap.hint : undefined}
-                  accessibilityActions={[{ name: "activate" }, { name: "next", label: last ? "Finish" : "Next move" }]}
-                  onAccessibilityAction={(e) => (e.nativeEvent.actionName === "next" ? throwAway() : tap.onPress())}
+                  accessibilityActions={[
+                    { name: "activate" },
+                    ...(page > 0 ? [{ name: "back", label: "Previous move" }] : []),
+                    { name: "next", label: last ? "Finish" : "Next move" },
+                  ]}
+                  onAccessibilityAction={(e) =>
+                    e.nativeEvent.actionName === "next" ? throwAway() : e.nativeEvent.actionName === "back" ? back() : tap.onPress()
+                  }
                   onPress={tap.onPress}
                   style={{ flex: 1, paddingBottom: barSpace + space.l }}
                 >
@@ -3255,13 +3262,13 @@ function MobilityDeck({
                     // Only the top move moves: the one underneath holds still until it is up.
                     paused={i !== page || held}
                     status={i === page ? status : ""}
-                    away={i === moves.length - 1 ? "Swipe up to finish" : "Swipe up for the next"}
+                    onBack={i > 0 ? back : undefined}
+                    onNext={() => throwAway()}
                   />
                 </Pressable>
               </MoveSheet>
             ))}
           </View>
-        </GestureDetector>
       </View>
     </>
   );
@@ -3318,7 +3325,7 @@ function MoveSheet({
   );
 }
 
-function MobilityCard({ move, side, turned, left, number, count, paused, status, away }: {
+function MobilityCard({ move, side, turned, left, number, count, paused, status, onBack, onNext }: {
   move: MobilityMove;
   side: "Left side" | "Right side" | null;
   /** The other side has just begun. */
@@ -3331,8 +3338,10 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
   paused?: boolean;
   /** What is happening now, under the clock; empty for nothing to say. */
   status: string;
-  /** How to move on, always at the foot. */
-  away: string;
+  /** Back a move; none on the first. */
+  onBack?: () => void;
+  /** On to the next move, or finish on the last. */
+  onNext: () => void;
 }) {
   // The breath, said under the clock rather than over the picture.
   const [breath, setBreath] = useState<"inhale" | "exhale" | null>(null);
@@ -3406,12 +3415,47 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
           </Text>
         ) : null}
       </View>
-      {/* How to move on, always: the card says it, so it never needs a tip. */}
-      <View style={{ height: 30, marginTop: space.s, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s }}>
-        <Icon name="collapse" size={18} color={colors.text} />
-        <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: font.body.fontSize }}>{away}</Text>
+      {/* Back and on, always at the foot, with where you are between: the
+          clock still moves on by itself when a move is done. */}
+      <View style={{ marginTop: space.s, paddingHorizontal: space.xl, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <MoveArrow icon="previous" label="Previous move" onPress={onBack} />
+        <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.body, fontVariant: ["tabular-nums"] }}>
+          {number} of {count}
+        </Text>
+        <MoveArrow icon="open" label={number === count ? "Finish" : "Next move"} onPress={onNext} />
       </View>
     </View>
+  );
+}
+
+/**
+ * Back or on a move: a cream bump the size of the ⋯, and pressed like it.
+ * With nowhere to go, its place is kept, empty, so the count stays centred.
+ */
+function MoveArrow({ icon, label, onPress }: { icon: "previous" | "open"; label: string; onPress?: () => void }) {
+  const colors = useColors();
+  if (!onPress) return <View style={{ width: MORE_BUTTON, height: MORE_BUTTON }} />;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      onPress={() => {
+        haptic.tick();
+        onPress();
+      }}
+      style={({ pressed }) => ({
+        width: MORE_BUTTON,
+        height: MORE_BUTTON,
+        borderRadius: (MORE_BUTTON) / 2,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: pressed ? colors.raised : CLAY_LOOK.well,
+        boxShadow: pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump,
+      })}
+    >
+      <Icon name={icon} size={22} color={CLAY_LOOK.ink} />
+    </Pressable>
   );
 }
 
