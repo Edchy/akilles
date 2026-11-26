@@ -2478,7 +2478,8 @@ function Conditioning({ item }: { item: Item }) {
                   <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 72, lineHeight: 82, fontVariant: ["lining-nums"] }}>
                     {amount.value}
                   </Text>
-                  <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.lead }}>{amount.unit}</Text>
+                  {/* Up into the room Bebas leaves under its figures, so it reads with them. */}
+                  <Text style={{ marginTop: -space.l, color: colors.muted, fontFamily: fonts.bold, ...font.lead }}>{amount.unit}</Text>
                 </View>
                 <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.italic, ...font.body }}>{effort}</Text>
               </View>
