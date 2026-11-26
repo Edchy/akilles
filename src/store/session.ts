@@ -2701,14 +2701,15 @@ const verdictFor = (state: SessionState, item: Item): Verdict | null => {
 };
 
 /**
- * What this session earned, one plain line a lift: "DB bench press: 45 kg
- * next time." Only the lifts that move up — heavier, or more reps — in the
- * order they were done. The end card reads them out one by one.
+ * What this session earned, a row a lift: its name and what it moves up to
+ * next time — "DB bench press", "45 kg". Only the lifts that move up —
+ * heavier, or more reps — in the order they were done. The end card reads
+ * them out one by one.
  */
-export const goingUp = (state: SessionState): string[] =>
+export const goingUp = (state: SessionState): { name: string; up: string }[] =>
   (state.active?.items ?? []).flatMap((item) => {
     const up = verdictFor(state, item)?.up;
-    return up ? [`${byId(item.exerciseId)!.name}: ${up} next time.`] : [];
+    return up ? [{ name: byId(item.exerciseId)!.name, up }] : [];
   });
 
 /**

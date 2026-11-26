@@ -252,7 +252,9 @@ test("the end card's receipt names each lift going up, and only those", () => {
   state = log(state, b, () => 1);
   const lines = store.goingUp(state);
   const name = (it) => store.everyExercise(state).find((e) => e.id === it.exerciseId).name;
-  assert.equal(lines.length, 1, lines.join(" | "));
-  assert.match(lines[0], new RegExp(`^${name(first)}: .+ next time\\.$`));
-  assert.ok(!lines.some((l) => l.startsWith(name(second) + ":")));
+  assert.equal(lines.length, 1, JSON.stringify(lines));
+  // A row a lift: its name, and what it moves up to ("45 kg", "8 reps").
+  assert.equal(lines[0].name, name(first));
+  assert.match(lines[0].up, /^\d+(\.\d+)? (kg|lb|reps?|s)$/);
+  assert.ok(!lines.some((l) => l.name === name(second)));
 });

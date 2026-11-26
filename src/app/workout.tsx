@@ -4450,8 +4450,8 @@ function EndCard({ left, nothing, quip, facts, ups, onFinish }: {
   nothing: boolean;
   quip: string;
   facts: string[];
-  /** What moves up next time, a line a lift: see `goingUp`. */
-  ups: string[];
+  /** What moves up next time, a row a lift: see `goingUp`. */
+  ups: { name: string; up: string }[];
   onFinish: () => void;
 }) {
   const { state, setState } = useSession();
@@ -4487,7 +4487,7 @@ function EndCard({ left, nothing, quip, facts, ups, onFinish }: {
           </View>
         ) : null}
 
-        {!nothing && ups.length > 0 ? <Receipt lines={ups} /> : null}
+        {!nothing && ups.length > 0 ? <Receipt rows={ups} /> : null}
 
         {left.length > 0 && !nothing ? (
           <View style={{ gap: space.s }}>
@@ -4540,17 +4540,19 @@ function EndCard({ left, nothing, quip, facts, ups, onFinish }: {
 }
 
 /**
- * What the workout earned, read out: the lifts going up next time, one line
+ * What the workout earned, read out: the lifts going up next time, one row
  * at a time with a soft tick each, the first time you reach the end card —
- * a receipt for the work. Laid out from the start, so nothing moves as the
- * lines arrive; with Reduce Motion they are simply there.
+ * a receipt for the work. Each row is the lift on the left and its new
+ * number on the right, ruled off like the facts above, so the list reads at
+ * a glance. Laid out from the start, so nothing moves as the rows arrive;
+ * with Reduce Motion they are simply there.
  */
-function Receipt({ lines }: { lines: string[] }) {
+function Receipt({ rows }: { rows: { name: string; up: string }[] }) {
   const colors = useColors();
   const onTop = useCardActive();
   const still = useReduceMotion();
-  const [shown, setShown] = useState(still ? lines.length : 0);
-  const playing = onTop && shown < lines.length;
+  const [shown, setShown] = useState(still ? rows.length : 0);
+  const playing = onTop && shown < rows.length;
   useEffect(() => {
     if (!playing) return;
     const next = setTimeout(() => {
@@ -4562,13 +4564,27 @@ function Receipt({ lines }: { lines: string[] }) {
   return (
     <View style={{ gap: space.s }}>
       <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" }}>
-        Going up
+        Going up next time
       </Text>
-      <View style={{ gap: space.xs }}>
-        {lines.map((line, i) => (
-          <Text key={line} variant="lead" style={{ color: colors.text, fontFamily: fonts.medium, opacity: i < shown ? 1 : 0 }}>
-            {line}
-          </Text>
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.line }}>
+        {rows.map((row, i) => (
+          <View
+            key={row.name}
+            accessible
+            accessibilityLabel={`${row.name}: ${row.up} next time`}
+            style={{
+              flexDirection: "row",
+              alignItems: "baseline",
+              gap: space.m,
+              paddingVertical: space.m,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.line,
+              opacity: i < shown ? 1 : 0,
+            }}
+          >
+            <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, ...font.lead }}>{row.name}</Text>
+            <Text style={{ color: colors.text, fontFamily: fonts.bold, ...font.lead, fontVariant: ["tabular-nums"] }}>{row.up}</Text>
+          </View>
         ))}
       </View>
     </View>
