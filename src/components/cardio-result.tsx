@@ -30,7 +30,8 @@ export function CardioResult({ cardio, item, record, onSet }: {
     // A soft panel: the one place on the card you write in.
     <View style={{ alignItems: "center", gap: space.s, paddingTop: space.l, paddingBottom: space.l, paddingHorizontal: space.l, borderRadius: radii.card, borderCurve: "continuous", backgroundColor: colors.surface }}>
       <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: font.body.fontSize }}>
-        {timed ? "Your time" : counted ? "Reps completed" : "Your distance"}
+        {/* The unit in the label, where it is read before writing: not left beside the number. */}
+        {timed ? "Your time" : counted ? "Reps completed" : `Your distance (${cardio.metric.unit})`}
       </Text>
       <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: space.m }}>
         <CardioInput value={draft} placeholder={timed ? "0:00" : counted || cardio.metric.decimals === 0 ? "0" : "0.00"}
@@ -41,7 +42,6 @@ export function CardioResult({ cardio, item, record, onSet }: {
           // Tall enough for the whole of the figures at this size: shorter,
           // and iOS cuts their foot off.
           style={{ width: timed ? 220 : 170, height: 96, paddingVertical: 0, paddingHorizontal: space.xs, color: colors.text, fontFamily: fonts.medium, fontSize: 64, fontVariant: ["lining-nums", "tabular-nums"], textAlign: "center" }} />
-        {!timed ? <Text style={{ color: colors.text, fontSize: font.lead.fontSize }}>{cardio.metric.unit}</Text> : null}
       </View>
       {invalid ? <Text style={{ color: colors.text, fontSize: font.small.fontSize, textAlign: "center" }}>
         {timed ? "Enter a valid time." : "Enter a result greater than zero."}

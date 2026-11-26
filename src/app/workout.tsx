@@ -2471,12 +2471,15 @@ function Conditioning({ item }: { item: Item }) {
           ) : (
             <>
               {/* What to do, as one thing to read: the amount set large in ink,
-                  and how hard, in a line. No shape: no other card has one here. */}
+                  its unit under it, like the weight's on a lift, and how hard,
+                  in a line. No shape: no other card has one here. */}
               <View accessible accessibilityLabel={`Target: ${target}. ${effort}`} style={{ alignItems: "center", gap: space.s, paddingHorizontal: space.s }}>
-                <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 72, lineHeight: 82, fontVariant: ["lining-nums"] }}>
-                  {amount.value}
-                  <Text style={{ fontFamily: fonts.regular, fontSize: font.title.fontSize, color: colors.muted }}> {amount.unit}</Text>
-                </Text>
+                <View style={{ alignItems: "center" }}>
+                  <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 72, lineHeight: 82, fontVariant: ["lining-nums"] }}>
+                    {amount.value}
+                  </Text>
+                  <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.lead }}>{amount.unit}</Text>
+                </View>
                 <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.italic, ...font.body }}>{effort}</Text>
               </View>
 
