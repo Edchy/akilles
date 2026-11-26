@@ -350,11 +350,11 @@ const SPREAD = { most: 120, weight: 0.3, sets: 0.3, clock: 0.15, under: 0.25 } a
 const SQUEEZE_LEAST = 0.55;
 
 const LAYOUT = {
-  solo: { name: 36, weight: 52, number: 96, sets: 48, under: 84, underGap: 28 },
+  solo: { weight: 52, number: 96, sets: 48, under: 84, underGap: 28 },
   // On its own, with more under the circles — the feel question and its
   // answers — or on a phone too short for the roomy one.
-  tight: { name: 20, weight: 26, number: 84, sets: 28, under: 84, underGap: 14 },
-  paired: { name: 18, weight: 22, number: 64, sets: 22, under: 58, underGap: 10 },
+  tight: { weight: 26, number: 84, sets: 28, under: 84, underGap: 14 },
+  paired: { weight: 22, number: 64, sets: 22, under: 58, underGap: 10 },
 } as const;
 
 /**
@@ -1576,6 +1576,15 @@ function StepBody() {
     >
       <Header />
 
+      {/* The title row stays out of `Fit`: the name, the gear and the ⋯ are
+          the same size, at the same edges, on every card. Only what is under
+          them shrinks to fit. */}
+      {item.placing && step ? null : (
+        <View style={{ paddingHorizontal: space.xl, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>
+          <LiftTitle family={family} name={p.exercise.name} gear={gearOf(p.exercise) ?? "bodyweight"} onMore={openMenu} style={{ marginTop: TITLE_TOP }} />
+        </View>
+      )}
+
       <Fit
         // On a card it never moves: a pull down opens the workout's track.
         // It fits instead — `LAYOUT.tight` first, then `Fit` draws it smaller.
@@ -1597,13 +1606,6 @@ function StepBody() {
           />
         ) : (
         <>
-        <LiftTitle
-          family={family}
-          name={p.exercise.name}
-          gear={gearOf(p.exercise)}
-          onMore={openMenu}
-          style={{ marginTop: L.name }}
-        >
           {note || myNote || rampLine || step ? (
             <View onLayout={(e) => setUnderName(e.nativeEvent.layout.height)}>
               {step ? (
@@ -1656,7 +1658,6 @@ function StepBody() {
               ) : null}
             </View>
           ) : null}
-        </LiftTitle>
 
         {/* The lift itself — weight, sets, what they mean — sits in the
             middle of what the card has left, rather than hanging off the name. */}
@@ -1989,7 +1990,9 @@ const TITLE_SIZE = 44;
 /** The gear's icon at the start of a card's title row. */
 const GEAR_ICON = 30;
 /** The round ⋯ button in the card's top-right corner. */
-const MORE_BUTTON = 44;
+const MORE_BUTTON = 52;
+/** How far below the card's top edge every title row sits: lift, cardio and routine alike. */
+const TITLE_TOP = space.l;
 
 /**
  * The lift's name, centred over the number and circles below it. On a card:
@@ -2046,7 +2049,19 @@ function LiftTitle({
     return (
       <View style={style}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-          <View style={{ width: MORE_BUTTON, height: MORE_BUTTON, alignItems: "center", justifyContent: "center" }}>
+          {/* The gear in a circle the size of the ⋯, so the row is even: only
+              an outline, since it is a label and not a button. */}
+          <View
+            style={{
+              width: MORE_BUTTON,
+              height: MORE_BUTTON,
+              borderRadius: MORE_BUTTON / 2,
+              alignItems: "center",
+              justifyContent: "center",
+              borderWidth: gear ? 2 : 0,
+              borderColor: colors.text,
+            }}
+          >
             {gear ? <GearIcon gear={gear} size={GEAR_ICON} color={colors.text} /> : null}
           </View>
           {/* Bebas's capitals sit high in its line (ascent 0.9, descent 0.3,
@@ -2085,7 +2100,7 @@ function LiftTitle({
             })}
           >
             {/* A cream button: its dots in the dark ink, whatever the card. */}
-            <Icon name="more" size={20} color={CLAY_LOOK.ink} />
+            <Icon name="more" size={26} color={CLAY_LOOK.ink} />
           </Pressable> : <View style={{ width: MORE_BUTTON, height: MORE_BUTTON }} />}
         </View>
         {children}
@@ -2509,10 +2524,11 @@ function Conditioning({ item }: { item: Item }) {
     <View ref={root} style={{ flex: 1, backgroundColor: colors.ground }}>
       <Header />
       <View style={{ flex: 1, paddingHorizontal: space.xl, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>
+        {/* Out of the scrolling area, so it sits where every card's title does. */}
+        <LiftTitle family="cardio" name={cardio.name} gear="cardio" onMore={openMenu} style={{ marginTop: TITLE_TOP }}>
+          {note ? <View style={{ paddingTop: space.s }}><NoteLine text={note} lines={1} center onPress={() => setNoting(true)} /></View> : null}
+        </LiftTitle>
         <CardioKeyboardArea>
-          <LiftTitle family="cardio" name={cardio.name} onMore={openMenu}>
-            {note ? <View style={{ paddingTop: space.s }}><NoteLine text={note} lines={1} center onPress={() => setNoting(true)} /></View> : null}
-          </LiftTitle>
 
           {clockOnly ? (
             // No machine to read a number off: just the minutes, counting
@@ -2619,7 +2635,7 @@ function Mobility({ item }: { item: Item }) {
           is the heading, the move on top is what you read, under it. */}
       <View style={{ paddingHorizontal: space.xl }}>
         <Column>
-          <LiftTitle family="mobility" name={routine.name} size={font.title.fontSize} onMore={tools.length ? openMenu : undefined} style={{ marginTop: space.s }}>
+          <LiftTitle family="mobility" name={routine.name} gear="stretch" size={font.title.fontSize} onMore={tools.length ? openMenu : undefined} style={{ marginTop: TITLE_TOP }}>
             {shown ? (
               <WholeText style={{ marginTop: space.xs, textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.heading }}>
                 {shown.name}
@@ -3428,13 +3444,16 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
   );
 }
 
+/** Back and on in a routine: bigger than the ⋯, as they are used every move. */
+const MOVE_ARROW = 64;
+
 /**
- * Back or on a move: a cream bump the size of the ⋯, and pressed like it.
+ * Back or on a move: a cream bump like the ⋯, and pressed like it.
  * With nowhere to go, its place is kept, empty, so the count stays centred.
  */
 function MoveArrow({ icon, label, onPress }: { icon: "previous" | "open"; label: string; onPress?: () => void }) {
   const colors = useColors();
-  if (!onPress) return <View style={{ width: MORE_BUTTON, height: MORE_BUTTON }} />;
+  if (!onPress) return <View style={{ width: MOVE_ARROW, height: MOVE_ARROW }} />;
   return (
     <Pressable
       accessibilityRole="button"
@@ -3445,16 +3464,16 @@ function MoveArrow({ icon, label, onPress }: { icon: "previous" | "open"; label:
         onPress();
       }}
       style={({ pressed }) => ({
-        width: MORE_BUTTON,
-        height: MORE_BUTTON,
-        borderRadius: (MORE_BUTTON) / 2,
+        width: MOVE_ARROW,
+        height: MOVE_ARROW,
+        borderRadius: (MOVE_ARROW) / 2,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: pressed ? colors.raised : CLAY_LOOK.well,
         boxShadow: pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump,
       })}
     >
-      <Icon name={icon} size={22} color={CLAY_LOOK.ink} />
+      <Icon name={icon} size={30} color={CLAY_LOOK.ink} />
     </Pressable>
   );
 }
