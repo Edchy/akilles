@@ -5,7 +5,7 @@ const vm = require("node:vm");
 const { test } = require("node:test");
 const ts = require("typescript");
 let state, slots = [], at = 0;
-const react = { ...require("react"), useEffect() {}, useLayoutEffect() {}, useState(initial) { const i = at++; if (!(i in slots)) slots[i] = typeof initial === "function" ? initial() : initial; return [slots[i], (v) => { slots[i] = typeof v === "function" ? v(slots[i]) : v; }]; }, useRef(initial) { const i = at++; return slots[i] ??= { current: initial }; } };
+const react = { ...require("react"), useSyncExternalStore(_watch, get) { return get(); }, useEffect() {}, useLayoutEffect() {}, useState(initial) { const i = at++; if (!(i in slots)) slots[i] = typeof initial === "function" ? initial() : initial; return [slots[i], (v) => { slots[i] = typeof v === "function" ? v(slots[i]) : v; }]; }, useRef(initial) { const i = at++; return slots[i] ??= { current: initial }; } };
 const cache = new Map();
 let store;
 function load(name) {
@@ -95,8 +95,8 @@ test("the stretch card: one card a move, thrown away to move on, and a tap sets 
 
   let tree = draw();
   // One card a move — a move with two sides is one card, on one clock.
-  // The segments up top are one a move, each a button to that move.
-  assert.ok(findAll(tree, (n) => n.props?.accessibilityLabel?.startsWith(`Move 1 of ${moves.length}`)).length, "counted by moves, not sides");
+  // How far through is the ring round its mark on the track (see `DeckTrack`).
+  assert.ok(findAll(tree, (n) => n.props?.number === 1 && n.props?.count === moves.length).length, "counted by moves, not sides");
   assert.ok(card(tree).props.accessibilityLabel.startsWith(moves[0].name));
   // Thrown away before it was held: nothing is recorded for it, and the next is on top.
   throwAway(tree);

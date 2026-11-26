@@ -957,6 +957,34 @@ function CardDot({ mark, color, size = 14, current = false }: { mark: CardMark; 
 const TRACK = { mark: 18, here: 24, ring: 36 } as const;
 
 /**
+ * The "you are here" ring on the track, for a routine: a pale ring, and the
+ * navy one drawn round it from the top, clockwise, as far as you have got.
+ */
+function ProgressRing({ size, fill }: { size: number; fill: number }) {
+  const stroke = 3;
+  const r = (size - stroke) / 2;
+  const around = 2 * Math.PI * r;
+  return (
+    <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, backgroundColor: colors.panel }]}>
+      <Svg width={size} height={size} style={{ transform: [{ rotate: "-90deg" }] }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.line} strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={colors.text}
+          strokeWidth={stroke}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${around} ${around}`}
+          strokeDashoffset={around * (1 - Math.min(1, Math.max(0, fill)))}
+        />
+      </Svg>
+    </View>
+  );
+}
+
+/**
  * One mark on the track. Filled in its clay when its card is done — and the
  * moment it fills, it lands: a swell and a spring back, up where your eye
  * goes next. Every lift finished gets it, a short one as much as a record.
@@ -992,6 +1020,7 @@ function TrackDot({ size, color, done }: { size: number; color: string; done: bo
 
 function DeckTrack() {
   const { state } = useSession();
+  const progress = useRoutineProgress();
   const active = state.active;
   if (!active) return null;
   const n = active.items.length;
@@ -1042,7 +1071,13 @@ function DeckTrack() {
           const dot = <TrackDot size={d} color={color} done={done} />;
           return (
             <View key={i} style={{ flex: 1, alignItems: "center", height: ring, justifyContent: "center" }}>
-              {current ? (
+              {current && progress !== null ? (
+                // A routine: the ring round it fills as you go through it.
+                <View style={{ width: ring, height: ring, alignItems: "center", justifyContent: "center" }}>
+                  <ProgressRing size={ring} fill={progress} />
+                  {dot}
+                </View>
+              ) : current ? (
                 // You are here: a navy ring around the mark, a gap between.
                 <View
                   style={{
@@ -2140,6 +2175,27 @@ const countMenus = (by: number) => {
 };
 const useMenuOpen = () => useSyncExternalStore(watchMenus, () => openMenus.count > 0);
 
+/**
+ * How far through its routine the stretch card on top is, 0 to 1, for the
+ * ring round its mark on the track (see `DeckTrack`): only the routine's
+ * deck knows, and it fills as each hold runs, not just once a move. Whoever
+ * is on top sets it; leaving the top, it clears it again — by the same
+ * owner, so a card going down never clears the one coming up.
+ */
+const routineProgress = { owner: null as object | null, value: null as number | null, listeners: new Set<() => void>() };
+const setRoutineProgress = (owner: object, value: number | null) => {
+  if (value === null && routineProgress.owner !== owner) return;
+  if (routineProgress.owner === owner && routineProgress.value === value) return;
+  routineProgress.owner = value === null ? null : owner;
+  routineProgress.value = value;
+  routineProgress.listeners.forEach((listener) => listener());
+};
+const watchProgress = (listener: () => void) => {
+  routineProgress.listeners.add(listener);
+  return () => void routineProgress.listeners.delete(listener);
+};
+const useRoutineProgress = () => useSyncExternalStore(watchProgress, () => routineProgress.value);
+
 function ToolsMenu({
   anchor,
   tools,
@@ -2803,6 +2859,10 @@ function MobilityDeck({
   const [again, setAgain] = useState(false);
   // Paused by a tap: it stays paused until the next tap.
   const [held, setHeld] = useState(false);
+  // How to do the move on screen, open over the card. The routine waits
+  // while you read, and carries on when you close it if it was running.
+  const [howTo, setHowTo] = useState<MobilityMove | null>(null);
+  const resumeAfterHow = useRef(false);
 
   const move = moves[page];
   const here = at[page];
@@ -2939,6 +2999,21 @@ function MobilityDeck({
     setRunning(null);
   };
 
+  // How far through the routine, for the ring round its mark on the track:
+  // the sides behind you, and as much of this one as has run.
+  const owner = useRef({}).current;
+  const allSides = moves.reduce((n, m) => n + sides(m), 0);
+  const over = !!finished || !!completed?.every(Boolean);
+  const progress = !move || !allSides
+    ? null
+    : over && !again
+      ? 1
+      : (first[page] + here.side + (done ? 1 : Math.max(0, 1 - here.left / holdOf(move)))) / allSides;
+  useEffect(() => {
+    setRoutineProgress(owner, cardActive ? progress : null);
+  });
+  useEffect(() => () => setRoutineProgress(owner, null), [owner]);
+
   // The card in the air, thrown up and off.
   const [size, setSize] = useState({ width: 0, height: 0 });
   const lift = useSharedValue(0);
@@ -3041,26 +3116,28 @@ function MobilityDeck({
 
   if (!moves.length) return <View style={{ flex: 1, justifyContent: "center", padding: space.xl }}><Text style={{ color: colors.text, fontSize: font.heading.fontSize }}>No movements in this routine.</Text><Action label="Continue" fill onPress={onFinish} /></View>;
 
-  /**
-   * Straight to another move, back or ahead, from the segments. The move left
-   * counts as skipped if it was started and not finished; the one arrived at
-   * gets its whole clock again and starts after a moment to get in position.
-   */
-  const goTo = (i: number) => {
-    if (i === page) return;
-    if (!done && here.left < holdOf(move)) onStep(first[page] + here.side, "skipped");
-    setRunning(null);
-    setTurned(false);
-    setHeld(false);
-    setAt((all) => all.map((a, k) => (k === i ? { side: 0, left: holdOf(moves[i]) } : a)));
-    haptic.tick();
-    setPage(i);
-  };
-
   /** Carry on after a pause: straight on, with the count-in if there is one. */
   const start = () => {
     setHeld(false);
     setFlowing(true);
+  };
+  /** How to do it: the clock waits, without a word, while it is open. */
+  const openHow = () => {
+    resumeAfterHow.current = flowing && !held;
+    if (resumeAfterHow.current) {
+      setHeld(true);
+      setFlowing(false);
+      if (running) {
+        setHere({ left: Math.max(0, (running.endAt - Date.now()) / 1000) });
+        setRunning(null);
+      }
+    }
+    setHowTo(move);
+  };
+  const closeHow = () => {
+    setHowTo(null);
+    if (resumeAfterHow.current) start();
+    resumeAfterHow.current = false;
   };
   const away = last ? "Swipe up to finish" : "Swipe up for the next";
   // What a tap on the card does now, and the words under it.
@@ -3089,39 +3166,6 @@ function MobilityDeck({
 
   return (
     <>
-      {/* The steps, across the top like a story's: one a move, done ones in
-          the routine's colour, the one on screen in ink. */}
-      <View style={{ paddingHorizontal: space.xl, paddingTop: space.xs, paddingBottom: space.m }}>
-        <Column>
-          {/* The whole routine, one segment a move: done ones fill in its
-              colour, the one on screen in ink. */}
-          {/* Each segment is a way to that move: tap it to go back, or ahead.
-              Drawn a little thicker than a line, with a finger's room to hit. */}
-          <View style={{ flexDirection: "row", gap: space.xs }}>
-            {moves.map((m, i) => (
-              <Pressable
-                key={i}
-                accessibilityRole="button"
-                accessibilityLabel={`Move ${i + 1} of ${moves.length}, ${m.name}`}
-                accessibilityState={{ selected: i === page }}
-                onPress={() => goTo(i)}
-                hitSlop={{ top: 12, bottom: 12 }}
-                style={{ flex: 1, height: 24, justifyContent: "center" }}
-              >
-                <View
-                  style={{
-                    height: 7,
-                    borderRadius: radii.hair,
-                    // In the card's own ink: the routine's yellow would vanish on its yellow.
-                    backgroundColor: i <= page ? colors.text : colors.line,
-                    opacity: i === page && !done ? 0.55 : 1,
-                  }}
-                />
-              </Pressable>
-            ))}
-          </View>
-        </Column>
-      </View>
       <View
         // Edge to edge: the picture runs to the card's sides; the words keep their own margin.
         style={{ flex: 1, paddingBottom: space.s }}
@@ -3152,6 +3196,7 @@ function MobilityDeck({
                     paused={i !== page || held}
                     status={i === page ? status : ""}
                     away={i === moves.length - 1 ? "Swipe up to finish" : "Swipe up for the next"}
+                    onHow={openHow}
                   />
                 </Pressable>
               </MoveSheet>
@@ -3159,6 +3204,9 @@ function MobilityDeck({
           </View>
         </GestureDetector>
       </View>
+      {howTo ? (
+        <GuideSheet visible id={pictureOf(howTo)} name={howTo.name} cue={howTo.cue} onClose={closeHow} />
+      ) : null}
     </>
   );
 }
@@ -3214,7 +3262,7 @@ function MoveSheet({
   );
 }
 
-function MobilityCard({ move, side, turned, left, number, count, paused, status, away }: {
+function MobilityCard({ move, side, turned, left, number, count, paused, status, away, onHow }: {
   move: MobilityMove;
   side: "Left side" | "Right side" | null;
   /** The other side has just begun. */
@@ -3229,6 +3277,8 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
   status: string;
   /** How to move on, always at the foot. */
   away: string;
+  /** Open how to do it. */
+  onHow: () => void;
 }) {
   // The breath, said under the clock rather than over the picture.
   const [breath, setBreath] = useState<"inhale" | "exhale" | null>(null);
@@ -3268,7 +3318,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
       </View>
 
       <View style={{ alignItems: "center", gap: space.xxs, paddingHorizontal: space.xxl }}>
-        <WholeText style={{ textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.title }}>
+        <WholeText style={{ textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.heading }}>
           {move.name}
         </WholeText>
         {side ? (
@@ -3296,13 +3346,25 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
         >
           {status || (breath === "inhale" ? "Breathe in" : breath === "exhale" ? "Breathe out" : "")}
         </Text>
-        <Text style={{ marginTop: space.xs, textAlign: "center", color: colors.muted, fontFamily: fonts.regular, ...font.body }}>
-          {/* Never capped: the picture above gives up the room, so the whole cue
-              always shows. Every move runs on a clock; for one done for reps,
-              the reps are a pace, not a count. */}
-          {move.reps ? `About ${move.reps} slow reps${side ? " each side" : ""}. ` : ""}
-          {move.cue ?? "Ease in, breathe slowly, and stop when the tension fades."}
-        </Text>
+        {/* The pace, for a move done for reps, and the way to how it's done:
+            the picture shows the position, the guide says the rest. Every
+            move runs on a clock; the reps are a pace, not a count. */}
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s }}>
+          {move.reps ? (
+            <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.small }}>
+              About {move.reps} slow reps{side ? " each side" : ""} ·
+            </Text>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`How to do ${move.name}`}
+            hitSlop={12}
+            onPress={onHow}
+            style={({ pressed }) => ({ opacity: pressed ? dimmed.pressedText : 1 })}
+          >
+            <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.small, textDecorationLine: "underline" }}>How to do it</Text>
+          </Pressable>
+        </View>
       </View>
       {/* How to move on, always: the card says it, so it never needs a tip. */}
       <View style={{ height: 30, marginTop: space.s, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s }}>
