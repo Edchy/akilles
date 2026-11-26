@@ -62,5 +62,13 @@
  "next:side_kick_swing": {
   "text": "Next: side kick swings. Left side first.",
   "ms": 4080
+ },
+ "first:daily_quick": {
+  "text": "Quick daily. First: cat-cow.",
+  "ms": 3360
+ },
+ "done:daily_quick": {
+  "text": "That's Quick daily done. Nice work.",
+  "ms": 3120
  }
 }

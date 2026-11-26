@@ -379,6 +379,13 @@ export const EVERYDAY_WARMUP = "warmup";
  */
 export const DAILY = "daily";
 
+/**
+ * Daily's short version, for the easy plan: four of its moves, about three
+ * minutes. The whole of Daily is ten, too long for someone starting out who
+ * has the day's own mobility still to come.
+ */
+export const QUICK_DAILY = "daily_quick";
+
 /** Retired for the day warm-ups. Read only by old saves and sessions. */
 const SHOULDER_WARMUP = "shoulder_warmup";
 
@@ -413,6 +420,18 @@ export const MOBILITY: MobilityRoutine[] = [
       hold("box_stretch"),
       { ...forReps("front_kick_swing", 10), seconds: 30 },
       hold("side_kick_swing"),
+    ],
+  },
+  {
+    id: QUICK_DAILY,
+    name: "Quick daily",
+    subtitle: "four moves to get limber, about three minutes",
+    use: "warmup",
+    moves: [
+      { ...forReps("cat_cow", 6, 30), cue: "Slow, one breath each way. Gets your whole spine moving." },
+      { ...forReps("worlds_greatest", 3), seconds: 30, cue: "Elbow down to the instep, then turn the chest open. Three each side." },
+      hold("hip_switch"),
+      { ...forReps("front_kick_swing", 10), seconds: 30 },
     ],
   },
   {
@@ -553,7 +572,7 @@ export const RETIRED_MOBILITY = ["full_body", "hips", "shoulders", "spine", "qui
  * Everything else ships removed and is one tap from coming back.
  */
 const LEAN_CARDIO: string[] = ["treadmill", "ski_erg", "row"];
-const LEAN_MOBILITY: string[] = [DEFAULT_MOBILITY, DAILY, WARMUP.push, WARMUP.pull, WARMUP.legs, "yoga", "kung_fu", "animal"];
+const LEAN_MOBILITY: string[] = [DEFAULT_MOBILITY, DAILY, QUICK_DAILY, WARMUP.push, WARMUP.pull, WARMUP.legs, "yoga", "kung_fu", "animal"];
 
 /** Built-in machines and routines a new phone starts without — added from the foot of their list. */
 export const leanHiddenConditioning = (): string[] => [

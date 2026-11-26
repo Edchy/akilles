@@ -9,7 +9,7 @@
  */
 
 /** The routines with a voice. Daily first; the rest keep their chimes. */
-export const SPOKEN_ROUTINES = ["daily"];
+export const SPOKEN_ROUTINES = ["daily", "daily_quick"];
 
 /** A move's name as said aloud, where the written one reads badly. */
 export const SAID_NAME: Record<string, string> = {
@@ -25,6 +25,8 @@ export const LINES: Record<string, string> = {
   paused: "Paused.",
   "first:daily": "Daily. First: cat-cow.",
   "done:daily": "That's Daily done. Nice work.",
+  "first:daily_quick": "Quick daily. First: cat-cow.",
+  "done:daily_quick": "That's Quick daily done. Nice work.",
 };
 
 /** "Next: wide stance." — and, for a move done on each side, which goes first. */

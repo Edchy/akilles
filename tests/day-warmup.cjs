@@ -33,17 +33,17 @@ const warmupOf = (state, id) => started(state, id).find((it) => it.slot === stor
 /** The workouts with no warm-up of their own, so each takes its day's. */
 const byDay = (state) => ({ ...state, workouts: state.workouts.map(({ warmup: _own, ...w }) => w) });
 
-test("the easy plan opens each day on Daily, then that day's mobility, straight after the cardio", () => {
+test("the easy plan opens each day on Quick daily, then that day's mobility, straight after the cardio", () => {
   const items = started(fresh(), "push");
   assert.equal(items[1].slot, "Daily");
-  assert.equal(items[1].exerciseId, "daily");
+  assert.equal(items[1].exerciseId, "daily_quick");
   assert.equal(items[2].slot, "Warm-up");
   assert.equal(items[2].exerciseId, "warmup_push");
   assert.equal(items[3].exerciseId, "db_bench");
   assert.equal(warmupOf(fresh(), "pull").exerciseId, "warmup_pull");
   assert.equal(warmupOf(fresh(), "legs").exerciseId, "warmup_legs");
   const preview = store.workoutPreview(fresh(), store.workoutById(fresh(), "push"));
-  assert.deepEqual(plain(preview.slice(0, 3).map((r) => r.name)), ["Treadmill", "Daily", "Push mobility"]);
+  assert.deepEqual(plain(preview.slice(0, 3).map((r) => r.name)), ["Treadmill", "Quick daily", "Push mobility"]);
   // The general warm-up is retired for Daily, but a session started with it still reads.
   assert.ok(!conditioning.MOBILITY.some((m) => m.id === "warmup"));
   assert.equal(conditioning.mobilityById("warmup").moves.length, 4);
@@ -64,11 +64,31 @@ test("Daily is about ten minutes: spine, hips on the floor, standing, then kicks
   assert.equal(wide.seconds, 60);
 });
 
+test("Quick daily is four of Daily's moves, in about three minutes, with a voice", () => {
+  const daily = conditioning.mobilityById("daily");
+  const quick = conditioning.mobilityById("daily_quick");
+  assert.equal(conditioning.routineUse(quick), "warmup");
+  assert.deepEqual(plain(quick.moves.map((m) => m.id)), ["cat_cow", "worlds_greatest", "hip_switch", "front_kick_swing"]);
+  for (const m of quick.moves) assert.ok(daily.moves.some((d) => d.id === m.id), `${m.id} is one of Daily's`);
+  const minutes = store.routineMinutes(quick);
+  assert.ok(minutes >= 2 && minutes <= 4, `Quick daily is ${minutes} min`);
+  // Every workout of the advanced plan and Kettlebell Flow still open on the whole of Daily.
+  for (const id of ["pplppl", "kettlebell_flow"]) {
+    store.inLoop(fresh(), id, (s) => {
+      for (const w of s.workouts) assert.equal(store.dailyPlan(s, w).id, "daily", `${id}: ${w.id}`);
+      return s;
+    });
+  }
+  const spoken = load("@/data/spoken");
+  assert.ok(spoken.SPOKEN_ROUTINES.includes("daily_quick"));
+  assert.ok(spoken.LINES["first:daily_quick"] && spoken.LINES["done:daily_quick"]);
+});
+
 test("Daily can be taken out of a workout, swapped, and put back", () => {
   const daily = (state, id) => started(state, id).find((it) => it.slot === store.DAILY_SLOT);
   let state = store.chooseRoutine(fresh(), "push", "daily", null);
   assert.equal(daily(state, "push"), undefined);
-  assert.equal(daily(state, "pull").exerciseId, "daily", "only that workout");
+  assert.equal(daily(state, "pull").exerciseId, "daily_quick", "only that workout");
   state = store.chooseRoutine(state, "push", "daily", "kung_fu");
   assert.equal(daily(state, "push").exerciseId, "kung_fu");
   state = store.setDaily(state, "push", undefined);

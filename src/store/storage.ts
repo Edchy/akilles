@@ -15,6 +15,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   CARDIO_DEFAULT,
   DAILY as DAILY_ROUTINE,
+  QUICK_DAILY,
   DEFAULT_MOBILITY,
   EVERYDAY_WARMUP,
   WARMUP,
@@ -236,7 +237,8 @@ export const keepAside = async (state: SessionState): Promise<void> => {
 //     the dumbbell ones — see `toOneBell`.
 // 28: every workout opens with Daily after its cardio; the general warm-up is retired
 //     for it, and Kettlebell Flow opens on Daily alone — see `toDaily`.
-const VERSION = 28;
+// 29: the easy plan opens on Quick daily, not the whole of Daily — see `toQuickDaily`.
+const VERSION = 29;
 
 /**
  * Version 14: lifts for training away from a gym. They start in the library
@@ -797,6 +799,7 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
       migrated = toOneBell(withKettlebellFlow(migrated));
     }
     if (saved.version < 28) migrated = toDaily(migrated);
+    if (saved.version < 29) migrated = toQuickDaily(migrated);
     return correctTreadmillTarget(saved.version < 17 ? { ...migrated, treadmillTargetRevision: undefined } : migrated);
   } catch {
     return "invalid";
@@ -842,6 +845,23 @@ export const toDaily = (state: SessionState): SessionState => {
     mobilityEdits,
     hiddenConditioning: fixed.hiddenConditioning.filter((id) => id !== DAILY_ROUTINE && id !== EVERYDAY_WARMUP),
   };
+};
+
+/**
+ * Version 29: the easy plan's three days open on Quick daily, four of
+ * Daily's moves in about three minutes; the whole of Daily was too long to
+ * start on. Only a day still on Daily by default: one where you chose a
+ * routine, or none, keeps it. In the easy plan, in use or not. A workout in
+ * progress keeps what it started with.
+ */
+export const toQuickDaily = (state: SessionState): SessionState => {
+  const days = new Set(PLANS.ppl.map((w) => w.id));
+  const fix = (w: Workout): Workout => (days.has(w.id) && w.daily === undefined ? { ...w, daily: QUICK_DAILY } : w);
+  return inLoop(state, "ppl", (s) => ({
+    ...s,
+    workouts: s.workouts.map(fix),
+    removedWorkouts: s.removedWorkouts.map((r) => ({ ...r, workout: fix(r.workout) })),
+  }));
 };
 
 /**

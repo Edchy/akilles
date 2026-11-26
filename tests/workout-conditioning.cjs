@@ -54,7 +54,7 @@ test("out of the box, every workout ends on the everyday stretch", () => {
   }
   assert.deepEqual(blocks(state, "legs"), [
     { slot: "Cardio · open", id: "treadmill", course: 1 },
-    { slot: "Daily", id: "daily" },
+    { slot: "Daily", id: "daily_quick" },
     { slot: "Warm-up", id: "warmup_legs" },
     { slot: "Cardio · finish", id: "ski_erg", minutes: 5 },
     { slot: "Mobility", id: "everyday" },
@@ -81,7 +81,7 @@ test("blocks come out of a workout and go back in", () => {
   state = store.setCardio(state, "push", "open", null);
   state = store.setMobility(state, "push", null);
   assert.deepEqual(blocks(state, "push"), [
-    { slot: "Daily", id: "daily" },
+    { slot: "Daily", id: "daily_quick" },
     { slot: "Warm-up", id: "warmup_push" },
     { slot: "Cardio · finish", id: "ski_erg", minutes: 5 },
   ]);
@@ -272,7 +272,7 @@ test("the button that moves on names what comes next, and nothing after the last
   let state = store.buildWorkout(fresh());
   const at = (cursor) => ({ ...state, active: { ...state.active, cursor } });
   const items = state.active.items;
-  assert.equal(store.nextItemName(at(0)), "Daily");
+  assert.equal(store.nextItemName(at(0)), "Quick daily");
   assert.equal(store.nextItemName(at(1)), "Push mobility");
   assert.equal(store.nextItemName(at(2)), "DB bench press");
   assert.equal(store.nextItemName(at(items.length - 3)), "Ski-erg");

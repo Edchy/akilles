@@ -326,7 +326,9 @@ test("saves before version 27: the one-bell lifts start in the library, and a Le
 });
 
 test("saves before version 28 open every workout on Daily; the general warm-up and changed moves give way", () => {
+  // Before Quick daily, as a version 27 save was.
   let state = store.resetToDefault();
+  state = { ...state, workouts: state.workouts.map(({ daily: _quick, ...w }) => w) };
   // As a version 27 save had them: Kettlebell Flow on the kung fu mobility,
   // a workout that chose the general warm-up, and a reworked built-in changed.
   state = store.inLoop(state, "kettlebell_flow", (s) => ({ ...s, workouts: s.workouts.map((w) => ({ ...w, warmup: "kung_fu" })) }));
@@ -341,6 +343,23 @@ test("saves before version 28 open every workout on Daily; the general warm-up a
   assert.equal(kb, now);
   assert.deepEqual(JSON.parse(JSON.stringify(now.mobilityEdits)), { warmup_push: { name: "Shoulders" }, yoga: { moves: [] } });
   const items = store.buildWorkout(store.setNextWorkout(now, "push")).active.items;
-  assert.equal(items[1].exerciseId, "daily");
+  // Daily, then version 29 makes it the quick one on the easy plan.
+  assert.equal(items[1].exerciseId, "daily_quick");
   assert.equal(items[2].exerciseId, "warmup_push");
+});
+
+test("saves before version 29 open the easy plan on Quick daily, unless a day chose its own", () => {
+  let state = store.resetToDefault();
+  state = { ...state, workouts: state.workouts.map(({ daily: _quick, ...w }) => w) };
+  state = store.setDaily(state, "pull", "kung_fu");
+  state = store.setDaily(state, "legs", null);
+  const now = storage.fromSaved(JSON.stringify({ version: 28, state }));
+  assert.equal(store.workoutById(now, "push").daily, "daily_quick");
+  assert.equal(store.workoutById(now, "pull").daily, "kung_fu", "chosen, kept");
+  assert.equal(store.workoutById(now, "legs").daily, null, "taken out, stays out");
+  // The advanced plan, waiting, keeps the whole of Daily.
+  store.inLoop(now, "pplppl", (s) => {
+    for (const w of s.workouts) assert.equal(store.dailyPlan(s, w).id, "daily");
+    return s;
+  });
 });
