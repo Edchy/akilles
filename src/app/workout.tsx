@@ -2004,6 +2004,7 @@ function LiftTitle({
   name,
   gear = null,
   onMore,
+  size = TITLE_SIZE,
   style,
   children,
 }: PropsWithChildren<{
@@ -2017,6 +2018,8 @@ function LiftTitle({
    * the name stays centred.
    */
   onMore?: (button: View) => void;
+  /** The name's size: a routine's is smaller, its move's name under it. */
+  size?: number;
   style?: ViewStyle;
 }>) {
   const colors = useColors();
@@ -2054,11 +2057,11 @@ function LiftTitle({
             accessible
             accessibilityRole="header"
             accessibilityLabel={fullName(name)}
-            style={{ flex: 1, marginTop: TITLE_SIZE * 0.05, marginBottom: -TITLE_SIZE * 0.05 }}
+            style={{ flex: 1, marginTop: size * 0.05, marginBottom: -size * 0.05 }}
           >
             <WholeText
               least={0.75}
-              style={{ textAlign: "center", color: colors.text, fontFamily: fonts.display, fontSize: TITLE_SIZE, lineHeight: Math.round(TITLE_SIZE * 1.2) }}
+              style={{ textAlign: "center", color: colors.text, fontFamily: fonts.display, fontSize: size, lineHeight: Math.round(size * 1.2) }}
             >
               {name}
             </WholeText>
@@ -2590,25 +2593,38 @@ function Mobility({ item }: { item: Item }) {
   const colors = useColors();
   const routine = currentRoutine(state);
   const pool = conditioningPool(state, item);
+  // The move on top of the deck: its name under the routine's, its guide under the ⋯.
+  const [move, setMove] = useState<MobilityMove | null>(null);
+  // How to do it, open: the routine waits until it is closed.
+  const [guiding, setGuiding] = useState(false);
+  // Paused by a tap: the card dims behind one big play button.
+  const [paused, setPaused] = useState(false);
+  const deck = useRef<{ resume: () => void } | null>(null);
+  const onTop = useCardActive();
   if (!routine) return null;
+  const shown = move ?? routine.moves[0];
   const openMenu = (button: View) =>
     button.measureInWindow((x, y, width, height) => root.current?.measureInWindow((rx, ry) => setMenu({ x: x - rx, y: y - ry, width, height })));
-  // No How to do it: the card already shows the position and says how.
-  const tools: Tool[] = pool.length > 1 ? [{ icon: "swap", label: "Swap for today", onPress: () => setSwapping(true) }] : [];
-  const count = routine.moves.length;
+  // The same menu as a lift's: how to do the move on top, and a swap.
+  const tools: Tool[] = [
+    ...(shown ? [{ icon: "info" as const, label: "How to do it", onPress: () => setGuiding(true) }] : []),
+    ...(pool.length > 1 ? [{ icon: "swap" as const, label: "Swap for today", onPress: () => setSwapping(true) }] : []),
+  ];
 
   return (
     <View ref={root} style={{ flex: 1, backgroundColor: colors.ground }}>
       <Header />
 
-      {/* The same title row as every card: the name centred, the ⋯ when
-          there is something in it (a swap), and how many moves under it. */}
-      <View style={{ paddingHorizontal: space.xl, paddingTop: space.xs }}>
+      {/* The same title row as every card, smaller and higher: the routine
+          is the heading, the move on top is what you read, under it. */}
+      <View style={{ paddingHorizontal: space.xl }}>
         <Column>
-          <LiftTitle family="mobility" name={routine.name} onMore={tools.length ? openMenu : undefined} style={{ marginTop: LAYOUT.solo.name }}>
-            <Text ui variant="small" style={{ marginTop: space.xs, textAlign: "center", color: colors.text }}>
-              {count} {count === 1 ? "move" : "moves"}
-            </Text>
+          <LiftTitle family="mobility" name={routine.name} size={font.title.fontSize} onMore={tools.length ? openMenu : undefined} style={{ marginTop: space.s }}>
+            {shown ? (
+              <WholeText style={{ marginTop: space.xs, textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.heading }}>
+                {shown.name}
+              </WholeText>
+            ) : null}
           </LiftTitle>
         </Column>
       </View>
@@ -2633,16 +2649,48 @@ function Mobility({ item }: { item: Item }) {
         completed={item.moves}
         steps={item.routineSteps}
         finished={item.finished}
+        controls={deck}
+        guiding={guiding}
+        onMove={setMove}
+        onHeld={setPaused}
         onStep={(i, status) => setState((s) => resolveRoutineStep(s, i, status))}
         onDone={() => setState((s) => markRoutineFinished(s))}
         // Finished is done, however much of it you held: see `finishRoutine`.
         onFinish={() => setState((s) => finishRoutine(s))}
       />
+      {/* Paused: everything sinks back, and one big button carries on. */}
+      {paused && onTop && !guiding ? <PausedOver onResume={() => deck.current?.resume()} /> : null}
+      {shown ? <GuideSheet visible={guiding} id={pictureOf(shown)} name={shown.name} cue={shown.cue} onClose={() => setGuiding(false)} /> : null}
       {/* Last, so it sits over the cards. */}
       {menu ? <ToolsMenu anchor={menu} tools={tools} onClose={() => setMenu(null)} /> : null}
     </View>
   );
 }
+
+/**
+ * A routine paused: the card dims to a backdrop, and it says so, big, in the
+ * middle: "Paused", and under it how to carry on. A tap anywhere does.
+ */
+function PausedOver({ onResume }: { onResume: () => void }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, { zIndex: 10, elevation: 10 }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Paused. Tap to resume"
+        onPress={() => {
+          haptic.clock();
+          onResume();
+        }}
+        style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.xs, backgroundColor: PAUSED_BACKDROP }}
+      >
+        <Text style={{ color: paper.bg, fontFamily: fonts.display, ...font.display }}>PAUSED</Text>
+        <Text style={{ color: paper.bg, fontFamily: fonts.regular, ...font.lead }}>Tap to resume</Text>
+      </Pressable>
+    </View>
+  );
+}
+/** The card behind a pause, sunk well back: dark ink, the words still white over it. */
+const PAUSED_BACKDROP = "rgba(28, 18, 12, 0.7)";
 
 
 /**
@@ -2809,7 +2857,10 @@ function MobilityDeck({
   completed,
   steps,
   finished,
+  controls,
+  guiding = false,
   onMove,
+  onHeld,
   onStep,
   onDone,
   onFinish,
@@ -2822,6 +2873,12 @@ function MobilityDeck({
   finished?: boolean;
   /** The move on screen, as it changes. */
   onMove?: (move: MobilityMove) => void;
+  /** Where the card's paused button reaches in to carry on. */
+  controls?: { current: { resume: () => void } | null };
+  /** How to do it is open over the card: the routine waits, without a word. */
+  guiding?: boolean;
+  /** Paused by a tap, or not. */
+  onHeld?: (held: boolean) => void;
   onStep: (index: number, status: "done" | "skipped") => void;
   /** The last move's hold is over: the routine counts as done, on its card. */
   onDone?: () => void;
@@ -2859,9 +2916,7 @@ function MobilityDeck({
   const [again, setAgain] = useState(false);
   // Paused by a tap: it stays paused until the next tap.
   const [held, setHeld] = useState(false);
-  // How to do the move on screen, open over the card. The routine waits
-  // while you read, and carries on when you close it if it was running.
-  const [howTo, setHowTo] = useState<MobilityMove | null>(null);
+  // How to do it was opened over a running routine: it carries on after.
   const resumeAfterHow = useRef(false);
 
   const move = moves[page];
@@ -3121,24 +3176,31 @@ function MobilityDeck({
     setHeld(false);
     setFlowing(true);
   };
-  /** How to do it: the clock waits, without a word, while it is open. */
-  const openHow = () => {
-    resumeAfterHow.current = flowing && !held;
-    if (resumeAfterHow.current) {
-      setHeld(true);
+  // How to do it: the clock waits, without a word, while it is open, and
+  // carries on after if it was running.
+  const wasGuiding = useRef(guiding);
+  useEffect(() => {
+    if (guiding === wasGuiding.current) return;
+    wasGuiding.current = guiding;
+    if (guiding) {
+      resumeAfterHow.current = flowing && !held;
+      if (!resumeAfterHow.current) return;
       setFlowing(false);
       if (running) {
         setHere({ left: Math.max(0, (running.endAt - Date.now()) / 1000) });
         setRunning(null);
       }
+    } else if (resumeAfterHow.current) {
+      resumeAfterHow.current = false;
+      setFlowing(true);
     }
-    setHowTo(move);
-  };
-  const closeHow = () => {
-    setHowTo(null);
-    if (resumeAfterHow.current) start();
-    resumeAfterHow.current = false;
-  };
+  });
+  // The paused button on the card carries on from here; and the card is told
+  // when a tap has paused it.
+  if (controls) controls.current = { resume: start };
+  useEffect(() => {
+    if (cardActive) onHeld?.(held && !done);
+  }, [held, done, cardActive]);
   const away = last ? "Swipe up to finish" : "Swipe up for the next";
   // What a tap on the card does now, and the words under it.
   const tap = running || waiting
@@ -3149,15 +3211,13 @@ function MobilityDeck({
   // Under the clock: what is happening now, when there is something to say;
   // otherwise the breath, where the picture keeps one.
   // One short line: there is room for one, over the move's own words.
-  const status = running
+  // Done says itself in the clock's place, and a pause on the card's cover:
+  // neither again here.
+  const status = running || done || held
     ? ""
-    : done
-      ? last ? "All done" : "Done"
-      : held
-        ? "Paused. Tap to carry on"
-        : turned
-          ? "Now your right side"
-          : "Get into position";
+    : turned
+      ? "Now your right side"
+      : "Get into position";
 
   // The moves as a stack: the one on top, the next under it, and the one
   // after, ready. Each keeps its key as it rises, so its picture is never
@@ -3196,7 +3256,6 @@ function MobilityDeck({
                     paused={i !== page || held}
                     status={i === page ? status : ""}
                     away={i === moves.length - 1 ? "Swipe up to finish" : "Swipe up for the next"}
-                    onHow={openHow}
                   />
                 </Pressable>
               </MoveSheet>
@@ -3204,9 +3263,6 @@ function MobilityDeck({
           </View>
         </GestureDetector>
       </View>
-      {howTo ? (
-        <GuideSheet visible id={pictureOf(howTo)} name={howTo.name} cue={howTo.cue} onClose={closeHow} />
-      ) : null}
     </>
   );
 }
@@ -3262,7 +3318,7 @@ function MoveSheet({
   );
 }
 
-function MobilityCard({ move, side, turned, left, number, count, paused, status, away, onHow }: {
+function MobilityCard({ move, side, turned, left, number, count, paused, status, away }: {
   move: MobilityMove;
   side: "Left side" | "Right side" | null;
   /** The other side has just begun. */
@@ -3277,8 +3333,6 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
   status: string;
   /** How to move on, always at the foot. */
   away: string;
-  /** Open how to do it. */
-  onHow: () => void;
 }) {
   // The breath, said under the clock rather than over the picture.
   const [breath, setBreath] = useState<"inhale" | "exhale" | null>(null);
@@ -3318,9 +3372,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
       </View>
 
       <View style={{ alignItems: "center", gap: space.xxs, paddingHorizontal: space.xxl }}>
-        <WholeText style={{ textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.heading }}>
-          {move.name}
-        </WholeText>
+        {/* The move's name is up top, under the routine's: here, its side. */}
         {side ? (
           <Text style={{ color: colors.text, fontFamily: turned ? fonts.medium : fonts.italic, fontSize: font.body.fontSize, opacity: turned ? 1 : 0.75 }}>
             {side}
@@ -3346,25 +3398,13 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
         >
           {status || (breath === "inhale" ? "Breathe in" : breath === "exhale" ? "Breathe out" : "")}
         </Text>
-        {/* The pace, for a move done for reps, and the way to how it's done:
-            the picture shows the position, the guide says the rest. Every
-            move runs on a clock; the reps are a pace, not a count. */}
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s }}>
-          {move.reps ? (
-            <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.small }}>
-              About {move.reps} slow reps{side ? " each side" : ""} ·
-            </Text>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`How to do ${move.name}`}
-            hitSlop={12}
-            onPress={onHow}
-            style={({ pressed }) => ({ opacity: pressed ? dimmed.pressedText : 1 })}
-          >
-            <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.small, textDecorationLine: "underline" }}>How to do it</Text>
-          </Pressable>
-        </View>
+        {/* The pace, for a move done for reps: every move runs on a clock;
+            the reps are a pace, not a count. How to do it is under the ⋯. */}
+        {move.reps ? (
+          <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.small }}>
+            About {move.reps} slow reps{side ? " each side" : ""}
+          </Text>
+        ) : null}
       </View>
       {/* How to move on, always: the card says it, so it never needs a tip. */}
       <View style={{ height: 30, marginTop: space.s, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s }}>
