@@ -71,7 +71,7 @@ import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, field
 import { GearIcon, gearOf, type Pictured } from "@/components/gear-icon";
 import { fullName } from "@/lib/exercise-name";
 import { ClayGround } from "@/components/clay-ground";
-import { Fit } from "@/components/fit";
+import { Fit, useFitPlace } from "@/components/fit";
 import { FitText, WholeText } from "@/components/fit-text";
 import { byId, inSentence, type Exercise } from "@/data/exercises";
 import { ownCue } from "@/data/guides";
@@ -466,6 +466,9 @@ function Deck() {
   // None for a stretch: its card says "Swipe up" in its own words.
   const onCard = top < cards - 1 ? active.items[top] : undefined;
   const lifting = !!onCard && !isCardio(onCard) && !isMobility(onCard);
+  // A chain's first card asks where you start before it shows the lift: no
+  // ⋯ and no "Warm up first" on it yet, so their tips wait (see `PlaceOnChain`).
+  const titled = lifting && !onCard.placing;
   const target = lifting ? currentPrescription(state)?.reps : undefined;
   const cardDone = !!onCard && cardMark(state, top) === "done";
   const tip = firstUnseen(state, [
@@ -473,11 +476,11 @@ function Deck() {
     // The very first card says in words what a card is for: do it, fill it
     // in, swipe on — and that the same swipe skips it.
     top === 0 && !!onCard && !cardDone && "begin",
-    lifting && currentWarmup(state).length > 0 && !onCard.logged.some((r) => r !== null) && "warmup",
+    titled && currentWarmup(state).length > 0 && !onCard.logged.some((r) => r !== null) && "warmup",
     // The finger shows the swipe once a card is done, when moving on is
     // what comes next — never first thing, where it reads as "throw this away".
     cardDone && "swipe",
-    lifting && "menu",
+    titled && "menu",
     top >= 2 && "overview",
   ]);
 
@@ -631,7 +634,23 @@ function Deck() {
       else if (hintKind.value === 2) opened.value = k === 0 ? withSpring(0, SETTLE) : 0.1 * k;
     },
   );
-  /** Where each finger hint plays, on this screen: the card's middle, the workout card's handle, the name. */
+  // The ⋯ on the card on top, measured once the deck has come to rest, in
+  // this screen's terms: the menu's hint shows only once it is found.
+  const stageRef = useRef<View>(null);
+  const [moreAt, setMoreAt] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    setMoreAt(null);
+    if (showing !== "menu") return;
+    const wait = setTimeout(
+      () =>
+        moreButton.measure?.((x, y) =>
+          stageRef.current?.measureInWindow((sx, sy) => setMoreAt({ x: x - sx, y: y - sy })),
+        ),
+      400,
+    );
+    return () => clearTimeout(wait);
+  }, [showing, top]);
+  /** Where each finger hint plays, on this screen: the card's middle, the workout card's handle, the ⋯. */
   const hintAt = (id: HintId) => {
     if (id === "swipe") {
       const y = deckTop + cardHeight * 0.56;
@@ -641,7 +660,9 @@ function Deck() {
       const y = shut - 12;
       return { from: { x: width / 2, y }, to: { x: width / 2, y: y + 110 }, labelAt: { x: 0, y: y + 170 } };
     }
-    return { from: { x: width / 2, y: deckTop + 62 }, labelAt: { x: 0, y: deckTop + 112 } };
+    // The ⋯, as measured: the name itself takes no tap.
+    const at = moreAt ?? { x: width / 2, y: deckTop + 40 };
+    return { from: at, labelAt: { x: 0, y: at.y + 50 } };
   };
 
   return (
@@ -658,6 +679,7 @@ function Deck() {
       <StatusBar style="dark" />
       <GestureDetector gesture={Gesture.Race(pan, pull)}>
         <View
+          ref={stageRef}
           onLayout={(e) => setStage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
           style={{ flex: 1 }}
         >
@@ -709,7 +731,7 @@ function Deck() {
             onLeave={() => router.replace("/")}
           />
 
-          {showing && isHint(showing) && width > 0 ? (
+          {showing && isHint(showing) && width > 0 && (showing !== "menu" || moreAt) ? (
             <GestureHint
               key={showing}
               {...hintAt(showing)}
@@ -1462,7 +1484,7 @@ function StepBody() {
 
   // Opens the ⋯ menu under its button, in this screen's coordinates.
   const openMenu = (button: View) => {
-    // Opened by a tap on the name: learned, its hint never comes again.
+    // Opened by a tap on the ⋯: learned, its hint never comes again.
     setState((s) => seeTip(s, "menu"));
     button.measureInWindow((x, y, width, height) =>
       root.current?.measureInWindow((rx, ry) => setMenu({ x: x - rx, y: y - ry, width, height })),
@@ -1919,6 +1941,14 @@ function Header() {
   );
 }
 
+/**
+ * Where the ⋯ of the card on top is on screen, for the menu's finger hint to
+ * point at: the card on top lends a way to measure it (see `LiftTitle`). It
+ * moves with the name's length and the screen's width, so it is measured,
+ * never worked out.
+ */
+const moreButton: { measure: ((at: (x: number, y: number) => void) => void) | null } = { measure: null };
+
 /** A name on a card, in Bebas. */
 const TITLE_SIZE = 44;
 /** The gear's icon at the start of a card's title row. */
@@ -1957,6 +1987,19 @@ function LiftTitle({
   const colors = useColors();
   const more = useRef<View>(null);
   const onCard = useOnCard();
+  const onTop = useCardActive();
+  const place = useFitPlace();
+  // On the card on top, its ⋯ can be found by the menu's hint: where it is
+  // drawn, the card's shrinking to fit included.
+  useEffect(() => {
+    if (!onCard || !onTop || !onMore) return;
+    const measure = (at: (x: number, y: number) => void) =>
+      more.current?.measureInWindow((x, y, width, height) => place(x + width / 2, y + height / 2, at));
+    moreButton.measure = measure;
+    return () => {
+      if (moreButton.measure === measure) moreButton.measure = null;
+    };
+  }, [onCard, onTop, onMore, place]);
   if (onCard) {
     // One row, on one centre line: the gear, the name, the ⋯. The gear's
     // place is kept even when there is none, so the name stays centred.

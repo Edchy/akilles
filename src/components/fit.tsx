@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ScrollView, type StyleProp, type ViewStyle } from "react-native";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { ScrollView, type StyleProp, type View, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 
 import { easeOut } from "@/constants/motion";
@@ -23,6 +23,15 @@ const SETTLE = 250;
  * unnecessary after all.
  */
 const BEAT = 120;
+
+/**
+ * A point measured inside a `Fit` (with `measureInWindow`, which leaves the
+ * shrinking out), to where it is really drawn on screen; the point as it is
+ * outside one.
+ */
+type Place = (x: number, y: number, at: (x: number, y: number) => void) => void;
+const PlaceContext = createContext<Place>((x, y, at) => at(x, y));
+export const useFitPlace = () => useContext(PlaceContext);
 
 /**
  * A card's content, always whole. A card never grows and never scrolls, so
@@ -57,6 +66,17 @@ export function Fit({
   // The size it is on its way to. A new aim replaces the last one, so a
   // shrink still waiting its beat is called off if it is no longer needed.
   const aim = useRef<number | null>(null);
+  // Shrunk about its middle across, and from its top down (see `shrunk`).
+  const inside = useRef<View>(null);
+  // The size it settles at: a point asked for is wanted where it comes to rest.
+  const place = useCallback<Place>(
+    (x, y, at) => {
+      const s = target;
+      if (s === 1 || !inside.current) return at(x, y);
+      inside.current.measureInWindow((left, top, width) => at(left + width / 2 + (x - left - width / 2) * s, top + (y - top) * s));
+    },
+    [target],
+  );
   useEffect(() => {
     if (box <= 0 || content <= 0) return;
     tall.value = content;
@@ -87,10 +107,11 @@ export function Fit({
       contentContainerStyle={{ flexGrow: 1 }}
     >
       <Animated.View
+        ref={inside}
         style={[{ flexGrow: 1 }, contentContainerStyle, scrolls ? null : shrunk]}
         onLayout={(e) => setContent(e.nativeEvent.layout.height)}
       >
-        {children}
+        <PlaceContext.Provider value={place}>{children}</PlaceContext.Provider>
       </Animated.View>
     </ScrollView>
   );
