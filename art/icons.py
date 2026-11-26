@@ -13,7 +13,11 @@ around it, then each is cut to size with the K centred:
     public/icon-180.png                    Apple's "Add to Home Screen" icon
     public/icon-192.png, icon-512.png      the web app's icons (manifest)
     public/icon-maskable-512.png           Android's home-screen icon, K inside the safe circle
-    public/favicon.ico, favicon-*.png      the browser tab, light and dark
+    public/favicon.ico, favicon-*.png      the browser tab: just the K, cut out, no background —
+                                           black for a light tab bar, white for a dark one
+
+Home-screen and app icons keep their paper square: phones allow no see-through
+icon (iOS fills it with black) and cut their own rounded shape out of it.
 """
 
 from pathlib import Path
@@ -55,6 +59,29 @@ def frame(src, size, k_height, bg):
     return canvas.resize((size, size), Image.LANCZOS, box=box)
 
 
+def cutout(src, size, k_height, bg):
+    """Just the K, `k_height` of a `size` square, centred, on nothing.
+
+    How far a pixel is from the background is how much of it is K: the clay's
+    soft shadow on the paper is too faint to count, and the K's own edge fades
+    out smoothly rather than in steps.
+    """
+    img, (x0, y0, x1, y1) = src
+    rgb = np.asarray(img).astype(np.float32)
+    dist = np.abs(rgb - np.array(bg)).sum(2)
+    alpha = np.clip((dist - 200) / 120, 0, 1)
+    rgba = Image.fromarray(np.dstack([rgb, alpha * 255]).astype(np.uint8))
+    side = (y1 - y0) / k_height
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    box = (cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2)
+    pad = int(max(0, -box[0], -box[1], box[2] - img.width, box[3] - img.height)) + 2
+    canvas = Image.new("RGBA", (img.width + 2 * pad, img.height + 2 * pad), (0, 0, 0, 0))
+    canvas.paste(rgba, (pad, pad))
+    box = tuple(v + pad for v in box)
+    # Shrunk with the colour weighted by how solid it is, so the edge doesn't pick up a halo of the old background.
+    return canvas.convert("RGBa").resize((size, size), Image.LANCZOS, box=box).convert("RGBA")
+
+
 def png(img, path, colors=256):
     """A small PNG: a 256-colour palette, dithered so the clay keeps its grain."""
     path = ROOT / path
@@ -78,9 +105,12 @@ png(frame(black, 192, 0.68, PAPER), "public/icon-192.png")
 png(frame(black, 512, 0.68, PAPER), "public/icon-512.png")
 png(frame(black, 512, 0.44, PAPER), "public/icon-maskable-512.png")
 
-# The tab icon: the K nearly fills it, so it still reads at 16 pixels.
-png(frame(black, 64, 0.9, PAPER), "public/favicon-light.png")
-png(frame(white, 64, 0.9, INK), "public/favicon-dark.png")
-ico = frame(black, 48, 0.9, PAPER)
+# The tab icon: just the K, nearly filling it, so it still reads at 16 pixels.
+# Full colour, not a palette: a palette's edge would step against the tab bar.
+for img, path in [(cutout(black, 64, 0.94, PAPER), "public/favicon-light.png"), (cutout(white, 64, 0.94, INK), "public/favicon-dark.png")]:
+    img.save(ROOT / path, optimize=True)
+    print(f"{path}  {(ROOT / path).stat().st_size // 1024} KB")
+# The fallback, for a browser that ignores light and dark (Safari): the black K.
+ico = cutout(black, 48, 0.94, PAPER)
 ico.save(ROOT / "public/favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
 print(f"public/favicon.ico  {(ROOT / 'public/favicon.ico').stat().st_size // 1024} KB")
