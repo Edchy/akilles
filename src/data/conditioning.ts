@@ -175,11 +175,11 @@ export type Stretch = {
 
 /** Every stretch on offer, roughly hips first and upper body last, then the warm-up moves. */
 export const STRETCHES: Stretch[] = [
-  { id: "couch", name: "Couch stretch", seconds: 60, perSide: true, cue: "Squeeze the glute to feel the front of the hip." },
+  { id: "couch", name: "Couch stretch", seconds: 60, perSide: true, cue: "Tuck the tailbone and squeeze the glute, then rise tall." },
   { id: "worlds_greatest", name: "World's greatest stretch", seconds: 30, perSide: true, cue: "Elbow down to the instep, then turn the chest open." },
   { id: "figure_four", name: "Figure-four stretch", seconds: 45, perSide: true, cue: "Ankle over the knee, pull the bottom leg in." },
   { id: "seated_hamstring", name: "Seated hamstring stretch", seconds: 30, perSide: true, cue: "Fold from the hips, not the back." },
-  { id: "standing_hip_flexor", name: "Standing hip flexor stretch", seconds: 30, perSide: true, cue: "Tuck the pelvis and shift forward." },
+  { id: "standing_hip_flexor", name: "Standing hip flexor stretch", seconds: 30, perSide: true, cue: "Tuck the tailbone, squeeze the glute, then shift forward." },
   { id: "forward_fold", name: "Standing forward fold", seconds: 45, cue: "Let the head and arms hang." },
   { id: "calf_wall", name: "Calf stretch", seconds: 30, perSide: true, cue: "Back heel down, back knee straight." },
   { id: "supine_twist", name: "Lying twist", seconds: 45, perSide: true, cue: "Knee across, shoulders stay down." },
@@ -202,15 +202,15 @@ export const STRETCHES: Stretch[] = [
   { id: "band_external_rotation", name: "Band external rotation", seconds: 30, reps: 12, perSide: true, cue: "Elbow pinned to your side. Turn the hand out slowly." },
   // The same job with nothing to hold, for away from the gym.
   { id: "arm_circles", name: "Arm circles", seconds: 30, cue: "Arms straight out. Small circles, then bigger." },
-  { id: "wall_slide", name: "Wall slide", seconds: 30, reps: 10, cue: "Back and arms against a wall. Slide up slowly, then down." },
+  { id: "wall_slide", name: "Wall slide", seconds: 30, reps: 10, cue: "Back and arms on the wall. Slide up slowly, then down; the low back stays on." },
   { id: "prone_y_raise", name: "Lying Y-raise", seconds: 30, reps: 10, cue: "Face down, arms in a Y, thumbs up. Lift them off the floor." },
   // Shoulder blades for pressing, the upper back for pulling.
   { id: "scapular_pushup", name: "Scapular push-up", seconds: 30, reps: 10, cue: "Arms straight. Let the chest sink between the shoulders, then push it away." },
-  { id: "thread_needle", name: "Thread the needle", seconds: 30, perSide: true, cue: "On hands and knees. Slide one arm under the other and turn the upper back." },
+  { id: "thread_needle", name: "Thread the needle", seconds: 30, perSide: true, cue: "On hands and knees. Slide one arm under the other; the hips stay over the knees." },
   // Yoga: slow holds for the spine, hips and hamstrings.
-  { id: "downward_dog", name: "Downward dog", seconds: 45, cue: "Hands and feet down, hips high. Let the heels sink toward the floor." },
-  { id: "low_lunge", name: "Low lunge", seconds: 30, perSide: true, cue: "Back knee down. Let the hips sink forward, chest up." },
-  { id: "pigeon", name: "Pigeon", seconds: 45, perSide: true, cue: "Front shin across, back leg long. Fold forward only as far as is easy." },
+  { id: "downward_dog", name: "Downward dog", seconds: 45, cue: "Hips high, back long. Bend the knees as much as you need." },
+  { id: "low_lunge", name: "Low lunge", seconds: 30, perSide: true, cue: "Back knee down, tailbone tucked. Ease the hips forward, chest up." },
+  { id: "pigeon", name: "Pigeon", seconds: 45, perSide: true, cue: "Front shin angled, back leg long. Fold forward only if the knee feels nothing." },
   { id: "cobra", name: "Cobra", seconds: 30, cue: "Face down, hands under the shoulders. Lift the chest; the hips stay down." },
   // Kung fu: loosening the legs and hips the way a class starts — from
   // Järna Kung Fu, beside the wide and side stance above.
@@ -225,7 +225,7 @@ export const STRETCHES: Stretch[] = [
   { id: "box_stretch", name: "Leg up on a box", seconds: 45, perSide: true, cue: "Heel on a box in front, lean in. Then turn and rest it to the side. Back and forth." },
   { id: "side_kick_swing", name: "Side kick swings", seconds: 30, reps: 10, perSide: true, cue: "Hold on to something. Swing the straight leg up to the side, then lower it slowly." },
   // A leg day's: the ankles and the bottom of the squat.
-  { id: "ankle_rock", name: "Knee-to-wall ankle rocks", seconds: 30, reps: 10, perSide: true, cue: "Foot a hand from the wall. Push the knee to the wall, heel stays down." },
+  { id: "ankle_rock", name: "Knee-to-wall ankle rocks", seconds: 30, reps: 10, perSide: true, cue: "Foot a hand from the wall. Knee over the second toe to the wall, heel down." },
   { id: "goblet_hold", name: "Goblet squat hold", seconds: 60, cue: "Light bell at the chest. Sit deep, elbows push the knees out. Twice for 30 seconds." },
 ];
 
