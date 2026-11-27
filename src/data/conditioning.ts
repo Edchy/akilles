@@ -220,12 +220,17 @@ export const STRETCHES: Stretch[] = [
   // Daily's: the hips on the floor, then standing, then kicking — for a high
   // kick and the splits.
   { id: "hip_switch", name: "90/90 hip switches", seconds: 45, reps: 8, cue: "Sit with both knees bent to one side. Tip them over to the other side, chest tall, and back." },
+  // The hip turning in: the range most people lack, and a small one at first.
+  { id: "hip_ir", name: "Seated hip internal rotation", seconds: 30, reps: 8, perSide: true, cue: "Feet wide and flat. Fold one knee in toward the other foot, slowly, then back." },
   { id: "hip_opener", name: "Dynamic hip opener", seconds: 45, reps: 8, perSide: true, cue: "From the 90/90 sit, lift the back knee and lower it. Then rise up tall on your knees and sit back down." },
   { id: "kickups", name: "Kick-ups and stretches", seconds: 90, cue: "On your back, kick the legs up to the ceiling, then roll forward into a stretch. A different stretch each time." },
   { id: "box_stretch", name: "Leg up on a box", seconds: 45, perSide: true, cue: "Heel on a box in front, lean in. Then turn and rest it to the side. Back and forth." },
   { id: "side_kick_swing", name: "Side kick swings", seconds: 30, reps: 10, perSide: true, cue: "Hold on to something. Swing the straight leg up to the side, then lower it slowly." },
   // A leg day's: the ankles and the bottom of the squat.
   { id: "ankle_rock", name: "Knee-to-wall ankle rocks", seconds: 30, reps: 10, perSide: true, cue: "Foot a hand from the wall. Knee over the second toe to the wall, heel down." },
+  // The end of the day: the inner thighs and the spine, held while warm.
+  { id: "frog", name: "Frog stretch", seconds: 45, cue: "On hands and knees, knees wide. Ease the hips back; the back stays flat." },
+  { id: "seated_twist", name: "Seated twist", seconds: 30, perSide: true, cue: "Sit tall, one knee crossed over. Turn from the middle of the back, eyes last." },
   { id: "goblet_hold", name: "Goblet squat hold", seconds: 60, cue: "Light bell at the chest. Sit deep, elbows push the knees out. Twice for 30 seconds." },
 ];
 
@@ -398,11 +403,12 @@ const SHOULDER_WARMUP = "shoulder_warmup";
 export const MOBILITY: MobilityRoutine[] = [
   {
     // After the lifting, while the muscles are warm and stretch furthest: a
-    // few long holds for the hips and the backs of the legs.
+    // few long holds for the hips, the inner thighs, the backs of the legs
+    // and the spine.
     id: DEFAULT_MOBILITY,
     name: "Everyday stretch",
-    subtitle: "deep holds for the hips and legs, while you're warm",
-    moves: [hold("couch"), hold("pigeon"), hold("seated_hamstring")],
+    subtitle: "deep holds for the hips, legs and spine, while you're warm",
+    moves: [hold("couch"), hold("pigeon"), hold("frog"), hold("seated_hamstring"), hold("seated_twist")],
   },
   {
     id: DAILY,
@@ -413,6 +419,7 @@ export const MOBILITY: MobilityRoutine[] = [
       { ...forReps("cat_cow", 6, 30), cue: "Slow, one breath each way. Gets your whole spine moving." },
       { ...forReps("worlds_greatest", 3), seconds: 30, cue: "Elbow down to the instep, then turn the chest open. Three each side." },
       hold("hip_switch"),
+      hold("hip_ir"),
       hold("hip_opener"),
       hold("kickups"),
       hold("wide_stance"),

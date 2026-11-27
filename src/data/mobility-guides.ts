@@ -51,6 +51,14 @@ const cleveland9090 = s("Cleveland Clinic · 90/90 stretch", "https://health.cle
 const rehabHero9090 = s("Rehab Hero · 90/90 hip switch", "https://rehabhero.ca/exercise/9090-hip-switch");
 const physiopediaLunge = s("Physiopedia · Knee-to-wall test", "https://www.physio-pedia.com/Weight-bearing_Lunge_Test");
 const nasmGoblet = s("NASM · Goblet squat", "https://www.nasm.org/resource-center/exercise-library/goblet-squat");
+const hingeIR = s("Hinge Health · Internal hip rotation", "https://www.hingehealth.com/gb/en/resources/articles/internal-hip-rotation/");
+const prehabIR = s("The Prehab Guys · Seated hip rotation drill", "https://library.theprehabguys.com/?p=9661");
+const pelotonIR = s("Peloton · Hip internal rotation exercises", "https://www.onepeloton.com/blog/hip-internal-rotation-exercises");
+const fitbodFrog = s("Fitbod · Frog stretch", "https://fitbod.me/exercises/frog-stretch");
+const kineticFrog = s("Kinetic Revolution · Frog stretch", "https://kinetic-revolution.com/frog-stretch-adductor-groin-flexibility");
+const lifetimeTwist = s("Life Time · Break it down: the seated twist", "https://experiencelife.lifetime.life/article/break-it-down-the-seated-twist/");
+const illinoisTwist = s("University of Illinois Extension · Seated spinal twist", "https://eat-move-save.extension.illinois.edu/move/exercise/seated-spinal-twist");
+const yogauTwist = s("YogaUOnline · Seated spinal twist without cranking the lower back", "https://yogauonline.com/yoga-practice-teaching-tips/yoga-practice-tips/seated-spinal-twist-how-to-rotate-your-thoracic-spine-without-cranking-your-lower-back/");
 const strongfirstPry = s("StrongFirst · The goblet squat", "https://www.strongfirst.com/?p=104757");
 
 const checked = (stepTitles: string[], steps: string[], avoid: string, sources?: NonNullable<Guide["sources"]>): Guide =>
@@ -241,6 +249,11 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
     "Hands on the floor behind you, chest tall. Lift the knees and tip them over to the other side.",
     "Then back again, slowly. Sit as tall as you can. Without the hands, once that gets easy.",
   ], "Slumping the back to get the knees down. Sit up tall, even if the knees stay higher. A cushion under the bottom helps.", [cleveland9090, rehabHero9090]),
+  hip_ir: checked(["Sit", "Knee in", "Back out"], [
+    "Sit on the floor, knees bent, feet flat and wide apart, wider than your hips. Hands on the floor behind you, chest tall.",
+    "Keep one foot planted and fold that knee in toward the other foot, slowly, as far as it goes on its own. Most people only get a little way: that is normal.",
+    "Bring it back up, then the other leg. Slow, one knee at a time, the chest staying tall.",
+  ], "Forcing the knee down with your hands, or letting the foot roll. The leg does it alone; stop at once if the knee hurts.", [prehabIR, hingeIR, pelotonIR]),
   hip_opener: checked(["Sit in 90/90", "Lift the back knee", "Rise up"], [
     "Sit in the 90/90: one shin across in front, the other leg out to the side, its shin behind. Hands together at the chest.",
     "Lift the back knee as high as is comfortable, the foot staying on the floor, and lower it.",
@@ -256,6 +269,16 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
     "Push the knee forward until it touches the wall. The knee goes over the second toe and the heel stays down.",
     "Back, and again. If it's easy, move the foot a little further away. Then the other side.",
   ], "The heel lifting, or the knee falling in past the big toe.", [physiopediaLunge]),
+  frog: checked(["All fours", "Knees wide", "Sink back"], [
+    "Start on hands and knees on something soft. Slide the knees out wide, the inside of the feet on the floor, ankles in line with the knees.",
+    "Come down onto your forearms. Keep the back flat and the stomach lightly firm.",
+    "Ease the hips back toward your heels until you feel the inner thighs. Hold and breathe; widen the knees only a little at a time.",
+  ], "Bouncing, or forcing the knees wider than is comfortable. Find your edge and hold it there.", [fitbodFrog, kineticFrog]),
+  seated_twist: checked(["Sit tall", "Cross over", "Turn"], [
+    "Sit on the floor with both legs long, on a folded towel if the back rounds. Sit up tall on your sit bones.",
+    "Bend one knee and set that foot on the floor across the other leg, by its knee. Hug the knee with the opposite arm; the other hand on the floor behind you.",
+    "Breathe in to grow tall; breathe out and turn toward the bent knee, from the middle of the back first, the head last. Then the other side.",
+  ], "Leaning or slumping as you turn, or cranking with the arm. Stay tall and turn only as far as is easy.", [lifetimeTwist, illinoisTwist, yogauTwist]),
   goblet_hold: checked(["Bell at the chest", "Sit deep", "Push the knees out"], [
     "Hold a light kettlebell by the horns at your chest, feet a little wider than the hips, toes a little out.",
     "Sit down deep between your heels, chest up, heels flat.",

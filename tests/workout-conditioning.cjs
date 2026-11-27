@@ -62,7 +62,7 @@ test("out of the box, every workout ends on the everyday stretch", () => {
   const everyday = conditioning.mobilityById("everyday");
   assert.equal(everyday.moves[0].stretch, "couch");
   // A few deep holds while warm: Daily did the rest before the lifting.
-  assert.equal(store.routineMinutes(everyday), 5);
+  assert.equal(store.routineMinutes(everyday), 6);
 });
 
 test("every stretch has the clay figure and a guide, and so does every hold in the everyday stretch", () => {
@@ -131,7 +131,7 @@ test("editing the everyday stretch keeps the changes beside it, and putting it b
 
   state = store.nudgeHold(state, "everyday", "couch", 1);
   state = store.setHoldSides(state, "everyday", "h_calf", false);
-  state = store.moveHold(state, "everyday", 0, 2);
+  state = store.moveHold(state, "everyday", 0, 1);
   state = store.removeHold(state, "everyday", "seated_hamstring");
   assert.equal(everyday().moves.find((m) => m.id === "couch").seconds, 75);
   assert.equal(everyday().moves.find((m) => m.id === "h_calf").perSide, undefined);
@@ -159,7 +159,7 @@ test("holds stay within their bounds, and the last one stays", () => {
   assert.equal(conditioning.mobilityById("m_mine").moves.length, 1);
   // A routine of your own is changed in place; the built-in is untouched.
   assert.deepEqual(plain(state.mobilityEdits), {});
-  assert.equal(conditioning.mobilityById("everyday").moves.length, 3);
+  assert.equal(conditioning.mobilityById("everyday").moves.length, 5);
 });
 
 test("a removed machine falls back, and comes back when restored", () => {
@@ -237,7 +237,7 @@ test("a session in progress on a retired routine is dealt the everyday stretch",
   const restored = storage.fromSaved(JSON.stringify({ version: 9, state: old }));
   const mobility = restored.active.items.at(-1);
   assert.equal(mobility.exerciseId, "everyday");
-  assert.deepEqual(JSON.parse(JSON.stringify(mobility.moves)), [false, false, false]);
+  assert.deepEqual(JSON.parse(JSON.stringify(mobility.moves)), [false, false, false, false, false]);
 });
 
 test("a weight changed and then skipped is not carried to next time", () => {

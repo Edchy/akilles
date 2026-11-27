@@ -18,4 +18,5 @@ export const CLIPS: Record<string, { source: number; ms: number }> = {
   "next:side_kick_swing": { source: require("../../assets/voice/next-side-kick-swing.mp3"), ms: 4080 },
   "first:daily_quick": { source: require("../../assets/voice/first-daily-quick.mp3"), ms: 3360 },
   "done:daily_quick": { source: require("../../assets/voice/done-daily-quick.mp3"), ms: 3120 },
+  "next:hip_ir": { source: require("../../assets/voice/next-hip-ir.mp3"), ms: 4880 },
 };

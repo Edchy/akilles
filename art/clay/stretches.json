@@ -462,5 +462,39 @@
   "single": 0,
   "props": "a black clay kettlebell with a smooth round handle, held at the chest",
   "breath": "steady"
+ },
+ "hip_ir": {
+  "what": "A seated hip mobility drill from a physiotherapy exercise sheet: turning one knee in.",
+  "view": "Seen from the front and a little above, the figure facing the camera, so both knees and feet read clearly.",
+  "frames": [
+   "sitting on the floor, leaning back a little on both hands behind the hips; feet flat on the floor and wide; the figure's RIGHT knee tipped inward and down toward the LEFT foot, the right foot still flat; the left knee pointing up; chest up."
+  ],
+  "breath": "steady",
+  "note": "One picture, the knee turned in: Codex would not draw the both-knees-up start (blocked three times).",
+  "single": 0
+ },
+ "frog": {
+  "what": "A gentle yoga pose for the inner thighs, as in a beginner yoga class: frog pose.",
+  "view": "Seen from the side, the figure's head to the left, a little above.",
+  "frames": [
+   "in frog pose, as in a yoga class: kneeling, the near knee bent out to the side on the floor, the shin pointing back; resting on the forearms on the floor in front; hips eased back, the back long and flat, the head relaxed and looking down at the floor."
+  ],
+  "breath": "steady",
+  "single": 0,
+  "refs": [
+   "refs/frog-side.png"
+  ]
+ },
+ "seated_twist": {
+  "what": "The seated spinal twist.",
+  "view": "Seen straight from the front and a little above, the figure facing the camera, the straight leg pointing toward the camera.",
+  "frames": [
+   "sitting tall on the floor facing the camera, the LEFT leg straight out along the floor toward the camera; the RIGHT knee bent and pointing up, the right foot lifted OVER the straight left leg and set flat on the floor on the OUTSIDE of the left knee, so the legs cross; the left arm hugging the right knee to the chest, the right hand on the floor behind the right hip; chest and face toward the camera.",
+   "EXACTLY the same camera and the same crossed legs as the attached first picture: the chest and shoulders now clearly turned a quarter turn to the figure's RIGHT, so we see the figure's left side of the chest and the left shoulder toward us; the left elbow pressing on the outside of the right knee; the right hand on the floor behind; the head turned further, looking back over the right shoulder; sitting tall."
+  ],
+  "breath": {
+   "to1": "exhale",
+   "to0": "inhale"
+  }
  }
 }

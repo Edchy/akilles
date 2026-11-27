@@ -49,15 +49,15 @@ test("the easy plan opens each day on Quick daily, then that day's mobility, str
   assert.equal(conditioning.mobilityById("warmup").moves.length, 4);
 });
 
-test("Daily is about ten minutes: spine, hips on the floor, standing, then kicks", () => {
+test("Daily is ten to twelve minutes: spine, hips on the floor, standing, then kicks", () => {
   const daily = conditioning.mobilityById("daily");
   assert.equal(conditioning.routineUse(daily), "warmup");
   assert.deepEqual(plain(daily.moves.map((m) => m.id)), [
-    "cat_cow", "worlds_greatest", "hip_switch", "hip_opener", "kickups",
+    "cat_cow", "worlds_greatest", "hip_switch", "hip_ir", "hip_opener", "kickups",
     "wide_stance", "side_stance", "box_stretch", "front_kick_swing", "side_kick_swing",
   ]);
   const minutes = store.routineMinutes(daily);
-  assert.ok(minutes >= 8 && minutes <= 11, `Daily is ${minutes} min`);
+  assert.ok(minutes >= 8 && minutes <= 12, `Daily is ${minutes} min`);
   // The wide stance is bounced, as the kung fu class does it: fifty, about a minute.
   const wide = daily.moves.find((m) => m.id === "wide_stance");
   assert.equal(wide.reps, 50);

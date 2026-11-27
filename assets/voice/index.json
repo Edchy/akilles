@@ -70,5 +70,9 @@
  "done:daily_quick": {
   "text": "That's Quick daily done. Nice work.",
   "ms": 3120
+ },
+ "next:hip_ir": {
+  "text": "Next: seated hip internal rotation. Left side first.",
+  "ms": 4880
  }
 }
