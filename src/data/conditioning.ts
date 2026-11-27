@@ -277,6 +277,35 @@ export type MobilityMove = {
 /** The id a move's picture and guide are found under. */
 export const pictureOf = (move: MobilityMove): string => move.stretch ?? move.id;
 
+/**
+ * Seconds before a move starts, for the few that need more than a moment to
+ * get set: to get to a bar, to pick up a band or a bell, or to let the grip
+ * come back after a hang. Everything else gets the routine's usual few
+ * seconds. Keyed by the picture's id, so copies in a save get it too.
+ */
+const SETUP_SECONDS: Record<string, number> = {
+  dead_hang: 15,
+  // Straight after the dead hang: the hands need a rest before the bar again.
+  scap_pullup: 25,
+  band_pull_apart: 10,
+  band_external_rotation: 10,
+  goblet_hold: 15,
+  turkish_get_up: 15,
+};
+
+/** How long to get set before a move, if it needs longer than the usual moment. */
+export const setupOf = (move: MobilityMove): number => SETUP_SECONDS[pictureOf(move)] ?? 0;
+
+/**
+ * The few moves that grow, like a lift: held to the end of the clock, the
+ * next time is `step` seconds longer, up to `to`. Cut short — paused and moved
+ * on, so the side is skipped — it stays where it was. The time each has
+ * reached is kept in the save, by picture id — see `SessionState.drills`.
+ */
+export const GROWS: Record<string, { step: number; to: number }> = {
+  dead_hang: { step: 5, to: 120 },
+};
+
 /** A stretch from the library as a hold in a routine, with its own times unless told otherwise. */
 export const holdOf = (
   stretch: Stretch,
@@ -456,7 +485,8 @@ export const MOBILITY: MobilityRoutine[] = [
     name: "Pull mobility",
     subtitle: "the lats and the upper back, before you pull",
     moves: [
-      drill("dead_hang", "Dead hang", { seconds: 45 }, "Hang relaxed, twice for about 25 seconds. Rest between."),
+      // One hang that grows: see `GROWS`.
+      drill("dead_hang", "Dead hang", { seconds: 45 }, "Hang relaxed, arms straight, shoulders gently down. Breathe."),
       drill("scap_pullup", "Scapular pull-up", { seconds: 30, reps: 8 }, "Arms straight. Pull the shoulders down away from the ears, then let them rise."),
       forReps("thread_needle", 6),
     ],

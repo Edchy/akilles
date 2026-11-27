@@ -86,7 +86,9 @@ import {
   CARDIO_MINUTES,
   EFFORT,
   onTheClock,
+  GROWS,
   pictureOf,
+  setupOf,
   timeLabel,
   type MobilityMove,
   type MobilityRoutine,
@@ -1688,6 +1690,7 @@ function StepBody() {
               key={item.slot}
               weight={p.weight}
               bodyweight={p.exercise.bodyweight}
+              assistable={p.exercise.assistable}
               holds={p.exercise.holds}
               perHand={p.exercise.perHand}
               size={numberSize}
@@ -2835,10 +2838,14 @@ function HoldSets({
  * seconds — so the clock never guesses from the count. On a step of 15
  * (`toStep`), so a routine of your own from before still reads 15, 30, 45.
  */
-/** Seconds between one move or side and the next, to get into position: tempo, not a rest. */
+/**
+ * Seconds between one move or side and the next, to get into position: tempo,
+ * not a rest. A move at a bar or with kit to pick up gets longer (`setupOf`).
+ */
 const CHANGE_SECONDS = 5;
 
-const holdOf = (m: MobilityMove) => toStep(m.seconds);
+// A move that grows goes up 5 seconds at a time, so it is not rounded to the step.
+const holdOf = (m: MobilityMove) => (GROWS[pictureOf(m)] ? m.seconds : toStep(m.seconds));
 
 /**
  * Where a move's sides sit in the session's record of the routine, which
@@ -3005,7 +3012,10 @@ function MobilityDeck({
     const intro = !(turned || fresh) ? 0 : ahead ? Math.max(0, ahead.until - Date.now()) : sayMs(line);
     if (intro && !ahead) say(line);
     const count = sayMs("go");
-    const gap = Math.max(CHANGE_SECONDS * 1000, intro + count);
+    // Arriving at a move that needs setting up (a bar, a band, a bell) waits
+    // longer; a switch of sides is the usual moment.
+    const change = fresh && !turned ? Math.max(CHANGE_SECONDS, setupOf(move)) : CHANGE_SECONDS;
+    const gap = Math.max(change * 1000, intro + count);
     const timers = [
       ...(count ? [setTimeout(() => say("go"), gap - count)] : []),
       setTimeout(() => begin(here.left, !!count), gap),
@@ -3848,6 +3858,7 @@ function cleanNumber(typed: string) {
 function WeightControl({
   weight,
   bodyweight,
+  assistable,
   holds,
   perHand,
   size,
@@ -3857,6 +3868,8 @@ function WeightControl({
 }: {
   weight: number;
   bodyweight?: boolean;
+  /** An assist machine can take it below zero. */
+  assistable?: boolean;
   /** Progresses by holding: the number is seconds, from bodyweight up. */
   holds?: boolean;
   /** Held in each hand: the number shown is one dumbbell, marked per hand. */
@@ -3886,9 +3899,12 @@ function WeightControl({
     }).start();
   }, [editing, shown]);
 
+  // The number pad has no minus: on an assist machine already below zero,
+  // what you type is the help, so 17.5 there means −17.5. − steps across zero.
+  const assist = !!assistable && weight < 0;
   const keep = () => {
     const typed = parseFloat(draft);
-    if (draft !== "" && !Number.isNaN(typed)) onSet(typed);
+    if (draft !== "" && !Number.isNaN(typed)) onSet(assist ? -typed : typed);
     setDraft("");
   };
   const start = () => {
@@ -3931,7 +3947,7 @@ function WeightControl({
   };
 
   const typed = editing && draft !== "";
-  const typedNumber = parseFloat(draft);
+  const typedNumber = (assist ? -1 : 1) * parseFloat(draft);
   const unit = unitFor(
     { perHand, bodyweight, holds },
     typed && !Number.isNaN(typedNumber) ? typedNumber : weight,
@@ -3974,7 +3990,7 @@ function WeightControl({
             </Underline>
           ) : (
             <Weight
-              weight={typed ? draft : weight}
+              weight={typed ? (assist ? `-${draft}` : draft) : weight}
               unit={unit}
               size={size}
               line={line}

@@ -188,3 +188,29 @@ test("every move runs a whole step of 15 seconds: 15, 30, 45, 60", () => {
   const daily = conditioning.mobilityById("daily");
   assert.equal(daily.moves.find((m) => m.id === "cat_cow").seconds, 30);
 });
+
+test("the dead hang grows 5 seconds each time it is held to the end, from 45 up to 120", () => {
+  /** A pull day with the warm-up's dead hang done or skipped, and one set logged so it commits. */
+  const pullDay = (state, status) => {
+    let s = store.buildWorkout(store.setNextWorkout(state, "pull"));
+    const at = s.active.items.findIndex((it) => it.exerciseId === "warmup_pull");
+    s = store.atCard(s, at);
+    s = store.resolveRoutineStep(s, 0, status);
+    const items = s.active.items.map((it) => (it.logged && !it.kind ? { ...it, logged: it.logged.map(() => 8) } : it));
+    return store.finishWorkout({ ...s, active: { ...s.active, items } });
+  };
+  const hang = (state) => {
+    let s = store.buildWorkout(store.setNextWorkout(state, "pull"));
+    s = store.atCard(s, s.active.items.findIndex((it) => it.exerciseId === "warmup_pull"));
+    return store.currentRoutine(s).moves.find((m) => m.id === "dead_hang").seconds;
+  };
+
+  let state = fresh();
+  assert.equal(hang(state), 45, "one hang of 45 to start");
+  state = pullDay(state, "done");
+  assert.equal(hang(state), 50);
+  state = pullDay(state, "skipped");
+  assert.equal(hang(state), 50, "cut short, it stays");
+  for (let i = 0; i < 20; i++) state = pullDay(state, "done");
+  assert.equal(hang(state), 120, "up to two minutes");
+});

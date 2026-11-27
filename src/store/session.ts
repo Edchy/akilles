@@ -38,6 +38,7 @@ import {
   cardioById,
   cardioPool,
   courseLabel,
+  GROWS,
   holdOf,
   hiddenCardio,
   hiddenMobility,
@@ -45,6 +46,7 @@ import {
   lengthOf,
   mobilityById,
   mobilityPool,
+  pictureOf,
   routineUse,
   type RoutineUse,
   routineSeconds,
@@ -487,6 +489,12 @@ export type SessionState = {
    * Mobility keeps no record: there is nothing to beat.
    */
   conditioning: Record<string, CardioRecord>;
+  /**
+   * Seconds reached on a routine move that grows — the dead hang — keyed by
+   * its picture id. Absent until it has grown once: it starts at the
+   * routine's own time. See `GROWS`.
+   */
+  drills?: Record<string, number>;
   /**
    * Every finished workout, oldest first. `history` is where each lift
    * stands now; this is how it got there. A session is a few hundred bytes,
@@ -3120,6 +3128,7 @@ export const finishWorkout = (
 
   const history = { ...state.history };
   const conditioning = { ...state.conditioning };
+  const drills = { ...state.drills };
   const entries: LogEntry[] = [];
 
   const commit = (
@@ -3203,8 +3212,19 @@ export const finishWorkout = (
       };
       continue;
     }
-    // Mobility is a checklist and nothing more — there is nothing to record.
-    if (isMobility(item)) continue;
+    // Mobility is a checklist — except a move that grows, held to the end of
+    // its clock on every side: next time it is a step longer.
+    if (isMobility(item)) {
+      const routine = mobilityById(item.exerciseId);
+      routine?.moves.forEach((move, index) => {
+        const id = pictureOf(move);
+        const grows = GROWS[id];
+        if (!grows || item.skipped || !item.moves?.[index]) return;
+        const now = drills[id] ?? move.seconds;
+        drills[id] = Math.min(grows.to, now + grows.step);
+      });
+      continue;
+    }
 
     const touched = item.logged.some((r) => r !== null);
     const performed = touched && !item.skipped;
@@ -3255,6 +3275,7 @@ export const finishWorkout = (
     ...state,
     history,
     conditioning,
+    ...(Object.keys(drills).length ? { drills } : {}),
     log: [...(state.log ?? []), session],
     ...advanceWorkout(state, active.workoutId),
     active: null,
@@ -3809,8 +3830,18 @@ export const currentCardio = (state: SessionState): CardioExercise | undefined =
 
 export const currentRoutine = (state: SessionState): MobilityRoutine | undefined => {
   const item = state.active?.items[state.active.cursor];
-  return item && isMobility(item) ? mobilityById(item.exerciseId) : undefined;
+  const routine = item && isMobility(item) ? mobilityById(item.exerciseId) : undefined;
+  return routine && withDrills(state, routine);
 };
+
+/** A routine with each move that grows at the time it has reached. */
+export const withDrills = (state: SessionState, routine: MobilityRoutine): MobilityRoutine =>
+  routine.moves.some((m) => state.drills?.[pictureOf(m)] !== undefined)
+    ? { ...routine, moves: routine.moves.map((m) => {
+        const seconds = state.drills?.[pictureOf(m)];
+        return seconds !== undefined && GROWS[pictureOf(m)] ? { ...m, seconds } : m;
+      }) }
+    : routine;
 
 /**
  * The name of what comes after the one on screen — a lift, a machine or a
