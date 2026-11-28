@@ -2691,7 +2691,7 @@ const verdictFor = (state: SessionState, item: Item): Verdict | null => {
     return {
       outcome,
       say: "reload",
-      fact: `Reload next time: ${weight} again, from ${target}.`,
+      fact: `Next time: ${weight} again, starting from ${target}.`,
     };
   }
   if (after.weight !== before.weight) {

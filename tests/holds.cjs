@@ -134,7 +134,7 @@ test("what next time says, in seconds and holds", () => {
   assert.equal(fact(record("hanging_leg_raise", 1, { rung: 2 })), "Up to 2 s hold next time.");
   assert.equal(fact(record("hanging_leg_raise", 0, { rung: 0 })), "12 reps next time.");
   assert.equal(fact(record("hanging_leg_raise", 5, { rung: 2 })), "14 reps with a 5 s hold again next time. That's the top.");
-  assert.equal(fact(record("hanging_leg_raise", 2, { rung: 2, climbs: 2 })), "Reload next time: 2 s hold again, from 12 reps.");
+  assert.equal(fact(record("hanging_leg_raise", 2, { rung: 2, climbs: 2 })), "Next time: 2 s hold again, starting from 12 reps.");
   assert.equal(fact(record("hanging_leg_raise", 2, { rung: 1 }), 6), "Same hold and reps next time.");
   assert.equal(fact(record("hanging_leg_raise", 3, { rung: 1, downStreak: 1 }), 6), "Same hold, back to 10 reps next time.");
   assert.equal(fact(record("hanging_leg_raise", 3, { rung: 0, downStreak: 1 }), 6), "Back to a 2 s hold next time.");

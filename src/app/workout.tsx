@@ -1823,7 +1823,7 @@ function StepBody() {
           <SwapBrowser
             exercises={swapAnywhere(state).filter((e) => e.id !== item.exerciseId)}
             inIt={currentTaken(state)}
-            note={atGym(state) ? undefined : "Only what you have where you train with this plan. Change that in Settings, Your plans."}
+            note={atGym(state) ? undefined : "Only what you have where you train with this plan. To change that, go to Profile, then Settings, then Your plan."}
             onPick={(id) => {
               setSwapping(false);
               setAnywhere(false);
@@ -1877,7 +1877,7 @@ function WarmupSheet({
   sets: WarmupSet[];
   onClose: () => void;
 }) {
-  const what = (weight: number) => (exercise.perHand ? `${weight} kg in each hand` : `${weight} kg`);
+  const what = (weight: number) => (exercise.perHand ? `${weight} kg per hand` : `${weight} kg`);
   return (
     <Sheet visible={visible} title="Warm up first" closeLabel="Done" onClose={onClose} swipeToDismiss>
       <View style={{ gap: space.xl, paddingTop: space.s }}>
@@ -3730,8 +3730,8 @@ function Sets({
                     ? ready
                       ? "Tap to put the clock away."
                       : "Tap to stop and log what you held."
-                    : "Tap to start its clock, or to take a few seconds off. Hold if you didn't do it."
-                  : "Tap to log or count down. Hold if you didn't do it."
+                    : "Tap to start its clock, or to take a few seconds off. Press and hold if you didn't do it."
+                  : "Tap to log or count down. Press and hold if you didn't do it."
               }
               onTap={() => tap(i)}
               onReset={() => onReset(i)}
@@ -4471,7 +4471,7 @@ function Why({
             ? `Same weight, back to ${prescription.reps} reps after two sessions short of target. Build it up again.`
             : `Easier after two sessions short of target: ${weightLabel(exercise, prescription.weight)}. Build it up again.`
         : prescription.reload === "start"
-          ? `Reload: same ${exercise.holds ? "hold" : "weight"}, back to ${prescription.reps} reps. Own it before the next step.`
+          ? `Same ${exercise.holds ? "hold" : "weight"}, back to ${prescription.reps} reps. Own it before the next step.`
           : last
             ? null
             : exercise.id === "kb_swing"
@@ -4867,9 +4867,9 @@ function Finished({
   const quip = pickLine(FINISHED_LINES[mood], String(state.active?.startedAt ?? ""));
   const nextUp = nextAfterSession(state);
   const facts = [
-    scored > 0 ? `${t.hit} of ${scored} ${scored === 1 ? "lift" : "lifts"} on target.` : null,
-    t.drop > 0 ? `${t.drop} going back a step next time.` : null,
-    t.reload > 0 ? `${t.reload} ${t.reload === 1 ? "lift reloads" : "lifts reload"} next time.` : null,
+    scored > 0 ? `${t.hit} of ${scored} ${scored === 1 ? "lift" : "lifts"} done with every rep.` : null,
+    t.drop > 0 ? `${t.drop} ${t.drop === 1 ? "lift goes" : "lifts go"} back a step next time.` : null,
+    t.reload > 0 ? `${t.reload} ${t.reload === 1 ? "lift starts" : "lifts start"} the climb again next time.` : null,
     // Tomorrow's workout is tomorrow's business; only the full screen says it.
     !onCard && nextUp ? `Next up: ${nextUp.name || "Untitled"}.` : null,
   ].filter(Boolean);

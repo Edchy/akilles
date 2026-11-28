@@ -30,7 +30,7 @@ const where = (changes: GrowthChange[], track: Track): string => {
 };
 
 /**
- * Three weeks of showing up earns a bit more, offered here on Today — once,
+ * Twelve workouts earn a bit more, offered here on Next up,
  * with exactly what each choice changes, and nothing changed without a yes.
  * After a yes it says what went where, with Undo, and the way to Plan.
  */
@@ -55,7 +55,7 @@ export function GrowthOffer() {
   return (
     <Card>
       <Text style={{ color: colors.text, ...font.heading, fontWeight: "700" }}>
-        Three weeks of showing up.
+        Twelve workouts done.
       </Text>
       <Text style={{ color: colors.text, ...font.lead }}>
         Ready for a bit more? Pick one, or keep things as they are.

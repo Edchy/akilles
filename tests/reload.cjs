@@ -163,7 +163,7 @@ test("topping out into a reload is a hit, and says so before you move on", () =>
   const verdict = store.nextTime(state);
   assert.equal(verdict.outcome, "hit");
   assert.equal(verdict.say, "reload");
-  assert.equal(verdict.fact, "Reload next time: 25 kg per hand again, from 8 reps.");
+  assert.equal(verdict.fact, "Next time: 25 kg per hand again, starting from 8 reps.");
   assert.ok(voice.OUTCOME_LINES.reload.length > 0);
   assert.equal(store.sessionTally(state).reload, 1);
 

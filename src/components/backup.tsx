@@ -50,7 +50,7 @@ export function Backup() {
       if (read === null) return;
       if (read === "invalid") return setNote("That file isn't a Klay backup.");
       if (read === "newer") {
-        return setNote("That backup is from a newer version of the app. Update first.");
+        return setNote("That backup is from a newer version of Klay. Close Klay completely, open it again, then try once more.");
       }
       setSource("backup");
       setPending(read);
@@ -80,11 +80,11 @@ export function Backup() {
       {resetting ? (
         <ConfirmStep
           warning="Everything goes back to how Klay first starts. Your workouts, exercises, edits and history on this phone are all replaced."
-          confirmLabel="Reset everything"
+          confirmLabel="Start over"
           onConfirm={() => {
             setState(resetToDefault());
             setResetting(false);
-            setNote("Reset to the starting program.");
+            setNote("Started over.");
           }}
           onKeep={() => setResetting(false)}
         />
@@ -121,7 +121,7 @@ export function Backup() {
             })}
           >
             <Text style={{ color: colors.faint, fontSize: font.caption.fontSize, fontWeight: "700" }}>
-              Reset to default
+              Start over
             </Text>
           </Pressable>
         </View>

@@ -33,7 +33,7 @@ export function WeightField({ exerciseId }: { exerciseId: string }) {
   const assisted = !!exercise.assistable;
   const holds = !!exercise.holds;
   const valid = parseWeight(text, assisted) !== null;
-  const perDumbbell = exercise.perHand ? ", per dumbbell" : "";
+  const perDumbbell = exercise.perHand ? ", per hand" : "";
   const hint = holds
     ? `Seconds to hold at the hardest point of every rep, up to ${HOLD_MAX}. 0 is just the reps.`
     : exercise.bodyweight

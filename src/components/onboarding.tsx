@@ -70,19 +70,17 @@ type Step = "film" | "home" | "lifted" | "body" | "pushups" | "ready";
 
 /** The steps the progress line counts. */
 const ALONG: Step[] = ["lifted", "body", "pushups", "ready"];
-// "Not sure" starts like "A little": the middle weights, found out from there.
-const EXPERIENCE_LABEL: Record<Experience | "unsure", string> = {
+const EXPERIENCE_LABEL: Record<Experience, string> = {
   new: "No, I'm new to this",
   some: "A little",
   lots: "Yes, for a while",
-  unsure: "Not sure",
 };
 
 /** "Unsaid" is a fine answer, said with a smile. */
 const SEX_LABEL: Record<Sex | "unsaid", string> = {
   man: "Male",
   woman: "Female",
-  unsaid: "None of your business",
+  unsaid: "I'd rather not say",
 };
 
 const PUSH_UPS_LABEL: Record<PushUps | "unsure", string> = {
@@ -108,9 +106,9 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
   const insets = useSafeAreaInsets();
   const [trail, setTrail] = useState<Step[]>(["film"]);
   const [forward, setForward] = useState(true);
-  const [experience, setExperience] = useState<Experience | "unsure" | null>(null);
+  const [experience, setExperience] = useState<Experience | null>(null);
   const [weightText, setWeightText] = useState("");
-  // Each answered, or declined: "Not sure", "I'd rather not say", "None of your business".
+  // Each answered, or declined with "I'd rather not say".
   const [weightUnsaid, setWeightUnsaid] = useState(false);
   // Out of range is said once you have finished typing — not at the "8" of 80.
   const [weightTyped, setWeightTyped] = useState(false);
@@ -129,7 +127,7 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
   };
   const bodyweight = weightUnsaid ? undefined : readWeight(weightText);
   const lifter: Lifter = {
-    experience: experience && experience !== "unsure" ? experience : "some",
+    experience: experience ?? "some",
     ...(bodyweight !== undefined ? { bodyweight } : {}),
     ...(sex && sex !== "unsaid" ? { sex } : {}),
     ...(pushUps && pushUps !== "unsure" ? { pushUps } : {}),
@@ -158,9 +156,9 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
         return (
           <Page
             title="Have you lifted weights before?"
-            body="Three quick questions, so your first day feels easy. There are no wrong answers."
+            body="A few quick questions, so your first day feels easy. There are no wrong answers."
           >
-            {(Object.keys(EXPERIENCE_LABEL) as (Experience | "unsure")[]).map((e) => (
+            {(Object.keys(EXPERIENCE_LABEL) as Experience[]).map((e) => (
               <Option
                 key={e}
                 label={EXPERIENCE_LABEL[e]}
@@ -272,7 +270,7 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
             art={<Ready />}
             title="You're ready."
             body={
-              "Each time you're at the gym, open Klay and tap Start. Do what the card says, slowly, and tap a circle after each set. That's all.\n\n" +
+              "Each day, open Klay and tap Start. Do what the card says, slowly, and tap a circle after each set. That's all.\n\n" +
               "You start small, with three exercises a day. Klay adds more when you're ready, never without asking."
             }
             action={{ label: "Start", onPress: finish }}

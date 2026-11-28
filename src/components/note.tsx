@@ -155,7 +155,7 @@ export function NoteSheet({
             kind={kind}
             autoFocus
             sessionOnly={!shared}
-            hint={shared ? `Saved for ${name} in every workout.` : "For this session only. Edit the exercise in Plan to save a usual note."}
+            hint={shared ? `Saved for ${name} in every workout.` : "For this session only. To keep a note for every time, open the exercise on the Plan tab."}
             onDone={onClose}
           />
           {has ? (

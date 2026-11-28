@@ -55,7 +55,7 @@ const bellKit = (bells: number[], pairs: number[]): Kit => ({
 
 /** What a plan is trained with, in a few words — Kettlebell Flow before it is told says so. */
 const equipmentLine = (kit: Kit | undefined, id: string) =>
-  id === BELLS_ONLY && !kit ? "Kettlebells, which ones not set yet" : kitName(kit);
+  id === BELLS_ONLY && !kit ? "Kettlebells: choose which ones you have" : kitName(kit);
 
 /** "Three workouts", "One workout", "No workouts yet". */
 const countLine = (n: number) =>
@@ -72,7 +72,7 @@ function InProgress({ what }: { what: string }) {
         You have a workout in progress.
       </Text>
       <Text style={{ color: colors.text, ...font.body }}>
-        {`Finish it or end it on Today first, then you can ${what}.`}
+        {`Finish it or end it on Next up first, then you can ${what}.`}
       </Text>
     </View>
   );
@@ -337,10 +337,10 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
           <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: font.title.fontSize }}>{plan.name}</Text>
           <Text style={{ color: colors.text, ...font.lead }}>
             {plan.inUse
-              ? "The plan you are on. Its workouts are the ones on Today and Plan."
+              ? "The plan you are on. Its workouts are the ones on Next up and Plan."
               : plan.workouts.length === 0
                 ? "Nothing in it yet. Use it, then add its workouts on Plan."
-                : "Use it and its workouts take over on Today and Plan, where it left off. The plan you are on waits exactly as it is. Your weights and history stay the same in every plan."}
+                : "Use it and its workouts take over on Next up and Plan, where it left off. The plan you are on waits exactly as it is. Your weights and history stay the same in every plan."}
           </Text>
           {plan.inUse ? null : (
             <BigButton

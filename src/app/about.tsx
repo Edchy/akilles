@@ -41,7 +41,7 @@ const IDEAS: { title: string; body: string }[] = [
   },
   {
     title: "Rest is part of training",
-    body: "Between sets, rest long enough to do the next one as well as the last: about two and a half minutes after the day's first lift, a minute and a half after most, a minute for small muscles. Klay keeps the time and plays a sound when you're ready. And every three months or so, Klay offers an easy week: the same workouts, lighter, so your body can catch up.",
+    body: "Between sets, rest long enough to do the next one as well as the last: about two and a half minutes after the day's first lift, a minute and a half after most, a minute for small muscles. Klay shows how long it has been since your last set. And every three months or so, Klay offers an easy week: the same workouts, lighter, so your body can catch up.",
   },
   {
     title: "No guilt",

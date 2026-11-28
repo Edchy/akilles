@@ -546,7 +546,7 @@ function LiftRowView({
           ) : null}
           {past.length === 0 ? (
             <Text style={{ color: colors.faint, ...font.caption }}>
-              Sessions from now on show here.
+              Earlier workouts were not saved in this list; new ones will appear here.
             </Text>
           ) : (
             past.slice(0, 8).map(({ at, e }, i) => (

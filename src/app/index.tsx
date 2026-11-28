@@ -483,12 +483,12 @@ function FootFade({ color }: { color: string }) {
   );
 }
 
-/** "No chest fly or vertical press today. Nothing here to do them with." */
+/** Explain why exercises are left out with the equipment available. */
 function missingLine(slots: string[]): string {
   const list = slots.map((s) => s.toLowerCase());
   const named =
-    list.length < 2 ? list[0] : `${list.slice(0, -1).join(", ")} or ${list.at(-1)}`;
-  return `No ${named} today. No suitable equipment or lighter weight here for ${list.length === 1 ? "it" : "them"}.`;
+    list.length < 2 ? list[0] : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
+  return `${named.charAt(0).toUpperCase()}${named.slice(1)} left out today. There's no suitable equipment or light enough weight here for ${list.length === 1 ? "it" : "them"}.`;
 }
 
 /**

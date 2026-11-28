@@ -220,7 +220,7 @@ function Totals({ state }: { state: SessionState }) {
         />
         <Stat
           value={hits.now === null ? "–" : `${Math.round(hits.now * 100)}%`}
-          label="Lifts on target"
+          label="Lifts where you did every rep"
           delta={hitDelta !== null && hitDelta > 0 ? `Up ${hitDelta} on last month` : null}
         />
       </View>

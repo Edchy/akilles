@@ -20,8 +20,8 @@ import { seeTip, seenTip, useSession, type SessionState } from "@/store/session"
  * is told one point at a time. Either way it counts as seen once it has shown.
  */
 const TIPS = {
-  begin: "Do this one, fill in what you did, then swipe to the next card. Not today? Swipe now to skip it.",
-  short: "Fewer than the number is fine. You'll try for the same again next time.",
+  begin: "Do this one and tap a circle after each set. Then swipe to the next card. Anything you didn't do just isn't counted. It doesn't count as a miss.",
+  short: "Fewer than the number is fine. You'll try for the same again next time. Did none? Press and hold the circle.",
   warmup: "Your first lift starts with a few lighter rounds. Tap “Warm up first” to see them.",
   library: "Every exercise Klay knows is here, sorted by body area.",
 } as const;

@@ -17,6 +17,7 @@ import { guideFor } from "@/data/guides";
 import { hasIllustration, Illustration } from "@/components/illustration";
 import { Guide, GuideInstructions } from "@/components/guide";
 import {
+  DEFAULT_MOBILITY,
   METRICS,
   cardioById,
   cardioPool,
@@ -285,7 +286,7 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
           there is no weight step to choose. */}
       {exercise.unloaded || exercise.holds || exercise.timed ? null : (
         <View style={{ gap: space.m }}>
-          <SectionLabel>Weight step</SectionLabel>
+          <SectionLabel>How much to add each time</SectionLabel>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
             <TextInput
               value={weightStep}
@@ -300,7 +301,7 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
               onBlur={() => setWeightStep(String(exercise.increment || 2.5))}
               keyboardType="decimal-pad"
               selectTextOnFocus
-              accessibilityLabel="Weight step in kilograms"
+              accessibilityLabel="How much to add each time, in kilograms"
               selectionColor={colors.text}
               style={{
                 flex: 1,
@@ -317,7 +318,7 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
           </View>
           <Text style={{ color: validStep ? colors.muted : colors.bend, ...font.caption }}>
             {validStep
-              ? `Used by the − and + buttons and automatic weight increases${exercise.perHand ? ", per dumbbell" : ""}. Changes save automatically.`
+              ? `How much the weight goes up when you're ready, and what − and + change it by${exercise.perHand ? ", per hand" : ""}. Saves by itself.`
               : "Enter a number greater than 0. Your previous step is kept until then."}
           </Text>
         </View>
@@ -701,7 +702,7 @@ function RoutineCard({
  */
 const usedBy = (names: string[]): string =>
   names.length === 0
-    ? "No workout uses this yet. Pick it in a workout under Workouts."
+    ? "No workout uses this yet. To use it, open a workout on the Plan tab and choose it there."
     : names.length === 1
       ? `Used in ${names[0]}. Changes here apply there.`
       : `Used in ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}. Changes here apply to all of them.`;
@@ -862,6 +863,9 @@ function AddCardio({
  * so it works from the first tap, and opens to be changed from there.
  */
 function AddMobility({ onAdd }: { onAdd: (name: string) => void }) {
+  const { state } = useSession();
+  const pool = mobilityPool(state.hiddenConditioning);
+  const from = pool.find((m) => routineUse(m) === "end") ?? mobilityById(DEFAULT_MOBILITY) ?? pool[0];
   const [name, setName] = useState("");
   const submit = () => {
     if (!name.trim()) return;
@@ -884,7 +888,8 @@ function AddMobility({ onAdd }: { onAdd: (name: string) => void }) {
         value={name}
         onChangeText={setName}
         onSubmitEditing={submit}
-        placeholder="Name of the collection"
+        placeholder="Name of the routine"
+        accessibilityLabel="Name of the routine"
         placeholderTextColor={colors.faint}
         style={{
           minHeight: 48,
@@ -897,8 +902,7 @@ function AddMobility({ onAdd }: { onAdd: (name: string) => void }) {
         }}
       />
       <Text style={{ color: colors.faint, ...font.caption }}>
-        It starts as a copy of the everyday stretch. Add, take out and reorder
-        stretches from there.
+        It starts as a copy of {from?.name}. Add, take out and reorder stretches from there.
       </Text>
       <Submit label="Create" disabled={!name.trim()} onPress={submit} />
     </View>

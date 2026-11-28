@@ -1204,7 +1204,8 @@ export function SlotSheet({
           </View>
           {fixedRange ? null : (
             <Text style={{ color: colors.faint, ...font.caption }}>
-              Reps climb two at a time from the fewest to the most, then the weight goes up.
+              You aim for the lower number first and add reps each time. At the top number, the
+              weight goes up and you start low again.
               {own ? ` This one does its best work at ${own.min} to ${own.max} reps, so it stays there.` : ""}
             </Text>
           )}
