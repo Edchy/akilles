@@ -5,14 +5,18 @@ import { Text, TextInput } from "@/components/text";
 
 import { Create, LibraryBrowser } from "@/components/add-exercise";
 import { Icon } from "@/components/icon";
-import { NoteField } from "@/components/note";
+import { NoteField, NoteLine } from "@/components/note";
 import { RoutineEditor } from "@/components/routine";
 import { OpenRow, SectionLabel, Sheet } from "@/components/sheet";
 import { WeightField } from "@/components/weight-field";
-import { FAMILY, colors, radii, font, space, dimmed } from "@/constants/theme";
+import { FAMILY, PICTURE_WHITE, colors, radii, font, space, touch, dimmed } from "@/constants/theme";
 import { Mark } from "@/components/mark";
 import { kitSummary } from "@/components/place";
 import { CLAY } from "@/data/clay";
+import { bodyAreasOf, BODY_AREA_LABEL, musclesOf, MUSCLE_LABEL } from "@/data/exercise-tags";
+import { needsOf } from "@/data/kit";
+import { GEAR_NAME } from "@/lib/find-exercise";
+import { fullName } from "@/lib/exercise-name";
 import { guideFor } from "@/data/guides";
 import { hasIllustration, Illustration } from "@/components/illustration";
 import { Guide, GuideInstructions } from "@/components/guide";
@@ -31,7 +35,7 @@ import {
   type MobilityRoutine,
 } from "@/data/conditioning";
 import {
-  type Exercise,
+  CATEGORY_LABEL, categoriesOf, type Exercise,
   type Pattern,
 } from "@/data/exercises";
 import { newId } from "@/data/split";
@@ -52,6 +56,7 @@ import {
   hiddenConditioningList,
   isCustom,
   isCustomConditioning,
+  noteFor,
   removeConditioning,
   removeExercise,
   restoreConditioning,
@@ -224,9 +229,8 @@ function AddPanel({
 }
 
 /**
- * One exercise: its name, how it's done (the figure and the steps), the
- * weight it opens at, how far − and + move that weight, and — for one you
- * made — a way to delete it. Edits apply as you make them.
+ * Open the same guide as during training. Settings are a separate page
+ * inside this sheet, so learning an exercise never starts with a form.
  */
 function ExerciseSheet({
   exercise,
@@ -235,10 +239,76 @@ function ExerciseSheet({
   exercise: Exercise | undefined;
   onClose: () => void;
 }) {
+  const { state } = useSession();
+  const [editing, setEditing] = useState(false);
+  const [details, setDetails] = useState(false);
+  useEffect(() => {
+    setEditing(false);
+    setDetails(false);
+  }, [exercise?.id]);
+  const note = exercise ? noteFor(state, exercise.id) : "";
+
   return (
-    <Sheet visible={!!exercise} title="Exercise" closeLabel="Done" onClose={onClose}>
-      {exercise ? <ExerciseEditor key={exercise.id} exercise={exercise} onRemoved={onClose} /> : null}
+    <Sheet
+      visible={!!exercise}
+      title={editing ? "Edit exercise" : fullName(exercise?.name ?? "Exercise")}
+      closeLabel="Done"
+      onClose={onClose}
+      onBack={editing ? () => setEditing(false) : undefined}
+      background={PICTURE_WHITE}
+      scrollKey={`${exercise?.id}/${editing ? "edit" : "guide"}`}
+    >
+      {exercise ? editing ? (
+        <ExerciseEditor key={exercise.id} exercise={exercise} onRemoved={onClose} />
+      ) : (
+        <View style={{ gap: space.l }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
+            <View style={{ flex: 1 }}>
+              {note ? <NoteLine text={note} onPress={() => setEditing(true)} /> : null}
+            </View>
+            <LinkButton label="Edit exercise" onPress={() => setEditing(true)} />
+          </View>
+          <Guide id={exercise.id} cue={exercise.cue} onWhite />
+          <View style={{ gap: space.s }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: details }}
+              onPress={() => setDetails((open) => !open)}
+              style={({ pressed }) => ({
+                minHeight: touch.link,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: space.m,
+                opacity: pressed ? dimmed.pressedText : 1,
+              })}
+            >
+              <Text ui style={{ color: colors.muted, ...font.small, fontWeight: "600" }}>Exercise details</Text>
+              <Icon name={details ? "minus" : "plus"} size={18} color={colors.muted} />
+            </Pressable>
+            {details ? <ExerciseDetails exercise={exercise} /> : null}
+          </View>
+        </View>
+      ) : null}
     </Sheet>
+  );
+}
+
+function ExerciseDetails({ exercise }: { exercise: Exercise }) {
+  return (
+    <View style={{ gap: space.m, paddingBottom: space.s }}>
+      {[
+        ["Movement", categoriesOf(exercise).map((c) => CATEGORY_LABEL[c]).join(", ")],
+        ["Body area", bodyAreasOf(exercise).map((a) => BODY_AREA_LABEL[a]).join(", ")],
+        ["Muscles", musclesOf(exercise).map((m) => MUSCLE_LABEL[m]).join(", ")],
+        ["Equipment", needsOf(exercise).length ? needsOf(exercise).map((g) => GEAR_NAME[g]).join(", ") : "No equipment"],
+      ].map(([label, value]) => (
+        <View key={label} style={{ flexDirection: "row", alignItems: "baseline", gap: space.l }}>
+          <Text ui style={{ flex: 1, color: colors.muted, ...font.caption }}>{label}</Text>
+          <Text style={{ flex: 2, color: colors.text, ...font.small, fontWeight: "500" }}>{value}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -275,10 +345,6 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
           fontWeight: "700",
         }}
       />
-
-      {/* How it's done comes first: the Library is where you learn a lift.
-          A lift with no guide (one you made) goes straight to its settings. */}
-      {guideFor(exercise.id) || hasIllustration(exercise.id) ? <Guide id={exercise.id} /> : null}
 
       <WeightField exerciseId={exercise.id} />
 
@@ -326,7 +392,7 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
 
       <View style={{ gap: space.m }}>
         <SectionLabel>Note</SectionLabel>
-        <NoteField id={exercise.id} hint="Shared by every workout that uses this exercise. Notes edited during training are for that session only." />
+        <NoteField id={exercise.id} hint="Remember machine settings or technique for next time. This note stays with the exercise in every workout." />
       </View>
 
       {/* Only one you made can be deleted: the app's own exercises are the
@@ -429,7 +495,7 @@ function MachineEditor({ id, onRemoved }: { id: string; onRemoved: () => void })
       </Text>
       <View style={{ gap: space.m }}>
         <SectionLabel>Note</SectionLabel>
-        <NoteField id={id} kind="cardio" hint={`Saved for ${exercise.name} in every workout.`} />
+        <NoteField id={id} kind="cardio" hint={`Remember settings for next time. Saved for ${exercise.name} in every workout.`} />
       </View>
       {isCustomConditioning(state, id) ? <RemoveConditioning id={id} name={exercise.name} onRemoved={onRemoved} /> : null}
     </View>

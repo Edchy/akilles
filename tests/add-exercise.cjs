@@ -105,8 +105,13 @@ test("equipment and overlapping movement tags are searchable and filterable", ()
   const all = store.everyExercise(store.resetToDefault());
   assert.ok(find.searchExercises(all, "kettlebell").some((e) => e.id === "kb_goblet_squat"));
   assert.ok(find.searchExercises(all, "hollow body").some((e) => e.id === "hollow_hold"));
-  const multiple = all.find((e) => new Set(find.exerciseTags(e).filter((tag) => ["Push", "Pull", "Legs", "Core"].includes(tag))).size > 1);
-  assert.ok(multiple, "at least one exercise belongs to multiple movement families");
+  assert.ok(find.searchExercises(all, "chest triceps").some((e) => e.id === "bench"));
+  const { familyOf } = load("@/data/families");
+  for (const id of ["face_pull", "rear_delt_fly", "reverse_fly_machine", "cable_rear_delt_fly", "db_shrug", "bb_shrug", "upright_row"]) {
+    assert.equal(familyOf(byId(id)), "pull", id);
+    assert.ok(!find.exerciseTags(byId(id)).includes("Push"), id);
+  }
+  assert.equal(byId("face_pull").patterns[0], "shoulders", "display correction preserves rep and substitution rules");
 });
 
 test("bodyweight and no equipment are different: pull-ups still need a bar", () => {
@@ -188,4 +193,65 @@ test("custom equipment and multiple movement tags survive saving and fit the rig
   const exercise = store.everyExercise(state).find((e) => e.id === "custom_clean_press");
   assert.equal(kit.fits(exercise, { gear: [] }), false);
   assert.equal(kit.fits(exercise, { gear: ["kettlebell"] }), true);
+});
+
+test("library groups follow movement rather than muscles or convenient workout slots", () => {
+  const { categoriesOf, CATEGORY_LABEL } = load("@/data/exercises");
+  for (const ex of EXERCISES) {
+    const categories = categoriesOf(ex);
+    assert.ok(categories.length, ex.id);
+    for (const c of categories) assert.ok(CATEGORY_LABEL[c], `${ex.id}: ${c}`);
+  }
+  for (const id of ["deadlift", "db_rdl", "kb_single_leg_rdl", "hip_thrust"]) assert.equal(categoriesOf(byId(id)).join(), "hinge", id);
+  for (const id of ["leg_curl", "hip_adduction", "hip_abduction"]) assert.equal(categoriesOf(byId(id)).join(), "legs", id);
+  assert.equal(categoriesOf(byId("farmer_carry")).join(), "carry");
+  assert.equal(categoriesOf(byId("plank")).join(), "core");
+});
+
+test("muscle and equipment filters combine within a movement without hiding variants", () => {
+  const filter = find.filterExercises;
+  const all = store.everyExercise(store.resetToDefault());
+  const hinges = filter(all, { category: "hinge", muscles: ["hamstrings"], equipment: ["dumbbells", "kettlebell"] });
+  assert.ok(hinges.some((e) => e.id === "db_rdl"));
+  assert.ok(hinges.some((e) => e.id === "kb_rdl"));
+  assert.ok(!hinges.some((e) => e.id === "rdl"));
+  assert.ok(filter(all, { category: "push", muscles: ["chest"], equipment: ["barbell"] }, "bench").some((e) => e.id === "bench"));
+  assert.ok(!filter(all, { equipment: ["none"] }).some((e) => e.id === "pullup"));
+  assert.equal(filter(all, { category: "hinge", equipment: ["barbell"] }, "biceps").length, 0);
+});
+
+test("body areas group muscles without merging movement, anatomy and equipment", () => {
+  const { bodyAreasOf, BODY_AREA_MUSCLES } = tags;
+  for (const ex of EXERCISES) assert.ok(bodyAreasOf(ex).length, ex.id);
+  assert.equal(bodyAreasOf(byId("pushdown")).join(), "arms");
+  assert.ok(find.exerciseTags(byId("pushdown")).includes("Push"));
+  assert.ok(find.exerciseTags(byId("pushdown")).includes("Arms"));
+  assert.ok(find.exerciseTags(byId("pushdown")).includes("Triceps"));
+  assert.ok(find.exerciseTags(byId("pushdown")).includes("Cable"));
+  assert.ok(BODY_AREA_MUSCLES.thighs.includes("hamstrings"));
+  assert.ok(BODY_AREA_MUSCLES.thighs.includes("quads"));
+  assert.ok(bodyAreasOf(byId("bench")).includes("arms"), "compound exercises retain overlapping muscle tags");
+});
+
+test("everyday body-area names and muscle synonyms are searchable", () => {
+  for (const [query, id] of [["arms", "db_curl"], ["arms", "pushdown"], ["back", "lat_pulldown"],
+    ["chest", "bench"], ["shoulders", "lateral_raise"], ["delts", "rear_delt_fly"],
+    ["deltoids", "db_shoulder"], ["thighs", "leg_ext"], ["thighs", "leg_curl"],
+    ["hamstrings", "leg_curl"], ["hams", "db_rdl"], ["pecs", "bench"]]) {
+    assert.ok(find.searchExercises(EXERCISES, query).some((e) => e.id === id), `${query}: ${id}`);
+  }
+});
+
+test("body-area filters can be broad or refined by muscle and equipment", () => {
+  const arms = find.filterExercises(EXERCISES, { areas: ["arms"] });
+  assert.ok(arms.some((e) => e.id === "db_curl"));
+  assert.ok(arms.some((e) => e.id === "pushdown"));
+  const triceps = find.filterExercises(EXERCISES, { category: "push", areas: ["arms"], muscles: ["triceps"], equipment: ["cable"] });
+  assert.ok(triceps.some((e) => e.id === "pushdown"));
+  assert.ok(!triceps.some((e) => e.id === "db_curl"));
+  assert.equal(find.filterExercises(EXERCISES, { areas: ["arms"], muscles: ["hamstrings"] }).length, 0);
+  const thighs = find.filterExercises(EXERCISES, { areas: ["thighs"], muscles: ["hamstrings"] });
+  assert.ok(thighs.some((e) => e.id === "leg_curl"));
+  assert.ok(thighs.some((e) => e.id === "db_rdl"));
+  assert.ok(!thighs.some((e) => e.id === "leg_ext"));
 });

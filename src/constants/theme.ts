@@ -1,10 +1,10 @@
 import type { Family } from "@/data/families";
 
 /**
- * Clay. The app is made of modelling clay, like its figures: soft, rounded
- * cards in five colours (salmon, sand, tan, slate, navy), lit from above and sitting on a warm
- * shadow, on a sand page, in one warm dark-brown ink. Bebas Neue for names
- * and headings, M PLUS Rounded for everything else.
+ * Fresh Clay (lab, 30 November 2026). Bright plasticine cards, lit from above
+ * and sitting on a cool shadow, on a cool putty page, in one dark ink. Colour
+ * lives only on the cards; the page, the bar and the buttons stay putty and
+ * ink. Rubik throughout: 800 for names and numbers, 400 to 700 for the rest.
  *
  * (Until 23 November 2026 there were looks to choose between in a Lab:
  * Dusk, Poster, Concrete and Clay. Clay stayed; see git history for the rest.)
@@ -19,29 +19,30 @@ import type { Family } from "@/data/families";
  * has its own card in one of them (stretch a light slate from the same
  * family), so you see at once what is what.
  */
-const SALMON = "#E9967A";
-const SAND = "#E3C7A1";
-const TAN = "#A98467";
-const SLATE = "#4A4E69";
-const NAVY = "#22223B";
-const MIST = "#9A9DB5";
+const CORAL = "#FF7A59";
+/** Darker than the sketch's #4C6FFF so white words on it pass 4.5:1. */
+const COBALT = "#3D5BEB";
+const MARIGOLD = "#FFB547";
+const GRAPHITE = "#2B2D42";
+const MINT = "#3CCB8A";
+const LILAC = "#B79CFF";
 
 /** Each family's colour as a mark: the little shape for push, pull, legs and the rest. */
 export const HUE: Record<Family, string> = {
-  push: SALMON,
-  pull: SLATE,
-  legs: TAN,
-  core: NAVY,
-  cardio: SAND,
-  mobility: MIST,
-  goal: TAN,
-  full: SLATE,
+  push: CORAL,
+  pull: COBALT,
+  legs: MARIGOLD,
+  core: GRAPHITE,
+  cardio: MINT,
+  mobility: LILAC,
+  goal: MARIGOLD,
+  full: COBALT,
 };
 
 /** Light words, for a dark card. */
-const BONE_INK = "#F4EEE4";
+const BONE_INK = "#F7F8FC";
 /** Dark words, for a light card. */
-const BLACK_INK = "#22223B";
+const BLACK_INK = "#1C1D26";
 
 /**
  * Each family's card. `ink` is the words on it: navy on the light cards,
@@ -49,14 +50,14 @@ const BLACK_INK = "#22223B";
  * card, and salmon on a dark one, so it always stands out.
  */
 export const CLAY_TONE: Record<Family, { card: string; deep: string; ink: string }> = {
-  push: { card: SALMON, deep: "#D27A5E", ink: BLACK_INK },
-  pull: { card: SLATE, deep: SALMON, ink: BONE_INK },
-  legs: { card: TAN, deep: "#7A5A41", ink: BLACK_INK },
-  core: { card: NAVY, deep: SALMON, ink: BONE_INK },
-  cardio: { card: SAND, deep: "#CDAE84", ink: BLACK_INK },
-  mobility: { card: MIST, deep: "#8689A6", ink: BLACK_INK },
-  goal: { card: TAN, deep: "#7A5A41", ink: BLACK_INK },
-  full: { card: SLATE, deep: SALMON, ink: BONE_INK },
+  push: { card: CORAL, deep: "#E25A38", ink: BLACK_INK },
+  pull: { card: COBALT, deep: "#2741C4", ink: BONE_INK },
+  legs: { card: MARIGOLD, deep: "#E89A22", ink: BLACK_INK },
+  core: { card: GRAPHITE, deep: CORAL, ink: BONE_INK },
+  cardio: { card: MINT, deep: "#24AE70", ink: BLACK_INK },
+  mobility: { card: LILAC, deep: "#9C7BF2", ink: BLACK_INK },
+  goal: { card: MARIGOLD, deep: "#E89A22", ink: BLACK_INK },
+  full: { card: COBALT, deep: "#2741C4", ink: BONE_INK },
 };
 
 /** Navy or bone, whichever reads better on a colour. */
@@ -78,16 +79,16 @@ export function contrast(a: string, b: string): number {
 const darkCard = (family: Family): boolean => CLAY_TONE[family].ink === BONE_INK;
 
 export const CLAY_LOOK = {
-  page: "#F3ECE2",
-  /** The cream pressed into a card: a list, a number. */
-  well: "#FBF5EC",
-  ink: "#2A160C",
-  /** Lit from above, a little shadow in its foot, and a warm shadow under it. */
-  puff: "inset 0 3px 0 rgba(255, 255, 255, 0.4), inset 0 -10px 20px rgba(0, 0, 0, 0.14), 0 16px 26px -12px rgba(80, 40, 10, 0.5)",
+  page: "#EEF0F4",
+  /** The near-white pressed into a card: a list, a number. */
+  well: "#F8F9FC",
+  ink: "#1C1D26",
+  /** Lit from above, a little shadow in its foot, and a cool shadow under it. */
+  puff: "inset 0 3px 2px rgba(255, 255, 255, 0.55), inset 0 -8px 14px rgba(0, 0, 0, 0.12), 0 14px 28px -8px rgba(40, 30, 80, 0.28), 0 3px 6px rgba(40, 30, 80, 0.1)",
   /** The same, smaller: a button, a row. */
-  bump: "inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -5px 10px rgba(0, 0, 0, 0.12), 0 8px 14px -8px rgba(80, 40, 10, 0.45)",
+  bump: "inset 0 2px 1px rgba(255, 255, 255, 0.7), inset 0 -4px 8px rgba(0, 0, 0, 0.08), 0 6px 12px -4px rgba(40, 30, 80, 0.22)",
   /** Pressed in: a well in the card. */
-  dent: "inset 0 3px 8px rgba(80, 40, 10, 0.2)",
+  dent: "inset 0 4px 8px rgba(0, 0, 0, 0.14), inset 0 -2px 2px rgba(255, 255, 255, 0.5)",
 };
 
 /** The page and what sits on it, in sand and the warm ink. */
@@ -95,26 +96,26 @@ export const colors = {
   /** Page background: sand. */
   bg: CLAY_LOOK.page,
   /** Raised panels and every secondary control. */
-  surface: "#EADFD0",
+  surface: "#E4E7EE",
   /** A step above surface, for controls that sit on it. */
-  raised: "#E0D3C1",
+  raised: "#DADEE7",
   /** Hairlines and progress tracks. */
-  line: "#DCCFBF",
+  line: "#D3D7E0",
   /** A card that has to stand off the page: the workout card above the deck. */
   panel: CLAY_LOOK.well,
   panelEdge: CLAY_LOOK.ink,
   /** Primary text: the warm ink. */
   text: CLAY_LOOK.ink,
   /** Secondary text: targets, explanations, inactive tabs. Still 4.5:1 on sand. */
-  muted: "#6B5546",
+  muted: "#545868",
   /** Hints. */
-  faint: "#6B5546",
+  faint: "#545868",
   /** A placeholder — last time's number, shown as a starting point. */
-  dim: "#7A6454",
+  dim: "#646878",
   /** The weight, a hit, the active thing. */
   rise: CLAY_LOOK.ink,
   /** A pressed row, a selected option. */
-  riseWash: "rgba(42, 22, 12, 0.06)",
+  riseWash: "rgba(28, 29, 38, 0.06)",
   /** Missed the target, or about to undo: information, not an error. */
   bend: CLAY_LOOK.ink,
   /** For what removes or deletes. Used sparingly. */
@@ -224,24 +225,24 @@ export function mix(from: string, to: string, amount: number): string {
  */
 export const fonts = {
   /** Names and headings. */
-  display: "BebasNeue_400Regular",
+  display: "Rubik_800ExtraBold",
   /** Numbers: the weight, the circles, scores. */
-  displayBold: "MPLUSRounded1c_800ExtraBold",
+  displayBold: "Rubik_800ExtraBold",
   /** Klay talking. */
-  voice: "MPLUSRounded1c_500Medium",
-  regular: "MPLUSRounded1c_400Regular",
-  medium: "MPLUSRounded1c_500Medium",
-  semibold: "MPLUSRounded1c_700Bold",
-  bold: "MPLUSRounded1c_800ExtraBold",
-  italic: "MPLUSRounded1c_400Regular",
-  mediumItalic: "MPLUSRounded1c_500Medium",
-  semiboldItalic: "MPLUSRounded1c_700Bold",
+  voice: "Rubik_500Medium",
+  regular: "Rubik_400Regular",
+  medium: "Rubik_500Medium",
+  semibold: "Rubik_700Bold",
+  bold: "Rubik_800ExtraBold",
+  italic: "Rubik_400Regular",
+  mediumItalic: "Rubik_500Medium",
+  semiboldItalic: "Rubik_700Bold",
   /** The interface — tabs, buttons, chips, small labels. Reached with `<Text ui>`. */
-  ui: "MPLUSRounded1c_500Medium",
-  uiItalic: "MPLUSRounded1c_500Medium",
-  uiMedium: "MPLUSRounded1c_500Medium",
-  uiSemibold: "MPLUSRounded1c_700Bold",
-  uiBold: "MPLUSRounded1c_800ExtraBold",
+  ui: "Rubik_500Medium",
+  uiItalic: "Rubik_500Medium",
+  uiMedium: "Rubik_500Medium",
+  uiSemibold: "Rubik_600SemiBold",
+  uiBold: "Rubik_700Bold",
 };
 
 /**

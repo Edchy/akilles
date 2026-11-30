@@ -519,7 +519,7 @@ export type SessionState = {
     hold?: HoldClock;
     /** Started in an easy week: lighter, fewer sets, and nothing it does moves a lift's record. */
     easy?: boolean;
-    /** Notes edited during this session only. */
+    /** Legacy session notes, promoted to shared exercise notes on load or finish. */
     notes?: Record<string, string>;
   } | null;
 };
@@ -611,10 +611,10 @@ export const noteFor = (
 ): string => state.notes[noteKey(id, kind)]?.trim() ?? "";
 
 export const sessionNoteFor = (state: SessionState, id: string, kind: "lift" | "cardio" = "lift"): string =>
-  (kind === "cardio" ? state.notes[noteKey(id, kind)] ?? state.active?.notes?.[noteKey(id, kind)] ?? "" : state.active?.notes?.[noteKey(id, kind)] ?? noteFor(state, id, kind)).trim();
+  (state.active?.notes?.[noteKey(id, kind)] ?? noteFor(state, id, kind)).trim();
 
 export const setSessionNote = (state: SessionState, id: string, text: string, kind: "lift" | "cardio" = "lift"): SessionState =>
-  kind === "cardio" ? setNote(state, id, text, kind) : state.active ? { ...state, active: { ...state.active, notes: { ...state.active.notes, [noteKey(id, kind)]: text.slice(0, NOTE_MAX) } } } : state;
+  setNote(state, id, text, kind);
 
 /**
  * Write a note, as typed — it saves as you go, so spaces are kept until you
@@ -630,7 +630,7 @@ export const setNote = (
   const { [k]: _old, ...rest } = state.notes;
   const note = text.slice(0, NOTE_MAX);
   let active = state.active;
-  if (kind === "cardio" && active?.notes && k in active.notes) {
+  if (active?.notes && k in active.notes) {
     const { [k]: _session, ...notes } = active.notes;
     active = { ...active, notes };
   }
@@ -687,16 +687,17 @@ export const editExercise = (
  * Each lift you have trained, at its latest weight: what Klay learns your
  * strength from, for lifts you have not done yet.
  */
-const trainedLifts = (state: SessionState): { exercise: Exercise; weight: number }[] => {
+const trainedLifts = (state: SessionState): { exercise: Exercise; weight: number; lastTrainedAt?: number }[] => {
   const latest = new Map<string, ExerciseState>();
   for (const record of Object.values(state.history)) {
-    if (!record.lastTrainedAt) continue;
+    // Older trained records have no timestamp; an untouched skipped record is not evidence.
+    if (!record.lastTrainedAt && !record.lastPerformed && record.skippedLast) continue;
     const seen = latest.get(record.exerciseId);
-    if (!seen || record.lastTrainedAt > (seen.lastTrainedAt ?? 0)) latest.set(record.exerciseId, record);
+    if (!seen || (record.lastTrainedAt ?? 0) > (seen.lastTrainedAt ?? 0)) latest.set(record.exerciseId, record);
   }
   return [...latest.values()].flatMap((record) => {
     const exercise = byId(record.exerciseId);
-    return exercise ? [{ exercise, weight: record.weight }] : [];
+    return exercise ? [{ exercise, weight: record.lastPerformed?.weight ?? record.weight, lastTrainedAt: record.lastTrainedAt }] : [];
   });
 };
 
@@ -704,8 +705,14 @@ const trainedLifts = (state: SessionState): { exercise: Exercise; weight: number
  * Klay's first weight for a lift you have never done: from your own lifts
  * once there are some, else from the first questions. See lib/start-weight.
  */
-const startFor = (state: SessionState, ex: Exercise): ExerciseState =>
-  freshState(ex, firstWeight(ex, trainedLifts(state), state.lifter));
+const startFor = (state: SessionState, ex: Exercise): ExerciseState => {
+  // A user-set starting weight wins. Built-in placeholders are only fallbacks,
+  // so related training can inform a new movement even when it has no ratio.
+  const manual = state.exerciseEdits[ex.id]?.startWeight ??
+    (state.custom.some((e) => e.id === ex.id) ? ex.startWeight : undefined);
+  const estimate = ex.holds ? ex.startWeight : firstWeight(ex, trainedLifts(state), state.lifter);
+  return freshState({ ...ex, startWeight: manual ?? estimate ?? ex.startWeight });
+};
 
 /**
  * The weight an exercise opens at next time: where its most recently trained
@@ -1082,15 +1089,14 @@ export const sittingOut = (state: SessionState, workout: Workout): Entry[] => {
 };
 
 /**
- * The weight you are due on a lift: its own record, else the dumbbell lift
- * it matches weight for weight (see `TWIN`), else the opening guess.
+ * The weight you are due: its own record, otherwise a first-use estimate.
+ * Related exercises never lend their rep ladder or replace an existing record.
  */
 const dueRecord = (state: SessionState, exerciseId: string, scheme: Scheme) => {
   const own = state.history[key(exerciseId, scheme)];
   const ex = byId(exerciseId)!;
   const latest = Object.values(state.history).filter((record) => record.exerciseId === exerciseId)
     .reduce<ExerciseState | undefined>((best, record) => !best || (record.lastTrainedAt ?? 0) > (best.lastTrainedAt ?? 0) ? record : best, undefined);
-  const twin = TWIN[exerciseId] && state.history[key(TWIN[exerciseId], scheme)];
   const start = own ?? startFor(state, ex);
   if (latest) {
     // Rep ladders belong to a rep range; the weight belongs to the exercise.
@@ -1100,7 +1106,7 @@ const dueRecord = (state: SessionState, exerciseId: string, scheme: Scheme) => {
       lastPerformed: latest.lastPerformed ?? start.lastPerformed,
     };
   }
-  return twin ? { ...start, weight: roundTo(twin.weight, ex.increment || 1) } : start;
+  return start;
 };
 
 /**
@@ -3113,9 +3119,8 @@ export const finishWorkout = (
   state: SessionState,
   now: number = Date.now(),
 ): SessionState => {
-  // Fast refresh can leave a pre-update session in memory. Keep its cardio
-  // notes even if it finishes before the saved-data migration next runs.
-  const legacy = Object.entries(state.active?.notes ?? {}).filter(([key]) => key.startsWith("cardio/"));
+  // Keep notes from pre-update sessions, including when no sets were logged.
+  const legacy = Object.entries(state.active?.notes ?? {});
   if (legacy.length) {
     const notes = { ...state.notes };
     for (const [key, value] of legacy) {

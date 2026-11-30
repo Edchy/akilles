@@ -1,4 +1,4 @@
-import { usePathname, useRouter } from "expo-router";
+import { useGlobalSearchParams, usePathname, useRouter } from "expo-router";
 
 import { TabButton } from "@/components/bottom-bar";
 import type { IconName } from "@/components/icon";
@@ -15,6 +15,7 @@ const TABS: Tab[] = [
 export function TabButtons() {
   const router = useRouter();
   const pathname = usePathname();
+  const { view } = useGlobalSearchParams<{ view?: string }>();
 
   return (
     <>
@@ -31,7 +32,11 @@ export function TabButtons() {
             (tab.href === "/profile" && ["/settings", "/history", "/about"].includes(pathname))
           }
           onPress={() => {
-            if (pathname !== tab.href) router.replace(tab.href as never);
+            if (pathname !== tab.href) {
+              router.replace(tab.href as never);
+            } else if (tab.href === "/plan" && view === "exercises") {
+              router.setParams({ view: "modules" });
+            }
           }}
         />
       ))}

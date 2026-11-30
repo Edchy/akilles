@@ -1,15 +1,175 @@
 ---
-name: Klay
-description: A strength-training app made of modelling clay. Soft, rounded cards in one colour per kind of exercise, on a sand page, in one warm ink.
-tokens: src/constants/theme.ts
-motion: src/constants/motion.ts
-haptics: src/lib/haptics.ts
-guard: tests/design-system.cjs
+name: "Klay"
+description: "A strength-training app made of modelling clay. Soft, rounded cards in bright plasticine, one colour per kind of exercise, on a cool putty page, in one dark ink."
+colors:
+  bg: "#EEF0F4"
+  surface: "#E4E7EE"
+  raised: "#DADEE7"
+  line: "#D3D7E0"
+  panel: "#F8F9FC"
+  panel-edge: "#1C1D26"
+  text: "#1C1D26"
+  muted: "#545868"
+  faint: "#545868"
+  dim: "#646878"
+  rise: "#1C1D26"
+  rise-wash: "rgba(28, 29, 38, 0.06)"
+  bend: "#1C1D26"
+  danger: "#B42318"
+  cloud: "#1C1D26"
+  wash: "#1C1D26"
+  ink: "#F8F9FC"
+  white: "#FFFFFF"
+  shade: "#000000"
+  blank: "#F8F9FC"
+  ground: "#EEF0F4"
+  well: "#F8F9FC"
+  picture-white: "#FAFAF8"
+  clay-card-top: "#F9F9F7"
+  clay-card-foot: "#E3E0D8"
+  push-card: "#FF7A59"
+  push-deep: "#E25A38"
+  push-ink: "#1C1D26"
+  pull-card: "#3D5BEB"
+  pull-deep: "#2741C4"
+  pull-ink: "#F7F8FC"
+  legs-card: "#FFB547"
+  legs-deep: "#E89A22"
+  legs-ink: "#1C1D26"
+  core-card: "#2B2D42"
+  core-deep: "#FF7A59"
+  core-ink: "#F7F8FC"
+  cardio-card: "#3CCB8A"
+  cardio-deep: "#24AE70"
+  cardio-ink: "#1C1D26"
+  mobility-card: "#B79CFF"
+  mobility-deep: "#9C7BF2"
+  mobility-ink: "#1C1D26"
+  goal-card: "#FFB547"
+  goal-deep: "#E89A22"
+  goal-ink: "#1C1D26"
+  full-card: "#3D5BEB"
+  full-deep: "#2741C4"
+  full-ink: "#F7F8FC"
+typography:
+  caption:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: "19px"
+  small:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: "21px"
+  body:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: "24px"
+  lead:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "19px"
+    fontWeight: 400
+    lineHeight: "27px"
+  heading:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "22px"
+    fontWeight: 400
+    lineHeight: "28px"
+  title:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "28px"
+    fontWeight: 800
+    lineHeight: "34px"
+  display:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "40px"
+    fontWeight: 800
+    lineHeight: "44px"
+rounded:
+  hair: "2px"
+  small: "12px"
+  row: "16px"
+  button: "20px"
+  card: "26px"
+  hero: "30px"
+  action: "32px"
+  pill: "999px"
+spacing:
+  xxs: "2px"
+  xs: "4px"
+  s: "8px"
+  m: "12px"
+  l: "16px"
+  xl: "22px"
+  xxl: "28px"
+  xxxl: "40px"
+components:
+  button-primary:
+    backgroundColor: "{colors.cloud}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.button}"
+    height: "60px"
+    padding: "0 16px"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.button}"
+    height: "60px"
+    padding: "0 16px"
+  button-remove:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.danger}"
+    rounded: "{rounded.button}"
+    height: "60px"
+    padding: "0 16px"
+  button-danger:
+    backgroundColor: "{colors.danger}"
+    textColor: "{colors.white}"
+    rounded: "{rounded.button}"
+    height: "60px"
+    padding: "0 16px"
+  button-primary-large:
+    backgroundColor: "{colors.cloud}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.action}"
+    height: "60px"
+    padding: "0 16px"
+  chip:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.button}"
+    height: "44px"
+    padding: "0 16px"
+  chip-selected:
+    backgroundColor: "{colors.text}"
+    textColor: "{colors.white}"
+    rounded: "{rounded.button}"
+    height: "44px"
+    padding: "0 16px"
+  note-input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.row}"
+    padding: "16px"
+    typography: "{typography.lead}"
+  workout-card-push:
+    backgroundColor: "{colors.push-card}"
+    textColor: "{colors.push-ink}"
+    rounded: "{rounded.hero}"
+  bottom-bar:
+    backgroundColor: "{colors.white}"
+    rounded: "{rounded.button}"
+    height: "80px"
+    padding: "6px"
 ---
 
 # Klay design system
 
-Klay is made of clay. Everything you touch is a soft, rounded lump, lit from above and sitting on a warm shadow. It lies on a sand page and is written in one warm dark-brown ink. Each kind of exercise has its own card colour, so you can tell a push day from a leg day before you read a word.
+## Overview
+
+Klay is made of clay. Everything you touch is a soft, rounded lump, lit from above and sitting on a cool shadow. It lies on a cool putty page and is written in one dark ink. Each kind of exercise has its own bright plasticine card, so you can tell a push day from a leg day before you read a word. **Colour lives only on the cards**: the page, the bar and the buttons on the page stay putty and ink. (This is Fresh Clay, the default since 30 November 2026; it replaced the sand, salmon and Bebas look.)
 
 The design system is **strict**. The same thing looks the same everywhere. A delete button in the Library is the delete button in Plan. A sheet in Settings opens, reads and closes like a sheet in the workout. The rules live in code, not just in this document:
 
@@ -25,9 +185,7 @@ The design system is **strict**. The same thing looks the same everywhere. A del
 
 **How to follow it:** build screens from the components. When a component can't do what you need, add a variant to it. Don't hand-build a lookalike. When a token is missing, add it to `theme.ts` with a line saying what it's for. Don't type the number in the screen. Drawings are exempt: icons, family marks, the set circle and the fitted text are pictures, listed in the guard's `DRAWINGS`.
 
----
-
-## 1. Principles
+### Principles
 
 These are the motto, "Extreme consistency. Obsessive quality of execution.", applied to pixels.
 
@@ -37,38 +195,36 @@ These are the motto, "Extreme consistency. Obsessive quality of execution.", app
 4. **Nothing moves under a thumb.** Targets are big and stay put. They are made for sweaty hands mid-set, read at arm's length.
 5. **Never a silent no.** If something can't be done, say why, right where it was tapped.
 
----
-
-## 2. Colour
+## Colors
 
 Defined in `theme.ts`: `colors`, `CLAY_LOOK`, `CLAY_TONE`, `HUE`, `fieldColors()`.
 
 ### The page
 | Token | Value | Use |
 |---|---|---|
-| `colors.bg` | `#F3ECE2` sand | Every screen's ground |
-| `colors.surface` | `#EADFD0` | Rows, secondary buttons, chips, raised panels |
-| `colors.raised` | `#E0D3C1` | A control sitting on a surface |
-| `colors.line` | `#DCCFBF` | Hairlines, progress tracks |
-| `CLAY_LOOK.well` | `#FBF5EC` cream | Pressed into a card: a list, a number, a set not yet done |
-| `colors.text` | `#2A160C` warm ink | All words; the primary button |
-| `colors.muted` / `faint` | `#6B5546` | Details, hints, "Cancel". Still 4.5:1 on sand |
-| `colors.dim` | `#7A6454` | A placeholder: last time's number |
+| `colors.bg` | `#EEF0F4` putty | Every screen's ground |
+| `colors.surface` | `#E4E7EE` | Rows, secondary buttons, chips, raised panels |
+| `colors.raised` | `#DADEE7` | A control sitting on a surface |
+| `colors.line` | `#D3D7E0` | Hairlines, progress tracks |
+| `CLAY_LOOK.well` | `#F8F9FC` near-white | Pressed into a card: a list, a number, a set not yet done |
+| `colors.text` | `#1C1D26` ink | All words; the primary button |
+| `colors.muted` / `faint` | `#545868` | Details, hints, "Cancel". Still 4.5:1 on putty |
+| `colors.dim` | `#646878` | A placeholder: last time's number |
 | `colors.danger` | `#B42318` | **Only** for removing. Nothing else is red |
 | `colors.shade` | `#000000` | Shadows and dimming, always with an opacity |
 | `PICTURE_WHITE` | `#FAFAF8` | The exercise pictures' own white; the how-to sheet's ground |
 
 ### The families
-Each family of exercise has a card colour (`CLAY_TONE[family].card`), a deeper shade for a done set (`deep`), and the ink that reads on it (`ink`). The five clay colours were the user's pick on 23 November 2026.
+Each family of exercise has a card colour (`CLAY_TONE[family].card`), a deeper shade for a done set (`deep`), and the ink that reads on it (`ink`). Fresh Clay's six plasticine colours were chosen on 30 November 2026.
 
 | Family | Card | Words |
 |---|---|---|
-| Push | salmon `#E9967A` | navy |
-| Pull | slate `#4A4E69` | bone |
-| Legs | tan `#A98467` | navy |
-| Core | navy `#22223B` | bone |
-| Cardio | sand `#E3C7A1` | navy |
-| Mobility | mist `#9A9DB5` | navy |
+| Push | coral `#FF7A59` | ink |
+| Pull | cobalt `#3D5BEB` | white |
+| Legs | marigold `#FFB547` | ink |
+| Core | graphite `#2B2D42` | white |
+| Cardio | mint `#3CCB8A` | ink |
+| Mobility | lilac `#B79CFF` | ink |
 
 On a family card, never use `colors` directly. Use `fieldColors(family)`. It gives the same roles (`text`, `muted`, `surface`, `cloud` for filled things) shifted to suit that card, so a component works on the page and on any card.
 
@@ -77,16 +233,14 @@ On a family card, never use `colors` directly. Use `fieldColors(family)`. It giv
 - Red means "this takes something away". It never means a mistake or a warning. A missed target is information, so it stays in ink.
 - `tests/looks.cjs` checks that the words on every card, and on every done set, stay 4.5:1 or better.
 
----
+## Typography
 
-## 3. Type
+One face, **Rubik**, and nothing else.
 
-Two faces, and nothing else.
+- **Rubik 800** (`fonts.display`) is for **names and big numbers**: an exercise, a workout, a screen title, the weight.
+- **Rubik 400 to 700** is for **everything else**: sentences, buttons and labels. `Text` picks the right file from an ordinary `fontWeight`, so you rarely name a face.
 
-- **Bebas Neue** (`fonts.display`) is for **names**: an exercise, a workout, a screen title. It is capitals only, so it never sets a sentence.
-- **M PLUS Rounded 1c** is for **everything else**: sentences, buttons, labels and numbers. It comes in 400, 500, 700 and 800. `Text` picks the right file from an ordinary `fontWeight`, so you rarely name a face.
-
-Neither face has italics. Where something used to be italic, it is upright.
+No italics. Where something used to be italic, it is upright.
 
 ### The scale (`font` in theme.ts)
 Seven roles. Use `<Text variant="body">`, or spread one into a style (`...font.body`). Sizes in between don't exist.
@@ -98,20 +252,18 @@ Seven roles. Use `<Text variant="body">`, or spread one into a style (`...font.b
 | `body` | 17 / 24 | Sentences in lists and sheets; button and row labels |
 | `lead` | 19 / 27 | The sentence that is the point of the screen |
 | `heading` | 22 / 28 | A sheet's title; a big row's name |
-| `title` | 28 / 34 | A section name in Bebas; a big number in a list |
-| `display` | 40 / 44 | A screen's name in Bebas: Today, Plan, Profile |
+| `title` | 28 / 34 | A section name in Rubik 800; a big number in a list |
+| `display` | 40 / 44 | A screen's name in Rubik 800: Next up, Plan, Profile |
 
 Numbers bigger than `display`, such as the weight on a card or the rest clock, are drawn to fit their card (`fit-text.tsx`). They are exempt.
 
 **Rules**
-- Sentence case everywhere. Bebas names are capitalised in the words themselves, not with `textTransform`, so they measure right.
+- Sentence case everywhere, names included.
 - Every number uses lining figures (`Text` does this for you). Use tabular figures where numbers stack or tick.
 - A paragraph never ends on one word alone (`noOrphan`). Names are exempt (`<Text name>`).
 - Show importance with size and weight. Don't fade the ink.
 
----
-
-## 4. Space
+## Layout
 
 `space` in theme.ts has eight steps and nothing in between.
 
@@ -132,38 +284,7 @@ Numbers bigger than `display`, such as the weight on a card or the rest clock, a
 - Separate sections with `space.xxl`. Don't use a spacer `View` with a height you made up.
 - Use `gap` between things rather than margins on each thing.
 
----
-
-## 5. Shape and depth
-
-### Corners (`radii`)
-| Token | pt | For |
-|---|---|---|
-| `hair` | 2 | Thin bars and tracks |
-| `small` | 12 | Tags, keys, little wells inside a card |
-| `row` | 16 | A list row, a text field, a box on a card |
-| `button` | 20 | Buttons, chips, the bar's slots |
-| `card` | 26 | Cards and the big rows of Plan |
-| `hero` | 30 | A card that fills the screen: the workout card, Today's card |
-| `action` | 32 | The big buttons you move on with: Start, Next, Done |
-| `pill` | 999 | Round ends; circles |
-
-Always pair a corner with `borderCurve: "continuous"` so it rounds like iOS does.
-
-### Clay depth (`CLAY_LOOK`)
-Three lights, and nothing else:
-- **`puff`** is a card: lit from above, a little shadow at its foot, and a warm shadow underneath.
-- **`bump`** is the same, smaller: a button or a row standing up from a card.
-- **`dent`** is pressed in: a well inside a card.
-
-Shadows are warm brown (`rgba(80, 40, 10, …)`), never grey. A plain dark shadow (`colors.shade`) is only for something floating over everything, like a popover.
-
-### Lines (`stroke`)
-`hair` (1) for dividers and `outline` (2) for the remove button and a picked chip.
-
----
-
-## 6. Touch
+### Touch
 
 `touch` in theme.ts:
 
@@ -184,9 +305,36 @@ The bottom bar (`BAR`) is 80 tall with thumb-sized slots, about twice the platfo
 - Can't be pressed: `dimmed.disabled` (0.35), **with a line saying why** next to it.
 - Never a hand-typed fade: the guard fails on `pressed ? 0.8`.
 
----
+## Elevation & Depth
 
-## 7. Components
+### Clay depth (`CLAY_LOOK`)
+Three lights, and nothing else:
+- **`puff`** is a card: lit from above, a little shadow at its foot, and a cool shadow underneath.
+- **`bump`** is the same, smaller: a button or a row standing up from a card.
+- **`dent`** is pressed in: a well inside a card.
+
+Shadows are a cool blue-grey (`rgba(40, 30, 80, …)`), never warm brown. A plain dark shadow (`colors.shade`) is only for something floating over everything, like a popover.
+
+## Shapes
+
+### Corners (`radii`)
+| Token | pt | For |
+|---|---|---|
+| `hair` | 2 | Thin bars and tracks |
+| `small` | 12 | Tags, keys, little wells inside a card |
+| `row` | 16 | A list row, a text field, a box on a card |
+| `button` | 20 | Buttons, chips, the bar's slots |
+| `card` | 26 | Cards and the big rows of Plan |
+| `hero` | 30 | A card that fills the screen: the workout card, Today's card |
+| `action` | 32 | The big buttons you move on with: Start, Next, Done |
+| `pill` | 999 | Round ends; circles |
+
+Always pair a corner with `borderCurve: "continuous"` so it rounds like iOS does.
+
+### Lines (`stroke`)
+`hair` (1) for dividers and `outline` (2) for the remove button and a picked chip.
+
+## Components
 
 Build from these. Each section says when to use it.
 
@@ -205,7 +353,7 @@ Build from these. Each section says when to use it.
 
 **Two sizes.** `size="regular"` for everything; `size="large"` (the `action` corner, `lead`-size words) for the one big button you move on with: Start, Next, Leave for now, Finish, Let's go. `trailingIcon="forward"` puts the arrow after the words.
 
-**Buttons follow the card they sit on.** On the page, primary is ink; on a family's card (inside `Field`), it is that card's clay pressed deeper, read from `useColors()`. No screen colours a button by hand.
+**Buttons follow the card they sit on.** On the page, primary is ink, including Start and Continue on Next up; on a family's card (inside `Field`), it is that card's clay pressed deeper, read from `useColors()`. No screen colours a button by hand.
 
 All button labels are `body` size (`lead` when large), weight 700, sentence case. They name what happens ("Delete plan", "Start workout"), never "OK" or "Yes".
 
@@ -228,7 +376,7 @@ Top left, a chevron and the word **Back**. It is the same on every screen (Setti
 - **A page inside a sheet:** `Back` top left, the title under it, and no close button. Back goes up one level.
 - **Closing:** swipe down, or Done/Cancel. Both always work, unless rows inside can be dragged. Then the sheet is `full`, with no swipe, and Done only.
 - **Body:** `gutter` sides, scrolls, and keeps fields above the keyboard.
-- **Ground:** sand. The how-to sheet uses `PICTURE_WHITE`, so pictures have no edge.
+- **Ground:** putty. The how-to sheet uses `PICTURE_WHITE`, so pictures have no edge.
 - Opening a sheet right after another one closes must wait `SHEET_SWAP_MS`.
 - A whole-screen editor (New workout, Edit workout) is a full-screen page with **Done**. Leaving always saves.
 
@@ -252,15 +400,13 @@ Top left, a chevron and the word **Back**. It is the same on every screen (Setti
 
 ### Cards
 - A workout card is the family's clay (`CLAY_TONE`) with the `puff` light and a `hero` corner. It **always fits**: wrap the body in `Fit`, and it never scrolls or clips.
-- The title row is the gear icon, the name centred in Bebas, and a round ⋯ button (44 pt). The ⋯ is the only way into the card's menu.
+- The title row is the gear icon, the name centred in Rubik 800, and a round ⋯ button (44 pt). The ⋯ is the only way into the card's menu.
 - Sets are cream lumps (`setBlank`). A done set is pressed a shade deeper (`deep`).
 
 ### Text input
 `TextInput` from `text.tsx`, on a `surface` with a `row` corner, `body` size, at least `touch.min` tall. Saving happens as you type. There is no Save button.
 
----
-
-## 8. Motion and haptics
+### Motion and haptics
 
 From `motion.ts` and `haptics.ts`. Don't use inline numbers.
 
@@ -283,13 +429,11 @@ From `motion.ts` and `haptics.ts`. Don't use inline numbers.
 - Only `haptics.ts` calls expo-haptics; the guard test fails anything else.
 - **Small moments**, each once and quiet: a track dot **lands** (swells and springs back) as its card is done; a changed weight **rolls** to its new number (up for heavier); the end card reads out what is **going up**, a line at a time with a `tick`.
 
----
-
-## 9. Voice and tone
+### Voice and tone
 
 Klay has **two voices**, and they never mix in one sentence.
 
-### Instructions and facts
+#### Instructions and facts
 These are plain, calm and direct, written in full sentences.
 - They say what to do and what happens next: "Delete this plan and its workouts? What you lifted in them stays in your history."
 - **Clear to an 80-year-old.** Use no gym word (rep, set, reload) unexplained where someone new meets it. Use no slogan where a plain heading belongs.
@@ -300,14 +444,14 @@ These are plain, calm and direct, written in full sentences.
 - Speak to "you". Write "Klay" for the app, never "we".
 - Use British spelling (colour, practise) and curly quotes and apostrophes (’ “ ”). Write numbers as figures with units: "40 kg", "5:30".
 
-### Klay talking back (`src/data/voice.ts`)
+#### Klay talking back (`src/data/voice.ts`)
 This is cheeky, blunt and a bit harsh, and it is **about the lifting, never about the person**.
 - It teases momentum, swinging, bouncing and ego: "Clean reps. The ego is sulking."
 - It praises control and honest short counts. It never teases a small number or calls anyone weak.
 - Every quip is paired with the plain fact underneath, so nothing important lives only in the joke.
 - Keep lines short: under about 50 characters.
 
-### Words we use
+#### Words we use
 | Say | Not |
 |---|---|
 | Own the weight | Lift heavy, beast mode |
@@ -319,21 +463,17 @@ This is cheeky, blunt and a bit harsh, and it is **about the lifting, never abou
 
 Never say "lift less" to anyone. It sounds like training fewer days. Only the weight is ever less.
 
----
-
-## 10. Brand
+### Brand
 
 - **Name:** Klay. **Line:** "Klay. Get in shape."
 - **The K:** a single letter K modelled in dark clay, on the pictures' white (`assets/icon.png`).
   - It is the app icon, the splash, and the end of the film.
-  - Show it on white or sand, never on a family colour.
+  - Show it on white or putty, never on a family colour.
   - Never outline it, recolour it, stretch it or set it in type. It is always the clay object.
 - **Clay is the one look.** The cards, the figures and the K are all made of the same stuff. New pictures use the clay cast (`art/clay.mjs`). The stretch pictures are a clay figure, and the lift pictures show textbook form with a neutral neck.
 - **Icons** are our own Phosphor-Bold-style drawings (`icon.tsx`, `gear-icon.tsx`). They have rounded ends and one weight, and are drawn in the ink of whatever they sit on.
 
----
-
-## 11. Do and don't
+## Do's and Don'ts
 
 **Do**
 - Use `ConfirmRemove` for every removal, and `BackButton` for every way back.

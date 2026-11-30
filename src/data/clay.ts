@@ -122,7 +122,7 @@ export const CLAY: Record<string, ClayStretch> = {
   db_row: { frames: [require("../../assets/clay/db_row-0.webp"), require("../../assets/clay/db_row-1.webp")], breath: "steady", effort: "to1" },
   kb_row: { frames: [require("../../assets/clay/kb_row-0.webp"), require("../../assets/clay/kb_row-1.webp")], breath: "steady", effort: "to1" },
   tbar_row: { frames: [require("../../assets/clay/tbar_row-0.webp"), require("../../assets/clay/tbar_row-1.webp")], breath: "steady", effort: "to1" },
-  inverted_row: { frames: [require("../../assets/clay/inverted_row-0.webp"), require("../../assets/clay/inverted_row-1.webp")], breath: "steady", effort: "to1" },
+  inverted_row: { frames: [require("../../assets/clay/suspension_row-0.webp"), require("../../assets/clay/suspension_row-1.webp")], breath: "steady", effort: "to1" },
   back_squat: { frames: [require("../../assets/clay/back_squat-0.webp"), require("../../assets/clay/back_squat-1.webp")], breath: "steady", effort: "to0" },
   front_squat: { frames: [require("../../assets/clay/front_squat-0.webp"), require("../../assets/clay/front_squat-1.webp")], breath: "steady", effort: "to0" },
   kb_goblet_squat: { frames: [require("../../assets/clay/kb_goblet_squat-0.webp"), require("../../assets/clay/kb_goblet_squat-1.webp")], breath: "steady", effort: "to0" },

@@ -1,6 +1,6 @@
-import { familyOf, familyOfPattern, type Family } from "@/data/families";
+import { colourFamily, type Family } from "@/data/families";
 import { needsOf } from "@/data/kit";
-import type { Exercise } from "@/data/exercises";
+import { categoriesOf, type Exercise } from "@/data/exercises";
 import { DEFAULT_SCHEME, DEFAULT_WORKOUTS, type Entry, type Workout } from "@/data/split";
 
 /**
@@ -54,7 +54,7 @@ export const fitsKind = (kind: WorkoutKind, ex: Exercise): boolean => {
   if (kind === "bodyweight") return needsOf(ex).length === 0;
   const families = KIND_FAMILIES[kind];
   if (!families) return true;
-  return families.includes(familyOf(ex)) || ex.patterns.some((p) => families.includes(familyOfPattern(p)));
+  return categoriesOf(ex).some((category) => families.includes(colourFamily(category)));
 };
 
 const fromDefault = (id: string): Entry[] =>

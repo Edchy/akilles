@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -7,6 +7,7 @@ import { useBarSpace } from "@/components/bottom-bar";
 import { ClaySheen } from "@/components/card-clay";
 import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
+import { PlansSheet } from "@/components/plans-sheet";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
 import { CLAY_LOOK, colors, fonts, radii, font, space, screenEdge } from "@/constants/theme";
@@ -22,7 +23,7 @@ import {
   totalLifted,
   weekStreak,
 } from "@/lib/insights";
-import { useSession, type SessionState } from "@/store/session";
+import { loopInUse, loopName, useSession, type SessionState } from "@/store/session";
 
 /** How many of each kind of good news: the best few, the rest is in Lifts. */
 const SHOWN = 3;
@@ -30,13 +31,14 @@ const SHOWN = 3;
 /**
  * You, read top to bottom in one pass: your week, what the work adds up to,
  * the two ways into your past, then the lifts that went up. Every block is
- * a card of clay, as on Plan and Next up; Settings sits in the title row.
+ * a card of clay, as on Plan and Next up; Plans and Settings follow below.
  */
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const barSpace = useBarSpace();
   const { state } = useSession();
+  const [plansOpen, setPlansOpen] = useState(false);
   const { log } = state;
   const latest = log.at(-1);
   const liftCount = new Set(log.flatMap((s) => s.entries.flatMap((e) => (e.kind === "lift" ? [e.exerciseId] : [])))).size;
@@ -54,7 +56,7 @@ export default function ProfileScreen() {
         gap: space.l,
       }}
     >
-      {/* No title: the tab bar already says Profile. Settings is the last card. */}
+      {/* No title: the tab bar already says Profile. */}
       <Week state={state} />
 
       {log.length > 0 ? <Totals state={state} /> : null}
@@ -62,6 +64,7 @@ export default function ProfileScreen() {
       {/* One way into History; its own switch picks workouts or lifts. */}
       <Door
         title="History"
+        icon="history"
         detail={
           latest
             ? `Last workout ${shortDay(latest.startedAt)}${liftCount > 0 ? ` · ${liftCount} ${liftCount === 1 ? "lift" : "lifts"} tracked` : ""}`
@@ -72,7 +75,7 @@ export default function ProfileScreen() {
 
 
       {log.length === 0 ? (
-        <Card title="Your results">
+        <Card title="Your results" icon="progress">
           <Text style={{ color: colors.text, ...font.body }}>
             Finish a workout and this fills in: how much you have lifted, how much stronger you are,
             and every record you set.
@@ -83,11 +86,18 @@ export default function ProfileScreen() {
       )}
 
       <Door
+        title="Plans"
+        icon="plan"
+        detail={loopName(state, loopInUse(state))}
+        onPress={() => setPlansOpen(true)}
+      />
+      <Door
         title="Settings"
         icon="settings"
-        detail="Your plans, help and backups"
+        detail="Help and backups"
         onPress={() => router.push("/settings")}
       />
+      <PlansSheet visible={plansOpen} onClose={() => setPlansOpen(false)} />
     </ScrollView>
   );
 }
@@ -240,7 +250,7 @@ function Stat({ value, label, delta }: { value: string; label: string; delta: st
 
 // ---- the ways in ----
 
-/** A door to another screen, History or Settings: a lump of cream clay that gives when pressed. */
+/** A door to History, Plans or Settings: a lump of cream clay that gives when pressed. */
 function Door({ title, detail, icon, onPress }: { title: string; detail: string; icon?: IconName; onPress: () => void }) {
   return (
     <Pressable
@@ -279,7 +289,7 @@ function News({ state }: { state: SessionState }) {
 
   if (gains.length + prs.length + cardio.length === 0) {
     return (
-      <Card title="Your results">
+        <Card title="Your results" icon="progress">
         <Text style={{ color: colors.text, ...font.body }}>
           Early days. Once you add weight to a lift, it shows up here.
         </Text>
@@ -290,17 +300,17 @@ function News({ state }: { state: SessionState }) {
   return (
     <>
       {gains.length > 0 ? (
-        <Card title="Getting stronger">
+        <Card title="Getting stronger" icon="progress">
           <Lines items={gains.map((g) => ({ key: g.exerciseId, family: familyOf(byId(g.exerciseId)), name: g.name, value: g.label, note: g.since }))} />
         </Card>
       ) : null}
       {prs.length > 0 ? (
-        <Card title="Records">
+        <Card title="Records" icon="progress">
           <Lines items={prs.map((r) => ({ key: `${r.exerciseId}:${r.at}`, family: familyOf(byId(r.exerciseId)), name: r.name, value: r.weight, note: r.date }))} />
         </Card>
       ) : null}
       {cardio.length > 0 ? (
-        <Card title="Faster, further">
+        <Card title="Faster, further" icon="progress">
           <Lines items={cardio.map((c) => ({ key: c.key, family: "cardio" as Family, name: c.name, value: c.label, note: c.since }))} />
         </Card>
       ) : null}
@@ -309,7 +319,7 @@ function News({ state }: { state: SessionState }) {
 }
 
 /** A heading and what goes under it, on a card of cream clay. */
-function Card({ title, aside, children }: { title: string; aside?: string; children: ReactNode }) {
+function Card({ title, aside, icon, children }: { title: string; aside?: string; icon?: IconName; children: ReactNode }) {
   return (
     <View
       style={{
@@ -323,7 +333,8 @@ function Card({ title, aside, children }: { title: string; aside?: string; child
         boxShadow: CLAY_LOOK.bump,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
+        {icon ? <Icon name={icon} size={24} color={colors.text} /> : null}
         <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontFamily: fonts.display, ...font.title }}>
           {title}
         </Text>

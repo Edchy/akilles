@@ -1215,7 +1215,7 @@ export function SlotSheet({
             workout shows under the name. */}
         <View style={{ gap: space.m }}>
           <SectionLabel>Note</SectionLabel>
-          <NoteField key={exerciseId} id={exerciseId} hint="Shows under the name whenever you do this exercise, in any workout." />
+          <NoteField key={exerciseId} id={exerciseId} hint="Remember machine settings or technique for next time. Saved for this exercise in every workout." />
         </View>
         <ConfirmRemove
           key={entry.id}

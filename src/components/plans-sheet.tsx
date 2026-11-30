@@ -152,7 +152,7 @@ function PlanCard({ name, detail, inUse, onPress }: { name: string; detail: stri
 }
 
 /**
- * Your plans, in Settings: which one you are on, and the others waiting.
+ * Your plans, from Profile: which one you are on, and the others waiting.
  * Pick one to use it, say what it is trained with, rename it or delete it;
  * add a new one, empty, to fill on Plan. Kept here, out of Plan, so the
  * screen you train from stays clear.

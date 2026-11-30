@@ -57,6 +57,8 @@ test("a new workout of each kind arrives named, filled and balanced", () => {
 test("what fits a kind: by any movement an exercise counts as, core everywhere", () => {
   assert.ok(kinds.fitsKind("pull", byId("face_pull")), "a face pull is a row too");
   assert.ok(!kinds.fitsKind("pull", byId("bench")));
+  assert.ok(!kinds.fitsKind("push", byId("face_pull")), "shoulder involvement does not make a face pull a push suggestion");
+  assert.ok(kinds.fitsKind("legs", byId("rdl")), "hinges still fit a leg workout");
   assert.ok(kinds.fitsKind("push", byId("lateral_raise")));
   for (const kind of kinds.KIND_ORDER) assert.ok(kinds.fitsKind(kind, byId("plank")), `${kind} takes core`);
   for (const id of ["bench", "lat_pulldown", "goblet_squat"]) {

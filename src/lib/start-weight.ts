@@ -1,7 +1,7 @@
 import type { Exercise, Pattern } from "@/data/exercises";
 import { TWIN } from "@/data/kit";
 import { START_RATIO } from "@/data/start-ratios";
-import { similarity, SAME_LIFT } from "@/lib/similar";
+import { relationshipOf } from "@/data/exercise-relations";
 
 /**
  * Starting weights: where a lift opens the very first time.
@@ -19,6 +19,8 @@ import { similarity, SAME_LIFT } from "@/lib/similar";
  * Every guess leans light. Owning a light weight is the point; a guess that
  * is too low costs a session, one that is too high costs your form.
  */
+
+export type TrainedLift = { exercise: Exercise; weight: number; lastTrainedAt?: number };
 
 export type Experience = "new" | "some" | "lots";
 export type Sex = "woman" | "man";
@@ -104,7 +106,7 @@ const settle = (raw: number, step: number, bar: number): number =>
  */
 const personalFactor = (
   ex: Exercise,
-  trained: { exercise: Exercise; weight: number }[],
+  trained: TrainedLift[],
   lifter?: Lifter,
 ): number | undefined => {
   const ratios = (lower: boolean) =>
@@ -112,9 +114,12 @@ const personalFactor = (
       .filter((t) => t.exercise.id !== ex.id && isLower(t.exercise) === lower)
       .map((t) => {
         const guess = startGuess(t.exercise, lifter);
-        return guess && t.weight > 0 ? t.weight / guess : undefined;
+        return guess && Number.isFinite(t.weight) && t.weight > 0 ? t.weight / guess : undefined;
       })
       .filter((x): x is number => x !== undefined);
+  const related = trained.filter((t) => t.exercise.id !== ex.id && relationshipOf(ex, t.exercise));
+  // Related movements are stronger evidence than an unrelated leg or arm exercise.
+  if (related.length) trained = related;
   const near = ratios(isLower(ex));
   const pool = near.length > 0 ? near : ratios(!isLower(ex));
   if (pool.length === 0) return undefined;
@@ -125,10 +130,9 @@ const personalFactor = (
 };
 
 /**
- * A new lift starts at this share of what the same lift on other gear says:
- * the movement is yours, the new gear is not yet. 80 kg dumbbells on the
- * bench say about 225 kg on a bar; 85% of that is about 190 — close to the
- * usual rule that a bar takes a fifth more than both dumbbells together.
+ * Existing first-use allowance for unfamiliar equipment. Combined with the
+ * per-exercise ratio table, this is a product heuristic, not a validated
+ * conversion or a prediction of a maximum lift.
  */
 const NEW_GEAR_SHARE = 0.85;
 
@@ -140,14 +144,14 @@ const NEW_GEAR_SHARE = 0.85;
  */
 const fromSameLift = (
   ex: Exercise,
-  trained: { exercise: Exercise; weight: number }[],
+  trained: TrainedLift[],
 ): number | undefined => {
   const mine = START_RATIO[ex.id];
   if (!mine || ex.unloaded) return undefined;
   const best = trained
-    .filter((t) => t.exercise.id !== ex.id && t.weight > 0 && START_RATIO[t.exercise.id] &&
-      t.exercise.patterns[0] === ex.patterns[0] && similarity(ex, t.exercise) >= SAME_LIFT)
-    .sort((a, b) => similarity(ex, b.exercise) - similarity(ex, a.exercise))[0];
+    .filter((t) => t.exercise.id !== ex.id && Number.isFinite(t.weight) && t.weight > 0 && START_RATIO[t.exercise.id] &&
+      relationshipOf(ex, t.exercise) === "same")
+    .sort((a, b) => (b.lastTrainedAt ?? 0) - (a.lastTrainedAt ?? 0))[0];
   if (!best) return undefined;
   const twin = TWIN[ex.id] === best.exercise.id || TWIN[best.exercise.id] === ex.id;
   const raw = best.weight * (mine.ratio / START_RATIO[best.exercise.id].ratio) * (twin ? 1 : NEW_GEAR_SHARE);
@@ -163,9 +167,10 @@ const fromSameLift = (
  */
 export const firstWeight = (
   ex: Exercise,
-  trained: { exercise: Exercise; weight: number }[],
+  trained: TrainedLift[],
   lifter?: Lifter,
 ): number | undefined => {
+  trained = trained.filter((t) => Number.isFinite(t.weight) && t.weight > 0);
   const same = fromSameLift(ex, trained);
   if (same !== undefined) return same;
   const guess = startGuess(ex, lifter);

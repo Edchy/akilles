@@ -1,11 +1,11 @@
-import { BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import {
-  MPLUSRounded1c_400Regular,
-  MPLUSRounded1c_500Medium,
-  MPLUSRounded1c_700Bold,
-  MPLUSRounded1c_800ExtraBold,
+  Rubik_400Regular,
+  Rubik_500Medium,
+  Rubik_600SemiBold,
+  Rubik_700Bold,
+  Rubik_800ExtraBold,
   useFonts,
-} from "@expo-google-fonts/m-plus-rounded-1c";
+} from "@expo-google-fonts/rubik";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -111,13 +111,12 @@ export default function RootLayout() {
   // A font that fails to load falls back to the system face rather than
   // holding the app on a blank screen.
   const [fontsLoaded, fontError] = useFonts({
-    // Names and headings (see `fonts` in theme.ts).
-    BebasNeue_400Regular,
-    // Everything else.
-    MPLUSRounded1c_400Regular,
-    MPLUSRounded1c_500Medium,
-    MPLUSRounded1c_700Bold,
-    MPLUSRounded1c_800ExtraBold,
+    // One family (see `fonts` in theme.ts).
+    Rubik_400Regular,
+    Rubik_500Medium,
+    Rubik_600SemiBold,
+    Rubik_700Bold,
+    Rubik_800ExtraBold,
   });
 
 

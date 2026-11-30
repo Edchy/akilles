@@ -222,6 +222,7 @@ export function OpenRow({
   tag,
   large,
   muted,
+  dropdown = false,
   onPress,
 }: {
   title: string;
@@ -231,6 +232,8 @@ export function OpenRow({
   large?: boolean;
   /** Something on its way out or not yet yours, like a library entry. */
   muted?: boolean;
+  /** Opens a value selector rather than navigating to another page. */
+  dropdown?: boolean;
   onPress: () => void;
 }) {
   return (
@@ -275,7 +278,9 @@ export function OpenRow({
           {tag}
         </Text>
       ) : null}
-      <Icon name="open" size={large ? 15 : 13} color={colors.faint} />
+      <View style={dropdown ? { transform: [{ rotate: "90deg" }] } : undefined}>
+        <Icon name="open" size={large ? 15 : 13} color={colors.faint} />
+      </View>
     </Pressable>
   );
 }

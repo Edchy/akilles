@@ -1,18 +1,18 @@
 import { useState, type ReactNode } from "react";
 import { Button, Chip, ChoiceRow, LinkButton } from "@/components/buttons";
 import { Pressable, View } from "react-native";
-import Svg, { Polygon } from "react-native-svg";
 
 import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
-import { SectionLabel, Sheet, TextButton } from "@/components/sheet";
+import { OpenRow, SectionLabel, Sheet, TextButton } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
 import { CLAY_LOOK, CLAY_TONE, colors, radii, font, space, dimmed } from "@/constants/theme";
-import type { Exercise, Pattern } from "@/data/exercises";
-import { familyOf, type Family } from "@/data/families";
+import { CATEGORY_LABEL, categoriesOf, type Category, type Exercise, type Pattern } from "@/data/exercises";
+import { colourFamily, familyOf, type Family } from "@/data/families";
 import { newId, type EntryPart, type Workout } from "@/data/split";
-import type { Gear } from "@/data/kit";
-import { byMovement, exerciseTags, hasName, searchExercises } from "@/lib/find-exercise";
+import { needsOf, type Gear } from "@/data/kit";
+import { movementsOf, musclesOf, MOVEMENT_LABEL, MUSCLE_LABEL, bodyAreasOf, BODY_AREA_LABEL, BODY_AREA_MUSCLES, type BodyArea, type Muscle } from "@/data/exercise-tags";
+import { byMovement, filterExercises, GEAR_NAME, hasName } from "@/lib/find-exercise";
 import { fitsKind, kindOf, type WorkoutKind } from "@/data/kinds";
 import {
   addExerciseToWorkout,
@@ -25,7 +25,7 @@ import {
 
 /**
  * Add exercise, made to find one fast: a search over everything, a few
- * suggestions for this workout, then the body in seven areas — tap one and
+ * suggestions for this workout, then the movement groups — tap one and
  * you see only its exercises, with what you lift to narrow it further. Never
  * one long list to scroll. When the search finds nothing, the last row makes
  * it — two plain questions and it is in.
@@ -199,43 +199,15 @@ export function SwapBrowser({
   );
 }
 
-/** The body, in seven places to look: by an exercise's main movement. */
-type AreaId = "chest" | "shoulders" | "back" | "arms" | "legs" | "hips" | "core";
-// Arms are both: biceps pull, triceps push — so the tile is drawn in both.
-const AREAS: { id: AreaId; label: string; family: Family; also?: Family; patterns: Pattern[] }[] = [
-  { id: "chest", label: "Chest", family: "push", patterns: ["horizontal_push", "chest_iso"] },
-  { id: "shoulders", label: "Shoulders", family: "push", patterns: ["vertical_push", "shoulders"] },
-  { id: "back", label: "Back", family: "pull", patterns: ["horizontal_pull", "vertical_pull"] },
-  { id: "arms", label: "Arms", family: "pull", also: "push", patterns: ["biceps", "triceps"] },
-  { id: "legs", label: "Legs", family: "legs", patterns: ["squat", "lunge", "quads", "calves", "jump"] },
-  { id: "hips", label: "Hips and hamstrings", family: "legs", patterns: ["hinge", "hamstrings"] },
-  { id: "core", label: "Core", family: "core", patterns: ["abs", "carry"] },
+/** One level of browsing; every variation remains directly selectable. */
+const GROUPS: { id: Category; fallback: Pattern }[] = [
+  { id: "push", fallback: "horizontal_push" },
+  { id: "pull", fallback: "horizontal_pull" },
+  { id: "legs", fallback: "squat" },
+  { id: "hinge", fallback: "hinge" },
+  { id: "carry", fallback: "carry" },
+  { id: "core", fallback: "abs" },
 ];
-
-/**
- * Inside an area, the exercises come under the movement they are, in words
- * a beginner knows: on Legs, squats apart from lunges; on Core, carries
- * apart from abs. The same movement types that keep a swap like for like.
- */
-const MOVEMENT_HEADING: Record<Pattern, string> = {
-  horizontal_push: "Presses",
-  chest_iso: "Flyes",
-  vertical_push: "Overhead presses and handstands",
-  shoulders: "Raises and shrugs",
-  horizontal_pull: "Rows",
-  vertical_pull: "Pull-ups and pull-downs",
-  biceps: "Biceps",
-  triceps: "Triceps",
-  squat: "Squats",
-  lunge: "Lunges and split squats",
-  quads: "Leg extensions",
-  calves: "Calves",
-  jump: "Jumps and throws",
-  hinge: "Deadlifts, swings and hip thrusts",
-  hamstrings: "Hamstrings and glutes",
-  abs: "Abs",
-  carry: "Carries",
-};
 
 /**
  * Up to five to add to a workout: for each area its kind trains that the
@@ -252,9 +224,9 @@ const suggestFor = (
   const yours = all.filter((e) => !hidden.includes(e.id) && !inIt.has(e.id) && fitsKind(kind, e)).sort(byMovement);
   const trained = new Set(workout.exercises.map((e) => e.pattern));
   const picks: Exercise[] = [];
-  for (const area of AREAS) {
-    if (area.patterns.some((p) => trained.has(p))) continue;
-    const first = yours.find((e) => area.patterns.includes(e.patterns[0]));
+  for (const group of GROUPS) {
+    if (trained.has(group.fallback)) continue;
+    const first = yours.find((e) => !picks.includes(e) && categoriesOf(e).includes(group.id));
     if (first) picks.push(first);
   }
   for (const e of yours) if (picks.length < 5 && !picks.includes(e)) picks.push(e);
@@ -264,7 +236,7 @@ const suggestFor = (
 /**
  * The library, the same wherever you meet it — adding to a workout, or the
  * Library tab: a search over everything, then cardio and mobility, then the
- * body in seven areas. Tap an area and you see only its exercises. Never one
+ * six movement groups. Tap a group and you see only its exercises. Never one
  * long list to scroll. Only what a tap on an exercise does differs: `add`
  * puts it in the workout (a + says so), `edit` opens it to change it
  * everywhere (an arrow says so). Create your own is at the foot of both.
@@ -297,103 +269,125 @@ export function LibraryBrowser({
   onMove?: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [area, setArea] = useState<AreaId | null>(null);
+  const [category, setCategory] = useState<Category | undefined>();
+  const [filtering, setFiltering] = useState(false);
+  const [picker, setPicker] = useState<"movement" | "area" | "muscle" | "equipment" | null>(null);
+  const [areas, setAreas] = useState<BodyArea[]>([]);
+  const [muscles, setMuscles] = useState<Muscle[]>([]);
+  const [equipment, setEquipment] = useState<(Gear | "none")[]>([]);
   const typed = query.trim();
-  const opened = area ? AREAS.find((a) => a.id === area)! : null;
-
-  // Inside an area: back, its name, its exercises.
-  if (opened && !typed) {
-    const list = exercises.filter((e) => e.patterns.some((p) => opened.patterns.includes(p))).sort(byMovement);
-    return (
-      <View style={{ gap: space.l, paddingTop: space.s }}>
-        <BackRow label="All areas" onPress={() => setArea(null)} />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
-          <Mark family={opened.family} size={24} />
-          <Text style={{ flex: 1, color: colors.text, fontSize: font.title.fontSize, fontWeight: "600" }}>{opened.label}</Text>
-        </View>
-        <Text style={{ color: colors.muted, fontSize: font.body.fontSize, fontStyle: "italic" }}>
-          {mode === "add" ? "Tap one to add it." : mode === "swap" ? "Tap one to use it instead." : "Tap one to change it."}
-        </Text>
-        {(() => {
-          // Each under the first of its movements this area holds.
-          const under = (e: Exercise) => e.patterns.find((p) => opened.patterns.includes(p))!;
-          const groups = opened.patterns
-            .map((p) => ({ p, list: list.filter((e) => under(e) === p) }))
-            .filter((g) => g.list.length > 0);
-          // One movement only: no heading over the whole list.
-          if (groups.length < 2) return <Rows list={list} mode={mode} inIt={inIt} onPick={onPick} />;
-          return groups.map((g) => (
-            <View key={g.p} style={{ gap: space.s, marginTop: space.s }}>
-              <SectionLabel>{MOVEMENT_HEADING[g.p]}</SectionLabel>
-              <Rows list={g.list} mode={mode} inIt={inIt} onPick={onPick} />
-            </View>
-          ));
-        })()}
-        {onCreate ? <CreateButton label="Create your own" onPress={() => onCreate("", opened.patterns[0])} /> : null}
-      </View>
-    );
-  }
+  const opened = GROUPS.find((g) => g.id === category);
+  const narrowed = areas.length > 0 || muscles.length > 0 || equipment.length > 0;
+  const filterCount = Number(!!category) + Number(areas.length > 0) + Number(muscles.length > 0) + Number(equipment.length > 0);
+  const list = filterExercises(exercises, { category, areas, muscles, equipment }, typed);
+  const scope = exercises.filter((e) => !category || categoriesOf(e).includes(category));
+  const availableAreas = new Set(scope.flatMap(bodyAreasOf));
+  const availableMuscles = new Set(scope.flatMap(musclesOf));
+  const muscleOptions = (Object.keys(MUSCLE_LABEL) as Muscle[]).filter((m) =>
+    (availableMuscles.has(m) || muscles.includes(m)) &&
+    (!areas.length || areas.some((area) => BODY_AREA_MUSCLES[area].includes(m))));
+  const availableGear = new Set(filterExercises(exercises, { category, areas, muscles }).flatMap((e) => needsOf(e).length ? needsOf(e) : ["none" as const]));
+  const toggle = <T,>(values: T[], value: T): T[] => values.includes(value) ? values.filter((x) => x !== value) : [...values, value];
+  const clearFilters = () => { setCategory(undefined); setAreas([]); setMuscles([]); setEquipment([]); };
+  const changeAreas = (next: BodyArea[]) => {
+    setAreas(next);
+    setMuscles((selected) => selected.filter((m) => !next.length || next.some((area) => BODY_AREA_MUSCLES[area].includes(m))));
+  };
+  const pickerTitle = picker === "movement" ? "Movement" : picker === "area" ? "Body area" : picker === "muscle" ? "Muscle" : "Equipment";
+  const pickerOptions: { id: string; label: string; selected: boolean; choose: () => void }[] = picker === "movement"
+    ? [
+      { id: "any", label: "All movements", selected: !category, choose: () => { setCategory(undefined); setPicker(null); } },
+      ...GROUPS.map((g) => ({ id: g.id, label: CATEGORY_LABEL[g.id], selected: category === g.id,
+        choose: () => { setCategory(g.id); setPicker(null); } })),
+    ] : picker === "area"
+    ? [
+      { id: "any", label: "All body areas", selected: !areas.length, choose: () => changeAreas([]) },
+      ...(Object.keys(BODY_AREA_LABEL) as BodyArea[]).filter((a) => availableAreas.has(a) || areas.includes(a)).map((a) => ({
+        id: a, label: BODY_AREA_LABEL[a], selected: areas.includes(a), choose: () => changeAreas(toggle(areas, a)),
+      })),
+    ] : picker === "muscle"
+    ? [
+      { id: "any", label: "All muscles", selected: !muscles.length, choose: () => setMuscles([]) },
+      ...muscleOptions.map((m) => ({ id: m, label: MUSCLE_LABEL[m], selected: muscles.includes(m), choose: () => setMuscles(toggle(muscles, m)) })),
+    ] : [
+      { id: "any", label: "All equipment", selected: !equipment.length, choose: () => setEquipment([]) },
+      ...(["none", ...Object.keys(GEAR_NAME)] as (Gear | "none")[]).filter((g) => availableGear.has(g) || equipment.includes(g)).map((g) => ({
+        id: g, label: g === "none" ? "No equipment" : GEAR_NAME[g], selected: equipment.includes(g), choose: () => setEquipment(toggle(equipment, g)),
+      })),
+    ];
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  const foundMoves = typed && !category && !narrowed && onMove
+    ? moves.filter((m) => words.every((w) => m.name.toLowerCase().includes(w))) : [];
+  const showingList = !!category || !!typed || narrowed;
 
   return (
-    <View style={{ gap: space.xxl, paddingTop: space.s }}>
-      {/* What to do here, in one line. */}
-      <Text style={{ color: colors.muted, ...font.body, fontStyle: "italic" }}>
-        {mode !== "edit"
-          ? "Search, or tap a group to see what is in it."
-          : "Change something here and it changes in every workout that uses it."}
-      </Text>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: space.m,
-          minHeight: 54,
-          paddingHorizontal: space.l,
-          borderRadius: radii.pill,
-          borderWidth: 1.5,
-          borderColor: colors.line,
-          backgroundColor: colors.bg,
-        }}
-      >
+    <View style={{ gap: space.l, paddingTop: space.s }}>
+      {opened ? (
+        <>
+          <BackRow label="All movements" onPress={() => setCategory(undefined)} />
+          <Text style={{ color: colors.text, ...font.title }}>{CATEGORY_LABEL[opened.id]}</Text>
+        </>
+      ) : mode === "edit" ? (
+        <Text style={{ color: colors.muted, ...font.small }}>
+          Edit an exercise’s name, current weight, weight increment or saved note. Changes apply in every workout.
+        </Text>
+      ) : null}
+
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 54,
+        paddingHorizontal: space.l, borderRadius: radii.pill, borderWidth: 1.5,
+        borderColor: colors.line, backgroundColor: colors.bg }}>
         <Icon name="search" size={18} color={colors.muted} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search, like squat or dumbbell"
-          placeholderTextColor={colors.muted}
-          accessibilityLabel="Search exercises"
-          autoCorrect={false}
-          autoCapitalize="none"
-          clearButtonMode="while-editing"
-          returnKeyType="search"
-          style={{ flex: 1, minHeight: 54, color: colors.text, fontSize: font.lead.fontSize }}
-        />
+        <TextInput value={query} onChangeText={setQuery}
+          placeholder={category ? `Search ${CATEGORY_LABEL[category].toLowerCase()}` : "Search exercises"}
+          placeholderTextColor={colors.muted} accessibilityLabel="Search exercises"
+          autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" returnKeyType="search"
+          style={{ flex: 1, minHeight: 54, color: colors.text, ...font.body }} />
       </View>
 
-      {typed ? (
-        <View style={{ gap: space.m }}>
-          {(() => {
-            const found = searchExercises(exercises, typed);
-            const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
-            const foundMoves = onMove
-              ? moves.filter((m) => words.every((w) => m.name.toLowerCase().includes(w)))
-              : [];
-            return found.length === 0 && foundMoves.length === 0 ? (
-              <Text style={{ color: colors.muted, fontSize: font.body.fontSize, fontStyle: "italic" }}>Nothing by that name.</Text>
-            ) : (
-              <>
-                {found.length > 0 ? <Rows list={found} mode={mode} inIt={inIt} onPick={onPick} /> : null}
-                {foundMoves.length > 0 ? (
-                  <View style={{ gap: space.s, marginTop: found.length > 0 ? space.m : 0 }}>
-                    <SectionLabel>Mobility</SectionLabel>
-                    <MoveRows list={foundMoves} onPick={onMove!} />
-                  </View>
-                ) : null}
-              </>
-            );
-          })()}
-          {!onCreate || hasName(exercises, typed) ? null : <CreateButton label={`Create “${typed}”`} onPress={() => onCreate(typed)} />}
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.m }}>
+        <Text style={{ color: colors.muted, ...font.small }}>{`${list.length} ${list.length === 1 ? "exercise" : "exercises"}`}</Text>
+        <LinkButton label={filtering ? "Hide filters" : filterCount ? `Filters (${filterCount})` : "Filters"}
+          onPress={() => setFiltering(!filtering)} />
+      </View>
+      {filtering ? (
+        <View style={{ gap: space.s }}>
+          <OpenRow dropdown title="Movement" detail={category ? CATEGORY_LABEL[category] : "All movements"} onPress={() => setPicker("movement")} />
+          <OpenRow dropdown title="Body area" detail={areas.length ? areas.map((a) => BODY_AREA_LABEL[a]).join(", ") : "All body areas"} onPress={() => setPicker("area")} />
+          <OpenRow dropdown title="Muscle" detail={muscles.length ? muscles.map((m) => MUSCLE_LABEL[m]).join(", ") : "All muscles"} onPress={() => setPicker("muscle")} />
+          <OpenRow dropdown title="Equipment" detail={equipment.length ? equipment.map((g) => g === "none" ? "No equipment" : GEAR_NAME[g]).join(", ") : "All equipment"} onPress={() => setPicker("equipment")} />
         </View>
+      ) : narrowed ? (
+        <Text style={{ color: colors.muted, ...font.small }}>
+          {[...areas.map((a) => BODY_AREA_LABEL[a]), ...muscles.map((m) => MUSCLE_LABEL[m]), ...equipment.map((g) => g === "none" ? "No equipment" : GEAR_NAME[g])].join(" · ")}
+        </Text>
+      ) : null}
+      {filterCount ? <LinkButton label="Clear filters" onPress={clearFilters} /> : null}
+      <Sheet visible={picker !== null} title={pickerTitle} closeLabel="Done" onClose={() => setPicker(null)} scrollKey={picker ?? "closed"}>
+        <View style={{ gap: space.s }}>
+          {pickerOptions.map((option) => (
+            <ChoiceRow key={option.id} label={option.label} selected={option.selected} selectionMode={picker === "movement" ? "single" : "multiple"} onPress={option.choose} />
+          ))}
+        </View>
+      </Sheet>
+
+      {showingList ? (
+        <>
+          {list.length === 0 && foundMoves.length === 0 ? (
+            <Text style={{ color: colors.muted, ...font.body }}>No exercises match{narrowed ? " these filters" : " your search"}.</Text>
+          ) : opened && !typed && !narrowed ? (
+            // Headings describe the movement, independent of workout-slot patterns.
+            [...new Set(list.map((e) => movementsOf(e)[0]))].map((movement) => (
+              <View key={movement} style={{ gap: space.s }}>
+                <SectionLabel>{MOVEMENT_LABEL[movement]}</SectionLabel>
+                <Rows list={list.filter((e) => movementsOf(e)[0] === movement)} mode={mode} inIt={inIt} onPick={onPick} />
+              </View>
+            ))
+          ) : <Rows list={list} mode={mode} inIt={inIt} onPick={onPick} />}
+          {foundMoves.length ? <MoveRows list={foundMoves} onPick={onMove!} /> : null}
+          {onCreate && (!typed || (list.length === 0 && foundMoves.length === 0 && !hasName(exercises, typed))) ? (
+            <CreateButton label={typed ? `Create “${typed}”` : "Create your own"} onPress={() => onCreate(typed, opened?.fallback)} />
+          ) : null}
+        </>
       ) : (
         <>
           {suggested.length > 0 ? (
@@ -402,31 +396,20 @@ export function LibraryBrowser({
               <Rows list={suggested} mode={mode} inIt={inIt} onPick={onPick} />
             </View>
           ) : null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.m }}>
+            {GROUPS.map((g) => (
+              <Tile key={g.id} label={CATEGORY_LABEL[g.id]} family={colourFamily(g.id)}
+                detail={`${exercises.filter((e) => categoriesOf(e).includes(g.id)).length} exercises`}
+                onPress={() => setCategory(g.id)} />
+            ))}
+          </View>
           {blocks.length > 0 ? (
-            <View style={{ gap: space.m }}>
+            <View style={{ gap: space.s }}>
               <SectionLabel>Cardio and mobility</SectionLabel>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.m }}>
-                {blocks.map((b) => (
-                  <Tile key={b.id} label={b.label} detail={b.detail} family={b.family} onPress={() => onBlock(b.id)} />
-                ))}
-              </View>
+              {blocks.map((b) => <ChoiceRow key={b.id} family={b.family} label={b.label} detail={b.detail}
+                action="forward" onPress={() => onBlock(b.id)} />)}
             </View>
           ) : null}
-          <View style={{ gap: space.m }}>
-            <SectionLabel>Exercises by body area</SectionLabel>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.m }}>
-              {AREAS.map((a) => (
-                <Tile
-                  key={a.id}
-                  label={a.label}
-                  family={a.family}
-                  also={a.also}
-                  detail={`${exercises.filter((e) => a.patterns.includes(e.patterns[0])).length} exercises`}
-                  onPress={() => setArea(a.id)}
-                />
-              ))}
-            </View>
-          </View>
           {onCreate ? <CreateButton label="Create your own" onPress={() => onCreate("")} /> : null}
         </>
       )}
@@ -485,14 +468,11 @@ function Tile({
   label,
   detail,
   family,
-  also,
   onPress,
 }: {
   label: string;
   detail: string;
   family: Family;
-  /** A second family it holds as much of — arms, pull and push — drawn as the other half, across a diagonal. */
-  also?: Family;
   onPress: () => void;
 }) {
   // In its family's clay, as every exercise is in the library: push orange,
@@ -517,18 +497,9 @@ function Tile({
         opacity: pressed ? dimmed.pressed : 1,
       })}
     >
-      {also ? (
-        // Its second family's clay in the lower right, cut on the diagonal.
-        <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}>
-          <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <Polygon points="100,0 100,100 0,100" fill={CLAY_TONE[also].card} />
-          </Svg>
-        </View>
-      ) : null}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <View style={{ flexDirection: "row", gap: space.s }}>
           <Mark family={family} size={22} color={ink} />
-          {also ? <Mark family={also} size={22} color={ink} /> : null}
         </View>
         <Icon name="forward" size={16} color={ink} />
       </View>
@@ -563,7 +534,7 @@ function Rows({
           key={e.id}
           family={familyOf(e)}
           label={e.name}
-          detail={exerciseTags(e).join(" · ")}
+          detail={[...(needsOf(e).length ? needsOf(e).map((g) => GEAR_NAME[g]) : ["No equipment"]), ...musclesOf(e).map((m) => MUSCLE_LABEL[m])].join(" · ")}
           taken={mode !== "edit" && inIt.has(e.id)}
           action={mode === "add" ? "plus" : mode === "swap" ? "swap" : "forward"}
           accessibilityLabel={mode !== "edit" && inIt.has(e.id) ? undefined : mode === "add" ? `Add ${e.name}` : mode === "swap" ? `Use ${e.name} instead` : e.name}
@@ -649,6 +620,8 @@ const KIND_MAIN: Partial<Record<WorkoutKind, Pattern>> = {
  */
 const WORDS: [RegExp, Pattern][] = [
   [/\b(hanging |lying )?leg raises?\b|\bknee raises?\b/, "abs"],
+  [/\b(carr(y|ies)|suitcase|farmer.?s? walk)\b/, "carry"],
+  [/\bface pulls?\b/, "horizontal_pull"],
   [/\b(split squat|lunges?|step-?ups?)\b/, "lunge"],
   [/\bleg extensions?\b|\bquads?\b|\bsissy\b/, "quads"],
   [/\b(leg|hamstring|nordic) curls?\b|\bhamstrings?\b|\bnordics?\b/, "hamstrings"],
@@ -700,14 +673,14 @@ const WORKS: { family: Family; options: { pattern: Pattern; label: string }[] }[
     family: "legs",
     options: [
       { pattern: "squat", label: "Squat" },
-      { pattern: "hinge", label: "Deadlift" },
+      { pattern: "hinge", label: "Hinge" },
       { pattern: "lunge", label: "Lunge" },
       { pattern: "quads", label: "Quads" },
       { pattern: "hamstrings", label: "Hamstrings" },
       { pattern: "calves", label: "Calves" },
     ],
   },
-  { family: "core", options: [{ pattern: "abs", label: "Abs" }] },
+  { family: "core", options: [{ pattern: "abs", label: "Core" }, { pattern: "carry", label: "Carry" }] },
 ];
 
 /** Make your own: a name, what you lift, what it works. */

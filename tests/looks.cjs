@@ -25,16 +25,13 @@ const theme = load("@/constants/theme");
 // Objects from the sandbox: compared by value.
 const same = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
 
-test("Clay: a sand page, puffy family colours, Bebas for names and M PLUS Rounded for the rest", () => {
-  assert.equal(theme.colors.bg, "#F3ECE2");
+test("Fresh Clay: a cool putty page, puffy family colours, Rubik throughout", () => {
+  assert.equal(theme.colors.bg, "#EEF0F4");
   same(theme.cardOf("pull"), { bg: theme.CLAY_TONE.pull.card, ink: theme.CLAY_TONE.pull.ink });
   assert.equal(theme.fieldColors("legs").wash, theme.CLAY_TONE.legs.deep);
   assert.equal(theme.fieldColors("push").text, theme.CLAY_TONE.push.ink);
   same({ card: theme.radii.card, button: theme.radii.button, action: theme.radii.action }, { card: 26, button: 20, action: 32 });
-  assert.equal(theme.fonts.display, "BebasNeue_400Regular");
-  for (const [role, face] of Object.entries(theme.fonts)) {
-    if (role !== "display") assert.match(face, /^MPLUSRounded1c_/, `${role} is ${face}`);
-  }
+  for (const [role, face] of Object.entries(theme.fonts)) assert.match(face, /^Rubik_/, `${role} is ${face}`);
 });
 
 test("every font Clay names is loaded", () => {

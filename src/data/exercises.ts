@@ -1,5 +1,5 @@
 import type { Gear } from "@/data/kit";
-import type { Movement, Muscle } from "@/data/exercise-tags";
+import { discoveryCategories, type Movement, type Muscle } from "@/data/exercise-tags";
 import type { RepBounds } from "@/data/split";
 
 /**
@@ -60,10 +60,12 @@ export type Exercise = {
   aliases?: string[];
   /**
    * Every movement type this exercise counts as. Most have one; some
-   * genuinely belong to two — a hip thrust is both a hinge and hamstring
-   * work — and appear under both headings in the library and in both slots.
+   * fit more than one workout slot. Library groups come from separate
+   * movement tags, so slot compatibility never pretends to be anatomy.
    */
   patterns: Pattern[];
+  /** Display categories when workout-slot patterns describe a different role. */
+  categories?: Category[];
   /** Equipment chosen for a custom exercise; built-ins use the kit table. */
   equipment?: Gear[];
   /** Discovery tags, independent of the patterns used by workout slots. */
@@ -357,9 +359,9 @@ export const EXERCISES: Exercise[] = [
   // ---------- shoulders ----------
   { id: "lateral_raise", name: "Lateral raise", patterns: ["shoulders"], increment: 2.5, perHand: true,
     aliases: ["side raise", "side lateral raise", "lat raise", "dumbbell lateral raise", "lateral raises"] },
-  { id: "rear_delt_fly", name: "Rear delt fly", patterns: ["shoulders"], increment: 2.5, perHand: true,
+  { id: "rear_delt_fly", categories: ["pull"], name: "Rear delt fly", patterns: ["shoulders"], increment: 2.5, perHand: true,
     aliases: ["reverse fly", "rear delt raise", "bent-over reverse fly", "dumbbell reverse fly"] },
-  { id: "face_pull", name: "Face pull", patterns: ["shoulders", "horizontal_pull"], increment: 5,
+  { id: "face_pull", categories: ["pull"], name: "Face pull", patterns: ["shoulders", "horizontal_pull"], increment: 5,
     aliases: ["face pulls", "rope face pull"] },
   { id: "cable_lateral_raise", name: "Cable lateral raise", patterns: ["shoulders"], increment: 2.5, cue: "One arm at a time, cable across the body.",
     aliases: ["cable side raise", "cable lat raise", "single arm cable lateral raise"] },
@@ -367,17 +369,17 @@ export const EXERCISES: Exercise[] = [
     aliases: ["lateral raise machine", "side raise machine", "lateral delt machine"] },
   { id: "front_raise", name: "Front raise", patterns: ["shoulders"], increment: 2.5, perHand: true,
     aliases: ["dumbbell front raise", "front raises", "front delt raise", "plate front raise"] },
-  { id: "upright_row", name: "Upright row", patterns: ["shoulders"], increment: 2.5, cue: "Stop at chest height.",
+  { id: "upright_row", categories: ["pull"], name: "Upright row", patterns: ["shoulders"], increment: 2.5, cue: "Stop at chest height.",
     aliases: ["upright rows", "barbell upright row", "ez bar upright row"] },
-  { id: "reverse_fly_machine", name: "Reverse fly machine", patterns: ["shoulders"], increment: 5,
+  { id: "reverse_fly_machine", categories: ["pull"], name: "Reverse fly machine", patterns: ["shoulders"], increment: 5, enabled: false,
     aliases: ["reverse pec deck", "rear delt machine", "rear delt fly machine", "reverse machine fly"] },
-  { id: "cable_rear_delt_fly", name: "Cable rear delt fly", patterns: ["shoulders"], increment: 2.5,
+  { id: "cable_rear_delt_fly", categories: ["pull"], name: "Cable rear delt fly", patterns: ["shoulders"], increment: 2.5,
     aliases: ["cable reverse fly", "cable rear delt", "reverse cable crossover"] },
   // Shrugs work the traps: shoulder-girdle work with no row in it, so they sit
   // with the raises rather than turning up as a swap for the day's row.
-  { id: "db_shrug", name: "DB shrug", patterns: ["shoulders"], increment: 2.5, perHand: true,
+  { id: "db_shrug", categories: ["pull"], name: "DB shrug", patterns: ["shoulders"], increment: 2.5, perHand: true,
     aliases: ["dumbbell shrug", "shrug", "shrugs", "dumbbell shrugs", "trap shrug"] },
-  { id: "bb_shrug", name: "BB shrug", patterns: ["shoulders"], increment: 2.5,
+  { id: "bb_shrug", categories: ["pull"], name: "BB shrug", patterns: ["shoulders"], increment: 2.5,
     aliases: ["barbell shrug", "shrug", "shrugs", "barbell shrugs"] },
 
   // ---------- biceps ----------
@@ -615,7 +617,6 @@ export const LEAN: string[] = [
   "incline_push_up",
   "pec_deck",
   "cable_lateral_raise",
-  "reverse_fly_machine",
   "db_shrug",
   "rope_pushdown",
   // Pull
@@ -720,42 +721,18 @@ export const groupOf = (ex: Exercise): Group =>
 
 /**
  * How the exercise list is browsed: the split you train in. Worked out from
- * movement types, so an exercise spanning two — a face pull is shoulder work
- * and a row — is listed under both.
+ * movement types, with display overrides where slot compatibility is misleading.
+ * Shoulder accessories such as face pulls belong to Pull.
  */
-export type Category = "push" | "pull" | "legs" | "core";
-
-const CATEGORY_BY_PATTERN: Record<Pattern, Category> = {
-  horizontal_push: "push",
-  vertical_push: "push",
-  chest_iso: "push",
-  triceps: "push",
-  shoulders: "push",
-  horizontal_pull: "pull",
-  vertical_pull: "pull",
-  biceps: "pull",
-  squat: "legs",
-  hinge: "legs",
-  lunge: "legs",
-  quads: "legs",
-  hamstrings: "legs",
-  calves: "legs",
-  jump: "legs",
-  abs: "core",
-  carry: "core",
-};
+export type Category = "push" | "pull" | "legs" | "hinge" | "carry" | "core";
 
 export const CATEGORY_LABEL: Record<Category, string> = {
-  push: "Push",
-  pull: "Pull",
-  legs: "Legs",
-  core: "Core",
+  push: "Push", pull: "Pull", legs: "Legs", hinge: "Hinge", carry: "Carry", core: "Core",
 };
 
-/** Every category an exercise belongs to, from all of its movement types. */
-export const categoriesOf = (ex: Exercise): Category[] => [
-  ...new Set(ex.patterns.map((p) => CATEGORY_BY_PATTERN[p])),
-];
+/** Display groups come from movement tags, never from convenient workout slots. */
+export const categoriesOf = (ex: Exercise): Category[] =>
+  [...new Set(ex.categories ?? discoveryCategories(ex))];
 
 /** Whether an exercise counts as a given movement type. */
 export const isPattern = (ex: Exercise, pattern: Pattern): boolean =>

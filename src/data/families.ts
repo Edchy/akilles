@@ -1,4 +1,4 @@
-import type { Exercise, Pattern } from "@/data/exercises";
+import { categoriesOf, type Exercise, type Pattern } from "@/data/exercises";
 
 /**
  * The six kinds of exercise the app tells apart by colour and shape: the
@@ -36,6 +36,10 @@ const BY_PATTERN: Record<Pattern, Family> = {
 /** The family a movement type belongs to. */
 export const familyOfPattern = (pattern: Pattern): Family => BY_PATTERN[pattern] ?? "push";
 
-/** A lift's family, from the first movement type it counts as. */
+/** A lift's colour follows its display category, independently of workout slots. */
 export const familyOf = (exercise: Exercise | undefined): Family =>
-  (exercise && BY_PATTERN[exercise.patterns[0]]) || "push";
+  exercise ? colourFamily(categoriesOf(exercise)[0]) : "push";
+
+/** Hinge keeps the lower-body clay; carries keep the trunk-stability clay. */
+export const colourFamily = (category: import("@/data/exercises").Category): Family =>
+  category === "hinge" ? "legs" : category === "carry" ? "core" : category;

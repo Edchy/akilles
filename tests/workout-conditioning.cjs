@@ -315,7 +315,8 @@ test("version 15 cardio records and session notes migrate without losing their v
   };
   const restored = storage.fromSaved(JSON.stringify({ version: 15, state: old }));
   assert.equal(store.noteFor(restored, "treadmill", "cardio"), "Incline 2");
-  assert.equal(restored.active.notes.db_bench, "Only this bench");
+  assert.equal(store.noteFor(restored, "db_bench"), "Only this bench");
+  assert.equal(restored.active.notes.db_bench, undefined);
   assert.equal(restored.active.notes["cardio/treadmill"], undefined);
   assert.equal(store.cardioRecord(restored, restored.active.items[0]).sessions, 8);
   assert.equal(restored.conditioning[store.cardioKey("row", 10)].best, 2200);

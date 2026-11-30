@@ -35,8 +35,8 @@ export const hasClay = (id: string) => id in CLAY;
 /**
  * A stretch in the clay figure's pictures (see `data/clay.ts`). A hold shown in
  * one picture just shows it. A movement in two flips between them by itself,
- * in time with the breath that goes with it, and says which breath — so
- * following the picture is breathing right, with nothing to tap. Still (no
+ * in time with the breath that goes with it. Breathing captions are optional;
+ * the routine can show the breath separately via onBreath. Still (no
  * flipping, no words) when `still`, and with Reduce Motion it rests on the
  * second picture: the stretch itself.
  *
@@ -48,7 +48,7 @@ export function ClayStretch({
   style,
   still,
   fill,
-  words = true,
+  words = false,
   onBreath,
 }: {
   id: string;
@@ -56,7 +56,7 @@ export function ClayStretch({
   still?: boolean;
   /** Fill the box, trimming the picture's empty white sides, so the figure is bigger. */
   fill?: boolean;
-  /** Say the breath under the picture (default); off where the screen says it itself. */
+  /** Optional breathing caption; pictures stay free of text by default. */
   words?: boolean;
   /** The breath being taken now, as it changes: for a screen that says it itself. */
   onBreath?: (breath: Breath | null) => void;

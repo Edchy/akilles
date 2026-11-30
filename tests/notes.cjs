@@ -70,18 +70,41 @@ test("a note survives the workout it was written in", () => {
 });
 
 
-test("today's note overrides the usual note without changing Plan and survives a restart", () => {
+test("a strength note edited during training follows the exercise after restart and finish", () => {
   let s = store.setNote(store.resetToDefault(), "db_bench", "Usual bench");
   s = store.buildWorkout(s);
-  s = store.setSessionNote(s, "db_bench", "Different bench today");
-  assert.equal(store.noteFor(s, "db_bench"), "Usual bench");
-  assert.equal(store.sessionNoteFor(s, "db_bench"), "Different bench today");
+  s = store.setSessionNote(s, "db_bench", "Seat 4, range 3");
+  assert.equal(store.noteFor(s, "db_bench"), "Seat 4, range 3");
   s = storage.fromSaved(storage.toSaved(s));
-  assert.equal(store.sessionNoteFor(s, "db_bench"), "Different bench today");
-  s = store.setSessionNote(s, "db_bench", "");
-  assert.equal(store.sessionNoteFor(s, "db_bench"), "");
   s = store.finishWorkout(s);
-  assert.equal(store.sessionNoteFor(s, "db_bench"), "Usual bench");
+  s = store.buildWorkout(s);
+  assert.equal(store.sessionNoteFor(s, "db_bench"), "Seat 4, range 3");
+  s = store.setSessionNote(s, "db_bench", "");
+  s = store.finishWorkout(s);
+  assert.equal(store.noteFor(s, "db_bench"), "");
+});
+
+test("older strength session notes are promoted on load, including deletions", () => {
+  let s = store.setNote(store.resetToDefault(), "db_bench", "Old settings");
+  s = store.setNote(s, "leg_press", "Seat 2");
+  s = store.buildWorkout(s);
+  s.active.notes = { db_bench: "Seat 4", leg_press: "" };
+  const restored = storage.fromSaved(JSON.stringify({ version: 29, state: s }));
+  assert.equal(store.noteFor(restored, "db_bench"), "Seat 4");
+  assert.equal(store.noteFor(restored, "leg_press"), "");
+  assert.equal(Object.keys(restored.active.notes).length, 0);
+  assert.equal(store.noteFor(store.finishWorkout(restored), "db_bench"), "Seat 4");
+});
+
+test("shared edits replace old session overrides immediately and variations keep separate notes", () => {
+  let s = store.buildWorkout(store.resetToDefault());
+  s.active.notes = { db_bench: "Old session note" };
+  s = store.setNote(s, "db_bench", "Bench 3");
+  s = store.setNote(s, "machine_chest", "Seat 4, range 3");
+  assert.equal(store.sessionNoteFor(s, "db_bench"), "Bench 3");
+  assert.equal(store.sessionNoteFor(s, "machine_chest"), "Seat 4, range 3");
+  s = store.setNote(s, "db_bench", "");
+  assert.equal(store.sessionNoteFor(store.finishWorkout(s), "db_bench"), "");
 });
 
 test("cardio notes edited in a session are shared by every future use of the exercise", () => {

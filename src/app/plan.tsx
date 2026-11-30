@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -22,7 +23,13 @@ type Segment = "modules" | "exercises";
 export default function PlanScreen() {
   const insets = useSafeAreaInsets();
   const barSpace = useBarSpace();
-  const [segment, setSegment] = useState<Segment>("modules");
+  const router = useRouter();
+  const { view } = useLocalSearchParams<{ view?: Segment }>();
+  const segment: Segment = view === "exercises" ? "exercises" : "modules";
+  const scroll = useRef<ScrollView>(null);
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [segment]);
   // Frozen while a row is being dragged, or the drag would scroll the page too.
   const [dragging, setDragging] = useState(false);
   useEffect(() => {
@@ -36,6 +43,7 @@ export default function PlanScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
     <ScrollView
+      ref={scroll}
       scrollEnabled={!dragging}
       keyboardShouldPersistTaps="handled"
       style={{ flex: 1, backgroundColor: colors.bg }}
@@ -56,7 +64,7 @@ export default function PlanScreen() {
           { value: "exercises", label: "Library" },
         ]}
         value={segment}
-        onChange={setSegment}
+        onChange={(value: Segment) => router.setParams({ view: value })}
       />
 
       {/* The first time the Library is seen, a line on what it is (see `components/tips.tsx`).

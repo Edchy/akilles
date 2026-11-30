@@ -663,9 +663,9 @@ function BigButton({
     <Button
       label={label}
       kind={primary ? "primary" : "secondary"}
-      // The day's clay, its word in the warm ink.
-      fill={primary ? CLAY_TONE[primary].card : undefined}
-      onFill={primary ? CLAY_TONE[primary].ink : colors.bg}
+      // Fresh Clay: colour lives only on the cards, so the page's one button is ink.
+      fill={primary ? colors.cloud : undefined}
+      onFill={primary ? colors.ink : colors.bg}
       // Start is the answer nearly every time, so it takes twice the room.
       flex={primary ? 2 : 1}
       size="large"

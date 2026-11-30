@@ -386,6 +386,8 @@ export function ChoiceRow({
   detail,
   family,
   current,
+  selected,
+  selectionMode = "multiple",
   taken,
   action,
   accessibilityLabel,
@@ -397,6 +399,9 @@ export function ChoiceRow({
   family?: Family;
   /** The one in use now: outlined, "Now". */
   current?: boolean;
+  /** A checked option in a multi-select list; distinct from the exercise in use. */
+  selected?: boolean;
+  selectionMode?: "single" | "multiple";
   /** Already in the workout: can't be picked again. */
   taken?: boolean;
   /** What a tap does, at the end of the row. */
@@ -405,12 +410,13 @@ export function ChoiceRow({
   onPress: () => void;
 }) {
   const tone = family ? CLAY_TONE[family] : { card: colors.surface, ink: colors.text };
+  const picked = !!current || !!selected;
   const blocked = !!taken && !current;
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? (blocked ? `${label}, already in this workout` : current ? `${label}, the one now` : label)}
-      accessibilityState={{ selected: !!current, disabled: blocked }}
+      accessibilityRole={selected === undefined ? "button" : selectionMode === "single" ? "radio" : "checkbox"}
+      accessibilityLabel={accessibilityLabel ?? (blocked ? `${label}, already in this workout` : current ? `${label}, the one now` : selected ? `${label}, selected` : label)}
+      accessibilityState={{ selected: picked, checked: selected, disabled: blocked }}
       disabled={blocked}
       onPress={onPress}
       style={({ pressed }) => ({
@@ -424,14 +430,14 @@ export function ChoiceRow({
         borderCurve: "continuous",
         backgroundColor: tone.card,
         borderWidth: stroke.outline,
-        borderColor: current ? tone.ink : "transparent",
+        borderColor: picked ? tone.ink : "transparent",
         boxShadow: family ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
         transform: [{ translateY: family && pressed ? SINK : 0 }],
         opacity: blocked ? dimmed.disabled : pressed && !family ? dimmed.pressed : 1,
       })}
     >
       <View style={{ flex: 1, gap: space.xxs }}>
-        <Text variant="body" style={{ color: tone.ink, fontWeight: current ? "800" : "600" }}>
+        <Text variant="body" style={{ color: tone.ink, fontWeight: picked ? "800" : "600" }}>
           {label}
         </Text>
         {detail ? (
@@ -444,6 +450,8 @@ export function ChoiceRow({
         <Text ui variant="small" style={{ color: tone.ink, fontWeight: "800" }}>
           Now
         </Text>
+      ) : selected ? (
+        <Icon name="check" size={18} color={tone.ink} />
       ) : blocked ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
           <Icon name="check" size={16} color={tone.ink} />

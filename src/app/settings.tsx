@@ -8,13 +8,12 @@ import { BackButton, ConfirmRemove } from "@/components/buttons";
 import { useBarSpace } from "@/components/bottom-bar";
 import { useOpenIntro } from "@/components/intro";
 import { COLUMN } from "@/components/screen";
-import { PlansSheet } from "@/components/plans-sheet";
 import { OpenRow, Section, Sheet } from "@/components/sheet";
 import { TestMode } from "@/components/test-mode";
 import { TEST_MODE_OFFERED } from "@/store/test-mode";
 import { Text } from "@/components/text";
 import { colors, space, screenEdge } from "@/constants/theme";
-import { forgetBody, loopInUse, loopName, loopsOf, useSession } from "@/store/session";
+import { forgetBody, useSession } from "@/store/session";
 
 /**
  * Everything you set once and rarely touch, in one place, so the screens you
@@ -27,8 +26,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { state, setState } = useSession();
   const openIntro = useOpenIntro();
-  const [sheet, setSheet] = useState<"plan" | "backup" | "test" | "body" | null>(null);
-  const others = loopsOf(state).length - 1;
+  const [sheet, setSheet] = useState<"backup" | "test" | "body" | null>(null);
 
   // Said at the start, for first weights only: shown so it can be taken back.
   const body =
@@ -50,14 +48,6 @@ export default function SettingsScreen() {
       }}
     >
       <BackButton accessibilityLabel="Back to Profile" onPress={() => router.back()} />
-
-      <Section label="Your plan">
-        <OpenRow
-          title={loopName(state, loopInUse(state))}
-          detail={others > 0 ? `${others === 1 ? "One other plan" : `${others} other plans`} waiting. Switch, add or rename.` : "Add a plan, or rename this one."}
-          onPress={() => setSheet("plan")}
-        />
-      </Section>
 
       <Section label="About Klay">
         <OpenRow title="How Klay works" detail="A one-minute film" onPress={openIntro} />
@@ -86,7 +76,6 @@ export default function SettingsScreen() {
         ) : null}
       </Section>
 
-      <PlansSheet visible={sheet === "plan"} onClose={() => setSheet(null)} />
       <Sheet
         visible={sheet === "backup"}
         title="Backup"

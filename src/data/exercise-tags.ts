@@ -1,4 +1,4 @@
-import type { Exercise, Pattern } from "@/data/exercises";
+import type { Category, Exercise, Pattern } from "@/data/exercises";
 
 /** Discovery vocabulary. These tags never decide workout substitutions or rep ranges. */
 export const MOVEMENT_LABEL = {
@@ -6,7 +6,7 @@ export const MOVEMENT_LABEL = {
   horizontal_pull: "Horizontal pull", vertical_pull: "Vertical pull",
   squat: "Squat", hinge: "Hip hinge", lunge: "Lunge",
   chest_fly: "Chest fly", shoulder_raise: "Shoulder raise", rear_delt_fly: "Rear delt fly",
-  shrug: "Shoulder shrug", elbow_flexion: "Elbow flexion", elbow_extension: "Elbow extension",
+  shrug: "Shoulder shrug", upright_row: "Upright row", elbow_flexion: "Elbow flexion", elbow_extension: "Elbow extension",
   knee_extension: "Knee extension", knee_flexion: "Knee flexion", calf_raise: "Calf raise",
   hip_extension: "Hip extension", hip_abduction: "Hip abduction", hip_adduction: "Hip adduction",
   hip_flexion: "Hip flexion", trunk_flexion: "Trunk flexion", rotation: "Rotation",
@@ -16,13 +16,39 @@ export const MOVEMENT_LABEL = {
 export type Movement = keyof typeof MOVEMENT_LABEL;
 
 export const MUSCLE_LABEL = {
-  chest: "Chest", lats: "Lats", upper_back: "Upper back", shoulders: "Shoulders",
+  chest: "Chest", lats: "Lats", upper_back: "Upper back", shoulders: "Delts",
   biceps: "Biceps", triceps: "Triceps", forearms: "Forearms", quads: "Quadriceps",
   hamstrings: "Hamstrings", glutes: "Glutes", adductors: "Inner thighs",
   calves: "Calves", abs: "Abdominals", obliques: "Obliques", lower_back: "Lower back",
   hip_flexors: "Hip flexors",
 } as const;
 export type Muscle = keyof typeof MUSCLE_LABEL;
+
+/** Broad regions answer everyday searches; muscles remain a separate layer. */
+export const BODY_AREA_LABEL = {
+  chest: "Chest", back: "Back", shoulders: "Shoulders", arms: "Arms",
+  thighs: "Thighs", hips: "Hips", calves: "Lower legs", core: "Core",
+} as const;
+export type BodyArea = keyof typeof BODY_AREA_LABEL;
+
+export const BODY_AREA_MUSCLES: Record<BodyArea, readonly Muscle[]> = {
+  chest: ["chest"], back: ["lats", "upper_back", "lower_back"],
+  shoulders: ["shoulders"], arms: ["biceps", "triceps", "forearms"],
+  thighs: ["quads", "hamstrings", "adductors"], hips: ["glutes", "hip_flexors"],
+  calves: ["calves"], core: ["abs", "obliques"],
+};
+
+export const MUSCLE_ALIASES: Partial<Record<Muscle, string[]>> = {
+  chest: ["pecs", "pectorals"], shoulders: ["delts", "deltoids"],
+  quads: ["quads"], hamstrings: ["hams"], abs: ["abs"],
+};
+
+export const bodyAreasOf = (ex: Exercise): BodyArea[] => {
+  const muscles = musclesOf(ex);
+  return (Object.keys(BODY_AREA_LABEL) as BodyArea[])
+    .filter((area) => BODY_AREA_MUSCLES[area].some((muscle) => muscles.includes(muscle)));
+};
+
 
 // Conservative family defaults for older and custom entries. Add explicit
 // exercise-level tags when a movement differs; never infer anatomy from its name.
@@ -65,7 +91,7 @@ const SPECIFIC: Record<string, Tags> = {
   face_pull: { movements: ["horizontal_pull"], muscles: ["shoulders", "upper_back"] },
   db_shrug: { movements: ["shrug"], muscles: ["upper_back"] },
   bb_shrug: { movements: ["shrug"], muscles: ["upper_back"] },
-  upright_row: { movements: ["shoulder_raise"], muscles: ["shoulders", "upper_back"] },
+  upright_row: { movements: ["upright_row"], muscles: ["shoulders", "upper_back"] },
   straight_arm_pulldown: { muscles: ["lats"] }, db_pullover: { muscles: ["lats", "chest"] },
   dead_hang: { muscles: ["forearms", "lats", "shoulders"] },
   scap_pullup: { muscles: ["lats", "upper_back", "shoulders"] },
@@ -90,3 +116,19 @@ export const movementsOf = (ex: Exercise): Movement[] => [...new Set(
 export const musclesOf = (ex: Exercise): Muscle[] => [...new Set(
   ex.muscles ?? SPECIFIC[ex.id]?.muscles ?? ex.patterns.flatMap((p) => MUSCLES[p]),
 )];
+
+/** The browsing group is distinct from muscles and workout-slot compatibility. */
+const CATEGORY_BY_MOVEMENT: Record<Movement, Category> = {
+  horizontal_press: "push", vertical_press: "push", chest_fly: "push",
+  shoulder_raise: "push", elbow_extension: "push",
+  horizontal_pull: "pull", vertical_pull: "pull", rear_delt_fly: "pull",
+  shrug: "pull", upright_row: "pull", elbow_flexion: "pull",
+  squat: "legs", lunge: "legs", knee_extension: "legs", knee_flexion: "legs",
+  calf_raise: "legs", hip_abduction: "legs", hip_adduction: "legs", jump: "legs",
+  hinge: "hinge", hip_extension: "hinge", carry: "carry",
+  hip_flexion: "core", trunk_flexion: "core", rotation: "core",
+  anti_rotation: "core", anti_extension: "core", lateral_stability: "core", throw: "core",
+};
+
+export const discoveryCategories = (ex: Exercise): Category[] =>
+  [...new Set(movementsOf(ex).map((m) => CATEGORY_BY_MOVEMENT[m]))];

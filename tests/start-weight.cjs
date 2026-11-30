@@ -160,3 +160,59 @@ test("a new lift starts from the same lift on other gear, at 85%", () => {
   const other = start.firstWeight(byId("bench"), [{ exercise: byId("db_floor_press"), weight: 80 }]);
   assert.notEqual(other, 190);
 });
+
+test("explicit relationships survive renames and distinguish related movement from equipment changes", () => {
+  const { relationshipOf, relatedExerciseIds } = load("@/data/exercise-relations");
+  const { similarity } = load("@/lib/similar");
+  for (const id of relatedExerciseIds()) assert.ok(byId(id), id);
+  assert.equal(relationshipOf(byId("rdl"), byId("db_rdl")), "same");
+  assert.equal(relationshipOf(byId("deadlift"), byId("kb_single_leg_rdl")), "related");
+  assert.equal(relationshipOf(byId("bench"), byId("kb_floor_press")), "related");
+  assert.equal(relationshipOf(byId("deadlift"), byId("db_curl")), undefined);
+  const renamed = { ...byId("rdl"), name: "My favourite lift" };
+  const trained = [{ exercise: renamed, weight: 100 }];
+  assert.equal(start.firstWeight(byId("db_rdl"), trained), start.firstWeight(byId("db_rdl"), [{ ...trained[0], exercise: byId("rdl") }]));
+  assert.equal(similarity(byId("db_rdl"), renamed), similarity(byId("db_rdl"), byId("rdl")));
+  // An unregistered custom exercise gets no inferred conversion from its name.
+  assert.equal(relationshipOf({ id: "custom_deadlift", name: "Deadlift" }, byId("deadlift")), undefined);
+});
+
+test("the new single-leg kettlebell lift learns conservatively from actual deadlift training", () => {
+  let state = store.resetToDefault();
+  const empty = store.nextWeight(state, "kb_single_leg_rdl");
+  const record = (id, weight) => ({ exerciseId: id, weight, rung: 0, downStreak: 0, deloads: 0, lastTrainedAt: 100 });
+  state = { ...state, history: { [store.key("deadlift", "6-10")]: record("deadlift", 150) } };
+  const learnt = store.nextWeight(state, "kb_single_leg_rdl");
+  assert.ok(learnt > empty && learnt < 150 / 4, `${empty} → ${learnt}`);
+  assert.equal(learnt % byId("kb_single_leg_rdl").increment, 0);
+  state.history[store.key("kb_single_leg_rdl", "6-10")] = record("kb_single_leg_rdl", 12);
+  state.history[store.key("deadlift", "6-10")].weight = 250;
+  assert.equal(store.nextWeight(state, "kb_single_leg_rdl"), 12, "own history wins");
+  state = store.setExerciseWeight(state, "kb_single_leg_rdl", 8);
+  assert.equal(store.nextWeight(state, "kb_single_leg_rdl"), 8, "manual weight wins");
+});
+
+test("related evidence beats unrelated strength and invalid weights do not seed a new lift", () => {
+  const target = byId("kb_single_leg_rdl");
+  const relative = { exercise: byId("deadlift"), weight: 100 };
+  const withUnrelated = [relative, { exercise: byId("leg_press"), weight: 1000 }];
+  assert.equal(start.firstWeight(target, [relative]), start.firstWeight(target, withUnrelated));
+  const invalid = [NaN, Infinity, -10, 0].map((weight) => ({ exercise: byId("deadlift"), weight }));
+  assert.equal(start.firstWeight(target, invalid), start.startGuess(target));
+});
+
+test("the most recent close equipment alternative supplies the estimate, independent of list order", () => {
+  const trained = [{ exercise: byId("rdl"), weight: 100, lastTrainedAt: 200 },
+    { exercise: byId("db_rdl"), weight: 10, lastTrainedAt: 100 }];
+  assert.equal(start.firstWeight(byId("kb_rdl"), trained), start.firstWeight(byId("kb_rdl"), trained.slice().reverse()));
+  assert.equal(start.firstWeight(byId("kb_rdl"), trained), 40);
+});
+
+test("estimates use the weight actually performed rather than an unperformed increase", () => {
+  let state = store.resetToDefault();
+  state.history[store.key("rdl", "6-10")] = {
+    exerciseId: "rdl", weight: 200, rung: 0, downStreak: 0, deloads: 0, lastTrainedAt: 100,
+    lastPerformed: { weight: 100, reps: [8, 8, 8], target: 8 },
+  };
+  assert.equal(store.nextWeight(state, "kb_rdl"), 40);
+});

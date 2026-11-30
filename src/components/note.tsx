@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { Sheet, TextButton } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
 import { colors, fonts, font, space, radii, dimmed } from "@/constants/theme";
-import { NOTE_MAX, noteFor, setNote, sessionNoteFor, setSessionNote, useSession } from "@/store/session";
+import { NOTE_MAX, setNote, sessionNoteFor, useSession } from "@/store/session";
 
 /**
  * Notes to yourself: one per exercise or machine — "speed 10.5, incline 1",
@@ -73,20 +73,18 @@ export function NoteField({
   id,
   kind = "lift",
   autoFocus,
-  sessionOnly = false,
   hint,
   onDone,
 }: {
   id: string;
   kind?: Kind;
   autoFocus?: boolean;
-  sessionOnly?: boolean;
   hint: string;
   onDone?: () => void;
 }) {
   const { state, setState } = useSession();
   // Kept here as typed: the store trims what it shows, not what you type.
-  const [draft, setDraft] = useState(() => sessionOnly || kind === "cardio" ? sessionNoteFor(state, id, kind) : noteFor(state, id, kind));
+  const [draft, setDraft] = useState(() => sessionNoteFor(state, id, kind));
 
   return (
     <View style={{ gap: space.m }}>
@@ -95,7 +93,7 @@ export function NoteField({
         onChangeText={(text) => {
           const line = text.replace(/\s*\n\s*/g, " ");
           setDraft(line);
-          setState((s) => sessionOnly ? setSessionNote(s, id, line, kind) : setNote(s, id, line, kind));
+          setState((s) => setNote(s, id, line, kind));
         }}
         autoFocus={autoFocus}
         multiline
@@ -104,7 +102,7 @@ export function NoteField({
         onSubmitEditing={onDone}
         maxLength={NOTE_MAX}
         accessibilityLabel="Note"
-        placeholder="Speed, seat height, grip — whatever helps next time"
+        placeholder="Seat 4, range 3 — settings to remember"
         placeholderTextColor={colors.faint}
         selectionColor={colors.text}
         style={{
@@ -142,7 +140,6 @@ export function NoteSheet({
   onClose: () => void;
 }) {
   const { state, setState } = useSession();
-  const shared = kind === "cardio";
   const has = !!sessionNoteFor(state, id, kind);
 
   return (
@@ -154,15 +151,14 @@ export function NoteSheet({
             id={id}
             kind={kind}
             autoFocus
-            sessionOnly={!shared}
-            hint={shared ? `Saved for ${name} in every workout.` : "For this session only. To keep a note for every time, open the exercise on the Plan tab."}
+            hint={`Remember settings or technique for next time. Saved for ${name} everywhere you use it.`}
             onDone={onClose}
           />
           {has ? (
             <TextButton
               label="Delete note"
               onPress={() => {
-                setState((s) => shared ? setNote(s, id, "", kind) : setSessionNote(s, id, "", kind));
+                setState((s) => setNote(s, id, "", kind));
                 onClose();
               }}
             />

@@ -286,7 +286,7 @@ export const TWIN: Record<string, string> = {
   kb_goblet_squat: "goblet_squat",
   kb_press: "db_shoulder",
   kb_row: "db_row",
-  kb_floor_press: "db_bench",
+  kb_floor_press: "db_floor_press",
   double_kb_press: "db_shoulder",
   double_kb_front_squat: "db_front_squat",
   kb_single_leg_rdl: "single_leg_rdl",

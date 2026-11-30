@@ -12,4 +12,9 @@ export const LINE: Record<string, number> = {
   MPLUSRounded1c_500Medium: 1.09,
   MPLUSRounded1c_700Bold: 1.09,
   MPLUSRounded1c_800ExtraBold: 1.09,
+  Rubik_400Regular: 1.01,
+  Rubik_500Medium: 1.01,
+  Rubik_600SemiBold: 1.01,
+  Rubik_700Bold: 1.01,
+  Rubik_800ExtraBold: 1.013,
 };

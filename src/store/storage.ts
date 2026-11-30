@@ -238,7 +238,8 @@ export const keepAside = async (state: SessionState): Promise<void> => {
 // 28: every workout opens with Daily after its cardio; the general warm-up is retired
 //     for it, and Kettlebell Flow opens on Daily alone — see `toDaily`.
 // 29: the easy plan opens on Quick daily, not the whole of Daily — see `toQuickDaily`.
-const VERSION = 29;
+// 30: strength notes are shared everywhere; retain notes from an open session.
+const VERSION = 30;
 
 /**
  * Version 14: lifts for training away from a gym. They start in the library
@@ -800,6 +801,14 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
     }
     if (saved.version < 28) migrated = toDaily(migrated);
     if (saved.version < 29) migrated = toQuickDaily(migrated);
+    if (saved.version < 30 && migrated.active?.notes) {
+      const notes = { ...migrated.notes };
+      for (const [key, value] of Object.entries(migrated.active.notes)) {
+        if (value.trim()) notes[key] = value;
+        else delete notes[key];
+      }
+      migrated = { ...migrated, notes, active: { ...migrated.active, notes: {} } };
+    }
     return correctTreadmillTarget(saved.version < 17 ? { ...migrated, treadmillTargetRevision: undefined } : migrated);
   } catch {
     return "invalid";

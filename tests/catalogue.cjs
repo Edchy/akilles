@@ -62,7 +62,7 @@ const v10Hidden = V10.filter((id) => !v10Lean.includes(id));
 
 /** The common lifts the user asked to have in the catalogue from the start. */
 const APPROVED = [
-  "push_up", "pec_deck", "cable_lateral_raise", "reverse_fly_machine", "db_shrug",
+  "push_up", "pec_deck", "cable_lateral_raise", "db_shrug",
   "preacher_curl", "tbar_row", "smith_squat", "hip_abduction", "glute_bridge", "crunch",
   "ab_wheel",
 ];
