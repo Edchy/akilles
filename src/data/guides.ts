@@ -868,8 +868,8 @@ const LIFTS: Record<string, Guide> = {
   ),
   ab_machine: g(
     [
-      "Hips square, chest against the pad.",
-      "Rotate the torso through a comfortable range.",
+      "Sit tall, chest against the support, and hold the handles.",
+      "Keep the chest supported as you turn the seat and knees together through a comfortable range.",
       "Return slowly and switch sides.",
     ],
     "Twisting beyond where it feels good.",
@@ -1098,7 +1098,7 @@ const OWN: Record<string, string> = {
 };
 
 /** The standard itself, for a movement with no line of its own. */
-const OWN_ANY = "Lower it slowly and hold where it's hardest.";
+const OWN_ANY = "Two seconds down, pause a second where it's hardest, then up with control.";
 
 /**
  * Where a holds lift is held, with `{s}` for how long: "2 seconds". Once its

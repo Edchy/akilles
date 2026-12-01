@@ -31,6 +31,7 @@ import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { SessionContext } from "@/store/session";
 import { TestModeContext, useTestMode, type TestModeValue } from "@/store/test-mode";
 import { useSaved } from "@/store/use-saved";
+import { setSoundLevel } from "@/lib/sound-level";
 
 
 function Shell() {
@@ -77,7 +78,11 @@ function Shell() {
             <Stack.Screen name="profile" options={{ gestureEnabled: false, animation: "none" }} />
             {/* A swipe in a workout moves between its cards; from the edge of
                 the screen it must not also mean "go back". */}
-            <Stack.Screen name="workout" options={{ gestureEnabled: false }} />
+            {/* Into and out of a workout by a short fade, not a slide: a
+                sideways slide is what turning a card does, so starting looked
+                like the deck turning. Faded, the first card simply takes the
+                day card's place. */}
+            <Stack.Screen name="workout" options={{ gestureEnabled: false, animation: "fade", animationDuration: 260 }} />
           </Stack>
           {hidden ? null : <BottomBar><TabButtons /></BottomBar>}
         </View>
@@ -107,6 +112,10 @@ export default function RootLayout() {
       deactivateKeepAwake("workout").catch(() => {});
     };
   }, [working]);
+  // What may sound, kept in step with the setting: muting takes effect at
+  // once, mid-line included (see `lib/chime.ts`).
+  const sound = state.sound ?? "voice";
+  useEffect(() => setSoundLevel(sound), [sound]);
   // The face ships inside the bundle, so this is as quick as the read below.
   // A font that fails to load falls back to the system face rather than
   // holding the app on a blank screen.

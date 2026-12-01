@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Animated,
   Easing,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -17,13 +18,19 @@ import { Option } from "@/components/place";
 import { COLUMN } from "@/components/screen";
 import { SectionLabel } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { colors, fonts, radii, font, space, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, fonts, radii, font, space, dimmed } from "@/constants/theme";
+import type { Family } from "@/data/families";
+import { Mark } from "@/components/mark";
+import { FORM } from "@/data/form";
+import { SOUND_CHOICES } from "@/data/sound";
 import { BODYWEIGHT_RANGE, type Experience, type Lifter, type PushUps, type Sex } from "@/lib/start-weight";
 import { address, where, type Where } from "@/lib/home-screen";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import {
   applyPlan,
   seeIntro,
+  setSound as setSoundTo,
+  type Sound,
   useSession,
   wantsOnboarding,
   type Answers,
@@ -32,17 +39,21 @@ import { PRESS_SCALE } from "@/constants/motion";
 import { haptic } from "@/lib/haptics";
 
 /**
- * The first launch, as one flow from the film to the first workout:
+ * The first launch, as one flow from hello to the first workout:
  *
- *   The film                       the body says hello: why move, the gym's
- *                                  fear, and the app's one move (see `intro.tsx`)
+ *   Welcome                        Klay, everyone in clay, and what it is,
+ *                                  isn't, gives and asks, on one page
+ *   The film                       only if asked for from Welcome: why move,
+ *                                  the gym's fear, the app's one move (`intro.tsx`)
  *   Put Klay on your Home Screen   only in a browser tab: how to open it full
  *                                  screen (see `lib/home-screen.ts`) — before
  *                                  any answers, so none are left behind
  *   Have you lifted weights?       new, a little, for a while — or not sure
  *   A little about you             weight and sex — or rather not say
  *   Push-ups                       how many in a row, or not sure
- *   You're ready.                  the whole app in a sentence, then Start
+ *   Should Klay talk to you?       the voice, chimes only, or silent
+ *   You're ready.                  the whole app in a sentence, the one rule
+ *                                  every rep keeps, then Start
  *
  * Written for someone a bit scared of the gym, whom nobody ever showed what
  * to do: there are no wrong answers, and nothing promises results.
@@ -63,13 +74,22 @@ import { haptic } from "@/lib/haptics";
 export function Onboarding() {
   const { state, setState } = useSession();
   if (!wantsOnboarding(state)) return null;
-  return <Steps onDone={(answers) => setState((s) => seeIntro(applyPlan(s, answers)))} />;
+  return (
+    <Steps
+      onDone={(answers, sound) =>
+        setState((s) => {
+          const planned = seeIntro(applyPlan(s, answers));
+          return sound ? setSoundTo(planned, sound) : planned;
+        })
+      }
+    />
+  );
 }
 
-type Step = "film" | "home" | "lifted" | "body" | "pushups" | "ready";
+type Step = "welcome" | "film" | "home" | "lifted" | "body" | "pushups" | "sound" | "ready";
 
 /** The steps the progress line counts. */
-const ALONG: Step[] = ["lifted", "body", "pushups", "ready"];
+const ALONG: Step[] = ["lifted", "body", "pushups", "sound", "ready"];
 const EXPERIENCE_LABEL: Record<Experience, string> = {
   new: "No, I'm new to this",
   some: "A little",
@@ -102,9 +122,9 @@ const placeOnLine = (step: Step): number => ALONG.indexOf(step);
 
 const tap = () => haptic.tick();
 
-function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
+function Steps({ onDone }: { onDone: (answers: Answers, sound?: Sound) => void }) {
   const insets = useSafeAreaInsets();
-  const [trail, setTrail] = useState<Step[]>(["film"]);
+  const [trail, setTrail] = useState<Step[]>(["welcome"]);
   const [forward, setForward] = useState(true);
   const [experience, setExperience] = useState<Experience | null>(null);
   const [weightText, setWeightText] = useState("");
@@ -114,6 +134,7 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
   const [weightTyped, setWeightTyped] = useState(false);
   const [sex, setSex] = useState<Sex | "unsaid" | undefined>(undefined);
   const [pushUps, setPushUps] = useState<PushUps | "unsure" | undefined>(undefined);
+  const [sound, setSound] = useState<Sound | undefined>(undefined);
   const [place] = useState(where);
 
   const step = trail[trail.length - 1];
@@ -134,12 +155,14 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
   };
   // The plan itself is not a question: Push, Pull, Legs at a gym.
   const answers: Answers = { home: null, time: "long", easy: [], lifter };
-  const finish = () => onDone(answers);
+  const finish = () => onDone(answers, sound);
   // From the film to the questions (by way of the Home Screen, in a browser).
   const afterFilm = () => go(place === "app" ? "lifted" : "home");
 
   const page = (() => {
     switch (step) {
+      case "welcome":
+        return <Welcome onBegin={afterFilm} onFilm={() => go("film")} />;
       case "film":
         // The film first: it says why, and sets the tone for the rest (see `intro.tsx`).
         return (
@@ -257,6 +280,28 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
                 onPress={() => {
                   tap();
                   setPushUps(x);
+                  go("sound");
+                }}
+              />
+            ))}
+          </Page>
+        );
+      case "sound":
+        // Asked, not assumed: a phone that starts talking in a quiet gym is
+        // the wrong surprise. Mute is at the top of every workout, too.
+        return (
+          <Page
+            title="Should Klay talk to you?"
+            body="In a workout, Klay can talk you through stretches and remind you to slow down each set. It lowers your music only while it speaks."
+          >
+            {SOUND_CHOICES.map((c) => (
+              <Option
+                key={c.sound}
+                label={c.label}
+                on={sound === c.sound}
+                onPress={() => {
+                  tap();
+                  setSound(c.sound);
                   go("ready");
                 }}
               />
@@ -264,14 +309,15 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
           </Page>
         );
       case "ready":
-        // The whole app in a sentence, in the film's words: Start, slowly, a circle.
+        // The whole app in a sentence, then the one rule every rep keeps.
         return (
           <Page
             art={<Ready />}
             title="You're ready."
             body={
-              "Each day, open Klay and tap Start. Do what the card says, slowly, and tap a circle after each set. That's all.\n\n" +
-              "You start small, with three exercises a day. Klay adds more when you're ready, never without asking."
+              "Tap Start, do what the card says, and tap a circle after each set.\n\n" +
+              `Every rep: ${FORM.rule.charAt(0).toLowerCase()}${FORM.rule.slice(1)}\n\n` +
+              FORM.ego
             }
             action={{ label: "Start", onPress: finish }}
           />
@@ -284,6 +330,8 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
   return (
     <Modal visible animationType="fade" presentationStyle="fullScreen">
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+        {/* Welcome has nothing to go back to, skip or count: its room goes to the pitch. */}
+        {step === "welcome" ? null : (
         <View
           style={{
             height: 44,
@@ -334,6 +382,7 @@ function Steps({ onDone }: { onDone: (answers: Answers) => void }) {
             ) : null}
           </View>
         </View>
+        )}
         <Enter key={trail.length + String(step)} forward={forward}>
           {page}
         </Enter>
@@ -532,6 +581,130 @@ function Ready() {
       style={{ alignItems: "center", paddingTop: space.s, paddingBottom: space.l }}
     >
       <ClayPicture source={READY} width={side} />
+    </View>
+  );
+}
+
+// ---- welcome ----
+
+/**
+ * Everyone in clay, together (art/clay/together-*.png, made ready by
+ * art/welcome-export.mjs), and the same picture with only the heads that
+ * stand in front of the name cut out: laid one on the other with the name
+ * between, the letters weave through the group.
+ */
+const TOGETHER = require("../../assets/clay/together.webp");
+const TOGETHER_FRONT = require("../../assets/clay/together-front.webp");
+/** The name's size and height on the picture, as shares of its width (see the export's printout). */
+const NAME = { size: 0.25, top: 0.0 };
+
+/**
+ * What Klay is, in four words, in four of the deck's own colours and shapes:
+ * it shows you how, it's ready the moment you are, it grows as you do
+ * (data/growth.ts, the chains, the weights), and it's yours to change.
+ */
+const PITCH: { family: Family; big: string; line: string }[] = [
+  { family: "push", big: "Shown", line: "Every exercise, and how it's done." },
+  { family: "pull", big: "Ready", line: "Start easy. Klay says what to do." },
+  { family: "legs", big: "Grows", line: "Adds exercises and weight as you go." },
+  { family: "cardio", big: "Yours", line: "Change anything, or build your own." },
+];
+
+/**
+ * The first thing a new phone sees: the name woven through everyone in
+ * clay, the slogan and what Klay is in a line, then what it gives in four
+ * coloured tiles, so you know what this is before it asks you anything.
+ * Begin goes to the questions; the film waits behind a link for whoever
+ * wants it (and in Settings). At large text it scrolls, the button staying put.
+ */
+function Welcome({ onBegin, onFilm }: { onBegin: () => void; onFilm: () => void }) {
+  const { width } = useWindowDimensions();
+  // Edge to edge: the group is the page's picture, not an illustration in it.
+  const side = Math.min(width, COLUMN);
+  const { width: w, height: h } = Image.resolveAssetSource(TOGETHER);
+  const tall = (side * h) / w;
+  const size = side * NAME.size;
+  return (
+    <>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          width: "100%",
+          maxWidth: COLUMN,
+          alignSelf: "center",
+          paddingHorizontal: space.xl,
+          paddingBottom: space.l,
+        }}
+      >
+        <View style={{ alignSelf: "center", width: side, height: tall, marginHorizontal: -space.xl }}>
+          <Image aria-hidden source={TOGETHER} style={{ position: "absolute", width: side, height: tall }} />
+          <Text
+            accessibilityRole="header"
+            accessibilityLabel="Klay"
+            maxFontSizeMultiplier={1}
+            style={{
+              position: "absolute",
+              top: side * NAME.top,
+              width: side,
+              textAlign: "center",
+              color: colors.text,
+              fontFamily: fonts.display,
+              fontSize: size,
+              lineHeight: size * 1.05,
+              letterSpacing: -size * 0.02,
+            }}
+          >
+            KLAY
+          </Text>
+          <Image aria-hidden source={TOGETHER_FRONT} style={{ position: "absolute", width: side, height: tall }} />
+        </View>
+        <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.display, textAlign: "center", marginTop: space.m }}>
+          Get in shape.
+        </Text>
+        <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.lead, textAlign: "center", marginTop: space.xs }}>
+          The gym app that shows you what to do.
+        </Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.m, marginTop: space.xl }}>
+          {PITCH.map((p) => (
+            <Tile key={p.family} {...p} />
+          ))}
+        </View>
+      </ScrollView>
+      <View style={{ width: "100%", maxWidth: COLUMN, alignSelf: "center", paddingHorizontal: space.xl, paddingTop: space.m }}>
+        <Button kind="primary" size="large" label="Begin" trailingIcon="forward" onPress={onBegin} />
+        <Pressable
+          accessibilityRole="button"
+          onPress={onFilm}
+          hitSlop={4}
+          style={({ pressed }) => ({ minHeight: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
+        >
+          <Text style={{ color: colors.muted, fontFamily: fonts.medium, ...font.body }}>Watch the film first</Text>
+        </Pressable>
+      </View>
+    </>
+  );
+}
+
+/** One thing Klay gives: a lump of a family's clay, its fact big, a line under it, its shape in the corner. */
+function Tile({ family, big, line }: { family: Family; big: string; line: string }) {
+  const tone = CLAY_TONE[family];
+  return (
+    <View
+      style={{
+        flexBasis: "45%",
+        flexGrow: 1,
+        padding: space.l,
+        borderRadius: radii.card,
+        borderCurve: "continuous",
+        backgroundColor: tone.card,
+        boxShadow: CLAY_LOOK.bump,
+      }}
+    >
+      <View aria-hidden style={{ position: "absolute", top: space.l, right: space.l }}>
+        <Mark family={family} size={14} color={tone.ink} plain />
+      </View>
+      <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.title }}>{big}</Text>
+      <Text style={{ color: tone.ink, fontFamily: fonts.medium, ...font.small, marginTop: space.xxs }}>{line}</Text>
     </View>
   );
 }

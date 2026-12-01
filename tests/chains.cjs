@@ -83,3 +83,32 @@ test("a chain's step counts as in the workout: adding it again is refused, not s
   const added = store.addExerciseToWorkout(state, "push", step, "s_again");
   assert.equal(store.workoutById(added, "push").exercises.length, push.exercises.length);
 });
+
+test("a step owned moves up by itself the next time, says so, and Easier isn't undone by it", () => {
+  // December 2026: before, the next step waited on "Try harder" for good.
+  const scheme = store.workoutById(store.resetToDefault(), "push").exercises.find((e) => e.options.includes("push_up")).scheme;
+  const k = store.key("knee_push_up", scheme);
+  const ownedKnee = (at) => ({ exerciseId: "knee_push_up", weight: 0, rung: 0, downStreak: 0, deloads: 0, maxed: true, lastTrainedAt: at, lastPerformed: { weight: 0, reps: [12, 12, 12], target: 12 } });
+  let state = { ...store.resetToDefault(), steps: { push_up: 2 }, stepSince: { push_up: 1000 } };
+  state = { ...state, history: { ...state.history, [k]: ownedKnee(2000) } };
+  state = store.buildWorkout(store.setNextWorkout(state, "push"), 3000);
+  const item = state.active.items[chainItem(state, "push_up")];
+  assert.equal(item.exerciseId, "push_up", "on to the whole push-up");
+  assert.equal(item.steppedUp, true);
+  assert.equal(state.steps.push_up, 3);
+  assert.equal(state.stepSince.push_up, 3000);
+  // Back to the knees by hand: owned long ago, so it stays there until owned again.
+  state = store.goToCard(state, chainItem(state, "push_up"));
+  state = store.goToStep(state, 2);
+  const after = { ...state, active: null };
+  const again = store.buildWorkout(store.setNextWorkout(after, "push"), Date.now() + 1000);
+  const knee = again.active.items[chainItem(again, "push_up")];
+  assert.equal(knee.exerciseId, "knee_push_up");
+  assert.equal(knee.steppedUp, undefined);
+  // The top step stays the top.
+  let top = { ...store.resetToDefault(), steps: { push_up: 4 }, stepSince: { push_up: 0 } };
+  const dk = store.key("decline_push_up", scheme);
+  top = { ...top, history: { ...top.history, [dk]: { ...ownedKnee(5000), exerciseId: "decline_push_up" } } };
+  top = store.buildWorkout(store.setNextWorkout(top, "push"), 6000);
+  assert.equal(top.active.items[chainItem(top, "push_up")].exerciseId, "decline_push_up");
+});

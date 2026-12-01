@@ -4,15 +4,18 @@ import { DEFAULT_SCHEME, DEFAULT_WORKOUTS, type Entry } from "@/data/split";
  * How a plan grows: it starts small, and showing up earns more.
  *
  * Everyone starts on Push, Pull, Legs with three lifts each, easy cardio to
- * open and the everyday stretch to close: about half an hour, every day. After
- * three weeks of coming most days, the end of a workout offers a bit more —
- * you choose what — and nothing changes without a yes:
+ * open and the everyday stretch to close: about forty minutes, every day.
+ * After three weeks of coming most days, the plan takes a bit more by
+ * itself, in this order, and Next up says what changed — Keep it, or Not
+ * yet to put it back (`growIfDue`, December 2026: before, nothing grew
+ * without a yes, and someone who never answered stayed on three lifts for
+ * good):
  *
  *   One more exercise    a fourth lift each day, later a fifth
  *   More cardio          five easy minutes to finish, as well as to start
  *   A longer stretch     the Yoga flow instead of the everyday stretch
  *
- * Each step is offered once it's earned, one at a time, and the plan stops
+ * Each step is taken once it's earned, one at a time, and the plan stops
  * growing at today's full plan: five lifts and cardio at both ends. Past
  * that, getting stronger is the weights' job, as it always was.
  *

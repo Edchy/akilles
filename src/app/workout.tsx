@@ -75,6 +75,8 @@ import { Fit, useFitPlace } from "@/components/fit";
 import { FitText, WholeText } from "@/components/fit-text";
 import { byId, inSentence, type Exercise } from "@/data/exercises";
 import { ownCue } from "@/data/guides";
+import { FORM } from "@/data/form";
+import { FORM_LINES } from "@/data/spoken";
 import { familyOf, type Family } from "@/data/families";
 import {
   FINISHED_LINES,
@@ -164,6 +166,8 @@ import {
   type SessionState,
   cardioEnd,
   goToStep,
+  soundOf,
+  toggleMute,
   stepHere,
 } from "@/store/session";
 import type { Chain, Placement } from "@/data/chains";
@@ -212,13 +216,16 @@ function PlaceOnChain({ chain, family, onPlace }: { chain: Chain; family: Family
 
 /**
  * Under a step's name: which chain, and where on it — a tap shows every
- * step — then Easier and Harder, to move any day. Once the step is owned,
- * Harder fills in: the next step is offered, never forced.
+ * step — then Easier and Harder, to move any day. A step owned moves up by
+ * itself the next time (see `stepsUp`), and the line says so, with Easier
+ * right there; Harder, filled in, still offers it on the day it's owned.
  */
-function StepLine({ chain, at, owned, onAll, onStep }: {
+function StepLine({ chain, at, owned, up, onAll, onStep }: {
   chain: Chain;
   at: number;
   owned: boolean;
+  /** Moved up today, by itself. */
+  up: boolean;
   onAll: () => void;
   onStep: (at: number) => void;
 }) {
@@ -249,7 +256,7 @@ function StepLine({ chain, at, owned, onAll, onStep }: {
     <View style={{ marginTop: space.s, alignItems: "center", gap: space.s }}>
       <Pressable accessibilityRole="button" accessibilityHint="Shows every step." onPress={onAll} hitSlop={8}>
         <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, fontSize: font.body.fontSize }}>
-          {offer ? "You own this step. " : ""}
+          {up ? "New step: you owned the last one. " : offer ? "You own this step. " : ""}
           {chain.name}, step {at + 1} of {chain.steps.length}
         </Text>
       </Pressable>
@@ -473,8 +480,26 @@ function Deck() {
   const titled = lifting && !onCard.placing;
   const target = lifting ? currentPrescription(state)?.reps : undefined;
   const cardDone = !!onCard && cardMark(state, top) === "done";
+
+  // Arriving on a lift, before its first set: one spoken reminder of how
+  // every rep goes, taking turns (data/spoken.ts). Once a card a session,
+  // only with the voice on, and never over a stretch's own voice.
+  const spoken = useRef({ cards: new Set<string>(), next: 0 });
+  const fresh = titled && !onCard.logged.some((r) => r !== null);
+  useEffect(() => {
+    if (!fresh || !onCard || spoken.current.cards.has(onCard.id)) return;
+    const timer = setTimeout(() => {
+      spoken.current.cards.add(onCard.id);
+      const line = FORM_LINES[spoken.current.next % FORM_LINES.length];
+      if (say(line)) spoken.current.next += 1;
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [fresh, onCard]);
+
   const tip = firstUnseen(state, [
     lifting && target !== undefined && onCard.logged.some((r) => r !== null && r < target) && "short",
+    // The first set in: which reps count, said once, when it is true.
+    lifting && onCard.logged.some((r) => r !== null) && "clean",
     // The very first card says in words what a card is for: do it, fill it
     // in, swipe on — and that the same swipe skips it.
     top === 0 && !!onCard && !cardDone && "begin",
@@ -1217,7 +1242,7 @@ function WorkoutCard({
         // Kept close, so the cards under it have the room.
         style={({ pressed }) => ({ gap: space.xs, paddingTop: space.m, paddingBottom: space.l, paddingHorizontal: space.l, opacity: pressed ? dimmed.pressed : 1 })}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, height: 30 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 30 }}>
           <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
             {currentWorkout(state).name}
             {"  "}
@@ -1225,6 +1250,7 @@ function WorkoutCard({
               {done} of {active.items.length} done
             </Text>
           </Text>
+          <MuteButton />
           <Reanimated.View style={turnChevron}>
             <Icon name="expand" size={20} color={colors.text} />
           </Reanimated.View>
@@ -1615,6 +1641,7 @@ function StepBody() {
                   chain={step.chain}
                   at={step.at}
                   owned={step.owned}
+                  up={!!state.active?.items[state.active.cursor]?.steppedUp && state.active.items[state.active.cursor].exerciseId === step.chain.steps[step.at].exerciseId}
                   onAll={() => setStepsOpen(true)}
                   onStep={(at) => setState((s) => goToStep(s, at))}
                 />
@@ -1988,8 +2015,8 @@ function Header() {
  */
 const moreButton: { measure: ((at: (x: number, y: number) => void) => void) | null } = { measure: null };
 
-/** A name on a card, in Bebas. */
-const TITLE_SIZE = 44;
+/** A name on a card: the screen-name size, so a lift is named like a screen. */
+const TITLE_SIZE = font.display.fontSize;
 /** The gear's icon at the start of a card's title row. */
 const GEAR_ICON = 30;
 /** The round ⋯ button in the card's top-right corner. */
@@ -2067,15 +2094,12 @@ function LiftTitle({
           >
             {gear ? <GearIcon gear={gear} size={GEAR_ICON} color={colors.text} /> : null}
           </View>
-          {/* Bebas's capitals sit high in its line (ascent 0.9, descent 0.3,
-              capitals 0.7 of its size): on its own full line, with the
-              capitals' middle brought down by the 0.05 they sit above it,
-              they line up with the gear and the ⋯. */}
+          {/* Centred on its line, which lines it up with the gear and the ⋯. */}
           <View
             accessible
             accessibilityRole="header"
             accessibilityLabel={fullName(name)}
-            style={{ flex: 1, marginTop: size * 0.05, marginBottom: -size * 0.05 }}
+            style={{ flex: 1 }}
           >
             <WholeText
               least={0.75}
@@ -2172,6 +2196,33 @@ function NextButton({ next, onPress }: { next: string | null | undefined; onPres
 /** Where the ⋯ is on screen, so its menu opens under it. */
 type Anchor = { x: number; y: number; width: number; height: number };
 type Tool = { icon: IconName; label: string; onPress: () => void };
+
+/**
+ * Sound on or off, at the top of every workout, beside the list: one tap,
+ * any time, without opening anything — for a gym with no headphones, or
+ * music you'd rather not have dipped. Muting stops a line mid-word. Back on,
+ * it is whatever was set before: the voice, or the chimes alone (Settings).
+ */
+function MuteButton() {
+  const { state, setState } = useSession();
+  const off = soundOf(state) === "off";
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel="Sound"
+      accessibilityState={{ checked: !off }}
+      accessibilityHint={off ? "Klay is silent. Tap to turn sound on." : "Tap to mute Klay."}
+      onPress={() => {
+        haptic.tick();
+        setState((s) => toggleMute(s));
+      }}
+      hitSlop={10}
+      style={({ pressed }) => ({ width: 36, height: 30, alignItems: "center", justifyContent: "center", opacity: pressed ? dimmed.pressed : 1 })}
+    >
+      <Icon name={off ? "muted" : "sound"} size={20} color={off ? colors.muted : colors.text} />
+    </Pressable>
+  );
+}
 
 /**
  * What used to sit in round buttons around the lift — how-to, swap, a note,
@@ -2553,11 +2604,11 @@ function Conditioning({ item }: { item: Item }) {
                   in a line. No shape: no other card has one here. */}
               <View accessible accessibilityLabel={`Target: ${target}. ${effort}`} style={{ alignItems: "center", gap: space.s, paddingHorizontal: space.s }}>
                 <View style={{ alignItems: "center" }}>
-                  <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 72, lineHeight: 82, fontVariant: ["lining-nums"] }}>
+                  <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.numeral, fontVariant: ["lining-nums"] }}>
                     {amount.value}
                   </Text>
-                  {/* Up into the room Bebas leaves under its figures, so it reads with them. */}
-                  <Text style={{ marginTop: -space.l, color: colors.muted, fontFamily: fonts.bold, ...font.lead }}>{amount.unit}</Text>
+                  {/* Snug under its figures, so the two read as one. */}
+                  <Text style={{ marginTop: -space.s, color: colors.muted, fontFamily: fonts.bold, ...font.lead }}>{amount.unit}</Text>
                 </View>
                 <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.italic, ...font.body }}>{effort}</Text>
               </View>
@@ -3425,8 +3476,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
             textAlign: "center",
             color: colors.text,
             fontFamily: fonts.medium,
-            fontSize: 48,
-            lineHeight: 56,
+            ...font.hero,
             fontVariant: ["lining-nums", "tabular-nums"],
           }}
         >
@@ -4349,6 +4399,42 @@ function Glow() {
  */
 const FEEL_LABEL: Record<Feel, string> = { light: "Too light", right: "About right", heavy: "Too heavy" };
 
+/**
+ * The house tempo under the circles: two seconds down, a second's pause, up
+ * with control (`FORM.tempo`). Each lights in turn at that pace, so the
+ * rhythm can be followed from the corner of an eye, mid-rep, without
+ * reading; still, with Reduce Motion on.
+ */
+const TEMPO_MS = [2000, 1000, 1000];
+
+function Tempo() {
+  const colors = useColors();
+  const still = useReduceMotion();
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (still) return;
+    const timer = setTimeout(() => setAt((i) => (i + 1) % TEMPO_MS.length), TEMPO_MS[at]);
+    return () => clearTimeout(timer);
+  }, [at, still]);
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Every rep: ${FORM.tempo.map((t) => t.say).join(", ")}.`}
+      style={{ flexDirection: "row", alignItems: "center", gap: space.m }}
+    >
+      {FORM.tempo.map((t, i) => {
+        const lit = still || i === at;
+        return (
+          <View key={t.say} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, opacity: lit ? 1 : dimmed.unlit }}>
+            <Text style={{ color: colors.text, fontFamily: fonts.bold, ...font.body }}>{t.mark}</Text>
+            <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.small }}>{t.say}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 function Why({
   prescription,
   result,
@@ -4460,10 +4546,15 @@ function Why({
     // Every cue opens on a verb, so it carries on the sentence: "Own it: pause…".
     const cue = ownCue(exercise.id, exercise.holds ? prescription.weight : 0);
     return (
-      <Text style={line}>
-        <Text style={{ fontFamily: fonts.bold }}>Own it: </Text>
-        {cue.charAt(0).toLowerCase() + cue.slice(1)}
-      </Text>
+      <View style={{ alignItems: "center", gap: space.s }}>
+        {/* Every rep's rhythm, while the sets are going (data/form.ts). A hold
+            is its own clock, so it has none. */}
+        {exercise.timed || compact ? null : <Tempo />}
+        <Text style={line}>
+          <Text style={{ fontFamily: fonts.bold }}>Own it: </Text>
+          {cue.charAt(0).toLowerCase() + cue.slice(1)}
+        </Text>
+      </View>
     );
   }
 
@@ -4714,7 +4805,7 @@ function EndCard({ left, nothing, quip, facts, ups, onFinish }: {
           <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" }}>
             End of workout
           </Text>
-          <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 52, lineHeight: 58 }}>
+          <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.medium, ...font.hero }}>
             {headline}
           </Text>
           {nothing ? (
@@ -4915,7 +5006,7 @@ function Finished({
       }}
     >
       <Column style={{ gap: space.m }}>
-        <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: 60, lineHeight: 66 }}>
+        <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.hero }}>
           Done.
         </Text>
         {hasSession ? (

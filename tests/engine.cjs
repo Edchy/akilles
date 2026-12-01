@@ -328,6 +328,26 @@ test("every set clean at the top of the range: the weight goes up, never down", 
   assert.ok(last > start, `climbed from ${start} to ${last}`);
 });
 
+test("a light dumbbell earns its big jump with more reps first: 7.5 kg goes to 12 and 14 before 10 kg", () => {
+  // At a full gym too (the six-month run, December 2026): 7.5 → 10 kg is a
+  // third heavier, and taken straight from ten reps it was missed and
+  // dropped again twice as often.
+  const prog = load("@/lib/progression");
+  const rec = { exerciseId: "db_bench", weight: 7.5, rung: 4, downStreak: 0, deloads: 0 };
+  const clean = (st, reps) => prog.applyResult(st, "6-10", [reps, reps, reps], now0);
+  const twelve = clean(rec, 10);
+  assert.equal(twelve.weight, 7.5);
+  assert.equal(prog.targetOf(prog.ladderOf(store.lookup(fresh(), "db_bench"), "6-10"), twelve), 12);
+  const fourteen = clean(twelve, 12);
+  assert.equal(fourteen.weight, 7.5);
+  assert.equal(fourteen.extra, 4);
+  const jumped = clean(fourteen, 14);
+  assert.equal(jumped.weight, 10);
+  assert.equal(jumped.rung, 0);
+  // A step that isn't a jump is taken as before: 40 → 42.5 kg.
+  assert.equal(clean({ ...rec, weight: 40 }, 10).weight, 42.5);
+});
+
 test("pausing what's next moves next on; resuming changes nothing about next", () => {
   let s = fresh();
   assert.equal(store.upNext(s).id, "push");

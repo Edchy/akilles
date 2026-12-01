@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect } from "react";
 import { View } from "react-native";
 
 import { Button, LinkButton } from "@/components/buttons";
@@ -7,19 +7,13 @@ import { Text } from "@/components/text";
 import { colors, radii, font, space } from "@/constants/theme";
 import type { Track } from "@/data/growth";
 import {
-  acceptGrowth,
-  declineGrowth,
+  growIfDue,
   growthOffer,
+  keepGrowth,
+  undoGrowth,
   useSession,
   type GrowthChange,
-  type SessionState,
 } from "@/store/session";
-
-const CHOICE: Record<Track, { label: string; detail: string }> = {
-  lift: { label: "One more exercise", detail: "each day" },
-  cardio: { label: "More cardio", detail: "5 easy minutes to finish" },
-  stretch: { label: "A longer stretch", detail: "the Yoga flow to finish" },
-};
 
 /** "Cable crossover in Push, Face pull in Pull and Leg curl in Legs." */
 const where = (changes: GrowthChange[], track: Track): string => {
@@ -30,59 +24,47 @@ const where = (changes: GrowthChange[], track: Track): string => {
 };
 
 /**
- * Twelve workouts earn a bit more, offered here on Next up,
- * with exactly what each choice changes, and nothing changed without a yes.
- * After a yes it says what went where, with Undo, and the way to Plan.
+ * Twelve workouts earn a bit more, and the plan takes it by itself (see
+ * `growIfDue`): someone who just keeps coming ends up on the full plan
+ * without having to say yes to anything. Next up then says exactly what
+ * changed, with Keep it, and Not yet to put the plan back as it was. It
+ * tries again after three more weeks of showing up.
  */
 export function GrowthOffer() {
   const { state, setState } = useSession();
-  const [done, setDone] = useState<{ text: string; before: SessionState; after: SessionState } | null>(null);
-  const offer = state.active ? null : growthOffer(state);
+  const due = !state.active && growthOffer(state) !== null;
+  useEffect(() => {
+    if (due) setState((s) => growIfDue(s));
+  }, [due, setState]);
 
-  if (done && state === done.after) {
-    return (
-      <Card>
-        <Text style={{ color: colors.text, ...font.lead }}>{done.text}</Text>
-        <View style={{ flexDirection: "row", gap: space.xl }}>
-          <LinkButton kind="link" label="See it in Plan" onPress={() => { setDone(null); router.navigate("/plan"); }} />
-          <LinkButton kind="link" label="Undo" onPress={() => { setState((s) => (s === done.after ? done.before : s)); setDone(null); }} />
-        </View>
-      </Card>
-    );
-  }
-  if (!offer) return null;
-
+  const grew = state.growth?.grew;
+  if (!grew || state.active) return null;
+  const said = SAID[grew.track];
   return (
     <Card>
       <Text style={{ color: colors.text, ...font.heading, fontWeight: "700" }}>
-        Twelve workouts done.
+        Twelve workouts done. Your plan grew.
       </Text>
       <Text style={{ color: colors.text, ...font.lead }}>
-        Ready for a bit more? Pick one, or keep things as they are.
+        {`${said} ${where(grew.changes, grew.track)}.`}
       </Text>
-      <View style={{ gap: space.m }}>
-        {offer.map((choice) => (
-          <View key={choice.track} style={{ gap: space.xs }}>
-            <Button
-              kind="secondary"
-              label={`${CHOICE[choice.track].label}, ${CHOICE[choice.track].detail}`}
-              onPress={() => {
-                const after = acceptGrowth(state, choice.track);
-                const added = choice.track === "lift" ? "Added" : choice.track === "cardio" ? "Cardio to finish added to" : "Yoga flow added to";
-                setDone({ text: `${added} ${where(choice.changes, choice.track)}.`, before: state, after });
-                setState(after);
-              }}
-            />
-            <Text style={{ color: colors.muted, ...font.small, paddingHorizontal: space.s }}>
-              {choice.track === "lift" ? `Adds ${where(choice.changes, "lift")}.` : `In ${where(choice.changes, choice.track)}.`}
-            </Text>
-          </View>
-        ))}
+      <View style={{ gap: space.s }}>
+        <Button kind="secondary" label="Keep it" onPress={() => setState((s) => keepGrowth(s))} />
+        <View style={{ flexDirection: "row", justifyContent: "center", gap: space.xl }}>
+          <LinkButton kind="quiet" label="Not yet" onPress={() => setState((s) => undoGrowth(s))} />
+          <LinkButton kind="link" label="See it in Plan" onPress={() => { setState((s) => keepGrowth(s)); router.navigate("/plan"); }} />
+        </View>
       </View>
-      <LinkButton kind="quiet" label="Not now" onPress={() => setState((s) => declineGrowth(s))} />
     </Card>
   );
 }
+
+/** How each step is said: "Added Face pull in Pull, …". */
+const SAID: Record<Track, string> = {
+  lift: "Added",
+  cardio: "Five easy minutes of cardio to finish, in",
+  stretch: "The Yoga flow to finish, in",
+};
 
 function Card({ children }: { children: React.ReactNode }) {
   return (

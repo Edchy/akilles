@@ -13,7 +13,10 @@ import { TestMode } from "@/components/test-mode";
 import { TEST_MODE_OFFERED } from "@/store/test-mode";
 import { Text } from "@/components/text";
 import { colors, space, screenEdge } from "@/constants/theme";
-import { forgetBody, useSession } from "@/store/session";
+import { ChoiceRow } from "@/components/buttons";
+import { SOUND_CHOICES } from "@/data/sound";
+import { forgetBody, setSound, soundOf, useSession } from "@/store/session";
+
 
 /**
  * Everything you set once and rarely touch, in one place, so the screens you
@@ -26,7 +29,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { state, setState } = useSession();
   const openIntro = useOpenIntro();
-  const [sheet, setSheet] = useState<"backup" | "test" | "body" | null>(null);
+  const [sheet, setSheet] = useState<"backup" | "test" | "body" | "sound" | null>(null);
 
   // Said at the start, for first weights only: shown so it can be taken back.
   const body =
@@ -56,6 +59,11 @@ export default function SettingsScreen() {
 
       <Section label="Your training">
         <OpenRow
+          title="Sound"
+          detail={SOUND_CHOICES.find((c) => c.sound === soundOf(state))!.label}
+          onPress={() => setSheet("sound")}
+        />
+        <OpenRow
           title="Backup & restore"
           detail="Save everything to a file, or put it back"
           onPress={() => setSheet("backup")}
@@ -83,6 +91,28 @@ export default function SettingsScreen() {
         onClose={() => setSheet(null)}
       >
         <Backup />
+      </Sheet>
+      <Sheet
+        visible={sheet === "sound"}
+        title="Sound"
+        closeLabel="Done"
+        onClose={() => setSheet(null)}
+      >
+        <View style={{ gap: space.m, paddingTop: space.s }}>
+          {SOUND_CHOICES.map((c) => (
+            <ChoiceRow
+              key={c.sound}
+              label={c.label}
+              detail={c.detail}
+              selected={soundOf(state) === c.sound}
+              selectionMode="single"
+              onPress={() => setState((s) => setSound(s, c.sound))}
+            />
+          ))}
+          <Text variant="small" style={{ color: colors.muted, paddingHorizontal: space.s }}>
+            Klay lowers your music only while it speaks or chimes, then hands it straight back.
+          </Text>
+        </View>
       </Sheet>
       <Sheet
         visible={sheet === "test"}

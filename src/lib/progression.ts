@@ -557,10 +557,14 @@ const applyCore = (
     // have no top to stay at, and simply go round again.
     const next = nextWeightUp(weights, state.weight, exercise.increment);
     // Before a big jump, or at the heaviest weight there is: two more reps
-    // on the same weight, up to the cap, rather than the jump or a stop.
+    // on the same weight, up to the cap, rather than the jump or a stop. At
+    // a full gym too: light dumbbells go up a third at a time (7.5 → 10 kg),
+    // and a jump that size, taken from the top of the ladder, is missed and
+    // dropped again more often than it is made (the six-month run, December
+    // 2026). Twelve and fourteen clean reps first, and the jump holds.
     const extra = state.extra ?? 0;
     const jump = next === null || (state.weight > 0 && next / state.weight >= BIG_JUMP);
-    if (weights && !exercise.unloaded && !exercise.timed && canStepUp(exercise, state.weight) && jump && extra < extraCap(ladder)) {
+    if ((weights || (next !== null && !exercise.holds)) && !exercise.unloaded && !exercise.timed && canStepUp(exercise, state.weight) && jump && extra < extraCap(ladder)) {
       return { ...hit, extra: Math.min(extra + 2, extraCap(ladder)), reloading: false };
     }
     if (!exercise.unloaded && (!canStepUp(exercise, state.weight) || next === null)) {

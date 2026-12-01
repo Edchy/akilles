@@ -21,7 +21,7 @@ import { seeIntro, useSession, wantsIntro, wantsOnboarding } from "@/store/sessi
  * The rest — swap, warm-ups, the Library — is taught by a tip the first time
  * it comes up (see `tips.tsx`), not here.
  *
- * A new phone meets the film first thing in the onboarding (see
+ * A new phone can watch it from the onboarding's welcome page (see
  * `onboarding.tsx`). This modal shows it again from Settings, and opens by
  * itself only on a phone that trained before the onboarding existed and never
  * saw it. Skip is always there.

@@ -1,4 +1,5 @@
 import { CLIPS } from "@/data/voice-clips";
+import { onSoundLevel, soundLevel } from "@/lib/sound-level";
 import { createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync, type AudioPlayer } from "expo-audio";
 
 /**
@@ -22,6 +23,18 @@ import { createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync, type Audio
  */
 type Cue = "start" | "end" | "finish" | "rest";
 
+// Muted mid-line: stop at once, and give the music back (see lib/sound-level.ts).
+onSoundLevel((next) => {
+  if (next !== "voice") hush();
+  if (next === "off") {
+    try {
+      for (const player of Object.values(players)) player.pause();
+    } catch {
+      // Nothing playing.
+    }
+  }
+});
+
 const SOURCES: Record<Cue, number> = {
   start: require("../../assets/sounds/hold-start.wav"),
   end: require("../../assets/sounds/hold-done.wav"),
@@ -41,10 +54,10 @@ let release: ReturnType<typeof setTimeout> | undefined;
 
 export const cue = (which: Cue) => play(which, SOURCES[which], LENGTH[which]);
 
-/** Whether the voice has this line (see data/spoken.ts). */
-export const canSay = (line: string): boolean => line in CLIPS;
-/** How long a line takes to say, in ms; 0 if it was never recorded. */
-export const sayMs = (line: string): number => CLIPS[line]?.ms ?? 0;
+/** Whether the voice will say this line (see data/spoken.ts): recorded, and the voice on. */
+export const canSay = (line: string): boolean => soundLevel() === "voice" && line in CLIPS;
+/** How long a line takes to say, in ms; 0 if it was never recorded, or the voice is off. */
+export const sayMs = (line: string): number => (soundLevel() === "voice" ? (CLIPS[line]?.ms ?? 0) : 0);
 
 /**
  * Say a line in the routine voice. False if there is no recording of it, so
@@ -52,7 +65,7 @@ export const sayMs = (line: string): number => CLIPS[line]?.ms ?? 0;
  */
 export function say(line: string): boolean {
   const clip = CLIPS[line];
-  if (!clip) return false;
+  if (!clip || soundLevel() !== "voice") return false;
   play(`voice:${line}`, clip.source, clip.ms);
   return true;
 }
@@ -76,6 +89,7 @@ export function hush() {
 }
 
 function play(id: string, source: number, ms: number) {
+  if (soundLevel() === "off") return;
   try {
     if (!ready) {
       ready = true;

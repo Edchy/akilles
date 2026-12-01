@@ -5,6 +5,7 @@
 //   node art/clay.mjs <lift-id> [0|1]       # a lift's start and finish, from art/clay/lifts.json
 //   node art/clay.mjs <stretch-id> [0|1]    # a stretch's two moments, from art/clay/stretches.json
 //   node art/clay.mjs <scene-id>            # an intro picture, from art/clay/scenes.json
+//   node art/clay.mjs together [n]          # the welcome page: everyone, art/clay/together-<n>.png
 //   node art/clay.mjs <id> <n> in|out       # picture n again, only the face breathing in or out:
 //                                           # art/clay/<id>-<n>-in.png (or -out)
 //
@@ -188,6 +189,34 @@ if (breathArg) {
   // The second sheet copies the first, so every piece is from one world.
   images = [n === 1 ? join(dir, "gym_lost-0.png") : gearFile(1)];
   out = gearFile(n);
+} else if (id === "together") {
+  // The welcome page's picture: the first figure and the whole cast, side by
+  // side, glad to see you. Each version is its own try (together-<n>.png).
+  const who = Object.keys(CAST);
+  const sheets = [sheet, ...who.map((w) => join(dir, `sheet-${w}.png`))];
+  const missing = sheets.find((s) => !existsSync(s));
+  if (missing) throw new Error(`Make ${missing} first`);
+  prompt = ask(
+    "Generate the welcome picture of an exercise app whose pictures are stop-motion clay.\n\n" +
+      `THE CHARACTERS\nNine clay characters, each one copied exactly from their attached turnaround sheet:` +
+      " their clay, colours, face, head size, hair, clothes, build and proportions. They all share one" +
+      " style: smooth soft rounded forms, big round heads, two tiny black dot eyes, small smiles," +
+      " mitten-like hands, rounded feet.\n" +
+      `- The first sheet: ${FIGURE}\n` +
+      who.map((w) => `- ${w}: ${CAST[w].who} Wears ${CAST[w].wears}`).join("\n") +
+      "\nEvery one of the nine appears exactly once. No one else.\n\n" +
+      "THE SCENE\nAll nine together, as a group of friends meeting you at the door: standing close in" +
+      " a loose, natural cluster, a back row a little behind the front row so every face and body can" +
+      " be seen, nobody hidden. Happy and relaxed, each with a small pose of their own: a wave, a hand" +
+      " on a friend's shoulder, arms crossed and grinning, a thumbs-up, hands on hips. The first figure" +
+      " (the beige one in black boxer shorts) is in the middle of the front row, waving. Real" +
+      " differences in height and build stay true. They look at the camera.\n\n" +
+      "THE VIEW\nSeen from the front at eye level, a little wide, the whole group in frame from head to" +
+      " feet.\n\n" +
+      `THE PICTURE\n${PICTURE.replace("exactly #FCFCFA", "exactly #EEF0F4, a cool light grey").replace("the whole figure in frame, centred", "the whole group in frame, centred")}`,
+  );
+  images = sheets;
+  out = join(dir, `together-${Number(frameArg ?? 0)}.png`);
 } else if (id === "sheet" && castId) {
   // One of the cast: their own turnaround, in the first figure's clay.
   prompt = ask(
@@ -242,7 +271,12 @@ if (breathArg) {
         ? "The second attached image is the other moment of this same movement, already made. Make" +
           " this picture as an edit of it: the same camera, framing, scale, light and figure; move" +
           " only the parts of the body that move between the two moments, into the pose below. The" +
-          " two pictures will flip back and forth, so anything that changes by accident will jump.\n"
+          " two pictures will flip back and forth, so anything that changes by accident will jump." +
+          // The rule for a pair (1 December 2026): the box stretch drawn with
+          // its camera and box swapped read as the other leg.
+          " Every prop and piece of equipment stays exactly where it is in the picture. The working" +
+          " limb stays the SAME limb (a left leg is still the left leg), unless the pose below says" +
+          " otherwise; never mirror the figure or move the camera to the other side.\n"
         : "") +
       (lift && !edit
         ? `The second attached image is the equipment sheet: any equipment in the` +

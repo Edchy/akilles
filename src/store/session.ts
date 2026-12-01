@@ -183,6 +183,8 @@ export type Item = Entry & {
   chain?: string;
   /** The chain's first time: the card asks where you are before anything else. */
   placing?: boolean;
+  /** Moved up a step today, by itself, for owning the last one: the card says so. */
+  steppedUp?: boolean;
   /** The exercise currently filling this slot. */
   exerciseId: string;
   /** Exercise id supersetted into this one, if any. */
@@ -322,6 +324,11 @@ export type Growth = {
   since: number;
   steps: Record<Track, number>;
   added: { workoutId: string; slot: string; at: number }[];
+  /**
+   * The step the plan just took by itself (see `growIfDue`), shown on Next
+   * up until it's kept or undone: which track, when, and what it changed.
+   */
+  grew?: { track: Track; at: number; changes: GrowthChange[] };
 };
 
 /**
@@ -359,6 +366,12 @@ export type SessionState = {
    * time the chain comes up and you answer where you are.
    */
   steps?: Record<string, number>;
+  /**
+   * When each chain's step was last chosen — placed, moved by hand, or moved
+   * up by itself — so a step is only owned by training it since: someone who
+   * goes back to an easier step isn't moved straight back up.
+   */
+  stepSince?: Record<string, number>;
   /**
    * Paused workouts: out of the loop, kept as they were — edits and all —
    * with the place they sat, so resuming one puts it back where it was.
@@ -446,6 +459,14 @@ export type SessionState = {
    * Used for nothing else, and never leaves the phone. See lib/start-weight.
    */
   lifter?: Lifter;
+  /**
+   * What Klay says out loud: the voice and its chimes, the chimes alone, or
+   * nothing (the buzz still comes). Absent is the voice. Asked in the
+   * onboarding, set in Settings, and muted any time from the workout's top.
+   */
+  sound?: Sound;
+  /** The sound to come back to when unmuted: the last one that wasn't off. */
+  soundOn?: Exclude<Sound, "off">;
   /**
    * Test mode only: every workout runs just its first two exercises, so a
    * whole session can be tried in minutes. Switched from Progress › Test
@@ -2188,6 +2209,8 @@ export const buildWorkout = (
   const workout = upNext(state);
   if (!workout) return state;
   const easy = !!easyWeek(state, _now);
+  /** Chains moved up a step today, to where. */
+  const moved: Record<string, number> = {};
   // Weight cuts are NOT applied here. They are offered on the Today screen
   // and written only if accepted — see `decayOffers` and `acceptDecay`.
   return {
@@ -2202,10 +2225,15 @@ export const buildWorkout = (
         const runOrder = (["start", "main", "finish"] as const).flatMap((part) => partIds(workout, part));
         // A chain is done at your step; its first time, at its start, and
         // the card asks where you are.
-        const stepOf = (named: string) => {
+        // A step owned since it was chosen moves up by itself (December
+        // 2026): the next step, said on the card, Easier one tap away.
+        const stepOf = (named: string, scheme: Scheme) => {
           const chain = chainFor(named);
-          const at = chain ? state.steps?.[chain.id] : undefined;
-          return { chain, at, exerciseId: chain ? chain.steps[Math.min(at ?? chain.start, chain.steps.length - 1)].exerciseId : named };
+          const placed = chain ? state.steps?.[chain.id] : undefined;
+          const up = chain && placed !== undefined ? stepsUp(state, chain, placed, scheme) : false;
+          const at = placed !== undefined && up ? placed + 1 : placed;
+          if (chain && up && at !== undefined) moved[chain.id] = at;
+          return { chain, at, up, exerciseId: chain ? chain.steps[Math.min(at ?? chain.start, chain.steps.length - 1)].exerciseId : named };
         };
         // Never the same exercise twice in one session. A chain's step can be
         // another slot's exercise (push-ups at the incline step, beside an
@@ -2214,14 +2242,14 @@ export const buildWorkout = (
         const inSession = new Set<string>();
         const lifts = [...liftsToRun(state, workout)]
           .sort((a, b) => runOrder.indexOf(a.entry.id) - runOrder.indexOf(b.entry.id))
-          .filter(({ exerciseId: named }) => {
-            const { exerciseId } = stepOf(named);
+          .filter(({ entry, exerciseId: named }) => {
+            const { exerciseId } = stepOf(named, entry.scheme);
             if (inSession.has(exerciseId)) return false;
             inSession.add(exerciseId);
             return true;
           })
           .map(({ entry: e, exerciseId: named }) => {
-          const { chain, at, exerciseId } = stepOf(named);
+          const { chain, at, up, exerciseId } = stepOf(named, e.scheme);
           const ex = byId(exerciseId)!;
           const group = groupOf(ex);
           // Start and finish exercises are light by nature: no ramp, and
@@ -2246,7 +2274,7 @@ export const buildWorkout = (
           return {
             ...e,
             exerciseId,
-            ...(chain ? { chain: chain.id, ...(at === undefined ? { placing: true } : {}) } : {}),
+            ...(chain ? { chain: chain.id, ...(at === undefined ? { placing: true } : {}), ...(up ? { steppedUp: true } : {}) } : {}),
             ...(easy ? { sets } : {}),
             weight: easy ? easyWeight : weight,
             logged: Array<number | null>(sets).fill(null),
@@ -2280,7 +2308,27 @@ export const buildWorkout = (
       startedAt: Date.now(),
       ...(easy ? { easy: true } : {}),
     },
+    // Read after the items above are built, which is what fills `moved`.
+    ...(Object.keys(moved).length > 0
+      ? {
+          steps: { ...state.steps, ...moved },
+          stepSince: { ...state.stepSince, ...Object.fromEntries(Object.keys(moved).map((id) => [id, _now])) },
+        }
+      : {}),
   };
+};
+
+/**
+ * Whether a chain moves up from `at` today: the step owned — its top, every
+ * set on target, the last time — and trained since it was chosen, with a
+ * step above it.
+ */
+const stepsUp = (state: SessionState, chain: Chain, at: number, scheme: Scheme): boolean => {
+  if (at >= chain.steps.length - 1) return false;
+  const id = chain.steps[at].exerciseId;
+  const record = state.history[key(id, scheme)];
+  if (!record?.lastTrainedAt || record.lastTrainedAt <= (state.stepSince?.[chain.id] ?? 0)) return false;
+  return owns(id, record, scheme);
 };
 
 /** The same values, whatever order their keys are in; an `undefined` key is no key. */
@@ -2785,7 +2833,7 @@ export const goToStep = (state: SessionState, step: number): SessionState => {
     weight: weightHere(state, ex, dueRecord(state, ex.id, it.scheme).weight),
     logged: Array<number | null>(setsFor(it)).fill(null),
   }));
-  return { ...moved, steps: { ...state.steps, [chain.id]: at } };
+  return { ...moved, steps: { ...state.steps, [chain.id]: at }, stepSince: { ...state.stepSince, [chain.id]: Date.now() } };
 };
 
 /** The chain on screen and your step on it, or null for an ordinary lift. */
@@ -2803,12 +2851,14 @@ export const stepHere = (state: SessionState): { chain: Chain; at: number; owned
  * A step is owned the way a lift's weight is: the top of its ladder, every
  * set on target, the last time it was done. Then the next step is offered.
  */
-const ownsStep = (state: SessionState, item: Item): boolean => {
-  const ex = byId(item.exerciseId);
-  const record = state.history[key(item.exerciseId, item.scheme)];
+const ownsStep = (state: SessionState, item: Item): boolean =>
+  owns(item.exerciseId, state.history[key(item.exerciseId, item.scheme)], item.scheme);
+
+const owns = (exerciseId: string, record: ExerciseState | undefined, scheme: Scheme): boolean => {
+  const ex = byId(exerciseId);
   if (!ex || !record?.lastPerformed) return false;
   if (record.maxed) return true;
-  const ladder = ladderOf(ex, item.scheme);
+  const ladder = ladderOf(ex, scheme);
   return record.rung >= ladder.length - 1 && hitTarget(record.lastPerformed.reps, record.lastPerformed.target ?? ladder[ladder.length - 1]);
 };
 
@@ -4424,6 +4474,78 @@ export const acceptGrowth = (state: SessionState, track: Track, now = Date.now()
     growth: { since: now, steps: { ...g.steps, [track]: g.steps[track] + 1 }, added: [...g.added, ...added] },
   };
 };
+
+/**
+ * The plan grows by itself once it has earned it (December 2026): someone
+ * who simply keeps coming ends up on the full plan without having to say
+ * yes to anything. The next step in the usual order — a fourth lift, a
+ * fifth, cardio to finish, the longer stretch — is taken, and Next up says
+ * what changed, with Keep it and Not yet (`undoGrowth`).
+ */
+export const growIfDue = (state: SessionState, now = Date.now()): SessionState => {
+  if (state.active) return state;
+  const offer = growthOffer(state, now);
+  if (!offer) return state;
+  const { track, changes } = offer[0];
+  const grown = acceptGrowth(state, track, now);
+  return grown.growth ? { ...grown, growth: { ...grown.growth, grew: { track, at: now, changes } } } : grown;
+};
+
+/** Keep it: the step stays, and Next up stops saying so. */
+export const keepGrowth = (state: SessionState): SessionState => {
+  if (!state.growth?.grew) return state;
+  const { grew: _seen, ...growth } = state.growth;
+  return { ...state, growth };
+};
+
+/**
+ * Not yet: the plan as it was before the step, exactly, and the count to
+ * the next one starts again. Something you changed since in those workouts
+ * stays changed: only what the step itself put in comes out.
+ */
+export const undoGrowth = (state: SessionState, now = Date.now()): SessionState => {
+  const g = state.growth;
+  const grew = g?.grew;
+  if (!g || !grew) return state;
+  let s = state;
+  const mine = g.added.filter((a) => a.at === grew.at);
+  for (const { workoutId } of grew.changes) {
+    if (grew.track === "lift") {
+      const slots = new Set(mine.filter((a) => a.workoutId === workoutId).map((a) => a.slot));
+      s = patchWorkout(s, workoutId, (wk) => ({ ...wk, exercises: wk.exercises.filter((e) => !slots.has(e.id)) }));
+    } else if (grew.track === "cardio") {
+      s = patchWorkout(s, workoutId, (wk) => ({ ...wk, cardio: { ...wk.cardio, close: null } }));
+    } else {
+      s = patchWorkout(s, workoutId, (wk) => {
+        if (wk.mobility !== LONGER_STRETCH) return wk;
+        const { mobility: _longer, ...rest } = wk;
+        return rest;
+      });
+    }
+  }
+  const { grew: _undone, ...rest } = g;
+  return {
+    ...s,
+    growth: {
+      ...rest,
+      since: now,
+      steps: { ...g.steps, [grew.track]: Math.max(0, g.steps[grew.track] - 1) },
+      added: g.added.filter((a) => a.at !== grew.at),
+    },
+  };
+};
+
+/** What Klay says out loud: see `SessionState.sound`. */
+export type Sound = "voice" | "chimes" | "off";
+
+export const soundOf = (state: SessionState): Sound => state.sound ?? "voice";
+
+export const setSound = (state: SessionState, sound: Sound): SessionState =>
+  sound === "off" ? { ...state, sound } : { ...state, sound, soundOn: sound };
+
+/** The workout's mute: off, or back to what it was. */
+export const toggleMute = (state: SessionState): SessionState =>
+  soundOf(state) === "off" ? setSound(state, state.soundOn ?? "voice") : { ...state, sound: "off", soundOn: soundOf(state) as Exclude<Sound, "off"> };
 
 /** Not now: ask again after another three weeks of showing up. */
 export const declineGrowth = (state: SessionState, now = Date.now()): SessionState =>

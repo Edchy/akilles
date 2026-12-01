@@ -19,4 +19,9 @@ export const CLIPS: Record<string, { source: number; ms: number }> = {
   "first:daily_quick": { source: require("../../assets/voice/first-daily-quick.mp3"), ms: 3360 },
   "done:daily_quick": { source: require("../../assets/voice/done-daily-quick.mp3"), ms: 3120 },
   "next:hip_ir": { source: require("../../assets/voice/next-hip-ir.mp3"), ms: 4880 },
+  "form:0": { source: require("../../assets/voice/form-0.mp3"), ms: 5280 },
+  "form:1": { source: require("../../assets/voice/form-1.mp3"), ms: 3680 },
+  "form:2": { source: require("../../assets/voice/form-2.mp3"), ms: 2240 },
+  "form:3": { source: require("../../assets/voice/form-3.mp3"), ms: 2720 },
+  "form:4": { source: require("../../assets/voice/form-4.mp3"), ms: 3520 },
 };

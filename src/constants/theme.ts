@@ -214,14 +214,12 @@ export function mix(from: string, to: string, amount: number): string {
 }
 
 /**
- * Two faces. Bebas Neue, tall and condensed, for names and headings — a long
- * exercise name stays on one line — and M PLUS Rounded, calm and soft like
- * the clay, for everything else: sentences, buttons, labels and numbers.
- * Bebas has capitals only and no italics, so it is never set as a sentence;
- * M PLUS Rounded has no italics, so the upright stands in. Custom faces
- * ignore `fontWeight` on iOS, so each weight is its own family name; `Text`
- * in `components/text.tsx` picks the right one from an ordinary
- * `fontWeight`, so most text never names a face at all.
+ * One face, Rubik: round-shouldered like the clay, and firm enough to read
+ * across a gym. Extra bold for names, headings and the big numbers; regular
+ * and medium for everything else. No italics are loaded, so the upright
+ * stands in. Custom faces ignore `fontWeight` on iOS, so each weight is its
+ * own family name; `Text` in `components/text.tsx` picks the right one from an
+ * ordinary `fontWeight`, so most text never names a face at all.
  */
 export const fonts = {
   /** Names and headings. */
@@ -326,10 +324,14 @@ export const font = {
   lead: { fontSize: 19, lineHeight: 27 },
   /** A sheet's title, a row's big name, a number in a row. */
   heading: { fontSize: 22, lineHeight: 28 },
-  /** A section's name in Bebas; a big number in a list. */
+  /** A section's name; a big number in a list. */
   title: { fontSize: 28, lineHeight: 34 },
-  /** A screen's name in Bebas: Today, Plan, Profile. */
+  /** A screen's name, a card's name: Today, Plan, Profile, a lift. */
   display: { fontSize: 40, lineHeight: 44 },
+  /** A screen's headline, said once: "Done.", the end of a workout, History; a hold's clock. */
+  hero: { fontSize: 52, lineHeight: 58 },
+  /** The one number a screen is about: what you have lifted in all, a cardio target. */
+  numeral: { fontSize: 72, lineHeight: 78 },
 } as const;
 export type FontRole = keyof typeof font;
 
@@ -357,6 +359,8 @@ export const dimmed = {
   pressedText: 0.5,
   /** Can't be pressed right now. Say why next to it. */
   disabled: 0.35,
+  /** Waiting its turn in a sequence that lights one at a time: the tempo line. */
+  unlit: 0.5,
 } as const;
 
 /** Line widths: a hairline, an outline (the remove button, a picked chip). */

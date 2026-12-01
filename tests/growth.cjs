@@ -5,8 +5,8 @@ const vm = require("node:vm");
 const { test } = require("node:test");
 const ts = require("typescript");
 
-// Growth: a plan starts small, and showing up earns more — offered, never
-// done behind your back, and never undoing what you changed yourself.
+// Growth: a plan starts small, and showing up earns more — added by itself,
+// said out loud with a "Not yet", and never undoing what you changed yourself.
 const modules = new Map();
 function load(name) {
   if (name === "@react-native-async-storage/async-storage") return {};
@@ -182,4 +182,52 @@ test("fully grown: today's full plan, and no more offers", () => {
   assert.equal(store.growthOffer(s, now), null);
   assert.equal(store.workoutById(s, "push").exercises.length, 5);
   assert.equal(store.workoutById(s, "legs").exercises.length, 5);
+});
+
+test("someone who just keeps coming grows by themselves, in order, to the full plan", () => {
+  // Never answering anything (December 2026): before, that meant three lifts for good.
+  let s = begin();
+  let now = t0;
+  const seen = [];
+  for (let step = 0; step < 6; step++) {
+    s = weeks(s, 14, now);
+    now += 22 * DAY;
+    s = store.growIfDue(s, now);
+    if (s.growth.grew) seen.push(s.growth.grew.track);
+    s = store.keepGrowth(s);
+  }
+  assert.deepEqual(seen, ["lift", "lift", "cardio", "stretch"]);
+  assert.equal(store.workoutById(s, "push").exercises.length, 5);
+  for (const w of s.workouts) {
+    assert.ok(store.cardioPlan(s, w, "close"), `${w.name} finishes with cardio`);
+    assert.equal(store.mobilityPlan(s, w).id, "yoga");
+  }
+  assert.equal(s.growth.grew, undefined, "kept: Next up says nothing more");
+});
+
+test("grown by itself, Next up says what changed; Not yet puts the plan back exactly", () => {
+  const before = weeks(begin(), 14);
+  const now = t0 + 22 * DAY;
+  const grown = store.growIfDue(before, now);
+  assert.equal(grown.growth.grew.track, "lift");
+  assert.equal(grown.growth.grew.changes.length, 3);
+  assert.equal(lifts(grown, "push"), plus("push", 0));
+  const undone = store.undoGrowth(grown, now + 1000);
+  for (const id of ["push", "pull", "legs"]) assert.equal(lifts(undone, id), lifts(before, id));
+  assert.equal(undone.growth.steps.lift, 0);
+  assert.equal(undone.growth.grew, undefined);
+  assert.equal(store.growthOffer(undone, now + 5 * DAY), null, "and it waits three more weeks");
+  // Cardio and the stretch come back out as well.
+  let s = store.acceptGrowth(store.acceptGrowth(before, "lift", now), "lift", now + 1);
+  s = weeks(s, 14, now);
+  const cardio = store.growIfDue(s, now + 22 * DAY);
+  assert.equal(cardio.growth.grew.track, "cardio");
+  const back = store.undoGrowth(cardio, now + 23 * DAY);
+  for (const w of back.workouts) assert.equal(store.cardioPlan(back, w, "close"), null);
+});
+
+test("nothing grows in the middle of a workout", () => {
+  let s = weeks(begin(), 14);
+  s = store.buildWorkout(s, t0 + 22 * DAY);
+  assert.equal(store.growIfDue(s, t0 + 22 * DAY), s);
 });
