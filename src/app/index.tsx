@@ -507,11 +507,15 @@ const cardInk = (family: Family): CardInk => {
   return { field: card, ink, soft: mix(ink, card, 0.15) };
 };
 
-/** A shape in a list: its own colours in the well, else the card's ink. */
+/**
+ * A shape in a list, always solid: in its own colours, or solid in the card's
+ * ink where its own colour would vanish on this card (a push triangle on the
+ * push card), so every shape in the list reads the same way, never some
+ * filled and some hollow.
+ */
 function RowMark({ family, size, ink }: { family: Family; size: number; ink: CardInk }) {
-  // Edged in the card's ink when its own colour would vanish on this card.
   const faint = contrast(FAMILY[family].mark, ink.field) < 1.3;
-  return <Mark family={family} size={size} color={ink.marks && !faint ? undefined : ink.ink} />;
+  return ink.marks && !faint ? <Mark family={family} size={size} /> : <Mark family={family} size={size} color={ink.ink} plain />;
 }
 
 /** The left column every shape sits in, and the edge every word starts on. */
@@ -641,6 +645,7 @@ function Progress({ ink }: { ink: CardInk }) {
                 fontFamily: fonts.regular,
                 fontSize: font.body.fontSize,
                 textDecorationLine: done ? "line-through" : "none",
+
               }}
             >
               {cardName(state, i)}

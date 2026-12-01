@@ -8,13 +8,14 @@ import {
   type TextStyle,
 } from "react-native";
 
+import { useOnCard } from "@/components/card-context";
 import { LINE } from "@/constants/font-lines";
 import { font, fonts, type FontRole } from "@/constants/theme";
 import { noOrphan } from "@/lib/typography";
 
 /**
- * Every word in the app is M PLUS Rounded, but for names and headings, which
- * name Bebas Neue (`fonts.display`) themselves. These stand in for React
+ * Every word in the app is Rubik; names and headings name its extra bold
+ * (`fonts.display`) themselves. These stand in for React
  * Native's `Text` and `TextInput` so that an ordinary `fontWeight` picks the
  * matching file — custom faces ignore `fontWeight` on iOS, and on the web a
  * weight on top of a named file is a faked bold. A style that names its own
@@ -98,6 +99,22 @@ function roomAbove(flat: TextStyle): TextStyle | null {
 }
 
 /**
+ * How far a size may grow with the phone's text size (Dynamic Type). Words
+ * you read grow the most; headings less; the huge names and numbers, already
+ * as big as their card allows, not at all, so nothing breaks out of its card
+ * at the largest sizes. A text can still say its own `maxFontSizeMultiplier`.
+ */
+function growth(style: TextProps["style"], onCard = false): number {
+  const size = (StyleSheet.flatten(style) as TextStyle | undefined)?.fontSize ?? font.body.fontSize;
+  if (size >= font.display.fontSize) return 1;
+  // A workout's card is laid out to fit one screen whole, so its words grow
+  // only a little.
+  if (onCard) return size >= font.heading.fontSize ? 1 : 1.15;
+  if (size >= font.heading.fontSize) return 1.2;
+  return 1.5;
+}
+
+/**
  * No word left alone on a paragraph's last line — see `noOrphan`. Applied to
  * the text the paragraph ends on: a plain string, or the last thing said in
  * a mix like "<italic>Own it:</italic> pause at the bottom…".
@@ -128,13 +145,14 @@ export const Text = forwardRef<NativeText, TextProps & { ui?: boolean; name?: bo
   ref,
 ) {
   const parent = useContext(Parent);
+  const onCard = useOnCard();
   const { style: next, face } = serif(variant ? [font[variant], style] : style, parent, ui);
   // Poster: the display face is set in capitals, as on the poster. The words
   // themselves are capitalised, not the style: a `textTransform` is measured
   // before it is applied, so wider capitals overrun their line and are cut.
   const text = name ? children : settle(children);
   return (
-    <NativeText ref={ref} style={next} {...rest}>
+    <NativeText ref={ref} style={next} maxFontSizeMultiplier={growth(next, onCard)} {...rest}>
       {face ? <Parent.Provider value={face}>{text}</Parent.Provider> : text}
     </NativeText>
   );
@@ -144,5 +162,7 @@ export const TextInput = forwardRef<NativeTextInput, TextInputProps & { ui?: boo
   { style, ui, variant, ...rest },
   ref,
 ) {
-  return <NativeTextInput ref={ref} style={serif(variant ? [font[variant], style] : style, null, ui).style} {...rest} />;
+  const onCard = useOnCard();
+  const next = serif(variant ? [font[variant], style] : style, null, ui).style;
+  return <NativeTextInput ref={ref} style={next} maxFontSizeMultiplier={growth(next, onCard)} {...rest} />;
 });

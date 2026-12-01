@@ -217,7 +217,7 @@ function Totals({ state }: { state: SessionState }) {
       <ClaySheen id="profile-total" reach="40%" />
       <Text ui style={{ color: colors.ink, opacity: 0.8, fontSize: font.small.fontSize }}>Lifted in total</Text>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.s }}>
-        <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: 68, lineHeight: 72 }}>{thousands(kg)}</Text>
+        <Text style={{ color: colors.ink, fontFamily: fonts.display, ...font.numeral }}>{thousands(kg)}</Text>
         <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: font.title.fontSize }}>kg</Text>
       </View>
       <Text style={{ color: colors.ink, fontFamily: fonts.voice, fontSize: font.body.fontSize }}>{liftedLike(kg)}</Text>

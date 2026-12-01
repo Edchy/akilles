@@ -57,7 +57,7 @@ export default function HistoryScreen() {
         style={{
           color: colors.text,
           fontFamily: fonts.display,
-          fontSize: 48,
+          ...font.hero,
         }}
       >
         History

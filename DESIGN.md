@@ -87,6 +87,16 @@ typography:
     fontSize: "40px"
     fontWeight: 800
     lineHeight: "44px"
+  hero:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "52px"
+    fontWeight: 500
+    lineHeight: "58px"
+  numeral:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "72px"
+    fontWeight: 800
+    lineHeight: "78px"
 rounded:
   hair: "2px"
   small: "12px"
@@ -253,9 +263,13 @@ Seven roles. Use `<Text variant="body">`, or spread one into a style (`...font.b
 | `lead` | 19 / 27 | The sentence that is the point of the screen |
 | `heading` | 22 / 28 | A sheet's title; a big row's name |
 | `title` | 28 / 34 | A section name in Rubik 800; a big number in a list |
-| `display` | 40 / 44 | A screen's name in Rubik 800: Next up, Plan, Profile |
+| `display` | 40 / 44 | A screen's name in Rubik 800: Next up, Plan, Profile; a lift's name on its card |
+| `hero` | 52 / 58 | A screen's headline, said once: "Done.", the end of a workout, History; a hold's clock |
+| `numeral` | 72 / 78 | The one number a screen is about: the lifetime total, a cardio target |
 
-Numbers bigger than `display`, such as the weight on a card or the rest clock, are drawn to fit their card (`fit-text.tsx`). They are exempt.
+The weight and the set numbers on a lift card are drawn to fit their card (`fit-text.tsx`), and the cardio clock is set larger as the one live clock. Those are exempt; every other size comes from this table.
+
+**Text size (Dynamic Type)**: words follow the phone's text size, capped so nothing breaks its card. Text up to `lead` grows to 1.5×, `heading` and `title` to 1.2×, and `display` and up not at all. On a workout card, which fits one screen whole, words grow to 1.15× at most. `Text` applies this for you.
 
 **Rules**
 - Sentence case everywhere, names included.
