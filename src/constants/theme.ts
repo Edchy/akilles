@@ -308,8 +308,8 @@ export const screenEdge = { top: space.l, bottom: space.xxl } as const;
 
 /**
  * Type, by role. Each is a size with the line it sits on; the face comes
- * from `Text` (Bebas for `display`/`title` names, M PLUS Rounded for the
- * rest). Use `<Text variant="body">`, or spread a role (`...font.body`) into a style.
+ * from `Text` (Rubik throughout: 800 for names and numbers, 400 to 700 for
+ * the rest). Use `<Text variant="body">`, or spread a role (`...font.body`) into a style.
  * Numbers bigger than `display` (the weight, the clock) are pictures sized
  * to fit their card, and are left to them.
  */

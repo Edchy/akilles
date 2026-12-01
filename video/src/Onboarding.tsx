@@ -1,3 +1,4 @@
+import { loadFont } from "@remotion/google-fonts/Rubik";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
   AbsoluteFill,
@@ -22,7 +23,7 @@ import {
   MUTED,
   PAPER,
   SCENES,
-  TAP_CIRCLE,
+  TAP_CIRCLES,
   TAP_START,
   type AppShot,
   type ClayShot,
@@ -49,10 +50,13 @@ const WORDS_TOP = 1640;
 const PIC_W = 1720;
 const PIC_H = PIC_W * (2 / 3);
 
-/** The app's two faces: Bebas Neue for names, M PLUS Rounded for the rest. */
-const DISPLAY = "Bebas Neue";
-// A name of our own: "M PLUS Rounded 1c" unquoted is not a valid CSS family, and fell back to a serif.
-const ROUNDED = "MPlusRounded";
+/**
+ * The app's one face, Rubik (Fresh Clay, December 2026): 800 for the name,
+ * 500 for the words. Loaded from Google Fonts, so the film keeps no font files.
+ */
+const { fontFamily: RUBIK, waitUntilDone } = loadFont("normal", { weights: ["500", "800"], subsets: ["latin"] });
+const DISPLAY = RUBIK;
+const ROUNDED = RUBIK;
 
 type Line = { start: number; end: number; words: { word: string; start: number; end: number }[] };
 const lineOf = (id: string) => (film.lines as Record<string, Line>)[id];
@@ -96,21 +100,11 @@ const cueAt = (t: Timed, cue: Cue | undefined): number => {
 /** The scene's own time, in seconds. */
 const useSeconds = () => useCurrentFrame() / FPS;
 
-/** The app's own faces, loaded before the first frame is drawn. */
+/** The app's own face, loaded before the first frame is drawn. */
 function useFonts() {
   const [handle] = useState(() => delayRender("fonts"));
   useEffect(() => {
-    const face = (family: string, file: string, weight: string, style = "normal") =>
-      new FontFace(family, `url(${staticFile(`fonts/${file}`)})`, { weight, style });
-    const faces = [
-      face(DISPLAY, "BebasNeue_400Regular.ttf", "400"),
-      face(ROUNDED, "MPLUSRounded1c_500Medium.ttf", "500"),
-      face(ROUNDED, "MPLUSRounded1c_800ExtraBold.ttf", "800"),
-    ];
-    Promise.all(faces.map((f) => f.load())).then((loaded) => {
-      loaded.forEach((f) => document.fonts.add(f));
-      continueRender(handle);
-    });
+    waitUntilDone().then(() => continueRender(handle));
   }, [handle]);
 }
 
@@ -289,9 +283,9 @@ function Screen({ opens, children }: { opens?: boolean; children: ReactNode }) {
           width: w,
           height: h,
           borderRadius: 18 + (SCREEN.radius - 18) * g,
-          backgroundColor: "#F3ECE2",
+          backgroundColor: "#EEF0F4",
           border: `6px solid ${INK}`,
-          boxShadow: "0 40px 80px rgba(42, 22, 12, 0.18)",
+          boxShadow: "0 40px 80px rgba(28, 29, 38, 0.18)",
           overflow: "hidden",
         }}
       >
@@ -411,8 +405,9 @@ function LogoView({ t }: { t: Timed }) {
         style={{
           marginTop: -40,
           fontFamily: DISPLAY,
-          fontSize: 210,
-          letterSpacing: 2,
+          fontWeight: 800,
+          fontSize: 190,
+          letterSpacing: -4,
           lineHeight: 1,
           color: INK,
           opacity: word,
@@ -556,8 +551,10 @@ function Score({ total }: { total: number }) {
 
       {/* The app. */}
       <Sfx at={filmAt("start", TAP_START)} src="sound/tap.mp3" volume={0.6} />
-      <Sfx at={filmAt("circles", TAP_CIRCLE)} src="sound/tap.mp3" volume={0.6} />
-      <Sfx at={filmAt("circles", TAP_CIRCLE) + 0.35} src="sound/chime.wav" volume={0.7} />
+      {TAP_CIRCLES.map((cue, i) => (
+        <Sfx key={i} at={filmAt("fill", cue)} src="sound/tap.mp3" volume={0.6} />
+      ))}
+      <Sfx at={filmAt("fill", TAP_CIRCLES[TAP_CIRCLES.length - 1]) + 0.35} src="sound/chime.wav" volume={0.7} />
 
       {/* The way home. */}
       <Sequence from={sec(home.start)} durationInFrames={sec(home.length)} name="walk home">

@@ -45,3 +45,6 @@ art/clay/redo-check/
 # originals, ~100 MB): kept on disk like refs/, out of git. What they decide
 # lands in lifts.json, redo.md and assets/clay.
 art/clay/*-20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]/
+
+# The film's app recordings: made again any time by `npm run app` (video/README).
+video/public/app/*.mp4

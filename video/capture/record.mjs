@@ -4,8 +4,8 @@
 //   (repo root) npx expo export -p web --output-dir <dir>
 //   (video/)    npm run app -- <dir>
 //
-// Writes public/app/<clip>.mp4 (kept in git) and public/app/<clip>/NNNN.jpg,
-// 30 a second and 700 wide (made from the mp4, not kept). The film's shots
+// Writes public/app/<clip>.mp4 and public/app/<clip>/NNNN.jpg (neither kept in git),
+// the stills 30 a second and 700 wide, made from the mp4. The film's shots
 // in src/script.ts name moments in these clips by their time, so after a new
 // recording check `span` and `event` there against the times printed here.
 //
@@ -27,8 +27,9 @@ const DEBUG = 9333;
 const counts = {};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// What is done in each clip, in app points. Today: Start tapped. Lift: a set
-// tapped on the bench press, swiped on to the machine, past it, and back.
+// What is done in each clip, in app points. Today: Start tapped. Lift: on the
+// bench press, the first circle tapped (6), tapped again (5: one fewer done),
+// the other two filled; then swiped on to the machine, past it, and back.
 const CLIPS = {
   today: { save: "", before: [], steps: [["wait", 1500], ["tap", 196, 697, 3000]] },
   lift: {
@@ -36,7 +37,10 @@ const CLIPS = {
     before: [["tap", 259, 697, 2500]], // Continue
     steps: [
       ["wait", 1200],
-      ["tap", 98, 501, 2500],
+      ["tap", 98, 501, 1600],
+      ["tap", 98, 501, 1600],
+      ["tap", 196, 501, 1600],
+      ["tap", 294, 501, 3000],
       ["swipe", 340, 700, 40, 690, 2200],
       ["swipe", 340, 700, 40, 690, 2200],
       ["swipe", 40, 700, 340, 690, 2200],

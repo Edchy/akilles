@@ -36,7 +36,7 @@ s = {
   ...s,
   introSeen: Date.now(),
   onboarded: true,
-  tipsSeen: ["begin", "short", "warmup", "library", "plan", "swipe", "swipe:once", "overview", "menu", "rows"],
+  tipsSeen: ["begin", "clean", "short", "warmup", "library", "plan", "swipe", "swipe:once", "overview", "menu", "rows"],
   hidden: s.hidden.filter((h) => h !== "machine_shoulder"),
   choices: { ...s.choices, "push/Vertical press": "machine_shoulder" },
   steps: { ...(s.steps ?? {}), push_up: 3 },

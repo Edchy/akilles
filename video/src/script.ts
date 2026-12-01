@@ -75,8 +75,8 @@ export type Scene = {
 
 /** The clay pictures' own white, the page the film is on; the app's ink (CLAY_LOOK in src/constants/theme.ts). */
 export const PAPER = "#FCFCFA";
-export const INK = "#2A160C";
-export const MUTED = "#6B5546";
+export const INK = "#1C1D26";
+export const MUTED = "#545868";
 export const CREAM = "#FBF5EC";
 
 /** At a word (its `nth` time in the line, from 1), plus a nudge in seconds. */
@@ -141,29 +141,47 @@ export const SCENES: Scene[] = [
     line: "That's okay. Tap Start. It shows us everything.",
     shots: [
       { kind: "clay", id: "gym_lost", poses: [{ n: 1, at: 0 }, { n: 2, at: at("okay", 0.2) }], zoom: [1.05, 1.5], focus: [0.5, 0.42] },
-      // Today: Push on top, Start tapped, and the workout opens on its first card.
-      { kind: "app", clip: "today", span: [0, 2.45], event: 1.87, at: at("Start", 0.05), from: at("Tap", -0.6), opens: true, finger: "tap", point: [196, 697] },
+      // Next up: Push on top, Start tapped, and the workout opens on its first card.
+      { kind: "app", clip: "today", span: [0, 2.55], event: 1.88, at: at("Start", 0.05), from: at("Tap", -0.6), opens: true, finger: "tap", point: [196, 697] },
     ],
   },
   {
     id: "circles",
-    line: "One card for each exercise. Go slowly. Finished a set? Tap a circle.",
-    // The bench press card; him, pressing slowly; the card again, and a circle tapped.
+    line: "One card for each exercise. Go slowly. Light is fine. We're not here to show off.",
+    // The bench press card; him, pressing slowly and light, twice.
     shots: [
       { kind: "app", clip: "lift", span: [0, 1.5], event: 0, at: 0 },
-      { kind: "clay", id: "db_bench", from: at("Go", -0.15), poses: [{ n: 0, at: 0 }, { n: 1, at: at("slowly", -0.1) }, { n: 0, at: at("slowly", 1.0) }], zoom: [1.1, 1.18], focus: [0.5, 0.5] },
-      { kind: "app", clip: "lift", from: at("Finished", -0.3), span: [0.6, 4.1], event: 1.53, at: at("circle", 0.05), finger: "tap", point: [98, 501] },
+      { kind: "clay", id: "db_bench", from: at("Go", -0.15), poses: [{ n: 0, at: 0 }, { n: 1, at: at("slowly", -0.1) }, { n: 0, at: at("slowly", 1.0) }, { n: 1, at: at("not", -0.1) }, { n: 0, at: at("off", 0.3) }], zoom: [1.1, 1.22], focus: [0.5, 0.5] },
+    ],
+  },
+  {
+    id: "fill",
+    line: "Done a set? Tap a circle. Did fewer? Tap it again. Fill every circle, then swipe to the next card.",
+    // The whole of a card, the app's one job: the first circle tapped (6),
+    // tapped again (5, one fewer done), the other two filled, then swiped on.
+    lead: 0.4,
+    shots: [
+      { kind: "app", clip: "lift", span: [0.6, 3.0], event: 1.53, at: at("circle", 0.05), finger: "tap", point: [98, 501] },
+      { kind: "app", clip: "lift", from: at("Did", -0.2), span: [2.7, 4.6], event: 3.25, at: at("again", 0.05), finger: "tap", point: [98, 501] },
+      { kind: "app", clip: "lift", from: at("Fill", -0.35), span: [4.6, 6.2], event: 4.95, at: at("Fill", 0.05), finger: "tap", point: [196, 501] },
+      { kind: "app", clip: "lift", from: at("circle", -0.35, 2), span: [6.2, 8.6], event: 6.65, at: at("circle", 0.05, 2), finger: "tap", point: [294, 501] },
+      { kind: "app", clip: "lift", from: at("swipe", -0.45), span: [9.2, 11.4], event: 9.82, at: at("swipe", -0.05), finger: "swipe-left", point: [300, 700] },
     ],
   },
   {
     id: "swipe",
-    line: "Then swipe to the next card. Machine taken? Swipe past it, and come back later.",
-    // Swiped on to the machine; swiped past it to push-ups; swiped back.
+    line: "Machine taken? Swipe past it. Come back later.",
+    // Swiped past the machine to push-ups; swiped back.
     shots: [
-      { kind: "app", clip: "lift", span: [3.7, 5.7], event: 4.19, at: at("swipe", -0.1), finger: "swipe-left", point: [300, 700] },
-      { kind: "app", clip: "lift", from: at("swipe", -0.45, 2), span: [6.3, 8.3], event: 6.82, at: at("swipe", 0.1, 2), finger: "swipe-left", point: [300, 700] },
-      { kind: "app", clip: "lift", from: at("back", -0.6), span: [8.9, 10.5], event: 9.45, at: at("back", -0.05), finger: "swipe-right", point: [90, 700] },
+      { kind: "app", clip: "lift", span: [11.4, 13.8], event: 12.45, at: at("Swipe", -0.05), finger: "swipe-left", point: [300, 700] },
+      { kind: "app", clip: "lift", from: at("Come", -0.5), span: [14.2, 16.6], event: 15.06, at: at("back", -0.05), finger: "swipe-right", point: [90, 700] },
     ],
+  },
+  {
+    id: "all",
+    line: "That's all. Fill the circles, swipe the cards.",
+    lead: 0.3,
+    shots: [{ kind: "clay", id: "gym_lost", poses: [{ n: 2, at: 0 }], zoom: [1.15, 1.3], focus: [0.5, 0.4] }],
   },
   {
     id: "home",
@@ -180,6 +198,7 @@ export const SCENES: Scene[] = [
   },
 ];
 
-/** When the tap on Start lands, and the tap on a circle: the tap and the chime. */
+/** When the tap on Start lands, and the taps on the circles: the tap, and the chime when the card is full. */
 export const TAP_START: Cue = at("Start", 0.05);
-export const TAP_CIRCLE: Cue = at("circle", 0.05);
+/** The four taps on the circles, in the "fill" line: the last one fills the card. */
+export const TAP_CIRCLES: Cue[] = [at("circle", 0.05), at("again", 0.05), at("Fill", 0.05), at("circle", 0.05, 2)];

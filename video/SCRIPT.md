@@ -1,4 +1,4 @@
-# Intro film — script, draft 12 (Klay)
+# Intro film — script, draft 13 (Klay)
 
 **Klay. Get in shape.** One clay story, told by the body itself: warm, playful, human, not a sales pitch. It's for people who are afraid of the gym because nobody ever showed them what to do. The app appears once, recorded from the real thing (Start, a circle, a swipe); the hints teach the rest. Voice: `jv41DhCf464zw0TI7I1w` (the user's pick) on `eleven_v4`, recorded in one take. Earlier drafts are in git history.
 
@@ -14,11 +14,13 @@ Pictures are in `art/clay/` (from `scenes.json`); each scene's poses flip like s
 | 6 | `sit` 1, held | Sit all day, and I'll learn to sit. |
 | 7 | `get_up` 0 → 1: up, and a big stretch | But move me, play with me, a little every day, and I'll learn that too. |
 | 8 | `gym_lost` 0: lost in the gym, scratching his head | So take me to the gym. I know. It's a bit scary. Nobody ever showed us what to do there. |
-| 9 | `gym_lost` 1 → 2: the phone out, then relief; the app grows out of it: Today, Push on top, Start tapped | That's okay. Tap Start. It shows us everything. |
-| 10 | The DB bench press card; `db_bench` pressing slowly; the card again, a circle tapped, with the chime | One card for each exercise. Go slowly. Finished a set? Tap a circle. |
-| 11 | Swiped on to the machine shoulder press; swiped past it to push-ups; swiped back | Then swipe to the next card. Machine taken? Swipe past it, and come back later. |
-| 12 | `walk_home` 0 → 1, graded to dusk | And on the way home, feel it. That's us, changing shape. |
-| 13 | The clay K film, then **Klay** and *Get in shape.* | Klay. Get in shape. |
+| 9 | `gym_lost` 1 → 2: the phone out, then relief; the app grows out of it: Next up, Push on top, Start tapped | That's okay. Tap Start. It shows us everything. |
+| 10 | The DB bench press card; `db_bench` pressing slowly, twice | One card for each exercise. Go slowly. Light is fine. We're not here to show off. |
+| 11 | The card: the first circle tapped (6), tapped again (5), the other two filled, the chime; swiped on | Done a set? Tap a circle. Did fewer? Tap it again. Fill every circle, then swipe to the next card. |
+| 12 | Swiped past the machine to push-ups; swiped back | Machine taken? Swipe past it. Come back later. |
+| 13 | `gym_lost` 2: relieved, the phone in his hands | That's all. Fill the circles, swipe the cards. |
+| 14 | `walk_home` 0 → 1, graded to dusk | And on the way home, feel it. That's us, changing shape. |
+| 15 | The clay K film, then **Klay** and *Get in shape.* | Klay. Get in shape. |
 
 ## Notes
 - Push, in salmon, is the workout shown: Legs' tan wasn't the nicest (24 November 2026).
@@ -27,4 +29,7 @@ Pictures are in `art/clay/` (from `scenes.json`); each scene's poses flip like s
 - No "PPL" and no "push, pull, legs".
 - Never "lift less"; "slowly" and "light" mean the weight and the pace, never fewer days.
 - Not about progress: it's about consistency, going slow, form and longevity.
+- Quality over quantity (1 December 2026): light and slow, no showing off. Said once, in the body's own words, while it presses.
+- Filling circles is the app (1 December 2026): the film shows a whole card, a circle tapped again for one fewer, every circle filled, then the swipe; and says it plainly once.
+- Draft 13 (1 December 2026): the app re-recorded in Fresh Clay, the film set in Rubik on the app's putty.
 - Still to redo: `young_run` 1 (the strides are nearly the same); maybe push `sit` 1 deeper into the cushion.
