@@ -48,10 +48,13 @@ const png = (name) => {
 const face = (b) => (b === "inhale" ? "in" : "out");
 
 for (const [id, s0] of Object.entries(spec)) {
-  let s = s0;
+  // Shared artwork stays shared when the catalogue is exported again.
+  const artId = s0.artAlias ?? id;
+  let s = spec[artId];
+  if (!s) throw new Error(`${id}: unknown artAlias ${artId}`);
   // A lift drawn with one of the cast is <id>@<who>-<n>.png; in the app it is still <id>-<n>.jpg.
   const who = s.cast ? `@${s.cast}` : "";
-  let names = (s.single === undefined ? [0, 1] : [s.single]).map((n) => `${id}${who}-${n}`);
+  let names = (s.single === undefined ? Array.from({ length: s.lift ? s.frames.length : 2 }, (_, n) => n) : [s.single]).map((n) => `${artId}${who}-${n}`);
   // The breathing faces (art/clay.mjs <id> <n> in|out), where they are made:
   // a hold becomes two pictures, in and out, flipping with the breath; a
   // pair gets each picture's face for the breath that brings it.
@@ -85,7 +88,9 @@ for (const [id, s0] of Object.entries(spec)) {
   const breath = s.breath === "steady" ? '"steady"' : `{ to1: "${s.breath.to1}", to0: "${s.breath.to0}" }`;
   const effort = s.effort ? `, effort: "${s.effort}"` : "";
   const halves = s.halves ? ", halves: true" : "";
-  entries.push(`  ${id}: { frames: [${frames}], breath: ${breath}${effort}${halves} },`);
+  const restFrame = s.restFrame === undefined ? "" : `, restFrame: ${s.restFrame}`;
+  const playback = s.playback ? `, playback: "${s.playback}"` : "";
+  entries.push(`  ${id}: { frames: [${frames}], breath: ${breath}${effort}${halves}${restFrame}${playback} },`);
 }
 
 // The film's scenes (art/clay/scenes.json) aren't the app's: video/ copies its own
@@ -116,6 +121,10 @@ export type Breath = "inhale" | "exhale";
 
 export type ClayStretch = {
   frames: ImageSourcePropType[];
+  /** Static pose for a sequence, including Reduce Motion. */
+  restFrame?: number;
+  /** Forward sequences restart after landing rather than playing backward. */
+  playback?: "forward";
   breath: { to1: Breath; to0: Breath } | "steady";
   /** A lift: which way between the pictures is the effort. */
   effort?: "to0" | "to1";

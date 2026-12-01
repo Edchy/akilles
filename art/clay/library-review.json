@@ -1,0 +1,2434 @@
+{
+  "date": "2026-11-29",
+  "scope": "Visual triage of all 216 shipped CLAY entries, both frames together on nine contact sheets. Not technique approval or on-device animation QA. No raster assets changed.",
+  "summary": {
+    "entries": 216,
+    "flagged": 28
+  },
+  "entries": [
+    {
+      "id": "figure_four",
+      "files": [
+        "assets/clay/figure_four-0-in.webp",
+        "assets/clay/figure_four-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "seated_hamstring",
+      "files": [
+        "assets/clay/seated_hamstring-0-in.webp",
+        "assets/clay/seated_hamstring-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "forward_fold",
+      "files": [
+        "assets/clay/forward_fold-0-in.webp",
+        "assets/clay/forward_fold-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "supine_twist",
+      "files": [
+        "assets/clay/supine_twist-1-in.webp",
+        "assets/clay/supine_twist-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "knees_to_chest",
+      "files": [
+        "assets/clay/knees_to_chest-1-in.webp",
+        "assets/clay/knees_to_chest-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "cat_cow",
+      "files": [
+        "assets/clay/cat_cow-0-in.webp",
+        "assets/clay/cat_cow-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "childs_pose",
+      "files": [
+        "assets/clay/childs_pose-0-in.webp",
+        "assets/clay/childs_pose-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "chest_opener",
+      "files": [
+        "assets/clay/chest_opener-0-in.webp",
+        "assets/clay/chest_opener-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "review",
+      "finding": "Small endpoint difference; overhead path behind the body is hard to read."
+    },
+    {
+      "id": "band_external_rotation",
+      "files": [
+        "assets/clay/band_external_rotation-0-in.webp",
+        "assets/clay/band_external_rotation-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "wide_stance",
+      "files": [
+        "assets/clay/wide_stance-0-out.webp",
+        "assets/clay/wide_stance-1-in.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "side_stance",
+      "files": [
+        "assets/clay/side_stance-0-out.webp",
+        "assets/clay/side_stance-1-in.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "leg_swing",
+      "files": [
+        "assets/clay/leg_swing-0-in.webp",
+        "assets/clay/leg_swing-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "bodyweight_squat",
+      "files": [
+        "assets/clay/bodyweight_squat-0-out.webp",
+        "assets/clay/bodyweight_squat-1-in.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "scapular_pushup",
+      "files": [
+        "assets/clay/scapular_pushup-0-in.webp",
+        "assets/clay/scapular_pushup-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "review",
+      "finding": "Scapular movement is too subtle at thumbnail size; inspect at card size."
+    },
+    {
+      "id": "thread_needle",
+      "files": [
+        "assets/clay/thread_needle-0.webp",
+        "assets/clay/thread_needle-1.webp"
+      ],
+      "sheet": 1,
+      "status": "review",
+      "finding": "Camera and body orientation change sharply between endpoints; inspect played pair."
+    },
+    {
+      "id": "downward_dog",
+      "files": [
+        "assets/clay/downward_dog-0-in.webp",
+        "assets/clay/downward_dog-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "low_lunge",
+      "files": [
+        "assets/clay/low_lunge-1-in.webp",
+        "assets/clay/low_lunge-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "review",
+      "finding": "Endpoints nearly identical; confirm intended hip movement is visible."
+    },
+    {
+      "id": "pigeon",
+      "files": [
+        "assets/clay/pigeon-0-in.webp",
+        "assets/clay/pigeon-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "cobra",
+      "files": [
+        "assets/clay/cobra-0-in.webp",
+        "assets/clay/cobra-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "knee_circles",
+      "files": [
+        "assets/clay/knee_circles-0.webp",
+        "assets/clay/knee_circles-1.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "hamstring_bounce",
+      "files": [
+        "assets/clay/hamstring_bounce-0-in.webp",
+        "assets/clay/hamstring_bounce-0-out.webp"
+      ],
+      "sheet": 1,
+      "status": "review",
+      "finding": "Endpoints nearly identical; confirm intended motion is visible."
+    },
+    {
+      "id": "front_kick_swing",
+      "files": [
+        "assets/clay/front_kick_swing-0-in.webp",
+        "assets/clay/front_kick_swing-1-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "couch",
+      "files": [
+        "assets/clay/couch-0-in.webp",
+        "assets/clay/couch-0-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "standing_hip_flexor",
+      "files": [
+        "assets/clay/standing_hip_flexor-0-in.webp",
+        "assets/clay/standing_hip_flexor-0-out.webp"
+      ],
+      "sheet": 1,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "calf_wall",
+      "files": [
+        "assets/clay/calf_wall-0-in.webp",
+        "assets/clay/calf_wall-0-out.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "lat_wall",
+      "files": [
+        "assets/clay/lat_wall-0-in.webp",
+        "assets/clay/lat_wall-0-out.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "cross_body",
+      "files": [
+        "assets/clay/cross_body-0-in.webp",
+        "assets/clay/cross_body-0-out.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "ball_shoulder",
+      "files": [
+        "assets/clay/ball_shoulder-0-in.webp",
+        "assets/clay/ball_shoulder-0-out.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "arm_circles",
+      "files": [
+        "assets/clay/arm_circles-0-in.webp",
+        "assets/clay/arm_circles-0-out.webp"
+      ],
+      "sheet": 2,
+      "status": "review",
+      "finding": "Endpoints show little of the circular path."
+    },
+    {
+      "id": "worlds_greatest",
+      "files": [
+        "assets/clay/worlds_greatest-0.webp",
+        "assets/clay/worlds_greatest-1.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "band_pull_apart",
+      "files": [
+        "assets/clay/band_pull_apart-0-in.webp",
+        "assets/clay/band_pull_apart-1-out.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "wall_slide",
+      "files": [
+        "assets/clay/wall_slide-0-in.webp",
+        "assets/clay/wall_slide-1-out.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "prone_y_raise",
+      "files": [
+        "assets/clay/prone_y_raise-1.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "hip_switch",
+      "files": [
+        "assets/clay/hip_switch-0-out.webp",
+        "assets/clay/hip_switch-1-out.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "hip_opener",
+      "files": [
+        "assets/clay/hip_opener-0-in.webp",
+        "assets/clay/hip_opener-1-out.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "kickups",
+      "files": [
+        "assets/clay/kickups-0-in.webp",
+        "assets/clay/kickups-1-out.webp"
+      ],
+      "sheet": 2,
+      "status": "review",
+      "finding": "Lying leg raise cuts to seated fold; long path and body-position change need review."
+    },
+    {
+      "id": "box_stretch",
+      "files": [
+        "assets/clay/box_stretch-0-out.webp",
+        "assets/clay/box_stretch-1-out.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "side_kick_swing",
+      "files": [
+        "assets/clay/side_kick_swing-0-in.webp",
+        "assets/clay/side_kick_swing-1-out.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "ankle_rock",
+      "files": [
+        "assets/clay/ankle_rock-0-in.webp",
+        "assets/clay/ankle_rock-1-out.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "goblet_hold",
+      "files": [
+        "assets/clay/goblet_hold-0.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "hip_ir",
+      "files": [
+        "assets/clay/hip_ir-0.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "frog",
+      "files": [
+        "assets/clay/frog-0.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "seated_twist",
+      "files": [
+        "assets/clay/seated_twist-0.webp",
+        "assets/clay/seated_twist-1.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "bench",
+      "files": [
+        "assets/clay/bench-0.webp",
+        "assets/clay/bench-1.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "lat_pulldown",
+      "files": [
+        "assets/clay/lat_pulldown-0.webp",
+        "assets/clay/lat_pulldown-1.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "goblet_squat",
+      "files": [
+        "assets/clay/goblet_squat-0.webp",
+        "assets/clay/goblet_squat-1.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "db_bench",
+      "files": [
+        "assets/clay/db_bench-0.webp",
+        "assets/clay/db_bench-1.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "db_shoulder",
+      "files": [
+        "assets/clay/db_shoulder-0.webp",
+        "assets/clay/db_shoulder-1.webp"
+      ],
+      "sheet": 2,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "pushdown",
+      "files": [
+        "assets/clay/pushdown-0.webp",
+        "assets/clay/pushdown-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "dead_bug",
+      "files": [
+        "assets/clay/dead_bug-0.webp",
+        "assets/clay/dead_bug-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "dead_hang",
+      "files": [
+        "assets/clay/dead_hang-0.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "scap_pullup",
+      "files": [
+        "assets/clay/scap_pullup-0.webp",
+        "assets/clay/scap_pullup-1.webp"
+      ],
+      "sheet": 3,
+      "status": "review",
+      "finding": "Shoulder movement is too subtle at thumbnail size.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Neck becomes longer in frame 2; preserve neck length and anatomy."
+      }
+    },
+    {
+      "id": "pullup_negative",
+      "files": [
+        "assets/clay/pullup_negative-0.webp",
+        "assets/clay/pullup_negative-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "pullup",
+      "files": [
+        "assets/clay/pullup-0.webp",
+        "assets/clay/pullup-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "wall_push_up",
+      "files": [
+        "assets/clay/wall_push_up-0.webp",
+        "assets/clay/wall_push_up-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "incline_push_up",
+      "files": [
+        "assets/clay/incline_push_up-0.webp",
+        "assets/clay/incline_push_up-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "knee_push_up",
+      "files": [
+        "assets/clay/knee_push_up-0.webp",
+        "assets/clay/knee_push_up-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "push_up",
+      "files": [
+        "assets/clay/push_up-0.webp",
+        "assets/clay/push_up-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "decline_push_up",
+      "files": [
+        "assets/clay/decline_push_up-0.webp",
+        "assets/clay/decline_push_up-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "cable_row",
+      "files": [
+        "assets/clay/cable_row-0.webp",
+        "assets/clay/cable_row-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "face_pull",
+      "files": [
+        "assets/clay/face_pull-0.webp",
+        "assets/clay/face_pull-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "db_curl",
+      "files": [
+        "assets/clay/db_curl-0.webp",
+        "assets/clay/db_curl-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "plank",
+      "files": [
+        "assets/clay/plank-0.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "db_rdl",
+      "files": [
+        "assets/clay/db_rdl-0.webp",
+        "assets/clay/db_rdl-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "split_squat",
+      "files": [
+        "assets/clay/split_squat-0.webp",
+        "assets/clay/split_squat-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "leg_curl",
+      "files": [
+        "assets/clay/leg_curl-0.webp",
+        "assets/clay/leg_curl-1.webp"
+      ],
+      "sheet": 3,
+      "status": "review",
+      "finding": "Shows a seated machine, as does seated_leg_curl; verify the intended distinction against guide and equipment.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Weights should move. Exercise aliases say lying/prone but current art prompt wrongly says seated."
+      }
+    },
+    {
+      "id": "db_floor_press",
+      "files": [
+        "assets/clay/db_floor_press-0.webp",
+        "assets/clay/db_floor_press-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "kb_floor_press",
+      "files": [
+        "assets/clay/kb_floor_press-0.webp",
+        "assets/clay/kb_floor_press-1.webp"
+      ],
+      "sheet": 3,
+      "status": "review",
+      "finding": "Only one kettlebell is pictured, while this exercise is configured per hand; verify intended variant."
+    },
+    {
+      "id": "incline_bench",
+      "files": [
+        "assets/clay/incline_bench-0.webp",
+        "assets/clay/incline_bench-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "machine_chest",
+      "files": [
+        "assets/clay/machine_chest-0.webp",
+        "assets/clay/machine_chest-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "incline_db_press",
+      "files": [
+        "assets/clay/incline_db_press-0.webp",
+        "assets/clay/incline_db_press-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "dips",
+      "files": [
+        "assets/clay/dips-0.webp",
+        "assets/clay/dips-1.webp"
+      ],
+      "sheet": 3,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "decline_bench",
+      "files": [
+        "assets/clay/decline_bench-0.webp",
+        "assets/clay/decline_bench-1.webp"
+      ],
+      "sheet": 4,
+      "status": "review",
+      "finding": "Bench appears horizontal, without a clear head-down decline.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Redo decline bench press; preserve correct decline geometry."
+      }
+    },
+    {
+      "id": "close_grip_bench",
+      "files": [
+        "assets/clay/close_grip_bench-0.webp",
+        "assets/clay/close_grip_bench-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "smith_bench",
+      "files": [
+        "assets/clay/smith_bench-0.webp",
+        "assets/clay/smith_bench-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "smith_incline_press",
+      "files": [
+        "assets/clay/smith_incline_press-0.webp",
+        "assets/clay/smith_incline_press-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "incline_machine_press",
+      "files": [
+        "assets/clay/incline_machine_press-0.webp",
+        "assets/clay/incline_machine_press-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "cable_fly",
+      "files": [
+        "assets/clay/cable_fly-0.webp",
+        "assets/clay/cable_fly-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "cable_crossover",
+      "files": [
+        "assets/clay/cable_crossover-0.webp",
+        "assets/clay/cable_crossover-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "pec_deck",
+      "files": [
+        "assets/clay/pec_deck-0.webp",
+        "assets/clay/pec_deck-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "db_fly",
+      "files": [
+        "assets/clay/db_fly-0.webp",
+        "assets/clay/db_fly-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Weird images and description; use the approved incline DB fly as the clay-style comparison."
+      }
+    },
+    {
+      "id": "incline_db_fly",
+      "files": [
+        "assets/clay/incline_db_fly-0.webp",
+        "assets/clay/incline_db_fly-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "ohp",
+      "files": [
+        "assets/clay/ohp-0.webp",
+        "assets/clay/ohp-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Looks bad; user requests front view."
+      }
+    },
+    {
+      "id": "machine_shoulder",
+      "files": [
+        "assets/clay/machine_shoulder-0.webp",
+        "assets/clay/machine_shoulder-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Weights do not move up."
+      }
+    },
+    {
+      "id": "kb_press",
+      "files": [
+        "assets/clay/kb_press-0.webp",
+        "assets/clay/kb_press-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Rack closer to chest, palms inward; reference must confirm the intended rack and grip."
+      }
+    },
+    {
+      "id": "arnold_press",
+      "files": [
+        "assets/clay/arnold_press-0.webp",
+        "assets/clay/arnold_press-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "smith_shoulder_press",
+      "files": [
+        "assets/clay/smith_shoulder_press-0.webp",
+        "assets/clay/smith_shoulder_press-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Looks awful; redo."
+      }
+    },
+    {
+      "id": "pike_push_up",
+      "files": [
+        "assets/clay/pike_push_up-0.webp",
+        "assets/clay/pike_push_up-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "chinup",
+      "files": [
+        "assets/clay/chinup-0.webp",
+        "assets/clay/chinup-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Palms should face the performer in both frames."
+      }
+    },
+    {
+      "id": "close_grip_pulldown",
+      "files": [
+        "assets/clay/close_grip_pulldown-0.webp",
+        "assets/clay/close_grip_pulldown-1.webp"
+      ],
+      "sheet": 4,
+      "status": "review",
+      "finding": "Attachment appears to be a straight bar; verify the close-grip handle and hand spacing."
+    },
+    {
+      "id": "machine_pulldown",
+      "files": [
+        "assets/clay/machine_pulldown-0.webp",
+        "assets/clay/machine_pulldown-1.webp"
+      ],
+      "sheet": 4,
+      "status": "review",
+      "finding": "Looks like a cable pulldown rather than a distinct lever machine; clarify intended equipment."
+    },
+    {
+      "id": "straight_arm_pulldown",
+      "files": [
+        "assets/clay/straight_arm_pulldown-0.webp",
+        "assets/clay/straight_arm_pulldown-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "db_pullover",
+      "files": [
+        "assets/clay/db_pullover-0.webp",
+        "assets/clay/db_pullover-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "bb_row",
+      "files": [
+        "assets/clay/bb_row-0.webp",
+        "assets/clay/bb_row-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "chest_supported_row",
+      "files": [
+        "assets/clay/chest_supported_row-0.webp",
+        "assets/clay/chest_supported_row-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "machine_row",
+      "files": [
+        "assets/clay/machine_row-0.webp",
+        "assets/clay/machine_row-1.webp"
+      ],
+      "sheet": 4,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "db_row",
+      "files": [
+        "assets/clay/db_row-0.webp",
+        "assets/clay/db_row-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "kb_row",
+      "files": [
+        "assets/clay/kb_row-0.webp",
+        "assets/clay/kb_row-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "tbar_row",
+      "files": [
+        "assets/clay/tbar_row-0.webp",
+        "assets/clay/tbar_row-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "inverted_row",
+      "files": [
+        "assets/clay/inverted_row-0.webp",
+        "assets/clay/inverted_row-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Rejected; redo."
+      }
+    },
+    {
+      "id": "back_squat",
+      "files": [
+        "assets/clay/back_squat-0.webp",
+        "assets/clay/back_squat-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "front_squat",
+      "files": [
+        "assets/clay/front_squat-0.webp",
+        "assets/clay/front_squat-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "kb_goblet_squat",
+      "files": [
+        "assets/clay/kb_goblet_squat-0.webp",
+        "assets/clay/kb_goblet_squat-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "bw_squat",
+      "files": [
+        "assets/clay/bw_squat-0.webp",
+        "assets/clay/bw_squat-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "hack_squat",
+      "files": [
+        "assets/clay/hack_squat-0.webp",
+        "assets/clay/hack_squat-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Looks weird."
+      }
+    },
+    {
+      "id": "leg_press",
+      "files": [
+        "assets/clay/leg_press-0.webp",
+        "assets/clay/leg_press-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Bugged out."
+      }
+    },
+    {
+      "id": "smith_squat",
+      "files": [
+        "assets/clay/smith_squat-0.webp",
+        "assets/clay/smith_squat-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "deadlift",
+      "files": [
+        "assets/clay/deadlift-0.webp",
+        "assets/clay/deadlift-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Can look cleaner."
+      }
+    },
+    {
+      "id": "rdl",
+      "files": [
+        "assets/clay/rdl-0.webp",
+        "assets/clay/rdl-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "good_morning",
+      "files": [
+        "assets/clay/good_morning-0.webp",
+        "assets/clay/good_morning-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "hip_thrust",
+      "files": [
+        "assets/clay/hip_thrust-0.webp",
+        "assets/clay/hip_thrust-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "back_ext",
+      "files": [
+        "assets/clay/back_ext-0.webp",
+        "assets/clay/back_ext-1.webp"
+      ],
+      "sheet": 5,
+      "status": "review",
+      "finding": "Endpoints barely change torso angle; extension is hard to read.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Can be better."
+      }
+    },
+    {
+      "id": "kb_rdl",
+      "files": [
+        "assets/clay/kb_rdl-0.webp",
+        "assets/clay/kb_rdl-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "nordic_curl",
+      "files": [
+        "assets/clay/nordic_curl-0.webp",
+        "assets/clay/nordic_curl-1.webp"
+      ],
+      "sheet": 5,
+      "status": "review",
+      "finding": "Two endpoints cannot communicate the full lowering path; inspect support and leg continuity.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Bugged out in second image; confirm secure ankle support and lowering shape."
+      }
+    },
+    {
+      "id": "kb_swing",
+      "files": [
+        "assets/clay/kb_swing-0.webp",
+        "assets/clay/kb_swing-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "sumo_deadlift",
+      "files": [
+        "assets/clay/sumo_deadlift-0.webp",
+        "assets/clay/sumo_deadlift-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "trap_bar_deadlift",
+      "files": [
+        "assets/clay/trap_bar_deadlift-0.webp",
+        "assets/clay/trap_bar_deadlift-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "glute_bridge",
+      "files": [
+        "assets/clay/glute_bridge-0.webp",
+        "assets/clay/glute_bridge-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "cable_pull_through",
+      "files": [
+        "assets/clay/cable_pull_through-0.webp",
+        "assets/clay/cable_pull_through-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Bugged out."
+      }
+    },
+    {
+      "id": "single_leg_rdl",
+      "files": [
+        "assets/clay/single_leg_rdl-0.webp",
+        "assets/clay/single_leg_rdl-1.webp"
+      ],
+      "sheet": 5,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "bulgarian",
+      "files": [
+        "assets/clay/bulgarian-0.webp",
+        "assets/clay/bulgarian-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "walking_lunge",
+      "files": [
+        "assets/clay/walking_lunge-0.webp",
+        "assets/clay/walking_lunge-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "step_up",
+      "files": [
+        "assets/clay/step_up-0.webp",
+        "assets/clay/step_up-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Use an exercise step, positioned at its edge; compare platform and foot placement."
+      }
+    },
+    {
+      "id": "reverse_lunge",
+      "files": [
+        "assets/clay/reverse_lunge-0.webp",
+        "assets/clay/reverse_lunge-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "bw_split_squat",
+      "files": [
+        "assets/clay/bw_split_squat-0.webp",
+        "assets/clay/bw_split_squat-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "leg_ext",
+      "files": [
+        "assets/clay/leg_ext-0.webp",
+        "assets/clay/leg_ext-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Weights do not move; overall image looks weird."
+      }
+    },
+    {
+      "id": "seated_leg_curl",
+      "files": [
+        "assets/clay/seated_leg_curl-0.webp",
+        "assets/clay/seated_leg_curl-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Weights should move; currently duplicates leg curl because both prompts describe seated curls."
+      }
+    },
+    {
+      "id": "hip_abduction",
+      "files": [
+        "assets/clay/hip_abduction-0.webp",
+        "assets/clay/hip_abduction-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "hip_adduction",
+      "files": [
+        "assets/clay/hip_adduction-0.webp",
+        "assets/clay/hip_adduction-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "cable_kickback",
+      "files": [
+        "assets/clay/cable_kickback-0.webp",
+        "assets/clay/cable_kickback-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "User suggests legs side by side in first image; compare the start position with reference."
+      }
+    },
+    {
+      "id": "lateral_raise",
+      "files": [
+        "assets/clay/lateral_raise-0.webp",
+        "assets/clay/lateral_raise-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "rear_delt_fly",
+      "files": [
+        "assets/clay/rear_delt_fly-0.webp",
+        "assets/clay/rear_delt_fly-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "cable_lateral_raise",
+      "files": [
+        "assets/clay/cable_lateral_raise-0.webp",
+        "assets/clay/cable_lateral_raise-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Awful; redo."
+      }
+    },
+    {
+      "id": "machine_lateral_raise",
+      "files": [
+        "assets/clay/machine_lateral_raise-0.webp",
+        "assets/clay/machine_lateral_raise-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "front_raise",
+      "files": [
+        "assets/clay/front_raise-0.webp",
+        "assets/clay/front_raise-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "upright_row",
+      "files": [
+        "assets/clay/upright_row-0.webp",
+        "assets/clay/upright_row-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "User requests a higher pull; check reference range before changing pose."
+      }
+    },
+    {
+      "id": "reverse_fly_machine",
+      "files": [
+        "assets/clay/reverse_fly_machine-0.webp",
+        "assets/clay/reverse_fly_machine-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Looks wrong."
+      }
+    },
+    {
+      "id": "cable_rear_delt_fly",
+      "files": [
+        "assets/clay/cable_rear_delt_fly-0.webp",
+        "assets/clay/cable_rear_delt_fly-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Awful and wrong."
+      }
+    },
+    {
+      "id": "db_shrug",
+      "files": [
+        "assets/clay/db_shrug-0.webp",
+        "assets/clay/db_shrug-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "bb_shrug",
+      "files": [
+        "assets/clay/bb_shrug-0.webp",
+        "assets/clay/bb_shrug-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "kb_curl",
+      "files": [
+        "assets/clay/kb_curl-0.webp",
+        "assets/clay/kb_curl-1.webp"
+      ],
+      "sheet": 6,
+      "status": "review",
+      "finding": "Shows two dumbbells instead of the configured single kettlebell held with both hands."
+    },
+    {
+      "id": "bb_curl",
+      "files": [
+        "assets/clay/bb_curl-0.webp",
+        "assets/clay/bb_curl-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "hammer_curl",
+      "files": [
+        "assets/clay/hammer_curl-0.webp",
+        "assets/clay/hammer_curl-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "cable_curl",
+      "files": [
+        "assets/clay/cable_curl-0.webp",
+        "assets/clay/cable_curl-1.webp"
+      ],
+      "sheet": 6,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "spider_curl",
+      "files": [
+        "assets/clay/spider_curl-0.webp",
+        "assets/clay/spider_curl-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "preacher_curl",
+      "files": [
+        "assets/clay/preacher_curl-0.webp",
+        "assets/clay/preacher_curl-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "ez_bar_curl",
+      "files": [
+        "assets/clay/ez_bar_curl-0.webp",
+        "assets/clay/ez_bar_curl-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "incline_db_curl",
+      "files": [
+        "assets/clay/incline_db_curl-0.webp",
+        "assets/clay/incline_db_curl-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "concentration_curl",
+      "files": [
+        "assets/clay/concentration_curl-0.webp",
+        "assets/clay/concentration_curl-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "machine_curl",
+      "files": [
+        "assets/clay/machine_curl-0.webp",
+        "assets/clay/machine_curl-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "cable_hammer_curl",
+      "files": [
+        "assets/clay/cable_hammer_curl-0.webp",
+        "assets/clay/cable_hammer_curl-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "reverse_curl",
+      "files": [
+        "assets/clay/reverse_curl-0.webp",
+        "assets/clay/reverse_curl-1.webp"
+      ],
+      "sheet": 7,
+      "status": "review",
+      "finding": "Grip direction is difficult to distinguish from a regular curl."
+    },
+    {
+      "id": "overhead_ext",
+      "files": [
+        "assets/clay/overhead_ext-0.webp",
+        "assets/clay/overhead_ext-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Looks bad; confirm seated versus standing variant against the current guide."
+      }
+    },
+    {
+      "id": "skullcrusher",
+      "files": [
+        "assets/clay/skullcrusher-0.webp",
+        "assets/clay/skullcrusher-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "kickback",
+      "files": [
+        "assets/clay/kickback-0.webp",
+        "assets/clay/kickback-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Arm too long in second image; preserve limb lengths."
+      }
+    },
+    {
+      "id": "rope_pushdown",
+      "files": [
+        "assets/clay/rope_pushdown-0.webp",
+        "assets/clay/rope_pushdown-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Bugged out."
+      }
+    },
+    {
+      "id": "cable_overhead_ext",
+      "files": [
+        "assets/clay/cable_overhead_ext-0.webp",
+        "assets/clay/cable_overhead_ext-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Rope grip looks strange; inspect grip details."
+      }
+    },
+    {
+      "id": "seated_dip",
+      "files": [
+        "assets/clay/seated_dip-0.webp",
+        "assets/clay/seated_dip-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Weights do not move."
+      }
+    },
+    {
+      "id": "bench_dip",
+      "files": [
+        "assets/clay/bench_dip-0.webp",
+        "assets/clay/bench_dip-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Bench changes size between images."
+      }
+    },
+    {
+      "id": "calf_raise",
+      "files": [
+        "assets/clay/calf_raise-0.webp",
+        "assets/clay/calf_raise-1.webp"
+      ],
+      "sheet": 7,
+      "status": "review",
+      "finding": "Heel movement is subtle; verify on the workout card."
+    },
+    {
+      "id": "seated_calf",
+      "files": [
+        "assets/clay/seated_calf-0.webp",
+        "assets/clay/seated_calf-1.webp"
+      ],
+      "sheet": 7,
+      "status": "review",
+      "finding": "Heel movement is subtle; verify on the workout card."
+    },
+    {
+      "id": "leg_press_calf",
+      "files": [
+        "assets/clay/leg_press_calf-0.webp",
+        "assets/clay/leg_press_calf-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Bad; redo."
+      }
+    },
+    {
+      "id": "single_leg_calf_raise",
+      "files": [
+        "assets/clay/single_leg_calf_raise-0.webp",
+        "assets/clay/single_leg_calf_raise-1.webp"
+      ],
+      "sheet": 7,
+      "status": "review",
+      "finding": "Heel movement is subtle; verify on the workout card."
+    },
+    {
+      "id": "box_jump",
+      "files": [
+        "assets/clay/box_jump-0.webp",
+        "assets/clay/box_jump-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Performer too far from box; show takeoff, flight and landing."
+      }
+    },
+    {
+      "id": "broad_jump",
+      "files": [
+        "assets/clay/broad_jump-0.webp",
+        "assets/clay/broad_jump-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Does not show travelling forward; camera fixed and ground displacement visible."
+      }
+    },
+    {
+      "id": "depth_jump",
+      "files": [
+        "assets/clay/depth_jump-0.webp",
+        "assets/clay/depth_jump-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Unclear movement; user suggests cutting it. Removal decision pending."
+      },
+      "userDecision": "Retired from selectable library at user request on 2026-12-01; historical definition retained; cancel redraw."
+    },
+    {
+      "id": "jump_squat",
+      "files": [
+        "assets/clay/jump_squat-0.webp",
+        "assets/clay/jump_squat-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "med_ball_slam",
+      "files": [
+        "assets/clay/med_ball_slam-0.webp",
+        "assets/clay/med_ball_slam-1.webp"
+      ],
+      "sheet": 7,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "speed_squat",
+      "files": [
+        "assets/clay/speed_squat-0.webp",
+        "assets/clay/speed_squat-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Why a separate exercise? Same squat geometry; distinguish tempo from a separate pose. Removal decision pending."
+      },
+      "userDecision": "Retired from selectable library at user request on 2026-12-01; historical definition retained; cancel redraw."
+    },
+    {
+      "id": "speed_deadlift",
+      "files": [
+        "assets/clay/speed_deadlift-0.webp",
+        "assets/clay/speed_deadlift-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Why a separate exercise? Same deadlift geometry; tempo is distinct from pose. Removal decision pending."
+      },
+      "userDecision": "Retired from selectable library at user request on 2026-12-01; historical definition retained; cancel redraw."
+    },
+    {
+      "id": "hanging_leg_raise",
+      "files": [
+        "assets/clay/hanging_leg_raise-0.webp",
+        "assets/clay/hanging_leg_raise-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Rejected; redo."
+      }
+    },
+    {
+      "id": "rotation_machine",
+      "files": [
+        "assets/clay/rotation_machine-0.webp",
+        "assets/clay/rotation_machine-1.webp"
+      ],
+      "sheet": 8,
+      "status": "review",
+      "finding": "Endpoint rotation is minimal; torso versus pelvis motion is hard to read."
+    },
+    {
+      "id": "cable_crunch",
+      "files": [
+        "assets/clay/cable_crunch-0.webp",
+        "assets/clay/cable_crunch-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Rejected; redo."
+      }
+    },
+    {
+      "id": "ab_machine",
+      "files": [
+        "assets/clay/ab_machine-0.webp",
+        "assets/clay/ab_machine-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Rotary torso machine is wrong; do not use standing ball rotation as a machine reference."
+      }
+    },
+    {
+      "id": "hollow_hold",
+      "files": [
+        "assets/clay/hollow_hold-0.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "crunch",
+      "files": [
+        "assets/clay/crunch-0.webp",
+        "assets/clay/crunch-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Looks bad."
+      }
+    },
+    {
+      "id": "machine_crunch",
+      "files": [
+        "assets/clay/machine_crunch-0.webp",
+        "assets/clay/machine_crunch-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Awful."
+      }
+    },
+    {
+      "id": "decline_situp",
+      "files": [
+        "assets/clay/decline_situp-0.webp",
+        "assets/clay/decline_situp-1.webp"
+      ],
+      "sheet": 8,
+      "status": "review",
+      "finding": "Check bench continuity between frames; incline appears to change.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Terrible second image; candidate is a decline crunch, so obtain a full sit-up reference too."
+      }
+    },
+    {
+      "id": "ab_wheel",
+      "files": [
+        "assets/clay/ab_wheel-0.webp",
+        "assets/clay/ab_wheel-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Rejected; redo."
+      }
+    },
+    {
+      "id": "lying_leg_raise",
+      "files": [
+        "assets/clay/lying_leg_raise-0.webp",
+        "assets/clay/lying_leg_raise-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "captains_chair",
+      "files": [
+        "assets/clay/captains_chair-0.webp",
+        "assets/clay/captains_chair-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "russian_twist",
+      "files": [
+        "assets/clay/russian_twist-0.webp",
+        "assets/clay/russian_twist-1.webp"
+      ],
+      "sheet": 8,
+      "status": "review",
+      "finding": "One central pose and one turned pose do not clearly show both sides.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Show both sides with a centre position, three images; user requests hands toward floor, subject to reference check."
+      }
+    },
+    {
+      "id": "side_plank",
+      "files": [
+        "assets/clay/side_plank-0.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "pallof_press",
+      "files": [
+        "assets/clay/pallof_press-0.webp",
+        "assets/clay/pallof_press-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Looks terrible."
+      }
+    },
+    {
+      "id": "woodchop",
+      "files": [
+        "assets/clay/woodchop-0.webp",
+        "assets/clay/woodchop-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Awful."
+      }
+    },
+    {
+      "id": "sit_to_stand",
+      "files": [
+        "assets/clay/sit_to_stand-0.webp",
+        "assets/clay/sit_to_stand-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "supported_squat",
+      "files": [
+        "assets/clay/supported_squat-0.webp",
+        "assets/clay/supported_squat-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "bird_dog",
+      "files": [
+        "assets/clay/bird_dog-0.webp",
+        "assets/clay/bird_dog-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "db_front_squat",
+      "files": [
+        "assets/clay/db_front_squat-0.webp",
+        "assets/clay/db_front_squat-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "kb_deadlift",
+      "files": [
+        "assets/clay/kb_deadlift-0.webp",
+        "assets/clay/kb_deadlift-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "ball_hamstring_curl",
+      "files": [
+        "assets/clay/ball_hamstring_curl-0.webp",
+        "assets/clay/ball_hamstring_curl-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "suspension_row",
+      "files": [
+        "assets/clay/suspension_row-0.webp",
+        "assets/clay/suspension_row-1.webp"
+      ],
+      "sheet": 8,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Could be better; redo."
+      }
+    },
+    {
+      "id": "farmer_carry",
+      "files": [
+        "assets/clay/farmer_carry-0.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "suitcase_carry",
+      "files": [
+        "assets/clay/suitcase_carry-0.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "treadmill",
+      "files": [
+        "assets/clay/treadmill-0.webp",
+        "assets/clay/treadmill-1.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "row",
+      "files": [
+        "assets/clay/row-0.webp",
+        "assets/clay/row-1.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "ski_erg",
+      "files": [
+        "assets/clay/ski_erg-0.webp",
+        "assets/clay/ski_erg-1.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "bike",
+      "files": [
+        "assets/clay/bike-0.webp",
+        "assets/clay/bike-1.webp"
+      ],
+      "sheet": 9,
+      "status": "review",
+      "finding": "Pedal motion is subtle in the two-frame pair."
+    },
+    {
+      "id": "assault_bike",
+      "files": [
+        "assets/clay/assault_bike-0.webp",
+        "assets/clay/assault_bike-1.webp"
+      ],
+      "sheet": 9,
+      "status": "review",
+      "finding": "Pedal and handle motion are subtle in the two-frame pair."
+    },
+    {
+      "id": "stair",
+      "files": [
+        "assets/clay/stair-0.webp",
+        "assets/clay/stair-1.webp"
+      ],
+      "sheet": 9,
+      "status": "review",
+      "finding": "Step movement is subtle in the two-frame pair."
+    },
+    {
+      "id": "elliptical",
+      "files": [
+        "assets/clay/elliptical-0.webp",
+        "assets/clay/elliptical-1.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "tripod_knees_elbows",
+      "files": [
+        "assets/clay/tripod_knees_elbows-0.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Awful; redo supported tripod with knees on elbows."
+      }
+    },
+    {
+      "id": "tripod_headstand",
+      "files": [
+        "assets/clay/tripod_headstand-0.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "wall_walk",
+      "files": [
+        "assets/clay/wall_walk-0.webp",
+        "assets/clay/wall_walk-1.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Terrible; redo with enough referenced intermediate positions."
+      }
+    },
+    {
+      "id": "wall_handstand",
+      "files": [
+        "assets/clay/wall_handstand-0.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Terrible; use only the straight-arm wall-supported top position, not push-up action."
+      }
+    },
+    {
+      "id": "handstand",
+      "files": [
+        "assets/clay/handstand-0.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Terrible; redo freestanding handstand."
+      }
+    },
+    {
+      "id": "double_kb_press",
+      "files": [
+        "assets/clay/double_kb_press-0.webp",
+        "assets/clay/double_kb_press-1.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Same rack and grip correction as single kettlebell press."
+      }
+    },
+    {
+      "id": "deficit_push_up",
+      "files": [
+        "assets/clay/deficit_push_up-0.webp",
+        "assets/clay/deficit_push_up-1.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "turkish_get_up",
+      "files": [
+        "assets/clay/turkish_get_up-0.webp",
+        "assets/clay/turkish_get_up-1.webp"
+      ],
+      "sheet": 9,
+      "status": "review",
+      "finding": "Only lying and standing endpoints; essential intermediate positions are absent.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Complex movement needs more than two images and a complete referenced sequence."
+      }
+    },
+    {
+      "id": "db_bent_over_row",
+      "files": [
+        "assets/clay/db_bent_over_row-0.webp",
+        "assets/clay/db_bent_over_row-1.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "kb_high_pull",
+      "files": [
+        "assets/clay/kb_high_pull-0.webp",
+        "assets/clay/kb_high_pull-1.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "twisting_knee_raise",
+      "files": [
+        "assets/clay/twisting_knee_raise-0.webp",
+        "assets/clay/twisting_knee_raise-1.webp"
+      ],
+      "sheet": 9,
+      "status": "review",
+      "finding": "Raised knees remain close to the midline; intended twist is difficult to see."
+    },
+    {
+      "id": "single_leg_ext",
+      "files": [
+        "assets/clay/single_leg_ext-0.webp",
+        "assets/clay/single_leg_ext-1.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified.",
+      "userReview": {
+        "date": "2026-11-29",
+        "status": "rejected",
+        "reason": "Same machine and moving-weight problems as bilateral extension."
+      }
+    },
+    {
+      "id": "double_kb_front_squat",
+      "files": [
+        "assets/clay/double_kb_front_squat-0.webp",
+        "assets/clay/double_kb_front_squat-1.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "kb_single_leg_rdl",
+      "files": [
+        "assets/clay/kb_single_leg_rdl-0.webp",
+        "assets/clay/kb_single_leg_rdl-1.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    },
+    {
+      "id": "kb_suitcase_carry",
+      "files": [
+        "assets/clay/kb_suitcase_carry-0.webp"
+      ],
+      "sheet": 9,
+      "status": "no_obvious_issue_at_contact_sheet_scale",
+      "finding": "No obvious defect in this visual pass; form accuracy and played transitions remain unverified."
+    }
+  ],
+  "userReviewSummary": {
+    "date": "2026-11-29",
+    "rejected": 54,
+    "authoritative": true,
+    "manifest": "redraw-references.json"
+  }
+}

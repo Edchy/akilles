@@ -46,7 +46,50 @@ export const inHalves = (id: string) => !!CLAY[id]?.halves;
  * A lift (`effort` set) cuts between its two pictures at an even pace instead,
  * with no words; still, it rests on the first picture, where the lift starts.
  */
-export function ClayStretch({
+export function ClayStretch(props: Parameters<typeof ClayPair>[0]) {
+  return CLAY[props.id].frames.length > 2 ? <ClaySequence {...props} /> : <ClayPair {...props} />;
+}
+
+/** Sequences either return through their poses or restart after the landing. */
+function ClaySequence({ id, style, still, fill, frame, mirror, onBreath }: Parameters<typeof ClayPair>[0]) {
+  const reduce = useReduceMotion();
+  const { frames, restFrame = 0, playback } = CLAY[id];
+  const moving = !still && !reduce && frame === undefined;
+  const rest = Math.min(frame ?? restFrame, frames.length - 1);
+  const [pose, setPose] = useState(rest);
+
+  useEffect(() => { onBreath?.(null); }, [onBreath]);
+
+  useEffect(() => {
+    setPose(rest);
+    if (!moving) return;
+    let position = rest;
+    let direction = 1;
+    let timer: ReturnType<typeof setTimeout>;
+    const advance = () => {
+      if (playback === "forward") position = (position + 1) % frames.length;
+      else {
+        if (position === frames.length - 1) direction = -1;
+        else if (position === 0) direction = 1;
+        position += direction;
+      }
+      setPose(position);
+      timer = setTimeout(advance, REP_END_MS);
+    };
+    timer = setTimeout(advance, SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [id, moving, rest, frames.length, playback]);
+
+  return (
+    <View aria-hidden style={[{ overflow: "hidden", backgroundColor: colors.bg }, style, mirror ? { transform: [{ scaleX: -1 }] } : null]}>
+      {frames.map((source, index) => (
+        <Image key={index} source={source} resizeMode={fill ? "cover" : "contain"} style={[FILL, { opacity: index === pose ? 1 : 0 }]} />
+      ))}
+    </View>
+  );
+}
+
+function ClayPair({
   id,
   style,
   still,

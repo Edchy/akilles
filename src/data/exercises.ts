@@ -445,7 +445,7 @@ export const EXERCISES: Exercise[] = [
     aliases: ["box jumps"] },
   { id: "broad_jump", name: "Broad jump", patterns: ["jump"], increment: 0, unloaded: true, cue: "Reach with the hips, stick the landing.",
     aliases: ["standing long jump", "broad jumps"] },
-  { id: "depth_jump", name: "Depth jump", patterns: ["jump"], increment: 0, unloaded: true, cue: "Off the box, rebound instantly.",
+  { id: "depth_jump", name: "Depth jump", patterns: ["jump"], increment: 0, unloaded: true, enabled: false, cue: "Off the box, rebound instantly.",
     aliases: ["drop jump"] },
   { id: "jump_squat", name: "Jump squat", patterns: ["jump"], increment: 0, unloaded: true, cue: "Every rep as high as the first.",
     aliases: ["squat jump", "squat jumps"] },
@@ -456,8 +456,8 @@ export const EXERCISES: Exercise[] = [
   // ---------- speed work ----------
   // Submaximal weight moved fast. The weight is derived from the heavy day's
   // working weight rather than tracked on its own — see `derive` in split.ts.
-  { id: "speed_squat", name: "Speed squat", patterns: ["squat"], increment: 2.5, restricted: true, cue: "Fast up, controlled down." },
-  { id: "speed_deadlift", name: "Speed deadlift", patterns: ["hinge"], increment: 2.5, restricted: true, cue: "Accelerate through the whole pull." },
+  { id: "speed_squat", name: "Speed squat", patterns: ["squat"], increment: 2.5, restricted: true, enabled: false, cue: "Fast up, controlled down." },
+  { id: "speed_deadlift", name: "Speed deadlift", patterns: ["hinge"], increment: 2.5, restricted: true, enabled: false, cue: "Accelerate through the whole pull." },
 
   // ---------- abs ----------
   // Grip and shoulders as much as abs; 10 seconds is a fair start, and five
@@ -474,7 +474,7 @@ export const EXERCISES: Exercise[] = [
     aliases: ["kneeling cable crunch", "rope crunch", "cable crunches"] },
   // Seated twist against a stack — rotation rather than flexion, so it earns
   // its place next to the crunches rather than duplicating one.
-  { id: "ab_machine", name: "Rotary torso machine", patterns: ["abs"], increment: 5, cue: "Turn from the ribs, hips still. Both directions.",
+  { id: "ab_machine", name: "Rotary torso machine", patterns: ["abs"], increment: 5, cue: "Turn smoothly through a comfortable range. Both directions.",
     aliases: ["torso rotation machine", "rotation machine", "oblique machine", "torso twist"] },
   { id: "hollow_hold", name: "Hollow hold", patterns: ["abs"], range: { min: 4, max: 8 }, increment: 0, bodyweight: true, timed: true, cue: "Lower back stays against the floor.",
     aliases: ["hollow body hold", "hollow body", "hollow holds"] },

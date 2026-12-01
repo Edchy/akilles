@@ -70,6 +70,20 @@ const APPROVED = [
 /** Bring a built-in back from the library; for the setup below. */
 const restoreExercise = (s, id) => ({ ...s, hidden: s.hidden.filter((h) => h !== id) });
 
+test("retired speed lifts and depth jump stay out of pickers but retain historical lookup", () => {
+  const state = fresh();
+  for (const id of ["speed_squat", "speed_deadlift", "depth_jump"]) {
+    assert.equal(exercises.byId(id).enabled, false);
+    for (const hidden of [state.hidden.filter((h) => h !== id), [...state.hidden, id]]) {
+      const saved = { ...state, hidden };
+      for (const selector of [store.catalogue, store.hiddenExercises, store.everyExercise]) {
+        assert.ok(!selector(saved).some((e) => e.id === id), `${id} offered by a picker`);
+      }
+    }
+    assert.ok(guides.guideFor(id), `${id} must retain its historical guide`);
+  }
+});
+
 test("every built-in has an id of its own", () => {
   assert.equal(new Set(ids).size, ids.length, "duplicate ids");
   for (const id of ids) {

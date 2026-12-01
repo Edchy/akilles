@@ -40,3 +40,8 @@ art/clay/review/
 art/clay/standin/
 art/clay/refs/
 art/clay/redo-check/
+
+# The clay redraw work's dated batches and reviews (drafts and full-size
+# originals, ~100 MB): kept on disk like refs/, out of git. What they decide
+# lands in lifts.json, redo.md and assets/clay.
+art/clay/*-20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]/

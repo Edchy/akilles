@@ -1,0 +1,2380 @@
+{
+  "date": "2026-11-29",
+  "sourceCommit": "f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5",
+  "sourceRepository": "https://github.com/yuhonas/free-exercise-db",
+  "datasetLicenseClaim": "Unlicense; local copy in refs/review-2026-11-29/LICENSE.md",
+  "scope": "All 54 user-rejected exercise entries. Downloaded references support comparison, not technique approval or generated assets. Explicit limitations must be resolved before the affected redraw.",
+  "continuity": [
+    "Same character, bone lengths, proportions, face and clothes.",
+    "Same camera, crop, scale, light and stationary equipment geometry.",
+    "Only articulation and physically moving implements, levers, cables, selected plates or sleds change.",
+    "Later images are edits anchored to one base scene, not independently generated scenes.",
+    "Complex movements use a referenced sequence instead of forcing two endpoints."
+  ],
+  "entries": [
+    {
+      "id": "decline_bench",
+      "userRejected": true,
+      "userReason": "Redo decline bench press; preserve correct decline geometry.",
+      "status": "approved_installed",
+      "referenceExercise": "Decline_Barbell_Bench_Press",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Decline_Barbell_Bench_Press-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Decline_Barbell_Bench_Press/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Decline_Barbell_Bench_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "3ab81fce71c90d2f7787eebe198a667816ecd791ac7982c6729359c2fe61db19",
+          "bytes": 84500
+        },
+        {
+          "file": "refs/review-2026-11-29/Decline_Barbell_Bench_Press-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Decline_Barbell_Bench_Press/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Decline_Barbell_Bench_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "b6fcac67f252e3e360d9b3dec9d7ebdde3f05c3e1e0316de4a1b959722738d2c",
+          "bytes": 90450
+        }
+      ],
+      "cast": "ingrid",
+      "redrawReview": {
+        "file": "batch-2-2026-11-30/decline_bench.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "db_fly",
+      "userRejected": true,
+      "userReason": "Weird images and description; use the approved incline DB fly as the clay-style comparison.",
+      "status": "approved_installed",
+      "referenceExercise": "Dumbbell_Flyes",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Dumbbell_Flyes-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dumbbell_Flyes/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dumbbell_Flyes.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Bottom pose resembles a press with a deep elbow bend. Not the arm-shape source for batch 2.",
+          "sha256": "215bef04ad13e1629033f6d7333aeb6c66e9174b8fd13ece559e22aa351448f4",
+          "bytes": 63679
+        },
+        {
+          "file": "refs/review-2026-11-29/Dumbbell_Flyes-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dumbbell_Flyes/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dumbbell_Flyes.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Bottom pose resembles a press with a deep elbow bend. Not the arm-shape source for batch 2.",
+          "sha256": "009abc57d77c47eb29fb8f92aeb170d4005d1e9ded5f619dd6ba8fb912d1af8b",
+          "bytes": 63977
+        },
+        {
+          "file": "refs/review-2026-11-29/Incline_Dumbbell_Flyes-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Incline_Dumbbell_Flyes/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Incline_Dumbbell_Flyes.json",
+          "role": "arm_arc_comparison_only",
+          "reviewed": true,
+          "reviewNote": "Incline variation: use only for fly arc comparison, not flat-bench geometry. Approved incline clay used alongside it.",
+          "sha256": "4e5380dee95375c4873ae2f50e94633d48c32db4d83a99001a55dd602a1c9b1d",
+          "bytes": 60080
+        },
+        {
+          "file": "refs/review-2026-11-29/Incline_Dumbbell_Flyes-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Incline_Dumbbell_Flyes/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Incline_Dumbbell_Flyes.json",
+          "role": "arm_arc_comparison_only",
+          "reviewed": true,
+          "reviewNote": "Incline variation: use only for fly arc comparison, not flat-bench geometry. Approved incline clay used alongside it.",
+          "sha256": "2f4d476d9b1d00732eef2c4abc3797bd8da3b47f187a3cc848526e208a4b3259",
+          "bytes": 59395
+        }
+      ],
+      "cast": "kenji",
+      "redrawReview": {
+        "file": "batch-2-2026-11-30/db_fly-v2.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "correction": "User flagged pronated top grip. New draft has opposed palms and parallel dumbbells; awaiting review.",
+        "approval": "User: thats the one! after corrected opposed-palm grip.",
+        "approvalNote": "Earlier explicit user approval: thats the one. Installed corrected neutral-grip v2."
+      }
+    },
+    {
+      "id": "machine_shoulder",
+      "userRejected": true,
+      "userReason": "Weights do not move up.",
+      "status": "approved_installed",
+      "referenceExercise": "Machine_Shoulder_Military_Press",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Machine_Shoulder_Military_Press-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Machine_Shoulder_Military_Press/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Machine_Shoulder_Military_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "5c93a4ede9b98bbdcf804559b81fa475ba08da92240badccd671e095755dfaa1",
+          "bytes": 74210
+        },
+        {
+          "file": "refs/review-2026-11-29/Machine_Shoulder_Military_Press-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Machine_Shoulder_Military_Press/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Machine_Shoulder_Military_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "e1864fee339bff5a3af525adbda87ca70c71e6a58055c5e8299743b6d014ed1d",
+          "bytes": 73860
+        }
+      ],
+      "cast": "noor",
+      "redrawReview": {
+        "file": "batch-2-2026-11-30/machine_shoulder.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "kb_press",
+      "userRejected": true,
+      "userReason": "Rack closer to chest, palms inward; reference must confirm the intended rack and grip.",
+      "status": "approved_installed",
+      "referenceExercise": "One-Arm_Kettlebell_Military_Press_To_The_Side",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/One-Arm_Kettlebell_Military_Press_To_The_Side-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/One-Arm_Kettlebell_Military_Press_To_The_Side/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/One-Arm_Kettlebell_Military_Press_To_The_Side.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "3e7b4d96e647d4a67aadb86ab3ccfe4a22c8eecfa1548652d359df987322b92d",
+          "bytes": 34060
+        },
+        {
+          "file": "refs/review-2026-11-29/One-Arm_Kettlebell_Military_Press_To_The_Side-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/One-Arm_Kettlebell_Military_Press_To_The_Side/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/One-Arm_Kettlebell_Military_Press_To_The_Side.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "6e29adf33a4f66d503f18456eac94f1fba6c03cb1f20ab0d1e1b351d5890e357",
+          "bytes": 37752
+        },
+        {
+          "file": "refs/review-2026-11-29/crossfit-kettlebell-press-02.png",
+          "url": "https://library.crossfit.com/free/pdf/62_07_Kettlebell_Press-.pdf",
+          "sourcePage": "https://library.crossfit.com/free/pdf/62_07_Kettlebell_Press-.pdf",
+          "role": "rack_and_press_sequence",
+          "reviewed": true,
+          "reviewNote": "Page 2: close torso rack, grip, lockout and side view. Ignore printed text in generated artwork.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "3907474b898d9078836567d4c9981f704974276116dab6fcece735f8ff90d841",
+          "bytes": 684915
+        }
+      ],
+      "cast": "kenji",
+      "referenceLimitations": "Use CrossFit close rack sequence instead of the wide-arm dataset start.",
+      "redrawReview": {
+        "file": "pilot-2026-11-30/kb_press.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "notes": "Existing pilot candidate; tracking restored, not newly generated in batch7.",
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "double_kb_press",
+      "userRejected": true,
+      "userReason": "Same rack and grip correction as single kettlebell press.",
+      "status": "approved_installed",
+      "referenceExercise": "Two-Arm_Kettlebell_Military_Press",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Two-Arm_Kettlebell_Military_Press-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Two-Arm_Kettlebell_Military_Press/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Two-Arm_Kettlebell_Military_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "b3b7586c4ec1ca80cce155b2c49fb9302b6d5d5b4f1862d4be475ed0fa1798c6",
+          "bytes": 36625
+        },
+        {
+          "file": "refs/review-2026-11-29/Two-Arm_Kettlebell_Military_Press-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Two-Arm_Kettlebell_Military_Press/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Two-Arm_Kettlebell_Military_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "f1e0cd13dff0481fd66257c88b4da98ac60318f9bfe78d3bc4fb00e5d4569611",
+          "bytes": 36638
+        },
+        {
+          "file": "refs/review-2026-11-29/crossfit-kettlebell-press-03.png",
+          "url": "https://library.crossfit.com/free/pdf/62_07_Kettlebell_Press-.pdf",
+          "sourcePage": "https://library.crossfit.com/free/pdf/62_07_Kettlebell_Press-.pdf",
+          "role": "rack_and_lockout",
+          "reviewed": true,
+          "reviewNote": "Page 3 photos 11 and 14 only: double rack and simultaneous lockout. Other photos show see-saw/bottom-up variants; do not copy those.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "82ad4cfb85951d94d073c0269938e60f7b9630bb679b2a394fc5f3ba67170a9b",
+          "bytes": 727106
+        }
+      ],
+      "cast": "arne",
+      "referenceLimitations": "Use CrossFit photos 11 and 14 for rack and simultaneous lockout.",
+      "redrawReview": {
+        "file": "batch-3-2026-11-30/double_kb_press.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "turkish_get_up",
+      "userRejected": true,
+      "userReason": "Complex movement needs more than two images and a complete referenced sequence.",
+      "status": "approved_installed",
+      "referenceExercise": "Kettlebell_Turkish_Get-Up_Lunge_style",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Kettlebell_Turkish_Get-Up_Lunge_style-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Kettlebell_Turkish_Get-Up_Lunge_style/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Kettlebell_Turkish_Get-Up_Lunge_style.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "16c264b427e96700683ee79edfb52404227c718b5066bb19facaa05a9d3ae063",
+          "bytes": 37820
+        },
+        {
+          "file": "refs/review-2026-11-29/Kettlebell_Turkish_Get-Up_Lunge_style-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Kettlebell_Turkish_Get-Up_Lunge_style/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Kettlebell_Turkish_Get-Up_Lunge_style.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "f0f11a13a1cbc38bc1fbe43b70ce2150cfd96cbf48abdb3e665161a2aab74b8b",
+          "bytes": 37701
+        },
+        {
+          "file": "refs/review-2026-11-29/Turkish-Get-Up-1.jpg",
+          "url": "https://kettlebellsworkouts.com/wp-content/uploads/2012/10/Turkish-Get-Up-1.jpg",
+          "sourcePage": "https://kettlebellsworkouts.com/7-steps-of-the-kettlebell-turkish-get-up/",
+          "role": "sequence_stage",
+          "reviewed": true,
+          "reviewNote": "Source step 1; sequence reaches half kneel, not standing. Elbow transition needs its own stage.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "1f1245ba812cfced1d42ff1677e1ba7d7bde88bfd090fe50ee6d927c1a8ca4f3",
+          "bytes": 31742
+        },
+        {
+          "file": "refs/review-2026-11-29/Turkish-Get-Up-2.jpg",
+          "url": "https://kettlebellsworkouts.com/wp-content/uploads/2012/10/Turkish-Get-Up-2.jpg",
+          "sourcePage": "https://kettlebellsworkouts.com/7-steps-of-the-kettlebell-turkish-get-up/",
+          "role": "sequence_stage",
+          "reviewed": true,
+          "reviewNote": "Source step 2; sequence reaches half kneel, not standing. Elbow transition needs its own stage.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "754f90b5e046cc4e39cb55a7b75a7a3de4e6bcf3bb6ef975c82278b12c559bc2",
+          "bytes": 43811
+        },
+        {
+          "file": "refs/review-2026-11-29/Turkish-Get-Up-3.jpg",
+          "url": "https://kettlebellsworkouts.com/wp-content/uploads/2012/10/Turkish-Get-Up-3.jpg",
+          "sourcePage": "https://kettlebellsworkouts.com/7-steps-of-the-kettlebell-turkish-get-up/",
+          "role": "sequence_stage",
+          "reviewed": true,
+          "reviewNote": "Source step 3; sequence reaches half kneel, not standing. Elbow transition needs its own stage.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "b200577251a03de544fec465ca5d8bcf951c955faccb1262cabd26ef92bb00ae",
+          "bytes": 44406
+        },
+        {
+          "file": "refs/review-2026-11-29/Turkish-Get-Up-4.jpg",
+          "url": "https://kettlebellsworkouts.com/wp-content/uploads/2012/10/Turkish-Get-Up-4.jpg",
+          "sourcePage": "https://kettlebellsworkouts.com/7-steps-of-the-kettlebell-turkish-get-up/",
+          "role": "sequence_stage",
+          "reviewed": true,
+          "reviewNote": "Source step 4; sequence reaches half kneel, not standing. Elbow transition needs its own stage.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "1ae1775543f1bb0f1aa61aaf1046a6ebee8e9f551843534391e900d21ba59867",
+          "bytes": 48492
+        },
+        {
+          "file": "refs/review-2026-11-29/Turkish-Get-Up-5.jpg",
+          "url": "https://kettlebellsworkouts.com/wp-content/uploads/2012/10/Turkish-Get-Up-5.jpg",
+          "sourcePage": "https://kettlebellsworkouts.com/7-steps-of-the-kettlebell-turkish-get-up/",
+          "role": "sequence_stage",
+          "reviewed": true,
+          "reviewNote": "Source step 5; sequence reaches half kneel, not standing. Elbow transition needs its own stage.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "34f3beda15e9634f5e8b1d293b60aadb1a0c8373747e72d1f9f8ffa69c55f1d4",
+          "bytes": 45645
+        },
+        {
+          "file": "refs/review-2026-11-29/Turkish-Get-Up-6.jpg",
+          "url": "https://kettlebellsworkouts.com/wp-content/uploads/2012/10/Turkish-Get-Up-6.jpg",
+          "sourcePage": "https://kettlebellsworkouts.com/7-steps-of-the-kettlebell-turkish-get-up/",
+          "role": "sequence_stage",
+          "reviewed": true,
+          "reviewNote": "Source step 6; sequence reaches half kneel, not standing. Elbow transition needs its own stage.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "2adf386785fe6c937b8d654b68200855444bafbc0351684561531c5d54ffe9f8",
+          "bytes": 48140
+        },
+        {
+          "file": "refs/review-2026-11-29/uiw-turkish-getup-page-2.png",
+          "url": "https://my.uiw.edu/wellness/_docs/upperbodygenstrength",
+          "sourcePage": "https://my.uiw.edu/wellness/_docs/upperbodygenstrength",
+          "role": "sequence_supplement",
+          "reviewed": true,
+          "reviewNote": "Page 2: supplementary sequence including standing finish; small photographs, not a sole reference.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "ab789f5df4ae91fdebd20a3c6f25301ac5572178473c4f2fa07db7e544515c82",
+          "bytes": 297878
+        }
+      ],
+      "cast": "dele",
+      "referenceLimitations": "Six instructor photos plus standing supplement. Obtain a clear elbow-to-hand transition before full sequence generation.",
+      "redrawReview": {
+        "file": "batch-2-2026-11-30/turkish_get_up-v3.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 8,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "ohp",
+      "userRejected": true,
+      "userReason": "Looks bad; user requests front view.",
+      "status": "approved_installed",
+      "referenceExercise": "Standing_Military_Press",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Standing_Military_Press-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Military_Press/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Military_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "fb258efda95067b243b1c5033b1ff7b72a0f8cef8607477b71b969d3f72a8471",
+          "bytes": 56692
+        },
+        {
+          "file": "refs/review-2026-11-29/Standing_Military_Press-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Military_Press/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Military_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "b9419884fa57bd7de1dff2d0f811aa61d4cd5547b3c6ebafaca01c7017d8be1a",
+          "bytes": 60380
+        }
+      ],
+      "cast": "arne",
+      "redrawReview": {
+        "file": "batch-2-2026-11-30/ohp.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "smith_shoulder_press",
+      "userRejected": true,
+      "userReason": "Looks awful; redo.",
+      "status": "approved_installed",
+      "referenceExercise": "Smith_Machine_Overhead_Shoulder_Press",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Smith_Machine_Overhead_Shoulder_Press-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Smith_Machine_Overhead_Shoulder_Press/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Smith_Machine_Overhead_Shoulder_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "6fcb94e9d86a3fb4c79d53741f7041406a474a73b0918597435bfb1246eeb5fa",
+          "bytes": 86577
+        },
+        {
+          "file": "refs/review-2026-11-29/Smith_Machine_Overhead_Shoulder_Press-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Smith_Machine_Overhead_Shoulder_Press/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Smith_Machine_Overhead_Shoulder_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "8526aaa9be980fb387523ee5a44ce2c0488a7d850a1d7d58163a7e1f870e49e4",
+          "bytes": 85543
+        }
+      ],
+      "cast": "arne",
+      "redrawReview": {
+        "file": "machine-corrections-2026-11-30/smith_shoulder_press-v2.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "userCorrection": "Align man and Smith machine in same frontal plane.",
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      },
+      "redrawHistory": [
+        {
+          "file": "batch-3-2026-11-30/smith_shoulder_press.png",
+          "status": "user_rejected",
+          "shipped": false
+        }
+      ]
+    },
+    {
+      "id": "tripod_knees_elbows",
+      "userRejected": true,
+      "userReason": "Awful; redo supported tripod with knees on elbows.",
+      "status": "approved_installed",
+      "referenceExercise": null,
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/alo-tripod-knees.jpg",
+          "url": "https://images.squarespace-cdn.com/content/v1/5d31ed671abe780001b2964d/1564526577545-0VT2SL4DZWLTK8V9X6HB/tripod%2Bheadstand%2Byoga%2Btutorial",
+          "sourcePage": "https://blog.alomoves.com/movement/pose-breakdown-headstand-sirsasana",
+          "role": "supported_tripod",
+          "reviewed": true,
+          "reviewNote": "Knees supported on upper arms; head and both palms contact floor. Do not replace with unsupported crow.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "84a15ec86ba50362212cf30fd10ff16efddd23fea92ea61a38d859ef1dffe3a2",
+          "bytes": 45114
+        },
+        {
+          "file": "refs/review-2026-11-29/yogajournal-tripod-knees.jpg",
+          "url": "https://cdn.yogajournal.com/wp-content/uploads/2010/10/img_1947-kathryn-budig-tripod-prep.jpg",
+          "sourcePage": "https://www.yogajournal.com/practice/yoga-sequences/challenge-pose-sirsasana-ii-tripod-headstand/?scope=anon",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected second instructor photograph; crown and both palms grounded, knees supported on upper arms, feet lifted.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "2ecf3f6011bfc5134f6450b911608e1523214fbd5cbc8acdda6b34b81d7222c2",
+          "bytes": 16526
+        }
+      ],
+      "cast": "kofi",
+      "redrawReview": {
+        "file": "batch-10-2026-12-01/tripod_knees_elbows.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 1,
+        "approvalNote": "User: they look good to me. Installed selected batch10 artwork."
+      }
+    },
+    {
+      "id": "wall_walk",
+      "userRejected": true,
+      "userReason": "Terrible; redo with enough referenced intermediate positions.",
+      "status": "approved_installed",
+      "referenceExercise": null,
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/crossfit-wall-walk-03.png",
+          "url": "https://games-assets.crossfit.com/s3fs-public/2025-03/CFG25%20Open%2025.3%20Scorecard_V12_tgfredcvbn_0.pdf",
+          "sourcePage": "https://www.crossfit.com/essentials/the-wall-walk",
+          "role": "sequence",
+          "reviewed": true,
+          "reviewNote": "Page 3 shows prone, ascent, vertical, descent and prone finish. Competition tape distances are not app requirements.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "27a689c5813d28d0b9fffcf3a9f0a9f0cd837a782cf9d3870962d3232ed2e8c8",
+          "bytes": 428213
+        }
+      ],
+      "cast": "maeve",
+      "referenceLimitations": "Use multi-stage source; two endpoints cannot communicate this movement.",
+      "redrawReview": {
+        "file": "batch-10-2026-12-01/wall_walk-v2.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 3,
+        "approvalNote": "User: they look good to me. Installed selected batch10 artwork."
+      }
+    },
+    {
+      "id": "handstand",
+      "userRejected": true,
+      "userReason": "Terrible; redo freestanding handstand.",
+      "status": "approved_installed",
+      "referenceExercise": null,
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/gmb-handstand-position.jpg",
+          "url": "https://gmb.io/wp-content/uploads/2020/03/Handstand-full-body-positioning.jpg",
+          "sourcePage": "https://gmb.io/handstand/",
+          "role": "alignment",
+          "reviewed": true,
+          "reviewNote": "Straight-arm freestanding alignment reference, not a wall-contact reference. Preserve normal neck length.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "f3bbdfd4c15a3b67ce1e944ef7ff7ba93d7a39ffdec4d8d6fd952a1aac30cbb6",
+          "bytes": 19985
+        }
+      ],
+      "cast": "kofi",
+      "redrawReview": {
+        "file": "batch-10-2026-12-01/handstand-v2.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 1,
+        "revisionNote": "Initial batch10 draft rejected: rebuild freestanding pose completely.",
+        "approvalNote": "User approved both revised handstands with ok; installed static hold image."
+      }
+    },
+    {
+      "id": "wall_handstand",
+      "userRejected": true,
+      "userReason": "Terrible; use only the straight-arm wall-supported top position, not push-up action.",
+      "status": "approved_installed",
+      "referenceExercise": "Handstand_Push-Ups",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Handstand_Push-Ups-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Handstand_Push-Ups/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Handstand_Push-Ups.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "e9478e898da2f7c1c8ba05c41439c8c8c236c4e26f432511e3854c3cc682face",
+          "bytes": 53624
+        },
+        {
+          "file": "refs/review-2026-11-29/Handstand_Push-Ups-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Handstand_Push-Ups/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Handstand_Push-Ups.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "5699e612c0e58c250c1d803a8c5bb8b59f689612bda739dba44a207612b112c9",
+          "bytes": 52688
+        },
+        {
+          "file": "refs/review-2026-11-29/gmb-handstand-position.jpg",
+          "url": "https://gmb.io/wp-content/uploads/2020/03/Handstand-full-body-positioning.jpg",
+          "sourcePage": "https://gmb.io/handstand/",
+          "role": "alignment",
+          "reviewed": true,
+          "reviewNote": "Straight-arm freestanding alignment reference, not a wall-contact reference. Preserve normal neck length.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "f3bbdfd4c15a3b67ce1e944ef7ff7ba93d7a39ffdec4d8d6fd952a1aac30cbb6",
+          "bytes": 19985
+        },
+        {
+          "file": "refs/review-2026-11-29/crossfit-wall-handstand-top.png",
+          "url": "https://games-assets.crossfit.com/s3fs-public/2025-03/CFG25%20Open%2025.3%20Scorecard_V12_tgfredcvbn_0.pdf",
+          "role": "exact_variant_reference",
+          "reviewed": true,
+          "reviewNote": "Cropped chest-to-wall straight-arm top photograph from already downloaded page3; actual orientation reference, not handstand-pushup/back-to-wall candidates.",
+          "sha256": "4d8eea5d6d56d4a3f17aa7acde532d89021fadd570ffc5eb5a6a794b69bd113c",
+          "bytes": 73993
+        }
+      ],
+      "cast": "noor",
+      "referenceLimitations": "Cropped chest-to-wall straight-arm top photograph from already downloaded page3; actual orientation reference, not handstand-pushup/back-to-wall candidates. Generated alignment remains subject to review.",
+      "redrawReview": {
+        "file": "batch-10-2026-12-01/wall_handstand-v2.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 1,
+        "revisionNote": "Initial batch10 draft rejected: head was upright. Reposed whole head upside down, retaining wall pose.",
+        "approvalNote": "User approved both revised handstands with ok; installed static hold image."
+      }
+    },
+    {
+      "id": "cable_lateral_raise",
+      "userRejected": true,
+      "userReason": "Awful; redo.",
+      "status": "approved_installed",
+      "referenceExercise": "Standing_Low-Pulley_Deltoid_Raise",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Standing_Low-Pulley_Deltoid_Raise-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Low-Pulley_Deltoid_Raise/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Low-Pulley_Deltoid_Raise.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "7d14044cc478a750fe7c2e53ee55f96467f7cf50032e090bd361d76f73aa7153",
+          "bytes": 74765
+        },
+        {
+          "file": "refs/review-2026-11-29/Standing_Low-Pulley_Deltoid_Raise-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Low-Pulley_Deltoid_Raise/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Low-Pulley_Deltoid_Raise.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "89c796351be03f3f971fd776955e6b1cbd747c5361a3b6b8e50aeda26af66f93",
+          "bytes": 74175
+        }
+      ],
+      "cast": "kofi",
+      "redrawReview": {
+        "file": "batch-3-2026-11-30/cable_lateral_raise.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "upright_row",
+      "userRejected": true,
+      "userReason": "User requests a higher pull; check reference range before changing pose.",
+      "status": "approved_installed",
+      "referenceExercise": "Upright_Barbell_Row",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Upright_Barbell_Row-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Upright_Barbell_Row/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Upright_Barbell_Row.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "7fcef07cc8cc51e8788a26b69e8ad9c17524c0149207485d664116034710751b",
+          "bytes": 55002
+        },
+        {
+          "file": "refs/review-2026-11-29/Upright_Barbell_Row-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Upright_Barbell_Row/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Upright_Barbell_Row.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "357c45246057e372b55a381b5e2ddc882df53aa1d3215c479362e8ac6903ccad",
+          "bytes": 54626
+        },
+        {
+          "file": "refs/review-2026-11-29/Standing_Dumbbell_Upright_Row-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Dumbbell_Upright_Row/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Dumbbell_Upright_Row.json",
+          "role": "matching_equipment_pose_reference",
+          "reviewed": true,
+          "reviewNote": "Matches existing clay dumbbell variant. Photo0 top,1 start; render elbows around shoulder level per existing guide.",
+          "sha256": "d236b7eb88d46f826fdd480c8ac671d2d600516e7127e459880cf9d9e006e7fc",
+          "bytes": 49104
+        },
+        {
+          "file": "refs/review-2026-11-29/Standing_Dumbbell_Upright_Row-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Dumbbell_Upright_Row/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Dumbbell_Upright_Row.json",
+          "role": "matching_equipment_pose_reference",
+          "reviewed": true,
+          "reviewNote": "Matches existing clay dumbbell variant. Photo0 top,1 start; render elbows around shoulder level per existing guide.",
+          "sha256": "7a329816fdbe96c8d208747cab069a55217980247728096cce380aeedb1c5335",
+          "bytes": 45823
+        }
+      ],
+      "cast": "noor",
+      "referenceLimitations": "User requests higher pull; do not invent universal high-range endpoint from wording alone.",
+      "redrawReview": {
+        "file": "batch-3-2026-11-30/upright_row-v2.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "reverse_fly_machine",
+      "userRejected": true,
+      "userReason": "Looks wrong.",
+      "status": "retired_from_library",
+      "referenceExercise": "Reverse_Machine_Flyes",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Reverse_Machine_Flyes-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Machine_Flyes/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Machine_Flyes.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "732cac68ea0780bab823ac3593f4d5f5fda1eb7c14c01620b6a2a12c2f838161",
+          "bytes": 77240
+        },
+        {
+          "file": "refs/review-2026-11-29/Reverse_Machine_Flyes-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Machine_Flyes/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Reverse_Machine_Flyes.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "c12b21e34fb7c46c14c0b61e29920637cd8c678474fd97a0c4ef61e86d4cf023",
+          "bytes": 77689
+        }
+      ],
+      "cast": "kenji",
+      "redrawReview": {
+        "file": "machine-corrections-2026-11-30/reverse_fly_machine-v2.png",
+        "status": "retired_no_further_redraw",
+        "shipped": false,
+        "userCorrection": "Reverse-fly grip: horizontal handles, chest faces pad; remove chest-fly pads."
+      },
+      "redrawHistory": [
+        {
+          "file": "batch-3-2026-11-30/reverse_fly_machine.png",
+          "status": "user_rejected",
+          "shipped": false
+        }
+      ],
+      "retirementReason": "User explicitly removed exercise from library as fringe. Definition retained disabled for historical records."
+    },
+    {
+      "id": "cable_rear_delt_fly",
+      "userRejected": true,
+      "userReason": "Awful and wrong.",
+      "status": "approved_installed",
+      "referenceExercise": "Cable_Rear_Delt_Fly",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Cable_Rear_Delt_Fly-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Cable_Rear_Delt_Fly/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Cable_Rear_Delt_Fly.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "2769f255555468289f0ca34b942e44f02b035d2cf9e93ce6e58c0b9bc5aeb800",
+          "bytes": 53497
+        },
+        {
+          "file": "refs/review-2026-11-29/Cable_Rear_Delt_Fly-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Cable_Rear_Delt_Fly/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Cable_Rear_Delt_Fly.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "f7c935718b4335ae422847b8cd6e11d6d7ff748cac8978c4b26faf4a261e8f84",
+          "bytes": 56065
+        }
+      ],
+      "cast": "arne",
+      "referenceLimitations": "Batch3 deliberately uses photographed high-pulley variation and rear camera. Original shoulder-height/front scene is not the target. Inspect cable routing and occlusion around head before export.",
+      "redrawReview": {
+        "file": "batch-3-2026-11-30/cable_rear_delt_fly.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "inverted_row",
+      "userRejected": true,
+      "userReason": "Rejected; redo.",
+      "status": "shared_artwork_selected",
+      "referenceExercise": "Inverted_Row",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Inverted_Row-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Inverted_Row/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Inverted_Row.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "cab05c22ab07eb560c05cfe0e56029b25d4222092201fb00557ac190c64a1657",
+          "bytes": 57494
+        },
+        {
+          "file": "refs/review-2026-11-29/Inverted_Row-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Inverted_Row/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Inverted_Row.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "c4c44d1ceeee8ae86a0c14fe82e4d9990f245054d9915f92cbcc94492053ef0b",
+          "bytes": 59968
+        },
+        {
+          "file": "refs/review-2026-11-29/user-inverted-row.png",
+          "source": "User-supplied conversation attachment",
+          "role": "authoritative_user_pose_and_camera_reference",
+          "reviewed": true,
+          "sha256": "23fc73f34cbabc28e81438ad8f1934dd8b637eb978bf7235fd1b3cdc246d22e6",
+          "bytes": 326755
+        }
+      ],
+      "cast": "dele",
+      "redrawReview": {
+        "file": "row-reference-corrections-2026-11-30/suspension_row-v2.png",
+        "status": "user_approved_reuse",
+        "sharedWith": "suspension_row",
+        "shipped": true,
+        "notes": "User explicitly chose same approved suspension-row artwork for inverted row. Individual frames exported; runtime and exporter share same source."
+      },
+      "redrawHistory": [
+        {
+          "file": "batch-4-2026-11-30/inverted_row.png",
+          "status": "superseded_by_user_reference",
+          "shipped": false
+        },
+        {
+          "file": "row-reference-corrections-2026-11-30/inverted-row-supported-dele-finish.png",
+          "status": "user_rejected",
+          "shipped": false,
+          "notes": "Pose-first finish with grounded uprights and original Dele turnaround. Start frame not yet regenerated; near-post/heel clearance needs review.",
+          "reason": "Feet resting against steel upright/base."
+        },
+        {
+          "file": "row-reference-corrections-2026-11-30/inverted-row-feet-clear-finish.png",
+          "status": "discarded_separate_art",
+          "shipped": false,
+          "notes": "Near upright moved left; visible floor gap to shoes, heels on floor. Visually inspected."
+        }
+      ],
+      "referenceLimitations": "User-supplied reference supersedes earlier dataset camera/pose selection. New candidate follows supplied finish; start derived with matching straight-arm setup. Verify continuity before app export.",
+      "poseReview": {
+        "status": "pose_camera_approved_with_bar_support_correction",
+        "userComment": "Only problem is floating bar.",
+        "supportedStudy": "row-reference-corrections-2026-11-30/inverted-row-supported-pose.png"
+      }
+    },
+    {
+      "id": "suspension_row",
+      "userRejected": true,
+      "userReason": "Could be better; redo.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Inverted_Row_with_Straps",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Inverted_Row_with_Straps-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Inverted_Row_with_Straps/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Inverted_Row_with_Straps.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "7631afa7118d9c70ac2ddebd48847dba00e3a6236da7473ae09c6634dee99c93",
+          "bytes": 64313
+        },
+        {
+          "file": "refs/review-2026-11-29/Inverted_Row_with_Straps-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Inverted_Row_with_Straps/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Inverted_Row_with_Straps.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "c6cd2b6f2b4cbbb91b65c9424713c95fff5368a836527670aafea41d62872308",
+          "bytes": 64242
+        },
+        {
+          "file": "refs/review-2026-11-29/user-suspension-row.png",
+          "source": "User-supplied conversation attachment",
+          "role": "authoritative_user_pose_and_camera_reference",
+          "reviewed": true,
+          "sha256": "902f0a2b2457e599bf57e663cf7868225b525845bddf3cf1f77249b0758fba99",
+          "bytes": 980776
+        }
+      ],
+      "cast": "dele",
+      "redrawReview": {
+        "file": "row-reference-corrections-2026-11-30/suspension_row-v2.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: suspension row looks good."
+      },
+      "redrawHistory": [
+        {
+          "file": "batch-4-2026-11-30/suspension_row.png",
+          "status": "superseded_by_user_reference",
+          "shipped": false
+        }
+      ],
+      "referenceLimitations": "User-supplied reference supersedes earlier dataset camera/pose selection. New candidate follows supplied finish; start derived with matching straight-arm setup. Verify continuity before app export."
+    },
+    {
+      "id": "chinup",
+      "userRejected": true,
+      "userReason": "Palms should face the performer in both frames.",
+      "status": "approved_installed",
+      "referenceExercise": "Chin-Up",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Chin-Up-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Chin-Up/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Chin-Up.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "efab20da5a0916eeef22e6fbc58040c688d1e63120681455f4c72c3a20faf6a0",
+          "bytes": 45846
+        },
+        {
+          "file": "refs/review-2026-11-29/Chin-Up-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Chin-Up/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Chin-Up.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "b31bd59a44e6c7dfceca64e4232871327b9249d6fda9143149f1d35782fc97a3",
+          "bytes": 45627
+        }
+      ],
+      "cast": "kenji",
+      "redrawReview": {
+        "file": "batch-4-2026-11-30/chinup.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "scap_pullup",
+      "userRejected": true,
+      "userReason": "Neck becomes longer in frame 2; preserve neck length and anatomy.",
+      "status": "approved_installed",
+      "referenceExercise": "Scapular_Pull-Up",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Scapular_Pull-Up-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Scapular_Pull-Up/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Scapular_Pull-Up.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "1fdf8222fb7595f21a9c2be6073627e048e9d6e00b610240a4b4f58ab198b3e4",
+          "bytes": 73070
+        },
+        {
+          "file": "refs/review-2026-11-29/Scapular_Pull-Up-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Scapular_Pull-Up/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Scapular_Pull-Up.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "eec694838b147d03e52e2b507def487374eb95c814bfb897b41fc4ffc0eb2901",
+          "bytes": 72929
+        }
+      ],
+      "cast": "klay",
+      "referenceLimitations": "Dataset turns head between shots. Do not copy head turn or change neck length.",
+      "redrawReview": {
+        "file": "batch-4-2026-11-30/scap_pullup.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "overhead_ext",
+      "userRejected": true,
+      "userReason": "Looks bad; confirm seated versus standing variant against the current guide.",
+      "status": "approved_installed",
+      "referenceExercise": "Standing_Dumbbell_Triceps_Extension",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Standing_Dumbbell_Triceps_Extension-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Dumbbell_Triceps_Extension/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Dumbbell_Triceps_Extension.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "f1689989803e4463fb92bcc955d96b422f6f5ef9ebd23d9a9e9547ab1242932f",
+          "bytes": 56352
+        },
+        {
+          "file": "refs/review-2026-11-29/Standing_Dumbbell_Triceps_Extension-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Dumbbell_Triceps_Extension/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Dumbbell_Triceps_Extension.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "9fd2a8098c9a042300789e542f651d599114adbb3f070dfe44a0c9e3d3bdcd0c",
+          "bytes": 56376
+        },
+        {
+          "file": "refs/review-2026-11-29/Seated_Triceps_Press-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Seated_Triceps_Press/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Seated_Triceps_Press.json",
+          "role": "matching_seated_pose",
+          "reviewed": true,
+          "sha256": "1e9c8760bdaf3a8d7a69485b436e1df6e7444a02ad10d3d5c89f9ab0b1ddbcb8",
+          "bytes": 59013
+        },
+        {
+          "file": "refs/review-2026-11-29/Seated_Triceps_Press-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Seated_Triceps_Press/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Seated_Triceps_Press.json",
+          "role": "matching_seated_pose",
+          "reviewed": true,
+          "sha256": "566e9eae79da144a54df952012f508b05ce385f144b56753b821dbbee88b6052",
+          "bytes": 60767
+        }
+      ],
+      "cast": "arne",
+      "referenceLimitations": "Matching seated pose photos collected. Both hands cup underside of upper dumbbell plate; inspect dumbbell/head clearance before export.",
+      "redrawReview": {
+        "file": "batch-5-2026-11-30/overhead_ext.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "rope_pushdown",
+      "userRejected": true,
+      "userReason": "Bugged out.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Triceps_Pushdown_-_Rope_Attachment",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Triceps_Pushdown_-_Rope_Attachment-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Triceps_Pushdown_-_Rope_Attachment/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Triceps_Pushdown_-_Rope_Attachment.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "5761442a548a2dba5fbfa1290cab7e9c58f31439b883c94627cf66d309ed2b4b",
+          "bytes": 88082
+        },
+        {
+          "file": "refs/review-2026-11-29/Triceps_Pushdown_-_Rope_Attachment-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Triceps_Pushdown_-_Rope_Attachment/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Triceps_Pushdown_-_Rope_Attachment.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "5f40623d6913781d34216ee9d0625a6808a21c0de8cbe25de0928c84a2699ece",
+          "bytes": 86992
+        }
+      ],
+      "cast": "kofi",
+      "redrawReview": {
+        "file": "batch-5-2026-11-30/rope_pushdown-v2.png",
+        "status": "user_approved",
+        "shipped": true,
+        "reviewNote": "User approved both revised arm-length pairs. Split into source PNGs and installed app WebPs; left bent, right extended, effort to1."
+      }
+    },
+    {
+      "id": "kickback",
+      "userRejected": true,
+      "userReason": "Arm too long in second image; preserve limb lengths.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Tricep_Dumbbell_Kickback",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Tricep_Dumbbell_Kickback-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Tricep_Dumbbell_Kickback/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Tricep_Dumbbell_Kickback.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "1af9b3ac2f7a97e5c9d9fe81d8993969d41bb198c828ec58f752e14f278e4310",
+          "bytes": 52072
+        },
+        {
+          "file": "refs/review-2026-11-29/Tricep_Dumbbell_Kickback-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Tricep_Dumbbell_Kickback/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Tricep_Dumbbell_Kickback.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "fd3cabcb145d7e6f7cae7da1a8863390d8f10f92342939ae05bcecc7b1150e3c",
+          "bytes": 50368
+        }
+      ],
+      "cast": "ingrid",
+      "redrawReview": {
+        "file": "batch-5-2026-11-30/kickback-v2.png",
+        "status": "user_approved",
+        "shipped": true,
+        "reviewNote": "User approved both revised arm-length pairs. Split into source PNGs and installed app WebPs; left bent, right extended, effort to1."
+      }
+    },
+    {
+      "id": "cable_overhead_ext",
+      "userRejected": true,
+      "userReason": "Rope grip looks strange; inspect grip details.",
+      "status": "approved_installed",
+      "referenceExercise": "Cable_Rope_Overhead_Triceps_Extension",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Cable_Rope_Overhead_Triceps_Extension-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Cable_Rope_Overhead_Triceps_Extension/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Cable_Rope_Overhead_Triceps_Extension.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "206683ce757bedf841689cb8382e0576c81934ca736d3866a034155b518f3e9b",
+          "bytes": 88076
+        },
+        {
+          "file": "refs/review-2026-11-29/Cable_Rope_Overhead_Triceps_Extension-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Cable_Rope_Overhead_Triceps_Extension/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Cable_Rope_Overhead_Triceps_Extension.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "7f2b439eff6d30be27e06e87b14733ee345bf1ec33ebf8c316e1552f341a06a1",
+          "bytes": 87578
+        },
+        {
+          "file": "refs/review-2026-11-29/sl-high-triceps-start.png",
+          "url": "https://i0.wp.com/www.strengthlog.com/wp-content/uploads/2025/10/Overhead-Cable-Triceps-Extension-from-Upper-Position-start-position.png",
+          "sourcePage": "https://www.strengthlog.com/overhead-cable-triceps-extension-upper-position/",
+          "role": "matching_high_pulley_pose",
+          "reviewed": true,
+          "usage": "Reference only, external source artwork not shipped.",
+          "sha256": "5932083c23c7ff142e2bd7e78d42334707a30d443d53a4ebda80af5982ea986f",
+          "bytes": 965864
+        },
+        {
+          "file": "refs/review-2026-11-29/sl-high-triceps-end.png",
+          "url": "https://i0.wp.com/www.strengthlog.com/wp-content/uploads/2025/10/Overhead-Cable-Triceps-Extension-from-Upper-Position-end-position.png",
+          "sourcePage": "https://www.strengthlog.com/overhead-cable-triceps-extension-upper-position/",
+          "role": "matching_high_pulley_pose",
+          "reviewed": true,
+          "usage": "Reference only, external source artwork not shipped.",
+          "sha256": "45e2cf66e5ae91e95145d34f218970b9fc28fe2807403b82595b10c11d024d85",
+          "bytes": 1024422
+        }
+      ],
+      "cast": "dele",
+      "referenceLimitations": "Matching high-pulley source photographs collected and inspected. Compare rope grip and cable routing against these, not low-pulley dataset.",
+      "redrawReview": {
+        "file": "batch-5-2026-11-30/cable_overhead_ext.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "seated_dip",
+      "userRejected": true,
+      "userReason": "Weights do not move.",
+      "status": "approved_installed",
+      "referenceExercise": "Dip_Machine",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Dip_Machine-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dip_Machine/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dip_Machine.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "99e9aa29576ab01b528bcdfc1f3f2b88937e44f46a3616cc9454b05b6e510e41",
+          "bytes": 79361
+        },
+        {
+          "file": "refs/review-2026-11-29/Dip_Machine-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dip_Machine/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dip_Machine.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "07b6b394bcb6e5cdd1f17ff10c4b9a8bc8e4815f54274a9297cad525bd4d3cdf",
+          "bytes": 81821
+        }
+      ],
+      "cast": "ingrid",
+      "redrawReview": {
+        "file": "batch-5-2026-11-30/seated_dip.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "bench_dip",
+      "userRejected": true,
+      "userReason": "Bench changes size between images.",
+      "status": "approved_installed",
+      "referenceExercise": "Bench_Dips",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Bench_Dips-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Bench_Dips/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Bench_Dips.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "82b17762ad761df959b69cb6d46239ee82f24d666de4719dfd2bc9ba0ca1d528",
+          "bytes": 58381
+        },
+        {
+          "file": "refs/review-2026-11-29/Bench_Dips-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Bench_Dips/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Bench_Dips.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "d34b8ba2e2c45eca8ab77b514bc156b436b220e8c3fc414ae0ea48ccb1cf6fa0",
+          "bytes": 58433
+        }
+      ],
+      "cast": "noor",
+      "referenceLimitations": "Dataset photos are elevated-feet variant; use upper-body elbow mechanics only. Heels-on-floor setup confirmed by Catalyst source, existing grounded-feet clay used as setup reference.",
+      "supplementalSource": "https://www.catalystathletics.com/exercise/546/Bench-Dip/",
+      "redrawReview": {
+        "file": "batch-5-2026-11-30/bench_dip.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "leg_press",
+      "userRejected": true,
+      "userReason": "Bugged out.",
+      "status": "approved_installed",
+      "referenceExercise": "Leg_Press",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Leg_Press-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Leg_Press/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Leg_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "55079d514ae8d4dbc526731bb5120748e74a084ebcd546eaa890fa273427f0dc",
+          "bytes": 84753
+        },
+        {
+          "file": "refs/review-2026-11-29/Leg_Press-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Leg_Press/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Leg_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "f4e08d4ad4e6542f5dd923bbfabe9a28bf6c960bed02b1b9d65f6bafd6ceb051",
+          "bytes": 83900
+        }
+      ],
+      "cast": "ingrid",
+      "redrawReview": {
+        "file": "batch-6-2026-12-01/leg_press.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "hack_squat",
+      "userRejected": true,
+      "userReason": "Looks weird.",
+      "status": "approved_installed",
+      "referenceExercise": "Hack_Squat",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Hack_Squat-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hack_Squat/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hack_Squat.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "f8721b7d75025f29d6a733a6f5571577f541e38891b2da4f152ac88d3f6e957a",
+          "bytes": 114305
+        },
+        {
+          "file": "refs/review-2026-11-29/Hack_Squat-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hack_Squat/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hack_Squat.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "ecd48b616f38fefe802b7adc12a9f0c5520fe579a59152ebc96c7e39ce4bcd35",
+          "bytes": 106734
+        }
+      ],
+      "cast": "dele",
+      "redrawReview": {
+        "file": "batch-6-2026-12-01/hack_squat.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "speed_squat",
+      "userRejected": true,
+      "userReason": "Why a separate exercise? Same squat geometry; distinguish tempo from a separate pose. Removal decision pending.",
+      "status": "retired_from_library",
+      "referenceExercise": "Barbell_Full_Squat",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Barbell_Full_Squat-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Full_Squat/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Full_Squat.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "64f176d77b1edb444b35109c1c77975b44f58f374567f534338700cba3e15b38",
+          "bytes": 71421
+        },
+        {
+          "file": "refs/review-2026-11-29/Barbell_Full_Squat-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Full_Squat/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Full_Squat.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "be1b63ed2cc383c0b964d51ede69f26a29ef89f40c954770a51a9e83a33134f6",
+          "bytes": 70167
+        }
+      ],
+      "cast": "ingrid",
+      "exerciseDecision": "User questioned keeping this entry; no deletion performed.",
+      "referenceLimitations": "Keep versus merge with squat/tempo decision pending. Preserve IDs/history.",
+      "redrawReview": {
+        "status": "retired_no_further_redraw",
+        "shipped": false,
+        "notes": "User explicitly requested removal; disabled for selection, historical definitions retained."
+      }
+    },
+    {
+      "id": "step_up",
+      "userRejected": true,
+      "userReason": "Use an exercise step, positioned at its edge; compare platform and foot placement.",
+      "status": "approved_installed",
+      "referenceExercise": "Dumbbell_Step_Ups",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Dumbbell_Step_Ups-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dumbbell_Step_Ups/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dumbbell_Step_Ups.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "581f4f8eb98680a738ec97c1b9666fd2dac04d6a68a456632aaf1accbaa88118",
+          "bytes": 70516
+        },
+        {
+          "file": "refs/review-2026-11-29/Dumbbell_Step_Ups-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dumbbell_Step_Ups/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Dumbbell_Step_Ups.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "8fd899686805d4165937628846ebf2a6499ea1636623579d8e88234b4a1aa64c",
+          "bytes": 70840
+        },
+        {
+          "file": "refs/review-2026-11-29/so-step-up-page.png",
+          "url": "https://media.specialolympics.org/resources/sports-essentials/fit-5/Fitness-Cards-Level-02.pdf",
+          "page": 5,
+          "role": "exercise_step_prop_and_foot_support",
+          "reviewed": true,
+          "reviewNote": "Rendered page5 and inspected red aerobic deck/black riser photos; prop reference only, unweighted aerobic sequence differs from weighted app exercise.",
+          "sha256": "cc12f85a72fa5622ff01b3995e5558e8563c53920489702ec0e48d37221eb496",
+          "bytes": 367034
+        }
+      ],
+      "cast": "ingrid",
+      "referenceLimitations": "Dataset bench replaced with aerobic step prop from inspected Special Olympics page5. Weighted action remains from dataset pair; source photos do not establish fixed machine/limb continuity.",
+      "redrawReview": {
+        "file": "batch-6-2026-12-01/step_up.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "leg_ext",
+      "userRejected": true,
+      "userReason": "Weights do not move; overall image looks weird.",
+      "status": "approved_installed",
+      "referenceExercise": "Leg_Extensions",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Leg_Extensions-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Leg_Extensions/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Leg_Extensions.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "54fd46441d63459e3cdd26f26b826ad049e835fb7f1984b42398fdfbdefb5bfa",
+          "bytes": 81219
+        },
+        {
+          "file": "refs/review-2026-11-29/Leg_Extensions-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Leg_Extensions/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Leg_Extensions.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "9e04d0e306d8fee608305766b14a56df1d1312956d374152f58dcbf267d591a9",
+          "bytes": 82758
+        }
+      ],
+      "cast": "arne",
+      "redrawReview": {
+        "file": "batch-6-2026-12-01/leg_ext.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "single_leg_ext",
+      "userRejected": true,
+      "userReason": "Same machine and moving-weight problems as bilateral extension.",
+      "status": "approved_installed",
+      "referenceExercise": "Single-Leg_Leg_Extension",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Single-Leg_Leg_Extension-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Single-Leg_Leg_Extension/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Single-Leg_Leg_Extension.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "08a491680f00232e8487e8b556a478d766437b3a027f581c913df127ab040e6c",
+          "bytes": 90496
+        },
+        {
+          "file": "refs/review-2026-11-29/Single-Leg_Leg_Extension-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Single-Leg_Leg_Extension/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Single-Leg_Leg_Extension.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "4e855477c1cbddc37db0f545332ae407a1afd9c878a40ba5521b76fe8416f68f",
+          "bytes": 88854
+        }
+      ],
+      "cast": "maeve",
+      "redrawReview": {
+        "file": "batch-6-2026-12-01/single_leg_ext-v3.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "leg_press_calf",
+      "userRejected": true,
+      "userReason": "Bad; redo.",
+      "status": "approved_installed",
+      "referenceExercise": "Calf_Press_On_The_Leg_Press_Machine",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Calf_Press_On_The_Leg_Press_Machine-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Calf_Press_On_The_Leg_Press_Machine/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Calf_Press_On_The_Leg_Press_Machine.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "c4cdfd6876c2346b8185c0781a91efa7e22bf9427358244bf894de0b32f47249",
+          "bytes": 80324
+        },
+        {
+          "file": "refs/review-2026-11-29/Calf_Press_On_The_Leg_Press_Machine-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Calf_Press_On_The_Leg_Press_Machine/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Calf_Press_On_The_Leg_Press_Machine.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "31f5eae2d3af103967a15fa5aa619fdfe52a892f5efd66c805e0493e1643794a",
+          "bytes": 80578
+        }
+      ],
+      "cast": "dele",
+      "redrawReview": {
+        "file": "batch-6-2026-12-01/leg_press_calf.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "box_jump",
+      "userRejected": true,
+      "userReason": "Performer too far from box; show takeoff, flight and landing.",
+      "status": "approved_installed",
+      "referenceExercise": "Front_Box_Jump",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Front_Box_Jump-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Front_Box_Jump/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Front_Box_Jump.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "4c381f5e02e015e3a34ff3a9ecb7ad2bdd1d0db6ab61b25b8aebb3ffdb280636",
+          "bytes": 69962
+        },
+        {
+          "file": "refs/review-2026-11-29/Front_Box_Jump-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Front_Box_Jump/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Front_Box_Jump.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "f6ca19624961302974ab09f2b455d85473021f84277052cc4474588b2e84e954",
+          "bytes": 69353
+        },
+        {
+          "file": "refs/review-2026-11-29/crossfit-boxjump-landing.png",
+          "url": "https://games-assets.crossfit.com/CFG23QF_AG_Scorecard_T2A%26B_V6.pdf",
+          "role": "exact_variant_reference",
+          "reviewed": true,
+          "reviewNote": "Fetched and rendered page9; inspected two-foot soft landing on top of box. Combined with dataset takeoff/flight; competition rules/dimensions excluded.",
+          "sha256": "7538ea9049b3d375c2d8feaed6f50d680ac6dec3362ea69327bf996ecd309ce9",
+          "bytes": 251956
+        }
+      ],
+      "cast": "arne",
+      "referenceLimitations": "Fetched and rendered page9; inspected two-foot soft landing on top of box. Combined with dataset takeoff/flight; competition rules/dimensions excluded. Generated alignment remains subject to review.",
+      "redrawReview": {
+        "file": "batch-10-2026-12-01/box_jump-v2.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 3,
+        "exportCheck": "Register fixed box/takeoff-marker positions with consistent frame crops; imagegen translation edit left residual shifts. Verify alignment before playback.",
+        "approvalNote": "User: they look good to me. Installed selected batch10 artwork."
+      }
+    },
+    {
+      "id": "broad_jump",
+      "userRejected": true,
+      "userReason": "Does not show travelling forward; camera fixed and ground displacement visible.",
+      "status": "approved_installed",
+      "referenceExercise": "Standing_Long_Jump",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Standing_Long_Jump-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Long_Jump/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Long_Jump.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "3ee4b3d3686684ea3adfd0af938d546a95ae75e5e045d4b675f5de1bf01011a5",
+          "bytes": 36834
+        },
+        {
+          "file": "refs/review-2026-11-29/Standing_Long_Jump-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Long_Jump/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Long_Jump.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "6fd7f6db747834055b4fce943b824157115bb323484a140c700a6a66396d2ab4",
+          "bytes": 36097
+        },
+        {
+          "file": "refs/review-2026-11-29/sportshall-broadjump.png",
+          "url": "https://www.sportshall.org/wp-content/uploads/2024/12/SHA_Rules_and_Guidance_Notes_25.pdf",
+          "role": "exact_variant_reference",
+          "reviewed": true,
+          "reviewNote": "Fetched and rendered page9; inspected standing takeoff, flight and two-foot landing with visible forward displacement. NSCA download returned403 and was not used.",
+          "sha256": "4b7537f70f21892645b63d2cce3d3193d53e78824318b09c83f11f3baeed6883",
+          "bytes": 374500
+        }
+      ],
+      "cast": "kofi",
+      "referenceLimitations": "Fetched and rendered page9; inspected standing takeoff, flight and two-foot landing with visible forward displacement. NSCA download returned403 and was not used. Generated alignment remains subject to review.",
+      "redrawReview": {
+        "file": "batch-10-2026-12-01/broad_jump-v2.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "frames": 3,
+        "exportCheck": "Register fixed box/takeoff-marker positions with consistent frame crops; imagegen translation edit left residual shifts. Verify alignment before playback.",
+        "approvalNote": "User: they look good to me. Installed selected batch10 artwork."
+      }
+    },
+    {
+      "id": "depth_jump",
+      "userRejected": true,
+      "userReason": "Unclear movement; user suggests cutting it. Removal decision pending.",
+      "status": "retired_from_library",
+      "referenceExercise": "Linear_Depth_Jump",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Linear_Depth_Jump-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Linear_Depth_Jump/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Linear_Depth_Jump.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "b71ae5ad8a09a247686058b16bd42950f226c6415925057680f89ad8b3ac9c1b",
+          "bytes": 114625
+        },
+        {
+          "file": "refs/review-2026-11-29/Linear_Depth_Jump-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Linear_Depth_Jump/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Linear_Depth_Jump.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "ed490d12674e7ace0bbb8216f094e55a2c8b7ad7dbc32539fbcdf4c68c2b3c9b",
+          "bytes": 116106
+        }
+      ],
+      "cast": "maeve",
+      "exerciseDecision": "User questioned keeping this entry; no deletion performed.",
+      "referenceLimitations": "Keep versus retire decision pending. Existing endpoints omit rebound.",
+      "redrawReview": {
+        "status": "retired_no_further_redraw",
+        "shipped": false,
+        "notes": "User explicitly requested removal; disabled for selection, historical definitions retained."
+      }
+    },
+    {
+      "id": "deadlift",
+      "userRejected": true,
+      "userReason": "Can look cleaner.",
+      "status": "approved_installed",
+      "referenceExercise": "Barbell_Deadlift",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Barbell_Deadlift-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Deadlift/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Deadlift.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "f032a7e4566eb3e73258580add64bf2756cb465bfcee22fdfffbed0f43f1eae6",
+          "bytes": 69854
+        },
+        {
+          "file": "refs/review-2026-11-29/Barbell_Deadlift-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Deadlift/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Deadlift.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "cf206d0738830af831872cfb054c7cf91a43b435f4cc20f4fdb00a2664654e90",
+          "bytes": 67563
+        }
+      ],
+      "cast": "dele",
+      "redrawReview": {
+        "file": "pilot-2026-11-30/deadlift.png",
+        "status": "approved_installed",
+        "shipped": true,
+        "notes": "Existing pilot candidate; tracking restored, not newly generated in batch7.",
+        "frames": 2,
+        "approvalNote": "User approved all 24 gallery entries: they are all fine. Installed selected source, not earlier rejected versions."
+      }
+    },
+    {
+      "id": "back_ext",
+      "userRejected": true,
+      "userReason": "Can be better.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Hyperextensions_Back_Extensions",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Hyperextensions_Back_Extensions-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hyperextensions_Back_Extensions/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hyperextensions_Back_Extensions.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "48f077fe32d2b839a2cff82450d36f50141559a8008d562495df2e6a21f8aa37",
+          "bytes": 72031
+        },
+        {
+          "file": "refs/review-2026-11-29/Hyperextensions_Back_Extensions-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hyperextensions_Back_Extensions/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hyperextensions_Back_Extensions.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "1e1d6c7131444657b0c53ca9ef05449fc7a10600af9b73a18b67d0379d97c867",
+          "bytes": 71234
+        }
+      ],
+      "cast": "kenji",
+      "redrawReview": {
+        "file": "batch-7-2026-12-01/back_ext.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: all good, approving the six batch7 pairs. Installed source PNGs and runtime WebPs."
+      }
+    },
+    {
+      "id": "cable_pull_through",
+      "userRejected": true,
+      "userReason": "Bugged out.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Pull_Through",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Pull_Through-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Pull_Through/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Pull_Through.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "9c0d877f1cfc455f655cac63d7b13ad41b987d46879069b5a36fb271d20cc684",
+          "bytes": 39927
+        },
+        {
+          "file": "refs/review-2026-11-29/Pull_Through-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Pull_Through/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Pull_Through.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "c9c71951a1879295e2a9d1e5d05d166c94aaab93a9cc3754316b30bb601f7956",
+          "bytes": 33667
+        }
+      ],
+      "cast": "rosa",
+      "redrawReview": {
+        "file": "batch-7-2026-12-01/cable_pull_through-v2.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: all good, approving the six batch7 pairs. Installed source PNGs and runtime WebPs."
+      }
+    },
+    {
+      "id": "speed_deadlift",
+      "userRejected": true,
+      "userReason": "Why a separate exercise? Same deadlift geometry; tempo is distinct from pose. Removal decision pending.",
+      "status": "retired_from_library",
+      "referenceExercise": "Barbell_Deadlift",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Barbell_Deadlift-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Deadlift/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Deadlift.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "f032a7e4566eb3e73258580add64bf2756cb465bfcee22fdfffbed0f43f1eae6",
+          "bytes": 69854
+        },
+        {
+          "file": "refs/review-2026-11-29/Barbell_Deadlift-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Deadlift/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Barbell_Deadlift.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "cf206d0738830af831872cfb054c7cf91a43b435f4cc20f4fdb00a2664654e90",
+          "bytes": 67563
+        }
+      ],
+      "cast": "dele",
+      "exerciseDecision": "User questioned keeping this entry; no deletion performed.",
+      "referenceLimitations": "Keep versus merge with deadlift/tempo decision pending. Preserve IDs/history.",
+      "redrawReview": {
+        "status": "retired_no_further_redraw",
+        "shipped": false,
+        "notes": "User explicitly requested removal; disabled for selection, historical definitions retained."
+      }
+    },
+    {
+      "id": "leg_curl",
+      "userRejected": true,
+      "userReason": "Weights should move. Exercise aliases say lying/prone but current art prompt wrongly says seated.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Lying_Leg_Curls",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Lying_Leg_Curls-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Lying_Leg_Curls/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Lying_Leg_Curls.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "0875bf50a6615d4dc33df63110d3c6ee55b41606ed79a9fe705e17fcb4626095",
+          "bytes": 77402
+        },
+        {
+          "file": "refs/review-2026-11-29/Lying_Leg_Curls-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Lying_Leg_Curls/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Lying_Leg_Curls.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "4ccf6f4a26dc97dcf8241cc55e08e22579b5a02bdebafe56d74f951ceab2bd06",
+          "bytes": 87755
+        }
+      ],
+      "cast": "noor",
+      "redrawReview": {
+        "file": "batch-7-2026-12-01/leg_curl.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: all good, approving the six batch7 pairs. Installed source PNGs and runtime WebPs."
+      }
+    },
+    {
+      "id": "seated_leg_curl",
+      "userRejected": true,
+      "userReason": "Weights should move; currently duplicates leg curl because both prompts describe seated curls.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Seated_Leg_Curl",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Seated_Leg_Curl-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Seated_Leg_Curl/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Seated_Leg_Curl.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "c84ece2e8b52314c8605e9fc3ef1930a59fec475ff1b5a7f98687a4b8fc580a7",
+          "bytes": 91213
+        },
+        {
+          "file": "refs/review-2026-11-29/Seated_Leg_Curl-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Seated_Leg_Curl/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Seated_Leg_Curl.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "2cbd4aa6c22162a209a7ced5d1a68274d44e88780c8c3936c7fab57d6e9918fd",
+          "bytes": 91286
+        }
+      ],
+      "cast": "noor",
+      "referenceLimitations": "Distinct seated knee-flexion setup; lying leg curl uses a different machine. Keep both until deliberate product decision.",
+      "redrawReview": {
+        "file": "batch-7-2026-12-01/seated_leg_curl.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: all good, approving the six batch7 pairs. Installed source PNGs and runtime WebPs."
+      }
+    },
+    {
+      "id": "nordic_curl",
+      "userRejected": true,
+      "userReason": "Bugged out in second image; confirm secure ankle support and lowering shape.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Floor_Glute-Ham_Raise",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Floor_Glute-Ham_Raise-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Floor_Glute-Ham_Raise/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Floor_Glute-Ham_Raise.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "0113df0fba4e98cf8391218301393b6b99601a5352c20e2597d35ced8b73ed0e",
+          "bytes": 84694
+        },
+        {
+          "file": "refs/review-2026-11-29/Floor_Glute-Ham_Raise-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Floor_Glute-Ham_Raise/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Floor_Glute-Ham_Raise.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "e7b9d0c38cb50571c8b773579ac9d95265b47d81b8409c54dff3758d2fbd83c2",
+          "bytes": 82844
+        },
+        {
+          "file": "refs/review-2026-11-29/rogue-nordic-page1.png",
+          "url": "https://assets.roguefitness.com/instructions/IS0149/IS0149_CUST_INSTR_V1",
+          "page": 1,
+          "role": "physical_ankle_anchor_frame_and_pad_reference",
+          "reviewed": true,
+          "reviewNote": "Manufacturer exploded assembly diagram establishes frame, ankle rollers and kneeling pad; pose photographs establish motion separately.",
+          "sha256": "dfd6ffbab67aba0ea6456df110159985cfff2a9f4f2624a44eb610216ef17477",
+          "bytes": 279436
+        }
+      ],
+      "cast": "rosa",
+      "referenceLimitations": "Dataset uses partner ankle support. Depict a real fixed support if replacing partner; never floating ankles.",
+      "redrawReview": {
+        "file": "batch-7-2026-12-01/nordic_curl.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: all good, approving the six batch7 pairs. Installed source PNGs and runtime WebPs."
+      }
+    },
+    {
+      "id": "cable_kickback",
+      "userRejected": true,
+      "userReason": "User suggests legs side by side in first image; compare the start position with reference.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "One-Legged_Cable_Kickback",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/One-Legged_Cable_Kickback-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/One-Legged_Cable_Kickback/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/One-Legged_Cable_Kickback.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "a1f283eeba62ba6775d47f807a7fa2b9a1e2ba59eae1086f6e9b977815ac0874",
+          "bytes": 74142
+        },
+        {
+          "file": "refs/review-2026-11-29/One-Legged_Cable_Kickback-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/One-Legged_Cable_Kickback/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/One-Legged_Cable_Kickback.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "0baa168e9e558cdb4867d2819d5e7a6787423a857a6e0db7f07bb1fcea27e6ac",
+          "bytes": 75672
+        }
+      ],
+      "cast": "ingrid",
+      "redrawReview": {
+        "file": "batch-7-2026-12-01/cable_kickback.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: all good, approving the six batch7 pairs. Installed source PNGs and runtime WebPs."
+      }
+    },
+    {
+      "id": "hanging_leg_raise",
+      "userRejected": true,
+      "userReason": "Rejected; redo.",
+      "status": "needs_supplement_or_variant_decision",
+      "referenceExercise": "Hanging_Leg_Raise",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Hanging_Leg_Raise-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hanging_Leg_Raise/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hanging_Leg_Raise.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "c166cd61aec9cd4cd3881a17602f7a6afd80df51329ea6a143e6ffcf9bebb2af",
+          "bytes": 51687
+        },
+        {
+          "file": "refs/review-2026-11-29/Hanging_Leg_Raise-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hanging_Leg_Raise/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Hanging_Leg_Raise.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "c623bd4bb6848367407ddbc7c39d1611acf9c5001fe9a61360a580b78d86fa60",
+          "bytes": 56061
+        },
+        {
+          "file": "refs/review-2026-11-29/mf-hanging-leg-raise.jpg",
+          "url": "https://i0.wp.com/www.muscleandfitness.com/wp-content/uploads/2014/02/6057_B.jpg",
+          "sourcePage": "https://www.muscleandfitness.com/exercise/workouts/abs-and-core-exercises/hanging-leg-raise/",
+          "role": "rejected_variant_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected downloaded photo: deeply bent knees, despite the source title. Do not use as a straight-leg endpoint.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "3653249af75e702def5c1c48bd120727f0b5bd5b9aaeddd08da5a68fd1830fcb",
+          "bytes": 43198
+        },
+        {
+          "file": "refs/review-2026-11-29/hanging-straight-leg.gif",
+          "url": "https://d3d2ynhodh9o1z.cloudfront.net/exercises/hanging-straight-leg-raise.gif",
+          "sourcePage": "https://www.ffocus.me/exercise/hanging-straight-leg-raise",
+          "role": "exact_straight_leg_motion",
+          "reviewed": true,
+          "reviewNote": "Six phases of12-frame motion sampled, straight-knee horizontal endpoint confirmed. Extracted GIF frames0/6 as generation inputs.",
+          "sha256": "31d2004fcdbdaecd1f1f992f83f62c4f8933ff133fc7d442bed2c1c4a17ce409",
+          "bytes": 65408
+        }
+      ],
+      "cast": "ingrid",
+      "referenceLimitations": "Earlier bent-knee sources unused. Resolved exact straight-leg endpoint using fetched FitFocus animation, with Muscle & Strength technique text corroboration. Marine PDF could not be downloaded.",
+      "redrawReview": {
+        "file": "batch-8-2026-12-01/hanging_leg_raise.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: great!, approving the six batch8 pairs. Source PNGs and runtime WebPs installed."
+      }
+    },
+    {
+      "id": "cable_crunch",
+      "userRejected": true,
+      "userReason": "Rejected; redo.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Cable_Crunch",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Cable_Crunch-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Cable_Crunch/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Cable_Crunch.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "196cc4cb510ecafec24c1648c851aa160d4652917d7c0137b4cf7fb1eeb9c668",
+          "bytes": 67271
+        },
+        {
+          "file": "refs/review-2026-11-29/Cable_Crunch-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Cable_Crunch/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Cable_Crunch.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "e65fc1effc632eb78d8cda09ef95bf89c4bb235b15757e9a33306ca61a78f606",
+          "bytes": 65445
+        }
+      ],
+      "cast": "dele",
+      "redrawReview": {
+        "file": "batch-8-2026-12-01/cable_crunch-v3.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: great!, approving the six batch8 pairs. Source PNGs and runtime WebPs installed."
+      }
+    },
+    {
+      "id": "ab_machine",
+      "userRejected": true,
+      "userReason": "Rotary torso machine is wrong; do not use standing ball rotation as a machine reference.",
+      "status": "needs_supplement_or_variant_decision",
+      "referenceExercise": null,
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/technogym-rotary-torso.jpg",
+          "url": "https://webapi-prod.technogym.com/dw/image/v2/BFLQ_PRD/on/demandware.static/-/Sites-tg-catalog-master/default/dw61aa4404/product/MNYP/selection_900_rotary_torso_related.jpg",
+          "sourcePage": "https://www.technogym.com/en-INT/product/selection-900-rotary-torso_MNYP.html",
+          "role": "equipment_geometry",
+          "reviewed": true,
+          "reviewNote": "Manufacturer machine geometry only; no human motion shown.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "41dcb3b8872f725639caed3f7ab43f497d84db160d2f8c041fe6c47a449bfe2d",
+          "bytes": 65209
+        },
+        {
+          "file": "refs/review-2026-11-29/lever-seated-twist.gif",
+          "url": "https://fitnessprogramer.com/wp-content/uploads/2021/10/Lever-Seated-Twist.gif",
+          "sourcePage": "https://fitnessprogramer.com/exercise/seated-twist-machine/",
+          "role": "selected_motion_mechanism",
+          "reviewed": true,
+          "reviewNote": "Six phases of12-frame animation inspected including endpoints; fixed upper support with rotating lower assembly. Frames0/6 extracted for generation.",
+          "usage": "External copyrighted source: technique comparison only; do not ship source artwork.",
+          "sha256": "bab2dcdd129516fddf6ca03341674130a855f6fbb25486035ee4692ef52f0022",
+          "bytes": 360846
+        }
+      ],
+      "cast": "rosa",
+      "referenceLimitations": "Selected existing FitnessProgramer seated-twist GIF mechanism: lower seat/knee/foot assembly rotates, fixed upper chest support. Sampled six phases including both endpoints. Different Technogym equipment photo unused. Corrected old crunch recipe and conflicting guide/cue.",
+      "redrawReview": {
+        "file": "batch-8-2026-12-01/ab_machine.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: great!, approving the six batch8 pairs. Source PNGs and runtime WebPs installed."
+      }
+    },
+    {
+      "id": "crunch",
+      "userRejected": true,
+      "userReason": "Looks bad.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Crunches",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Crunches-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Crunches/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Crunches.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "8b424d42b3196b9b6fdd70c86db60ba6fdae7a337710e8c01c278a6ea5c4220a",
+          "bytes": 69289
+        },
+        {
+          "file": "refs/review-2026-11-29/Crunches-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Crunches/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Crunches.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "84df8957fcc20c051475a2d28fedb0c1a3b3e63b00913ae4acec1ed0dc150d22",
+          "bytes": 69225
+        }
+      ],
+      "cast": "noor",
+      "redrawReview": {
+        "file": "batch-8-2026-12-01/crunch.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: great!, approving the six batch8 pairs. Source PNGs and runtime WebPs installed."
+      }
+    },
+    {
+      "id": "machine_crunch",
+      "userRejected": true,
+      "userReason": "Awful.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Ab_Crunch_Machine",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Ab_Crunch_Machine-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Ab_Crunch_Machine/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Ab_Crunch_Machine.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "5072e495268201939f171a0ea2a038f7bae5f3a75f9972397a99f9c8696c6b84",
+          "bytes": 84612
+        },
+        {
+          "file": "refs/review-2026-11-29/Ab_Crunch_Machine-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Ab_Crunch_Machine/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Ab_Crunch_Machine.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "fb435de8360740438f7097e29afe5329e2f5b2d3a8b73d14cea259583013fd58",
+          "bytes": 82997
+        }
+      ],
+      "cast": "kofi",
+      "redrawReview": {
+        "file": "batch-8-2026-12-01/machine_crunch.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: great!, approving the six batch8 pairs. Source PNGs and runtime WebPs installed."
+      }
+    },
+    {
+      "id": "ab_wheel",
+      "userRejected": true,
+      "userReason": "Rejected; redo.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Ab_Roller",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Ab_Roller-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Ab_Roller/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Ab_Roller.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "ee135be474621be286a5d376b2f16cf5feda7ae50e919225b809eee1c5d8e597",
+          "bytes": 58646
+        },
+        {
+          "file": "refs/review-2026-11-29/Ab_Roller-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Ab_Roller/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Ab_Roller.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "f310ffb7672316ef29c1932ef8d530fb6e7615d6a04c2274a29fd276823c0a07",
+          "bytes": 61976
+        }
+      ],
+      "cast": "maeve",
+      "redrawReview": {
+        "file": "batch-8-2026-12-01/ab_wheel-v2.png",
+        "status": "user_approved",
+        "shipped": true,
+        "approval": "User: great!, approving the six batch8 pairs. Source PNGs and runtime WebPs installed."
+      }
+    },
+    {
+      "id": "decline_situp",
+      "userRejected": true,
+      "userReason": "Terrible second image; candidate is a decline crunch, so obtain a full sit-up reference too.",
+      "status": "needs_supplement_or_variant_decision",
+      "referenceExercise": "Decline_Crunch",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Decline_Crunch-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Decline_Crunch/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Decline_Crunch.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "d3c4eb45a9cdedba91f1566d405df118157a81448fe5c5e7aed1e426e2790056",
+          "bytes": 62845
+        },
+        {
+          "file": "refs/review-2026-11-29/Decline_Crunch-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Decline_Crunch/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Decline_Crunch.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "9c1563b656936bbaf7a130bd0ce24b294fa645dd302e865b5acd42658bdbc7cc",
+          "bytes": 60558
+        },
+        {
+          "file": "refs/review-2026-11-29/decline-situp.gif",
+          "url": "https://d3d2ynhodh9o1z.cloudfront.net/exercises/decline-sit-up.gif",
+          "role": "exact_variant_reference",
+          "reviewed": true,
+          "reviewNote": "Full-range animation sampled at six phases including reclined and upright endpoints; extracted frames0/6 used. Crossed-arm variant retained.",
+          "sha256": "42aa1d17a299c46613fffa9ffdc1c1fe3621998e5e2240c1f1bb1b303b479394",
+          "bytes": 99640
+        }
+      ],
+      "cast": "kofi",
+      "referenceLimitations": "Full-range animation sampled at six phases including reclined and upright endpoints; extracted frames0/6 used. Crossed-arm variant retained. Earlier source gap resolved for this review batch; generated continuity remains subject to review.",
+      "redrawReview": {
+        "file": "batch-9-2026-12-01/decline_situp.png",
+        "status": "user_approved",
+        "shipped": true,
+        "frames": 2,
+        "approval": "User: perfect! Four batch9 illustrations installed; Russian twist exports/plays all three positions."
+      }
+    },
+    {
+      "id": "russian_twist",
+      "userRejected": true,
+      "userReason": "Show both sides with a centre position, three images; user requests hands toward floor, subject to reference check.",
+      "status": "needs_supplement_or_variant_decision",
+      "referenceExercise": "Russian_Twist",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Russian_Twist-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Russian_Twist/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Russian_Twist.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "e82f47fe7f7f9ba5c75e56b751d357f6e78eb3a5adba4da3aef8df44dfa7234f",
+          "bytes": 70925
+        },
+        {
+          "file": "refs/review-2026-11-29/Russian_Twist-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Russian_Twist/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Russian_Twist.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "7942e01c08ff47f71deea024bd6ed8d4766818d58229547770f22988b03c8da6",
+          "bytes": 70973
+        },
+        {
+          "file": "refs/review-2026-11-29/uconn-russian-twist.png",
+          "url": "https://health.uconn.edu/wellness-center/wp-content/uploads/sites/182/2018/04/January.pdf",
+          "role": "exact_variant_reference",
+          "reviewed": true,
+          "reviewNote": "Page1 rendered and inspected: three photos with both-side torso rotation and heels-down instructions. Medicine-ball prop omitted for app bodyweight variant.",
+          "sha256": "4249417c0b65cac7534768780d1d017885dba88429b9c89c0982c556971ef271",
+          "bytes": 282441
+        }
+      ],
+      "cast": "kenji",
+      "referenceLimitations": "Page1 rendered and inspected: three photos with both-side torso rotation and heels-down instructions. Medicine-ball prop omitted for app bodyweight variant. Earlier source gap resolved for this review batch; generated continuity remains subject to review.",
+      "redrawReview": {
+        "file": "batch-9-2026-12-01/russian_twist-v3.png",
+        "status": "user_approved",
+        "shipped": true,
+        "frames": 3,
+        "approval": "User: perfect! Four batch9 illustrations installed; Russian twist exports/plays all three positions."
+      }
+    },
+    {
+      "id": "pallof_press",
+      "userRejected": true,
+      "userReason": "Looks terrible.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Pallof_Press",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Pallof_Press-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Pallof_Press/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Pallof_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "4fb0cdc1782078ada6e012aaaa3b1fdfd6ddb6ea7c7d34d98e51e5559da3d272",
+          "bytes": 59572
+        },
+        {
+          "file": "refs/review-2026-11-29/Pallof_Press-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Pallof_Press/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Pallof_Press.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "362cd65410c2f8f3a6ffbbcd68e457dde5250028072bb0416eeda857555e7f09",
+          "bytes": 51839
+        },
+        {
+          "file": "refs/review-2026-11-29/bowdoin-pallof.png",
+          "url": "https://s3.us-east-2.amazonaws.com/sidearm.nextgen.sites/athletics.bowdoin.edu/documents/2023/4/17/Bowdoin_Exercise_Descriptions___v.1_.pdf",
+          "role": "exact_variant_reference",
+          "reviewed": true,
+          "reviewNote": "Page26 rendered and top Pallof pair inspected; chest-height forward press beside cable tower. Unrelated step-down photos excluded.",
+          "sha256": "5921ee81ffa8f1783c4404dc1e41993d5cb8859a55a56137a15a9b930462beee",
+          "bytes": 747300
+        }
+      ],
+      "cast": "noor",
+      "redrawReview": {
+        "file": "batch-9-2026-12-01/pallof_press-v3.png",
+        "status": "user_approved",
+        "shipped": true,
+        "frames": 2,
+        "approval": "User: perfect! Four batch9 illustrations installed; Russian twist exports/plays all three positions."
+      },
+      "referenceLimitations": "Page26 rendered and top Pallof pair inspected; chest-height forward press beside cable tower. Unrelated step-down photos excluded. Earlier source gap resolved for this review batch; generated continuity remains subject to review."
+    },
+    {
+      "id": "woodchop",
+      "userRejected": true,
+      "userReason": "Awful.",
+      "status": "reference_collected_pending_generation_check",
+      "referenceExercise": "Standing_Cable_Wood_Chop",
+      "references": [
+        {
+          "file": "refs/review-2026-11-29/Standing_Cable_Wood_Chop-0.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Cable_Wood_Chop/0.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Cable_Wood_Chop.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "2527b5e163dbfe02a51665d32867da2a09c09a2757280e4f16f4dcc28db97489",
+          "bytes": 107915
+        },
+        {
+          "file": "refs/review-2026-11-29/Standing_Cable_Wood_Chop-1.jpg",
+          "url": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Cable_Wood_Chop/1.jpg",
+          "sourcePage": "https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/Standing_Cable_Wood_Chop.json",
+          "role": "pose_candidate",
+          "reviewed": true,
+          "reviewNote": "Inspected pair on candidate contact sheet for obvious pose/equipment mismatch; not technique approval.",
+          "sha256": "ae61b06de1c58add97f35c138fa67deac5433b4480239a2832bbbd36520a02c4",
+          "bytes": 112505
+        }
+      ],
+      "cast": "kenji",
+      "redrawReview": {
+        "file": "batch-9-2026-12-01/woodchop-v2.png",
+        "status": "user_approved",
+        "shipped": true,
+        "frames": 2,
+        "approval": "User: perfect! Four batch9 illustrations installed; Russian twist exports/plays all three positions."
+      }
+    }
+  ],
+  "usage": "Reference-only originals remain in ignored art/clay/refs. Manifest records URLs and checksums; external copyrights are retained. No source photographs ship in the app.",
+  "summary": {
+    "flaggedExercises": 54,
+    "installed": 50,
+    "retired": 4,
+    "remainingUninstalledActive": 0,
+    "exerciseEntries": 54,
+    "referenceLinks": 136,
+    "uniqueReferencedFiles": 133,
+    "newArtGenerated": 51,
+    "newArtGeneratedMeaning": "Distinct entries with generated candidates or shared artwork files across pilot and batches2-10, including retired reverse-fly machine; three other retired entries had no redraw.",
+    "retiredWithoutRedraw": [
+      "speed_squat",
+      "speed_deadlift",
+      "depth_jump"
+    ],
+    "activeEntriesWithoutDraft": 0
+  }
+}
