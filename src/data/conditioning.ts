@@ -224,7 +224,7 @@ export const STRETCHES: Stretch[] = [
   { id: "hip_ir", name: "Seated hip internal rotation", seconds: 30, reps: 8, perSide: true, cue: "Feet wide and flat. Fold one knee in toward the other foot, slowly, then back." },
   { id: "hip_opener", name: "Dynamic hip opener", seconds: 45, reps: 8, perSide: true, cue: "From the 90/90 sit, lift the back knee and lower it. Then rise up tall on your knees and sit back down." },
   { id: "kickups", name: "Kick-ups and stretches", seconds: 90, cue: "On your back, kick the legs up to the ceiling, then roll forward into a stretch. A different stretch each time." },
-  { id: "box_stretch", name: "Leg up on a box", seconds: 45, perSide: true, cue: "Heel on a box in front, lean in. Then turn and rest it to the side. Back and forth." },
+  { id: "box_stretch", name: "Leg up on a box", seconds: 45, perSide: true, cue: "Heel on the box in front, lean in. At halfway, turn and lay the foot on its side, like a side kick." },
   { id: "side_kick_swing", name: "Side kick swings", seconds: 30, reps: 10, perSide: true, cue: "Hold on to something. Swing the straight leg up to the side, then lower it slowly." },
   // A leg day's: the ankles and the bottom of the squat.
   { id: "ankle_rock", name: "Knee-to-wall ankle rocks", seconds: 30, reps: 10, perSide: true, cue: "Foot a hand from the wall. Knee over the second toe to the wall, heel down." },

@@ -84,7 +84,8 @@ for (const [id, s0] of Object.entries(spec)) {
   const frames = files.map((f) => `require("../../assets/clay/${f}")`).join(", ");
   const breath = s.breath === "steady" ? '"steady"' : `{ to1: "${s.breath.to1}", to0: "${s.breath.to0}" }`;
   const effort = s.effort ? `, effort: "${s.effort}"` : "";
-  entries.push(`  ${id}: { frames: [${frames}], breath: ${breath}${effort} },`);
+  const halves = s.halves ? ", halves: true" : "";
+  entries.push(`  ${id}: { frames: [${frames}], breath: ${breath}${effort}${halves} },`);
 }
 
 // The film's scenes (art/clay/scenes.json) aren't the app's: video/ copies its own
@@ -104,6 +105,9 @@ writeFileSync(
  *
  * A lift is two pictures, start and other end, moving at lifting pace: the
  * way to \`effort\` (to the second picture, or back to the first) is the lift.
+ *
+ * A stretch with \`halves\` is two ways of doing it, one after the other: the
+ * first picture, still, for the first half of each side, then the second.
  */
 
 import type { ImageSourcePropType } from "react-native";
@@ -115,6 +119,8 @@ export type ClayStretch = {
   breath: { to1: Breath; to0: Breath } | "steady";
   /** A lift: which way between the pictures is the effort. */
   effort?: "to0" | "to1";
+  /** Two ways of doing it, each held still for half of each side. */
+  halves?: boolean;
 };
 
 export const CLAY: Record<string, ClayStretch> = {

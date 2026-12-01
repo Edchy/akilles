@@ -463,8 +463,13 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
   );
 });
 
-/** How tall the fade at the foot of a long list is. */
-const FADE = 44;
+/**
+ * How tall the fade at the foot of a long list is: the fade itself, then a
+ * solid band, so the list ends with clear room above the card's round foot.
+ */
+const FADE = 64;
+/** Where the fade turns solid: the last quarter is the card's own colour. */
+const FADE_SOLID = 0.75;
 
 /** A list's foot, fading out into the card's colour. Never takes a touch. */
 function FootFade({ color }: { color: string }) {
@@ -474,7 +479,7 @@ function FootFade({ color }: { color: string }) {
         <Defs>
           <LinearGradient id="foot-fade" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={color} stopOpacity={0} />
-            <Stop offset="0.85" stopColor={color} stopOpacity={1} />
+            <Stop offset={FADE_SOLID} stopColor={color} stopOpacity={1} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#foot-fade)" />

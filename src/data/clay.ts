@@ -9,6 +9,9 @@
  *
  * A lift is two pictures, start and other end, moving at lifting pace: the
  * way to `effort` (to the second picture, or back to the first) is the lift.
+ *
+ * A stretch with `halves` is two ways of doing it, one after the other: the
+ * first picture, still, for the first half of each side, then the second.
  */
 
 import type { ImageSourcePropType } from "react-native";
@@ -20,6 +23,8 @@ export type ClayStretch = {
   breath: { to1: Breath; to0: Breath } | "steady";
   /** A lift: which way between the pictures is the effort. */
   effort?: "to0" | "to1";
+  /** Two ways of doing it, each held still for half of each side. */
+  halves?: boolean;
 };
 
 export const CLAY: Record<string, ClayStretch> = {
@@ -59,7 +64,7 @@ export const CLAY: Record<string, ClayStretch> = {
   hip_switch: { frames: [require("../../assets/clay/hip_switch-0-out.webp"), require("../../assets/clay/hip_switch-1-out.webp")], breath: { to1: "exhale", to0: "exhale" } },
   hip_opener: { frames: [require("../../assets/clay/hip_opener-0-in.webp"), require("../../assets/clay/hip_opener-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
   kickups: { frames: [require("../../assets/clay/kickups-0-in.webp"), require("../../assets/clay/kickups-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  box_stretch: { frames: [require("../../assets/clay/box_stretch-0-out.webp"), require("../../assets/clay/box_stretch-1-out.webp")], breath: { to1: "exhale", to0: "exhale" } },
+  box_stretch: { frames: [require("../../assets/clay/box_stretch-0-out.webp"), require("../../assets/clay/box_stretch-1-out.webp")], breath: { to1: "exhale", to0: "exhale" }, halves: true },
   side_kick_swing: { frames: [require("../../assets/clay/side_kick_swing-0-in.webp"), require("../../assets/clay/side_kick_swing-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
   ankle_rock: { frames: [require("../../assets/clay/ankle_rock-0-in.webp"), require("../../assets/clay/ankle_rock-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
   goblet_hold: { frames: [require("../../assets/clay/goblet_hold-0.webp")], breath: "steady" },

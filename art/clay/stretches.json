@@ -415,17 +415,18 @@
   }
  },
  "box_stretch": {
-  "what": "Leg up on a box, a standing stretch for high kicks.",
+  "what": "Leg up on a box, a standing stretch for high kicks: the heel on the box, then halfway, the foot laid on its side in a side kick stance.",
   "view": "Seen from the front-right at about 45 degrees.",
   "frames": [
-   "standing on the left leg, tall, facing the box; the RIGHT leg straight and lifted in front with its heel resting on top of the box, toes pointing up; hips square to the box, the body leaning forward a little from the hips over the leg, back straight, hands resting on the thigh.",
-   "the same box and camera as the attached first picture, but the figure has turned so it now faces the camera with the box at its RIGHT side: standing tall on the left leg, the RIGHT leg lifted STRAIGHT OUT SIDEWAYS to the figure's right, like a side split, with the inside of the heel resting on top of the box, the toes pointing forward at the camera; the hips facing the camera, NOT the box; the body upright, leaning a little sideways towards the box, hands on the hips."
+   "standing on the right leg, tall, facing the box; the LEFT leg straight and lifted in front with its heel resting on top of the box, toes pointing up; hips square to the box, the body leaning forward a little from the hips over the leg, back straight, hands resting on the thigh.",
+   "the SAME camera and the SAME box as the attached first picture: the box stays exactly where it is, on the right of the picture, same size. The figure has turned to FACE THE CAMERA: the hips, the chest and the head all face straight at us, the face looking at us. It stands tall on the RIGHT leg, that foot flat on the floor with its toes pointing straight at the camera. The LEFT leg is lifted straight out SIDEWAYS to the figure's left (towards the right of the picture) and rests on top of the box, the foot LYING DOWN on the box on its inside edge, its toes pointing straight at the camera too, NOT up. The body upright, leaning only a little towards the box; hands on the hips. Everything else like the first picture: the same figure, light and scale."
   ],
   "props": "a sturdy clay plyo box, a plain rounded wooden-brown block about hip height on the figure",
   "breath": {
    "to1": "exhale",
    "to0": "exhale"
-  }
+  },
+  "halves": true
  },
  "side_kick_swing": {
   "what": "Side kick swings, holding a wall.",

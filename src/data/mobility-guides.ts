@@ -101,10 +101,10 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
     "Sit tall, then lean forward from the hips, the chest going toward the knee and the back staying long.",
     "Reach toward the shin or ankle, as far as the back stays long. Breathe and let it ease. Then the other side.",
   ], "Rounding the back to reach the toes. The hands go only as far as a long back allows.", [mayo]),
-  box_stretch: checked(["Heel up", "Lean", "Turn"], [
+  box_stretch: checked(["Heel up", "Lean", "Side kick"], [
     "Stand facing a box or bench about hip height or lower. Rest one heel on it, leg straight, toes up, hips facing forward.",
     "Stand tall and lean forward from the hips until you feel the back of the leg. Breathe.",
-    "Then turn a quarter and rest the same leg on it from the side, toes forward. Lean gently toward it. Back and forth, then the other leg.",
+    "At halfway, turn a quarter away so the box is at your side. Lay the same foot down on its outside edge, like a side kick, and tilt the body away from it. Then the other leg.",
   ], "Rounding the back to reach further. Use a lower box: the back stays long.", [mayo]),
   forward_fold: checked(["Stand", "Fold", "Hang"], [
     "Stand with your feet hip-width apart, knees soft.",

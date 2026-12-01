@@ -65,7 +65,7 @@ import { GuideButton, GuideSheet } from "@/components/guide";
 import { CardActiveContext, useCardActive, CardContext, useOnCard } from "@/components/card-context";
 import { FloatingTip, HINT_LABELS, firstUnseen, isHint, playedHint, type HintId } from "@/components/tips";
 import { GestureHint } from "@/components/hint";
-import { ClayStretch, hasClay } from "@/components/clay";
+import { ClayStretch, hasClay, inHalves } from "@/components/clay";
 import { Sheet } from "@/components/sheet";
 import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, radii, font, space, dimmed } from "@/constants/theme";
 import { GearIcon, gearOf, type Pictured } from "@/components/gear-icon";
@@ -3377,6 +3377,11 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
   // The clay figure where the stretch has it (see `components/clay.tsx`):
   // breathing by itself while the clock runs, still before it starts.
   const clay = hasClay(pictureOf(move)) ? pictureOf(move) : null;
+  // A stretch done two ways holds one still picture for each half of a
+  // side, changing with "halfway". Its pictures are of the left leg, so the
+  // right side sees them the other way round.
+  const halves = clay ? inHalves(clay) : false;
+  const frame: 0 | 1 | undefined = halves ? (left > holdOf(move) / 2 ? 0 : 1) : undefined;
 
   // The picture is the card: the clay figure, whole, as big as the words
   // leave room for, straight on the card's own white so it has no box round
@@ -3397,6 +3402,8 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
             words={false}
             onBreath={setBreath}
             still={!active || !!paused || done}
+            frame={frame}
+            mirror={halves && side === "Right side"}
             style={{ flex: 1, backgroundColor: "transparent" }}
           />
         ) : (
