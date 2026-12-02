@@ -13,7 +13,7 @@
 // own port, and Chrome runs on a profile of its own that is thrown away.
 
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -24,7 +24,14 @@ const OUT = join(HERE, "public/app");
 const PORT = 8765;
 const DEBUG = 9333;
 /** How many stills each clip has, for the film (public/app/frames.json). */
-const counts = {};
+// Kept from the last recording, so recording one clip leaves the others' counts.
+const counts = (() => {
+  try {
+    return JSON.parse(readFileSync(join(OUT, "frames.json"), "utf8"));
+  } catch {
+    return {};
+  }
+})();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // What is done in each clip, in app points. Today: Start tapped. Lift: on the
@@ -46,8 +53,24 @@ const CLIPS = {
       ["swipe", 40, 700, 340, 690, 2200],
     ],
   },
+  // On the machine: ⋯, Swap for today, DB shoulder press picked from the
+  // list; then on it, ⋯ again, How to do it, and the guide it opens.
+  swap: {
+    save: "machine",
+    before: [["tap", 259, 697, 2500]], // Continue
+    steps: [
+      ["wait", 1000],
+      ["tap", 330, 205, 1300],
+      ["tap", 213, 327, 1800],
+      ["tap", 120, 95, 2200],
+      ["tap", 330, 205, 1300],
+      ["tap", 213, 274, 4000],
+    ],
+  },
 };
 
+// Only these clips, if named after the build: npm run app -- <dir> menu
+const ONLY = process.argv.slice(3);
 const server = spawn("python3", ["-m", "http.server", String(PORT)], { cwd: web, stdio: "ignore" });
 const profile = mkdtempSync(join(tmpdir(), "klay-record-"));
 const chrome = spawn(
@@ -57,7 +80,7 @@ const chrome = spawn(
 );
 
 try {
-  for (const [name, clip] of Object.entries(CLIPS)) await record(name, clip);
+  for (const [name, clip] of Object.entries(CLIPS)) if (!ONLY.length || ONLY.includes(name)) await record(name, clip);
 } finally {
   chrome.kill();
   server.kill();

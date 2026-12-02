@@ -18,9 +18,11 @@ Pictures are in `art/clay/` (from `scenes.json`); each scene's poses flip like s
 | 10 | The DB bench press card; `db_bench` pressing slowly, twice | One card for each exercise. Go slowly. Light is fine. We're not here to show off. |
 | 11 | The card: the first circle tapped (6), tapped again (5), the other two filled, the chime; swiped on | Done a set? Tap a circle. Did fewer? Tap it again. Fill every circle, then swipe to the next card. |
 | 12 | Swiped past the machine to push-ups; swiped back | Machine taken? Swipe past it. Come back later. |
-| 13 | `gym_lost` 2: relieved, the phone in his hands | That's all. Fill the circles, swipe the cards. |
-| 14 | `walk_home` 0 → 1, graded to dusk | And on the way home, feel it. That's us, changing shape. |
-| 15 | The clay K film, then **Klay** and *Get in shape.* | Klay. Get in shape. |
+| 13 | The machine: ⋯ tapped, Swap for today, DB shoulder press picked | Or tap the dots, and swap it for something else, just for today. |
+| 14 | ⋯ tapped, How to do it: the guide, the clay figure and the steps | Don't know how to do one? That's fine. We'll show you. |
+| 15 | `gym_lost` 2: relieved, the phone in his hands | That's all. Fill the circles, swipe the cards. |
+| 16 | `walk_home` 0 → 1, graded to dusk | And on the way home, feel it. That's us, changing shape. |
+| 17 | The clay K film, then **Klay** and *Get in shape.* | Klay. Get in shape. |
 
 ## Notes
 - Push, in salmon, is the workout shown: Legs' tan wasn't the nicest (24 November 2026).

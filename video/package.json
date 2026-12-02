@@ -8,6 +8,7 @@
     "logo": "remotion render src/index.ts Logo out/klay-logo.mp4",
     "voice": "node scripts/voice.mjs",
     "voice:scratch": "node scripts/voice.mjs --scratch",
+    "voice:snap": "node scripts/snap.mjs",
     "pictures": "node scripts/pictures.mjs",
     "app": "node capture/record.mjs",
     "score": "node scripts/score.mjs"

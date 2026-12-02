@@ -43,7 +43,7 @@ export type ClayShot = {
  */
 export type AppShot = {
   kind: "app";
-  clip: "today" | "lift";
+  clip: "today" | "lift" | "swap";
   /** The part of the clip this shot may show, in clip seconds. */
   span: [number, number];
   /** What happens, in clip seconds, and when in the line. */
@@ -169,12 +169,32 @@ export const SCENES: Scene[] = [
     ],
   },
   {
-    id: "swipe",
+    id: "skip",
     line: "Machine taken? Swipe past it. Come back later.",
     // Swiped past the machine to push-ups; swiped back.
     shots: [
       { kind: "app", clip: "lift", span: [11.4, 13.8], event: 12.45, at: at("Swipe", -0.05), finger: "swipe-left", point: [300, 700] },
       { kind: "app", clip: "lift", from: at("Come", -0.5), span: [14.2, 16.6], event: 15.06, at: at("back", -0.05), finger: "swipe-right", point: [90, 700] },
+    ],
+  },
+  {
+    id: "swap",
+    line: "Or tap the dots, and swap it for something else, just for today.",
+    // On the machine: ⋯, Swap for today, DB shoulder press picked.
+    shots: [
+      { kind: "app", clip: "swap", span: [0.9, 2.6], event: 1.46, at: at("dots", 0.05), finger: "tap", point: [330, 205] },
+      { kind: "app", clip: "swap", from: at("swap", -0.35), span: [2.4, 4.2], event: 2.87, at: at("swap", 0.1), finger: "tap", point: [213, 327] },
+      { kind: "app", clip: "swap", from: at("just", -0.4), span: [4.2, 6.6], event: 4.72, at: at("just", 0.1), finger: "tap", point: [120, 95] },
+    ],
+  },
+  {
+    id: "howto",
+    line: "Don't know how to do one? That's fine. We'll show you.",
+    // On the press just picked: ⋯, How to do it, and the guide: him in clay,
+    // doing it, and the steps.
+    shots: [
+      { kind: "app", clip: "swap", span: [6.6, 8.2], event: 7.11, at: at("how", 0.05), finger: "tap", point: [330, 205] },
+      { kind: "app", clip: "swap", from: at("fine", -0.4), span: [8.1, 11.5], event: 8.55, at: at("fine", 0.05), finger: "tap", point: [213, 274] },
     ],
   },
   {

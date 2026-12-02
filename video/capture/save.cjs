@@ -2,6 +2,7 @@
 //
 //   node capture/save.cjs           Today: the default plan, Push on top
 //   node capture/save.cjs active    a Push workout open at DB bench press
+//   node capture/save.cjs machine   the same, the bench press done, open at the machine shoulder press
 //
 // Built with the app's own store (loaded the way the tests load it), so it is
 // always a save the app reads. Intro, questions and tips are marked seen, so
@@ -41,8 +42,15 @@ s = {
   choices: { ...s.choices, "push/Vertical press": "machine_shoulder" },
   steps: { ...(s.steps ?? {}), push_up: 3 },
 };
-if (process.argv[2] === "active") {
+if (process.argv[2] === "active" || process.argv[2] === "machine") {
+  const on = process.argv[2] === "active" ? "db_bench" : "machine_shoulder";
   s = store.buildWorkout(s, Date.now());
-  s = { ...s, active: { ...s.active, cursor: s.active.items.findIndex((i) => i.exerciseId === "db_bench") } };
+  if (on === "machine_shoulder") {
+    // The bench press done just as the film shows it: 5, 6, 6.
+    s = { ...s, active: { ...s.active, cursor: s.active.items.findIndex((i) => i.exerciseId === "db_bench") } };
+    s = store.tapSet(store.tapSet(s, 0, "main"), 0, "main");
+    s = store.tapSet(store.tapSet(s, 1, "main"), 2, "main");
+  }
+  s = { ...s, active: { ...s.active, cursor: s.active.items.findIndex((i) => i.exerciseId === on) } };
 }
 process.stdout.write(storage.toSaved(s));

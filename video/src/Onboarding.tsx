@@ -140,7 +140,9 @@ function SceneView({ t }: { t: Timed }) {
         <Audio
           src={staticFile("voice/film.mp3")}
           startFrom={Math.max(0, sec(t.line.start - 0.04))}
-          endAt={sec(t.line.end + 0.12)}
+          // The line's edges sit in the pauses heard in the take (scripts/snap.mjs);
+          // a breath more, never into the next line.
+          endAt={sec(t.line.end + 0.06)}
         />
       </Sequence>
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: STAGE_H, overflow: "hidden" }}>
@@ -482,11 +484,31 @@ function Sfx({ at, src, volume = 1, seconds }: { at: number; src: string; volume
 /**
  * How loud each is, set from its own loudness against the voice (-22 LUFS):
  * the music (-17) about 5 dB under it; the gym (-12) and its speakers' techno
- * (-25) busy, but still under the words.
+ * (-25) far back, background noise only (2 December 2026: louder buried the voice).
  */
 const MUSIC_LEVEL = 0.3;
-const GYM_LEVEL = 0.28;
-const TECHNO_LEVEL = 0.85;
+const GYM_LEVEL = 0.2;
+const TECHNO_LEVEL = 0.3;
+/**
+ * Under the voice, the gym's noise and its techno come down to this share,
+ * and back up in the pauses between lines: the gym stays loud, and every word
+ * stays clear over it (1 December 2026; at full level the beat buried them).
+ */
+const DUCK = 0.3;
+
+/** When the voice is speaking, in film seconds: every line's own stretch. */
+const SPOKEN: [number, number][] = TIMELINE.map((t) => [t.start + t.lead, t.start + t.lead + (t.line.end - t.line.start)]);
+
+/** How far down the voice holds a sound at this film second: 1 in a pause, DUCK mid-line, eased over a fifth of a second. */
+const duckAt = (seconds: number): number => {
+  const ease = 0.2;
+  let level = 1;
+  for (const [a, b] of SPOKEN) {
+    const v = interpolate(seconds, [a - ease, a, b, b + ease], [1, DUCK, DUCK, 1], clamp);
+    level = Math.min(level, v);
+  }
+  return level;
+};
 
 /** A piece of music from a moment, in and out over `fade` seconds, cut at `until`. */
 function Piece({
@@ -497,6 +519,7 @@ function Piece({
   fade = [0.4, 1.2],
   swell,
   away,
+  duck = false,
 }: {
   src: string;
   from: number;
@@ -507,6 +530,8 @@ function Piece({
   swell?: [number, number];
   /** Gone between these two moments: out quickly, back slowly. */
   away?: [number, number];
+  /** Comes down under the voice (see DUCK). */
+  duck?: boolean;
 }) {
   const len = sec(until - from);
   const level = (f: number) => {
@@ -517,7 +542,10 @@ function Piece({
   };
   return (
     <Sequence from={sec(from)} durationInFrames={len} name={src}>
-      <Audio src={staticFile(src)} volume={(f) => level(f) * interpolate(f, [0, sec(fade[0]), len - sec(fade[1]), len], [0, 1, 1, 0], clamp)} />
+      <Audio
+        src={staticFile(src)}
+        volume={(f) => level(f) * (duck ? duckAt(from + f / FPS) : 1) * interpolate(f, [0, sec(fade[0]), len - sec(fade[1]), len], [0, 1, 1, 0], clamp)}
+      />
     </Sequence>
   );
 }
@@ -546,8 +574,8 @@ function Score({ total }: { total: number }) {
       />
 
       {/* The gym: everything going on at once, and techno from its speakers. Start is tapped, and it all falls away. */}
-      <Piece src="sound/gym.mp3" from={gymFrom - 0.2} until={gymTo + 0.7} volume={GYM_LEVEL} fade={[0.3, 0.7]} />
-      <Piece src="sound/techno-speakers.mp3" from={gymFrom - 0.2} until={gymTo + 0.7} volume={TECHNO_LEVEL} fade={[0.3, 0.7]} />
+      <Piece src="sound/gym.mp3" from={gymFrom - 0.2} until={gymTo + 0.7} volume={GYM_LEVEL} fade={[0.3, 0.7]} duck />
+      <Piece src="sound/techno-speakers.mp3" from={gymFrom - 0.2} until={gymTo + 0.7} volume={TECHNO_LEVEL} fade={[0.3, 0.7]} duck />
 
       {/* The app. */}
       <Sfx at={filmAt("start", TAP_START)} src="sound/tap.mp3" volume={0.6} />

@@ -15,6 +15,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SCENES } from "../src/script.ts";
+import { silences, snap } from "./snap.mjs";
 
 const OUT = new URL("../public/voice/", import.meta.url).pathname;
 const args = Object.fromEntries(
@@ -68,6 +69,9 @@ for (const scene of SCENES) {
   i = to + SEP.length;
   console.log(`${scene.id.padEnd(10)} ${starts[from].toFixed(2)}–${ends[to - 1].toFixed(2)} s`);
 }
+
+// Every line's edges in the pauses really heard (see scripts/snap.mjs).
+snap(lines, silences(join(OUT, "film.mp3")));
 
 writeFileSync(
   join(OUT, "film.json"),
