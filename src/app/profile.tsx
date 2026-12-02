@@ -15,10 +15,14 @@ import { byId } from "@/data/exercises";
 import { familyOf, type Family } from "@/data/families";
 import {
   cardioGains,
-  hitRate,
+  comebacks,
+  controlLike,
+  controlTime,
+  honestSets,
   liftedLike,
   monthSessions,
   records,
+  secondsUnderControl,
   strengthGains,
   totalLifted,
   weekStreak,
@@ -77,7 +81,7 @@ export default function ProfileScreen() {
       {log.length === 0 ? (
         <Card title="Your results" icon="progress">
           <Text style={{ color: colors.text, ...font.body }}>
-            Finish a workout and this fills in: how much you have lifted, how much stronger you are,
+            Finish a workout and this fills in: your time under control, how much stronger you are,
             and every record you set.
           </Text>
         </Card>
@@ -192,13 +196,20 @@ const thousands = (n: number) =>
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-/** The one big number, on a card of ink, and two plain ones under it. */
+/**
+ * The one big number, on a card of ink, and two plain ones under it. Not the
+ * kilos — a heavy swung rep would count for more than a light slow one —
+ * but the time under control: every rep owned, light or heavy, counted the
+ * same. And not a hit rate to push to 100%, but the honest sets: each time
+ * you stopped when your form did, counted up as something to be proud of.
+ */
 function Totals({ state }: { state: SessionState }) {
   const kg = totalLifted(state.log);
+  const seconds = secondsUnderControl(state.log);
+  const { hours, minutes } = controlTime(seconds);
   const month = monthSessions(state.log);
-  const hits = hitRate(state.log);
+  const honest = honestSets(state.log);
   const monthDelta = month.now - month.before;
-  const hitDelta = hits.now !== null && hits.before !== null ? Math.round((hits.now - hits.before) * 100) : null;
 
   return (
     <View
@@ -215,12 +226,27 @@ function Totals({ state }: { state: SessionState }) {
       }}
     >
       <ClaySheen id="profile-total" reach="40%" />
-      <Text ui style={{ color: colors.ink, opacity: 0.8, fontSize: font.small.fontSize }}>Lifted in total</Text>
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.s }}>
-        <Text style={{ color: colors.ink, fontFamily: fonts.display, ...font.numeral }}>{thousands(kg)}</Text>
-        <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: font.title.fontSize }}>kg</Text>
+      <Text ui style={{ color: colors.ink, opacity: 0.8, fontSize: font.small.fontSize }}>Time under control</Text>
+      <View
+        accessible
+        accessibilityLabel={`${hours > 0 ? `${hours} hours ` : ""}${minutes} minutes under control`}
+        style={{ flexDirection: "row", alignItems: "baseline", gap: space.s }}
+      >
+        {hours > 0 ? (
+          <>
+            <Text style={{ color: colors.ink, fontFamily: fonts.display, ...font.numeral }}>{thousands(hours)}</Text>
+            <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: font.title.fontSize, marginRight: space.s }}>h</Text>
+          </>
+        ) : null}
+        <Text style={{ color: colors.ink, fontFamily: fonts.display, ...font.numeral }}>{minutes}</Text>
+        <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: font.title.fontSize }}>min</Text>
       </View>
-      <Text style={{ color: colors.ink, fontFamily: fonts.voice, fontSize: font.body.fontSize }}>{liftedLike(kg)}</Text>
+      <Text style={{ color: colors.ink, fontFamily: fonts.voice, fontSize: font.body.fontSize }}>{controlLike(seconds)}</Text>
+      {kg > 0 ? (
+        <Text ui style={{ color: colors.ink, opacity: 0.8, fontSize: font.small.fontSize, marginTop: space.xs }}>
+          {`And ${thousands(kg)} kg moved along the way. ${liftedLike(kg)}`}
+        </Text>
+      ) : null}
       <View style={{ height: 1, backgroundColor: colors.ink, opacity: 0.2, marginTop: space.l, marginBottom: space.l }} />
       <View style={{ flexDirection: "row", gap: space.l }}>
         <Stat
@@ -229,9 +255,9 @@ function Totals({ state }: { state: SessionState }) {
           delta={month.before > 0 && monthDelta > 0 ? `${monthDelta} more than last month` : null}
         />
         <Stat
-          value={hits.now === null ? "–" : `${Math.round(hits.now * 100)}%`}
-          label="Lifts where you did every rep"
-          delta={hitDelta !== null && hitDelta > 0 ? `Up ${hitDelta} on last month` : null}
+          value={thousands(honest)}
+          label={honest === 1 ? "Honest set" : "Honest sets"}
+          delta="Each time you stopped when your form did"
         />
       </View>
     </View>
@@ -286,8 +312,9 @@ function News({ state }: { state: SessionState }) {
   const gains = strengthGains(state).slice(0, SHOWN);
   const prs = records(state.log).slice(0, SHOWN);
   const cardio = cardioGains(state.log).slice(0, SHOWN);
+  const back = comebacks(state.log).slice(0, SHOWN);
 
-  if (gains.length + prs.length + cardio.length === 0) {
+  if (gains.length + prs.length + cardio.length + back.length === 0) {
     return (
         <Card title="Your results" icon="progress">
         <Text style={{ color: colors.text, ...font.body }}>
@@ -299,6 +326,34 @@ function News({ state }: { state: SessionState }) {
 
   return (
     <>
+      {back.length > 0 ? (
+        <Card title="Came back stronger" icon="progress">
+          <Text ui style={{ color: colors.muted, ...font.small, marginTop: -space.s }}>
+            Sets you stopped short when your form went, and what they turned into.
+          </Text>
+          <View>
+            {back.map((c, i) => (
+              <View
+                key={c.exerciseId}
+                accessible
+                accessibilityLabel={`${c.name}: ${c.before.replaceAll(" · ", ", ")}, then ${c.after.replaceAll(" · ", ", ")}. ${c.note}.`}
+                style={{ flexDirection: "row", gap: space.m, paddingVertical: space.m, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: colors.line }}
+              >
+                <View style={{ width: 18, alignItems: "center", paddingTop: space.xxs }}>
+                  <Mark family={familyOf(byId(c.exerciseId))} size={16} />
+                </View>
+                <View style={{ flex: 1, gap: space.xxs }}>
+                  <Text style={{ color: colors.text, ...font.body }}>{c.name}</Text>
+                  <Text style={{ color: colors.text, fontFamily: fonts.displayBold, fontSize: font.body.fontSize, fontVariant: ["tabular-nums"] }}>
+                    {`${c.before}  →  ${c.after}`}
+                  </Text>
+                  <Text ui style={{ color: colors.muted, fontSize: font.caption.fontSize }}>{c.note}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </Card>
+      ) : null}
       {gains.length > 0 ? (
         <Card title="Getting stronger" icon="progress">
           <Lines items={gains.map((g) => ({ key: g.exerciseId, family: familyOf(byId(g.exerciseId)), name: g.name, value: g.label, note: g.since }))} />

@@ -75,6 +75,21 @@ export const pickIndex = (count: number, seed: string): number => {
   return Math.abs(h) % count;
 };
 
+/**
+ * Honest sets, counted over every workout: at each of these a lift's line
+ * is this instead, once ever. Never announced ahead — found along the way,
+ * so it lands as a surprise: short counts are what Klay is glad of.
+ */
+export const HONEST_LINES: Record<number, string> = {
+  1: "First short set. Most call it a fail. Here, it's right.",
+  10: "Ten honest sets. Ten times the ego lost.",
+  25: "Twenty-five honest sets. Your form keeps winning.",
+  50: "Fifty honest sets. That's what strength is built on.",
+  100: "A hundred honest sets. Not one of them faked.",
+  250: "Two hundred and fifty honest sets. That's who you are now.",
+};
+export const HONEST_AT = Object.keys(HONEST_LINES).map(Number);
+
 /** A move's name as said aloud, where the written one reads badly. */
 export const SAID_NAME: Record<string, string> = {
   hip_switch: "ninety-ninety hip switches",
@@ -139,6 +154,7 @@ export const LINES: Record<string, string> = {
       lines.map((line, i) => [`quip:${say}:${i}`, line]),
     ),
   ),
+  ...Object.fromEntries(Object.entries(HONEST_LINES).map(([n, line]) => [`honest:${n}`, line])),
   paused: "Paused.",
   left: "Left side first.",
   done: "That's it. Nice work.",

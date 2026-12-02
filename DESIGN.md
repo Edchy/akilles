@@ -466,6 +466,7 @@ This is cheeky, blunt and a bit harsh, and it is **about the lifting, never abou
 - It praises control and honest short counts. It never teases a small number or calls anyone weak.
 - Every quip is paired with the plain fact underneath, so nothing important lives only in the joke.
 - Keep lines short: under about 50 characters.
+- **Honest sets are the good news.** A set stopped short of its target (some reps, fewer than aimed at) is drawn exactly like a full one, and only its number is smaller. Profile counts honest sets and time under control, never a hit rate or kilos as the headline. "Came back stronger" shows short sets that were later done in full. The first honest set ever, and the 10th, 25th, 50th, 100th and 250th, each get a line of their own once (`HONEST_LINES`). These lines are never announced ahead, so people find them.
 
 #### Words we use
 | Say | Not |

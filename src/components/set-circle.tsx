@@ -63,7 +63,7 @@ export function SetCircle({
   filled: boolean;
   /** Logged as 0, a set not done: no wash, just the 0. */
   zero?: boolean;
-  /** What a done set fills with: the deep clay on target, a paler one short of it. */
+  /** What a done set fills with: the deep clay, on target or short of it alike. */
   wash: string;
   /** The card's own colour: a set not done (0) is a hollow pressed into it. */
   card: string;

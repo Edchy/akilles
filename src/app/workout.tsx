@@ -78,7 +78,7 @@ import { FitText, WholeText } from "@/components/fit-text";
 import { byId, inSentence, type Exercise } from "@/data/exercises";
 import { ownCue } from "@/data/guides";
 import { FORM, tempoFor } from "@/data/form";
-import { FORM_LINES, TALKED_THROUGH, fifteenLeft, quipKey, variant } from "@/data/spoken";
+import { FORM_LINES, HONEST_LINES, TALKED_THROUGH, fifteenLeft, quipKey, variant, type Say } from "@/data/spoken";
 import { familyOf, type Family } from "@/data/families";
 import {
   FINISHED_LINES,
@@ -133,6 +133,7 @@ import {
   setFeel,
   sessionNoteFor as noteFor,
   sessionNumbers,
+  honestMilestone,
   sessionTally,
   picturesShown,
   workoutsThisWeek,
@@ -1547,10 +1548,7 @@ function StepBody() {
   // A lift Klay is still learning: once every set is in, it asks how it felt.
   const asking = !partner && asksFeel(state);
   const result = verdict
-    ? {
-        ...verdict,
-        quip: pickLine(OUTCOME_LINES[verdict.say], `${active.startedAt}:${active.cursor}`),
-      }
+    ? { ...verdict, quip: quipOf(state, verdict.say, `${active.startedAt}:${active.cursor}`).text }
     : null;
 
   // Said in italics under the name, where it applies.
@@ -3935,10 +3933,11 @@ function Sets({
               size={size}
               filled={filled}
               zero={zero}
-              // Three colours a set can be, told apart at a glance: deep clay
-              // on target, a pale clay short of it, and the card's own colour,
-              // hollow, not done. Cream is only ever a set not yet started.
-              wash={short ? mix(colors.blank, colors.wash, 0.42) : colors.wash}
+              // Two colours a set can be: deep clay once it is done — on
+              // target or short of it, as a short honest set is as done as
+              // any; only its number is smaller — and the card's own colour,
+              // hollow, not done (0). Cream is only ever a set not yet started.
+              wash={colors.wash}
               card={colors.bg}
               blank={colors.blank}
               label={
@@ -3974,8 +3973,7 @@ function Sets({
                   // The figures sit a touch low in a circle: lift them to its
                   // optical centre.
                   marginTop: -Math.round(fontSize * 0.08),
-                  // On a stamp the number is in the ink; a set well short
-                  // still has most of it on the bare clay.
+                  // On a done set the number is in the ink.
                   color: filled ? colors.ink : colors.text,
                   fontFamily: fonts.semibold,
                   fontSize: seconds ? Math.round(fontSize * 0.92) : fontSize,
@@ -3983,7 +3981,7 @@ function Sets({
                 }}
               >
                 {shown}
-                {/* A short set is said by how full the circle is, so just the reps. */}
+                {/* Just the reps: a short set looks as done as any, and the number says it. */}
                 {seconds && !ready ? (
                   <Text style={{ fontFamily: fonts.semibold, fontSize: Math.round(fontSize * 0.4) }}>
                     {" s"}
@@ -4325,6 +4323,19 @@ function Step({ label, onPress }: { label: "−" | "+"; onPress: () => void }) {
 }
 
 /**
+ * Klay's line on a lift once its sets are in: one of the lines for how it
+ * went, or — the first time ever a set is stopped short, and at the 10th,
+ * 25th, 50th… honest set — a line of its own, found rather than promised.
+ * The text shown and the recording said, from the same seed.
+ */
+const quipOf = (state: ReturnType<typeof useSession>["state"], say: Say, seed: string): { text: string; key: string } => {
+  const honest = honestMilestone(state);
+  return honest
+    ? { text: HONEST_LINES[honest], key: `honest:${honest}` }
+    : { text: pickLine(OUTCOME_LINES[say], seed), key: quipKey(say, seed) };
+};
+
+/**
  * The line under a lift's last circle, said in your ear as well, so the
  * phone can stay in the pocket: once the circles have settled, once a lift.
  * The same line the card shows (same seed). Coming back to a lift already
@@ -4337,7 +4348,7 @@ function useSpokenVerdict(state: ReturnType<typeof useSession>["state"]) {
   const lift = !!item && isLift(item) && currentWarmup(state).length === 0;
   const verdict = lift && allSetsLogged(state) ? nextTime(state) : null;
   const key = active && item ? `${active.startedAt}:${active.cursor}` : "";
-  const line = verdict ? quipKey(verdict.say, key) : null;
+  const line = verdict ? quipOf(state, verdict.say, key).key : null;
   const circles = item ? `${item.logged.join()}|${item.supersetLogged?.join() ?? ""}` : "";
   const spoken = useRef(new Set<string>());
   const arrived = useRef("");

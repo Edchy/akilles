@@ -470,5 +470,29 @@
  "next:turkish_get_up": {
   "text": "Next: turkish get-up.",
   "ms": 2240
+ },
+ "honest:1": {
+  "text": "First short set. Most call it a fail. Here, it's right.",
+  "ms": 5120
+ },
+ "honest:10": {
+  "text": "Ten honest sets. Ten times the ego lost.",
+  "ms": 4480
+ },
+ "honest:25": {
+  "text": "Twenty-five honest sets. Your form keeps winning.",
+  "ms": 4320
+ },
+ "honest:50": {
+  "text": "Fifty honest sets. That's what strength is built on.",
+  "ms": 4320
+ },
+ "honest:100": {
+  "text": "A hundred honest sets. Not one of them faked.",
+  "ms": 3920
+ },
+ "honest:250": {
+  "text": "Two hundred and fifty honest sets. That's who you are now.",
+  "ms": 4480
  }
 }

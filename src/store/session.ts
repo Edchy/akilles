@@ -6,6 +6,8 @@
  */
 
 import { createContext, useContext } from "react";
+import { HONEST_AT } from "@/data/spoken";
+import { honestSets, isHonest } from "@/lib/insights";
 
 import {
   EXERCISES,
@@ -4548,6 +4550,31 @@ export const soundOf = (state: SessionState): Sound => state.sound ?? "voice";
 
 export const setSound = (state: SessionState, sound: Sound): SessionState =>
   sound === "off" ? { ...state, sound } : { ...state, sound, soundOn: sound };
+
+/**
+ * The honest-set count this lift's sets carry you past, if they carry you
+ * past one of `HONEST_AT`: every short set before, in past workouts and in
+ * this one's earlier cards, then this card's. Null for a lift not done yet.
+ */
+export const honestMilestone = (state: SessionState): number | null => {
+  const active = state.active;
+  if (!active) return null;
+  const target = (item: Item): number | undefined => {
+    if (!isLift(item) || item.skipped || item.derive) return undefined;
+    const ex = byId(item.exerciseId);
+    if (!ex || ex.unloaded) return undefined;
+    return prescribe(servedAt(state, dueRecord(state, item.exerciseId, item.scheme), item.weight), item.scheme, setsFor(item)).reps;
+  };
+  const honestIn = (item: Item) => {
+    const t = target(item);
+    return t === undefined ? 0 : item.logged.filter((r) => isHonest(r, t)).length;
+  };
+  const item = active.items[active.cursor];
+  if (!item || item.logged.some((r) => r === null) || target(item) === undefined) return null;
+  const before = honestSets(state.log) + active.items.slice(0, active.cursor).reduce((n, it) => n + honestIn(it), 0);
+  const after = before + honestIn(item);
+  return [...HONEST_AT].reverse().find((m) => before < m && m <= after) ?? null;
+};
 
 /** Whether a routine card shows its move's picture. */
 export const picturesShown = (state: SessionState): boolean => state.pictures !== "hidden";

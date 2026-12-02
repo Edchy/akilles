@@ -74,6 +74,118 @@ export const liftedLike = (kg: number): string => {
   return `That's ${n < 10 ? n.toFixed(1).replace(/\.0$/, "") : Math.floor(n)} ${many}.`;
 };
 
+// ---- what Klay counts instead ----
+
+/**
+ * Seconds a rep takes done the Klay way: up with control, a second's pause,
+ * two seconds down. A rough figure, the same for every lift, so a slow light
+ * rep counts exactly as much as a heavy one.
+ */
+export const REP_SECONDS = 4;
+
+/**
+ * Time under control: every rep logged, at `REP_SECONDS` each, and every
+ * second of a timed hold. Bodyweight work counts in full, as kilograms never
+ * could; jumps are left out, being fast on purpose.
+ */
+export const secondsUnderControl = (log: SessionLog[]): number => {
+  let seconds = 0;
+  for (const s of log) {
+    for (const e of lifts(s)) {
+      const ex = byId(e.exerciseId);
+      if (!ex || !done(e) || ex.unloaded) continue;
+      for (const r of e.reps) if (r !== null) seconds += ex.timed ? r : r * REP_SECONDS;
+    }
+  }
+  return seconds;
+};
+
+/** "3 h 47 min", "47 min", "under a minute": split so the big part can be drawn big. */
+export const controlTime = (seconds: number): { hours: number; minutes: number } => {
+  const minutes = Math.floor(seconds / 60);
+  return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
+};
+
+/** Something as long, for putting the time in proportion: the longest it beats. */
+const LONG: [what: string, minutes: number][] = [
+  ["a boiled egg", 10],
+  ["a lunch break", 30],
+  ["a football match", 90],
+  ["a long film", 180],
+  ["a working day", 480],
+  ["a day and a night", 1440],
+  ["a long weekend", 4320],
+];
+
+/** "Longer than a football match." — slow adds up. */
+export const controlLike = (seconds: number): string => {
+  const minutes = seconds / 60;
+  const beaten = [...LONG].reverse().find(([, m]) => minutes >= m);
+  return beaten ? `Longer than ${beaten[0]}, slow.` : "Every slow second counts.";
+};
+
+/**
+ * A set stopped short when the form went: some reps, fewer than it aimed at.
+ * Not a 0 — that is a set not done — and never a set over its target.
+ */
+export const isHonest = (reps: number | null, target: number | undefined): boolean =>
+  reps !== null && target !== undefined && reps > 0 && reps < target;
+
+/** Honest sets, ever: each time you stopped when your form did. */
+export const honestSets = (log: SessionLog[]): number =>
+  log.flatMap(lifts).reduce(
+    (n, e) => n + (e.outcome === "skipped" ? 0 : e.reps.filter((r) => isHonest(r, e.target)).length),
+    0,
+  );
+
+type Comeback = {
+  exerciseId: string;
+  name: string;
+  /** The honest session: "5 · 6 · 4". */
+  before: string;
+  /** The one done in full since: "10 · 10 · 10". */
+  after: string;
+  /** "12.5 kg, 3 Nov" — or, heavier now, "12.5 kg on 3 Nov, 15 kg now". */
+  note: string;
+  at: number;
+};
+
+const repsLine = (reps: (number | null)[]) => reps.map((r) => r ?? 0).join(" · ");
+
+/**
+ * Came back stronger: a lift stopped short, honestly, then later done in
+ * full at that weight or heavier. The proof that a short set is how it
+ * grows. One a lift, its latest, newest first.
+ */
+export const comebacks = (log: SessionLog[]): Comeback[] => {
+  // The last honest session of each lift on each ladder, waiting to be beaten.
+  const short = new Map<string, { weight: number; reps: (number | null)[]; at: number }>();
+  const found = new Map<string, Comeback>();
+  for (const s of log) {
+    for (const e of lifts(s)) {
+      const ex = byId(e.exerciseId);
+      // A hold's numbers are seconds, not reps: it has its own way of growing.
+      if (!ex || !done(e) || ex.unloaded || ex.timed) continue;
+      const key = `${e.exerciseId}:${e.scheme}`;
+      const was = short.get(key);
+      if (e.outcome === "hit" && was && e.weight >= was.weight) {
+        const then = weightLabel(ex, was.weight);
+        found.set(e.exerciseId, {
+          exerciseId: ex.id,
+          name: ex.name,
+          before: repsLine(was.reps),
+          after: repsLine(e.reps),
+          note: e.weight > was.weight ? `${then} on ${shortDate(was.at)}, ${weightLabel(ex, e.weight)} now` : `${then}, since ${shortDate(was.at)}`,
+          at: s.startedAt,
+        });
+        short.delete(key);
+      }
+      if (e.reps.some((r) => isHonest(r, e.target))) short.set(key, { weight: e.weight, reps: e.reps, at: s.startedAt });
+    }
+  }
+  return [...found.values()].sort((a, b) => b.at - a.at);
+};
+
 // ---- turning up ----
 
 /**
@@ -100,25 +212,6 @@ export const monthSessions = (log: SessionLog[], now = Date.now()) => {
   return {
     now: log.filter((s) => s.startedAt >= thisStart).length,
     before: log.filter((s) => s.startedAt >= lastStart && s.startedAt < thisStart).length,
-  };
-};
-
-/**
- * Share of lifts that made their target over the last 30 days, and the 30
- * before that. Null where there was nothing to score.
- */
-export const hitRate = (log: SessionLog[], now = Date.now()) => {
-  const rate = (from: number, to: number) => {
-    const scored = log
-      .filter((s) => s.startedAt >= from && s.startedAt < to)
-      .flatMap(lifts)
-      .filter((e) => e.outcome === "hit" || e.outcome === "miss" || e.outcome === "drop");
-    if (scored.length === 0) return null;
-    return scored.filter((e) => e.outcome === "hit").length / scored.length;
-  };
-  return {
-    now: rate(now - 30 * DAY_MS, now + 1),
-    before: rate(now - 60 * DAY_MS, now - 30 * DAY_MS),
   };
 };
 

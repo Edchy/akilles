@@ -86,3 +86,56 @@ test("the tempo on a lift card goes the way the lift starts", () => {
   for (const id of ["pullup", "lat_pulldown", "cable_row", "db_row", "db_curl", "pushdown", "ohp", "db_shoulder", "lateral_raise", "deadlift", "hip_thrust", "leg_curl", "step_up", "calf_raise"]) assert.equal(first(id), UP, id);
   for (const id of ["pullup", "bench"]) assert.equal(form.tempoFor(ex.byId(id))[1].say, form.FORM.tempo.pause.say);
 });
+
+// Klay counts the other way: time under control, honest sets, and the short
+// sets that came back stronger.
+const insights = load("@/lib/insights");
+const lift = (exerciseId, weight, reps, target, outcome) => ({ kind: "lift", exerciseId, scheme: "6-10", weight, reps, target, outcome });
+const session = (at, entries) => ({ workoutId: "pull", name: "Pull", startedAt: at, finishedAt: at + 3600000, entries });
+
+test("time under control counts every rep alike, and every second of a hold", () => {
+  const log = [session(0, [lift("db_row", 12.5, [8, 8, 8], 8, "hit"), lift("push_up", 0, [5, 5], 8, "miss"), lift("plank", 0, [30, 30], 30, "hit"), lift("box_jump", 0, [5], 5, "hit")])];
+  // 24 + 10 reps at 4 s, 60 s held; the jumps left out.
+  assert.equal(insights.secondsUnderControl(log), 34 * insights.REP_SECONDS + 60);
+  assert.deepEqual(JSON.parse(JSON.stringify(insights.controlTime(3 * 3600 + 47 * 60 + 20))), { hours: 3, minutes: 47 });
+  assert.match(insights.controlLike(100 * 60), /football match/);
+});
+
+test("an honest set is some reps short of the target: not a 0, not a full one", () => {
+  const log = [session(0, [lift("db_row", 12.5, [8, 6, 0], 8, "miss"), lift("db_curl", 8, [10, 9, 7], 10, "miss"), lift("cable_row", 30, [4, 4, 4], 8, "skipped")])];
+  assert.equal(insights.honestSets(log), 3);
+});
+
+test("a short set beaten later, at the same weight or more, came back stronger", () => {
+  const log = [
+    session(1, [lift("db_row", 12.5, [5, 6, 4], 8, "miss")]),
+    session(2, [lift("db_row", 12.5, [8, 8, 8], 8, "hit")]),
+    session(3, [lift("db_curl", 10, [9, 7, 6], 10, "miss")]),
+    // Lighter since: not the proof.
+    session(4, [lift("db_curl", 8, [10, 10, 10], 10, "hit")]),
+  ];
+  const back = insights.comebacks(log);
+  assert.equal(back.length, 1);
+  assert.equal(back[0].exerciseId, "db_row");
+  assert.equal(back[0].before, "5 · 6 · 4");
+  assert.equal(back[0].after, "8 · 8 · 8");
+  assert.match(back[0].note, /12\.5 kg per hand, since/);
+});
+
+test("the first short set ever gets its own line, and so do the 10th and beyond, once each", () => {
+  const spoken = load("@/data/spoken");
+  let s = store.buildWorkout(store.setNextWorkout(fresh(), "pull"));
+  const at = s.active.items.findIndex((it) => it.exerciseId === "lat_pulldown");
+  s = store.goToCard(s, at);
+  const due = store.currentPrescription(s).reps;
+  const logAll = (st, reps) => ({ ...st, active: { ...st.active, items: st.active.items.map((it, i) => (i === at ? { ...it, logged: it.logged.map(() => reps) } : it)) } });
+  assert.equal(store.honestMilestone(logAll(s, due)), null, "on target: nothing special");
+  assert.equal(store.honestMilestone(logAll(s, due - 2)), 1);
+  assert.ok(spoken.HONEST_LINES[1].startsWith("First short set"));
+  // Eight honest sets already: three more pass ten.
+  const past = { ...s, log: [session(1, [lift("db_row", 12.5, [5, 5, 5, 5, 5, 5, 5, 5], 8, "miss")])] };
+  assert.equal(store.honestMilestone(logAll(past, due - 2)), 10);
+  // Nine already, and one more short: the 10th is this one; with eleven, it was earlier.
+  const later = { ...s, log: [session(1, [lift("db_row", 12.5, Array(11).fill(5), 8, "miss")])] };
+  assert.equal(store.honestMilestone(logAll(later, due - 2)), null);
+});

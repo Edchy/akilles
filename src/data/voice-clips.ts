@@ -118,4 +118,10 @@ export const CLIPS: Record<string, { source: number; ms: number }> = {
   "next:alligator_crawl": { source: require("../../assets/voice/next-alligator-crawl.mp3"), ms: 2400 },
   "next:cobra_pushup": { source: require("../../assets/voice/next-cobra-pushup.mp3"), ms: 2240 },
   "next:turkish_get_up": { source: require("../../assets/voice/next-turkish-get-up.mp3"), ms: 2240 },
+  "honest:1": { source: require("../../assets/voice/honest-1.mp3"), ms: 5120 },
+  "honest:10": { source: require("../../assets/voice/honest-10.mp3"), ms: 4480 },
+  "honest:25": { source: require("../../assets/voice/honest-25.mp3"), ms: 4320 },
+  "honest:50": { source: require("../../assets/voice/honest-50.mp3"), ms: 4320 },
+  "honest:100": { source: require("../../assets/voice/honest-100.mp3"), ms: 3920 },
+  "honest:250": { source: require("../../assets/voice/honest-250.mp3"), ms: 4480 },
 };
