@@ -185,3 +185,5 @@ Closed earlier installation omission: approved db_fly-v2 installed into canonica
 ## Original redraw queue installed
 
 User approved all 24 gallery entries; db_fly had already been installed, and the remaining23 are now installed. Exported52 frames, including all8 Turkish-get-up stages. Corrected effort direction for decline bench, overhead dumbbell extension, bench dip, leg press and hack squat. Every active item in the original54-entry queue has shipped replacement/shared artwork (50 installed,4 retired). Retired exercises: reverse-fly machine, speed squat, speed deadlift and depth jump. Six sequence tests and TypeScript pass; all52 new exports decoded and contact sheets inspected. Native in-app visual/playback review remains unverified.
+
+2026-12-02: reverse_fly_machine, speed_squat, speed_deadlift and depth_jump deleted outright (owner decision): their definitions, guides, pictures and lifts.json entries are gone. Never trained, so no history pointed at them.

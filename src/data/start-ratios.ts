@@ -72,7 +72,6 @@ export const START_RATIO: Record<string, StartRatio> = {
   hack_squat: r(0.6),
   leg_press: r(1.0),
   smith_squat: r(0.5),
-  speed_squat: barbell(0.35),
   // ---------- hinge ----------
   deadlift: barbell(0.7),
   rdl: barbell(0.5),
@@ -86,7 +85,6 @@ export const START_RATIO: Record<string, StartRatio> = {
   cable_pull_through: r(0.25),
   single_leg_rdl: r(0.1),
   kb_single_leg_rdl: r(0.1),
-  speed_deadlift: barbell(0.45),
   // ---------- lunge ----------
   bulgarian: r(0.08),
   walking_lunge: r(0.1),
@@ -110,7 +108,6 @@ export const START_RATIO: Record<string, StartRatio> = {
   machine_lateral_raise: r(0.25),
   front_raise: r(0.06),
   upright_row: r(0.3),
-  reverse_fly_machine: r(0.25),
   cable_rear_delt_fly: r(0.06),
   db_shrug: r(0.25),
   bb_shrug: barbell(0.6),

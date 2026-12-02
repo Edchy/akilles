@@ -51,8 +51,8 @@ const V10 = [
   "nordic_curl", "kb_swing", "bulgarian", "walking_lunge", "step_up", "leg_ext", "leg_curl",
   "lateral_raise", "rear_delt_fly", "face_pull", "db_curl", "bb_curl", "hammer_curl",
   "cable_curl", "spider_curl", "pushdown", "overhead_ext", "skullcrusher", "kickback",
-  "calf_raise", "seated_calf", "leg_press_calf", "box_jump", "broad_jump", "depth_jump",
-  "jump_squat", "speed_squat", "speed_deadlift", "hanging_leg_raise", "rotation_machine",
+  "calf_raise", "seated_calf", "leg_press_calf", "box_jump", "broad_jump",
+  "jump_squat", "hanging_leg_raise", "rotation_machine",
   "cable_crunch", "ab_machine", "plank",
 ];
 const added = ids.filter((id) => !V10.includes(id));
@@ -70,17 +70,22 @@ const APPROVED = [
 /** Bring a built-in back from the library; for the setup below. */
 const restoreExercise = (s, id) => ({ ...s, hidden: s.hidden.filter((h) => h !== id) });
 
-test("retired speed lifts and depth jump stay out of pickers but retain historical lookup", () => {
-  const state = fresh();
-  for (const id of ["speed_squat", "speed_deadlift", "depth_jump"]) {
-    assert.equal(exercises.byId(id).enabled, false);
-    for (const hidden of [state.hidden.filter((h) => h !== id), [...state.hidden, id]]) {
-      const saved = { ...state, hidden };
-      for (const selector of [store.catalogue, store.hiddenExercises, store.everyExercise]) {
-        assert.ok(!selector(saved).some((e) => e.id === id), `${id} offered by a picker`);
-      }
-    }
-    assert.ok(guides.guideFor(id), `${id} must retain its historical guide`);
+/** Deleted on 2 December 2026, after a while switched off: never trained. */
+const DELETED = ["speed_squat", "speed_deadlift", "depth_jump", "reverse_fly_machine"];
+
+test("deleted lifts are gone, and a save that still names them loads", () => {
+  for (const id of DELETED) assert.equal(exercises.byId(id), undefined, `${id} is still built in`);
+  const old = {
+    ...plain(fresh()),
+    hidden: [...fresh().hidden, ...DELETED],
+    history: {
+      ...fresh().history,
+      "speed_squat:speed": { exerciseId: "speed_squat", weight: 60, rung: 0, downStreak: 0, deloads: 0 },
+    },
+  };
+  const state = storage.fromSaved(storage.toSaved(old));
+  for (const selector of [store.catalogue, store.hiddenExercises, store.everyExercise]) {
+    for (const id of DELETED) assert.ok(!selector(state).some((e) => e.id === id), `${id} offered by a picker`);
   }
 });
 

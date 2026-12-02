@@ -107,7 +107,7 @@ test("equipment and overlapping movement tags are searchable and filterable", ()
   assert.ok(find.searchExercises(all, "hollow body").some((e) => e.id === "hollow_hold"));
   assert.ok(find.searchExercises(all, "chest triceps").some((e) => e.id === "bench"));
   const { familyOf } = load("@/data/families");
-  for (const id of ["face_pull", "rear_delt_fly", "reverse_fly_machine", "cable_rear_delt_fly", "db_shrug", "bb_shrug", "upright_row"]) {
+  for (const id of ["face_pull", "rear_delt_fly", "cable_rear_delt_fly", "db_shrug", "bb_shrug", "upright_row"]) {
     assert.equal(familyOf(byId(id)), "pull", id);
     assert.ok(!find.exerciseTags(byId(id)).includes("Push"), id);
   }

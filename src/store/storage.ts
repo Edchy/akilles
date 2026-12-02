@@ -273,7 +273,7 @@ const ADDED_IN_11: string[] = [
   "push_up", "decline_bench", "close_grip_bench", "smith_bench", "smith_incline_press",
   "incline_machine_press", "pec_deck", "db_fly", "incline_db_fly", "arnold_press",
   "smith_shoulder_press", "cable_lateral_raise", "machine_lateral_raise", "front_raise",
-  "upright_row", "reverse_fly_machine", "cable_rear_delt_fly", "db_shrug", "bb_shrug",
+  "upright_row", "cable_rear_delt_fly", "db_shrug", "bb_shrug",
   "rope_pushdown", "cable_overhead_ext", "seated_dip", "bench_dip",
   // Pull
   "close_grip_pulldown", "machine_pulldown", "straight_arm_pulldown", "tbar_row",

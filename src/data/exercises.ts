@@ -371,8 +371,6 @@ export const EXERCISES: Exercise[] = [
     aliases: ["dumbbell front raise", "front raises", "front delt raise", "plate front raise"] },
   { id: "upright_row", categories: ["pull"], name: "Upright row", patterns: ["shoulders"], increment: 2.5, cue: "Stop at chest height.",
     aliases: ["upright rows", "barbell upright row", "ez bar upright row"] },
-  { id: "reverse_fly_machine", categories: ["pull"], name: "Reverse fly machine", patterns: ["shoulders"], increment: 5, enabled: false,
-    aliases: ["reverse pec deck", "rear delt machine", "rear delt fly machine", "reverse machine fly"] },
   { id: "cable_rear_delt_fly", categories: ["pull"], name: "Cable rear delt fly", patterns: ["shoulders"], increment: 2.5,
     aliases: ["cable reverse fly", "cable rear delt", "reverse cable crossover"] },
   // Shrugs work the traps: shoulder-girdle work with no row in it, so they sit
@@ -445,19 +443,11 @@ export const EXERCISES: Exercise[] = [
     aliases: ["box jumps"] },
   { id: "broad_jump", name: "Broad jump", patterns: ["jump"], increment: 0, unloaded: true, cue: "Reach with the hips, stick the landing.",
     aliases: ["standing long jump", "broad jumps"] },
-  { id: "depth_jump", name: "Depth jump", patterns: ["jump"], increment: 0, unloaded: true, enabled: false, cue: "Off the box, rebound instantly.",
-    aliases: ["drop jump"] },
   { id: "jump_squat", name: "Jump squat", patterns: ["jump"], increment: 0, unloaded: true, cue: "Every rep as high as the first.",
     aliases: ["squat jump", "squat jumps"] },
   // A throw rather than a jump, but the same job: explosive, nothing to track.
   { id: "med_ball_slam", name: "Medicine ball slam", patterns: ["jump"], increment: 0, unloaded: true, cue: "Every slam as hard as the first.",
     aliases: ["med ball slam", "ball slam", "ball slams", "slam ball"] },
-
-  // ---------- speed work ----------
-  // Submaximal weight moved fast. The weight is derived from the heavy day's
-  // working weight rather than tracked on its own — see `derive` in split.ts.
-  { id: "speed_squat", name: "Speed squat", patterns: ["squat"], increment: 2.5, restricted: true, enabled: false, cue: "Fast up, controlled down." },
-  { id: "speed_deadlift", name: "Speed deadlift", patterns: ["hinge"], increment: 2.5, restricted: true, enabled: false, cue: "Accelerate through the whole pull." },
 
   // ---------- abs ----------
   // Grip and shoulders as much as abs; 10 seconds is a fair start, and five

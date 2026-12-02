@@ -122,7 +122,6 @@ export const EASY_ON: Record<Easy, string[]> = {
     "step_up",
     "leg_ext",
     "box_jump",
-    "depth_jump",
     "jump_squat",
     "broad_jump",
     "front_squat",
@@ -140,8 +139,6 @@ export const EASY_ON: Record<Easy, string[]> = {
     "tbar_row",
     "back_squat",
     "kb_swing",
-    "speed_deadlift",
-    "speed_squat",
   ],
   shoulders: [
     "ohp",

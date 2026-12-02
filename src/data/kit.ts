@@ -190,7 +190,6 @@ const NEEDS: Record<string, Gear[]> = {
   machine_lateral_raise: ["machine"],
   front_raise: ["dumbbells"],
   upright_row: ["barbell"],
-  reverse_fly_machine: ["machine"],
   cable_rear_delt_fly: ["cable"],
   db_shrug: ["dumbbells"],
   bb_shrug: ["barbell"],
@@ -225,12 +224,9 @@ const NEEDS: Record<string, Gear[]> = {
   // jumps
   box_jump: ["gym"],
   broad_jump: [],
-  depth_jump: ["gym"],
   jump_squat: [],
   med_ball_slam: ["slam_ball"],
   // speed work
-  speed_squat: ["barbell"],
-  speed_deadlift: ["barbell"],
   // abs
   dead_hang: ["pullup_bar"],
   scap_pullup: ["pullup_bar"],

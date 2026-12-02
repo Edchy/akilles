@@ -87,7 +87,6 @@ const SPECIFIC: Record<string, Tags> = {
   split_squat: { movements: ["lunge"] }, bw_split_squat: { movements: ["lunge"] },
   rear_delt_fly: { movements: ["rear_delt_fly"], muscles: ["shoulders", "upper_back"] },
   cable_rear_delt_fly: { movements: ["rear_delt_fly"], muscles: ["shoulders", "upper_back"] },
-  reverse_fly_machine: { movements: ["rear_delt_fly"], muscles: ["shoulders", "upper_back"] },
   face_pull: { movements: ["horizontal_pull"], muscles: ["shoulders", "upper_back"] },
   db_shrug: { movements: ["shrug"], muscles: ["upper_back"] },
   bb_shrug: { movements: ["shrug"], muscles: ["upper_back"] },

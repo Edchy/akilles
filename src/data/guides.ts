@@ -578,14 +578,6 @@ const LIFTS: Record<string, Guide> = {
     ],
     "Pulling up to the chin — stop at chest height if the shoulders pinch.",
   ),
-  reverse_fly_machine: g(
-    [
-      "Face the pad, handles at shoulder height, arms long.",
-      "Sweep the arms back and out until they line up with the body.",
-      "Return slowly to the front.",
-    ],
-    "Bending the elbows so it turns into a row.",
-  ),
   cable_rear_delt_fly: g(
     [
       "Two pulleys at shoulder height, cables crossed, a handle in each hand.",
@@ -794,14 +786,6 @@ const LIFTS: Record<string, Guide> = {
     ],
     "Landing stiff-legged.",
   ),
-  depth_jump: g(
-    [
-      "Step off a low box — don't jump off it.",
-      "Land and jump up the instant you touch.",
-      "Land softly.",
-    ],
-    "A box too high to rebound quickly from.",
-  ),
   jump_squat: g(
     [
       "Squat to a quarter or half depth.",
@@ -817,22 +801,6 @@ const LIFTS: Record<string, Guide> = {
       "Squat down to pick it up and reset.",
     ],
     "Throwing with the arms only — the whole body drives it down.",
-  ),
-  speed_squat: g(
-    [
-      "Light weight, normal squat setup.",
-      "Lower under control.",
-      "Stand up as fast as you possibly can.",
-    ],
-    "Letting the reps slow down — if they do, the set is over.",
-  ),
-  speed_deadlift: g(
-    [
-      "Light weight, normal deadlift setup.",
-      "Pull the bar up as fast as you can.",
-      "Lower under control and reset each rep.",
-    ],
-    "Bouncing it off the floor.",
   ),
   dead_hang: g(
     [
@@ -1047,7 +1015,6 @@ const OWN: Record<string, string> = {
   machine_lateral_raise: "Hold at shoulder height for a second.",
   front_raise: "Hold at shoulder height for a second.",
   upright_row: "Hold at chest height for a second, elbows high.",
-  reverse_fly_machine: "Hold the arms out wide for a second.",
   cable_rear_delt_fly: "Hold the arms out wide for a second.",
   db_shrug: "Hold the top for a second, shoulders by the ears.",
   bb_shrug: "Hold the top for a second, shoulders by the ears.",
@@ -1074,11 +1041,8 @@ const OWN: Record<string, string> = {
   single_leg_calf_raise: "Pause in the stretch at the bottom. Hold the top.",
   box_jump: "Stick every landing for a second before stepping down.",
   broad_jump: "Stick every landing for a second.",
-  depth_jump: "Land quiet and balanced, every time.",
   jump_squat: "Land soft and stick it before the next one.",
   med_ball_slam: "Stand tall and reset before every slam.",
-  speed_squat: "Down slow and controlled. Only the way up is fast.",
-  speed_deadlift: "Set your position every rep. Speed comes after.",
   dead_hang: "Hang still and breathe. Step down before your grip gives.",
   kb_suitcase_carry: "Knee up to the hip, a beat at the top. Set the bell down before you start to lean.",
   hanging_leg_raise: "Hold the legs up for a second. No swing.",
