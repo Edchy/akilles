@@ -442,6 +442,7 @@ From `motion.ts` and `haptics.ts`. Don't use inline numbers.
   - `clock` for starting or stopping a clock by tap, `go` for a clock's go.
 - Only `haptics.ts` calls expo-haptics; the guard test fails anything else.
 - **Small moments**, each once and quiet: a track dot **lands** (swells and springs back) as its card is done; a changed weight **rolls** to its new number (up for heavier); the end card reads out what is **going up**, a line at a time with a `tick`.
+- **Finishing** a workout you trained gets its own screen in the workout's colour: "Done.", Klay's word, three numbers and the week so far, arriving a line at a time (`FadeInDown`, `base`, 90 ms apart; a fade with Reduce Motion) with a `done` buzz. Close goes to Today, which says "Trained today" and offers the next workout as "Start anyway".
 
 ### Voice and tone
 

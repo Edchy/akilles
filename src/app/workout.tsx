@@ -31,6 +31,8 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Reanimated, {
   cancelAnimation,
   FadeIn,
+  FadeInDown,
+  FadeOut,
   Easing as Ease,
   scrollTo,
   useAnimatedReaction,
@@ -130,7 +132,10 @@ import {
   willAskFeel,
   setFeel,
   sessionNoteFor as noteFor,
+  sessionNumbers,
   sessionTally,
+  picturesShown,
+  workoutsThisWeek,
   nudgeWeight,
   partnerPrescription,
   removeSuperset,
@@ -418,7 +423,7 @@ const SETTLE = { damping: 26, stiffness: 260, mass: 1 };
 export default function WorkoutScreen() {
   const { state } = useSession();
   useHideBar();
-  if (!state.active) return <Finished hasSession={false} />;
+  if (!state.active) return justDone ? <FinishMoment moment={justDone} /> : <Finished hasSession={false} />;
   return <Deck />;
 }
 
@@ -3026,6 +3031,10 @@ function MobilityDeck({
   const [held, setHeld] = useState(false);
   // How to do it was opened over a running routine: it carries on after.
   const resumeAfterHow = useRef(false);
+  // Pictures hidden in Settings: held down, the move's picture shows until let go.
+  const { state: session } = useSession();
+  const pictures = picturesShown(session);
+  const [peek, setPeek] = useState(false);
 
   const move = moves[page];
   const here = at[page];
@@ -3398,6 +3407,12 @@ function MobilityDeck({
                     e.nativeEvent.actionName === "next" ? throwAway() : e.nativeEvent.actionName === "back" ? back() : tap.onPress()
                   }
                   onPress={tap.onPress}
+                  // A hold shows the picture and changes nothing else: the clock runs on.
+                  onLongPress={pictures ? undefined : () => {
+                    haptic.tick();
+                    setPeek(true);
+                  }}
+                  onPressOut={() => setPeek(false)}
                   style={{ flex: 1, paddingBottom: barSpace + space.l }}
                 >
                   <MobilityCard
@@ -3410,6 +3425,8 @@ function MobilityDeck({
                     // Only the top move moves: the one underneath holds still until it is up.
                     paused={i !== page || held}
                     status={i === page ? status : ""}
+                    pictures={pictures}
+                    peek={i === page && peek}
                     onBack={i > 0 ? back : undefined}
                     onNext={() => throwAway()}
                   />
@@ -3473,7 +3490,7 @@ function MoveSheet({
   );
 }
 
-function MobilityCard({ move, side, turned, left, number, count, paused, status, onBack, onNext }: {
+function MobilityCard({ move, side, turned, left, number, count, paused, status, pictures = true, peek = false, onBack, onNext }: {
   move: MobilityMove;
   side: "Left side" | "Right side" | null;
   /** The other side has just begun. */
@@ -3486,6 +3503,13 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
   paused?: boolean;
   /** What is happening now, under the clock; empty for nothing to say. */
   status: string;
+  /**
+   * The picture, as Settings has it. Hidden, the clock takes its room and
+   * the move's words are said in full; held (`peek`), the picture comes back
+   * over them until let go.
+   */
+  pictures?: boolean;
+  peek?: boolean;
   /** Back a move; none on the first. */
   onBack?: () => void;
   /** On to the next move, or finish on the last. */
@@ -3505,70 +3529,130 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
   const halves = clay ? inHalves(clay) : false;
   const frame: 0 | 1 | undefined = halves ? (left > holdOf(move) / 2 ? 0 : 1) : undefined;
 
+  // The move's picture: the clay figure where the stretch has it, else its mark.
+  const picture = (
+    <>
+      {clay ? (
+        <ClayStretch
+          id={clay}
+          words={false}
+          onBreath={setBreath}
+          still={!active || !!paused || done}
+          frame={frame}
+          mirror={halves && side === "Right side"}
+          style={{ flex: 1, backgroundColor: "transparent" }}
+        />
+      ) : (
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <Mark family="mobility" size={72} />
+        </View>
+      )}
+    </>
+  );
+  const clock = done ? "Done" : timeLabel(Math.ceil(left));
+
   // The picture is the card: the clay figure, whole, as big as the words
   // leave room for, straight on the card's own white so it has no box round
   // it. Under it, quietly: the move, its clock, how to do it. Which move of
   // how many is the segments above; the full guide is under the card's ⋯.
+  //
+  // With pictures hidden (Settings), the clock is the card instead: as big
+  // as a number gets, with the move's own words in full under it, and a hold
+  // brings the picture back over them for as long as it is held.
   return (
     // No frame of its own: the move is drawn straight on the routine's card,
     // and thrown off it whole.
     <View style={{ flex: 1, gap: space.xs }}>
-      <View
-        accessible
-        accessibilityLabel={`Move ${number} of ${count}${side ? `, ${side.toLowerCase()}` : ""}`}
-        style={{ flex: 1, minHeight: 160 }}
-      >
-        {clay ? (
-          <ClayStretch
-            id={clay}
-            words={false}
-            onBreath={setBreath}
-            still={!active || !!paused || done}
-            frame={frame}
-            mirror={halves && side === "Right side"}
-            style={{ flex: 1, backgroundColor: "transparent" }}
-          />
-        ) : (
-          <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-            <Mark family="mobility" size={72} />
+      {pictures ? (
+        <>
+          <View
+            accessible
+            accessibilityLabel={`Move ${number} of ${count}${side ? `, ${side.toLowerCase()}` : ""}`}
+            style={{ flex: 1, minHeight: 160 }}
+          >
+            {picture}
           </View>
-        )}
-      </View>
 
-      <View style={{ alignItems: "center", gap: space.xxs, paddingHorizontal: space.xxl }}>
-        {/* The move's name is up top, under the routine's: here, its side. */}
-        {side ? (
-          <Text style={{ color: colors.text, fontFamily: turned ? fonts.medium : fonts.italic, fontSize: font.body.fontSize, opacity: turned ? 1 : 0.75 }}>
-            {side}
+          <View style={{ alignItems: "center", gap: space.xxs, paddingHorizontal: space.xxl }}>
+            {/* The move's name is up top, under the routine's: here, its side. */}
+            {side ? (
+              <Text style={{ color: colors.text, fontFamily: turned ? fonts.medium : fonts.italic, fontSize: font.body.fontSize, opacity: turned ? 1 : 0.75 }}>
+                {side}
+              </Text>
+            ) : null}
+            <Text
+              style={{
+                textAlign: "center",
+                color: colors.text,
+                fontFamily: fonts.medium,
+                ...font.hero,
+                fontVariant: ["lining-nums", "tabular-nums"],
+              }}
+            >
+              {clock}
+            </Text>
+            {/* What is happening now, else the breath: always laid out, so the
+                words changing move nothing. */}
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{ height: 26, textAlign: "center", color: colors.text, fontFamily: status && turned ? fonts.medium : fonts.italic, fontSize: font.lead.fontSize }}
+            >
+              {status || (breath === "inhale" ? "Breathe in" : breath === "exhale" ? "Breathe out" : "")}
+            </Text>
+            {/* The pace, for a move done for reps: every move runs on a clock;
+                the reps are a pace, not a count. How to do it is under the ⋯. */}
+            {move.reps ? (
+              <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.small }}>
+                About {move.reps} slow reps{side ? " each side" : ""}
+              </Text>
+            ) : null}
+          </View>
+        </>
+      ) : (
+        <>
+          <View
+            accessible
+            accessibilityLabel={`Move ${number} of ${count}${side ? `, ${side.toLowerCase()}` : ""}`}
+            style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.m, paddingHorizontal: space.xl }}
+          >
+            {side ? (
+              <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.lead, opacity: turned ? 1 : 0.75 }}>
+                {side}
+              </Text>
+            ) : null}
+            <Text
+              style={{
+                textAlign: "center",
+                color: colors.text,
+                fontFamily: fonts.medium,
+                ...font.numeral,
+                fontVariant: ["lining-nums", "tabular-nums"],
+              }}
+            >
+              {clock}
+            </Text>
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{ minHeight: font.lead.lineHeight, textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.lead }}
+            >
+              {status}
+            </Text>
+            {move.reps ? (
+              <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.body }}>
+                About {move.reps} slow reps{side ? " each side" : ""}
+              </Text>
+            ) : null}
+            {move.cue ? (
+              <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
+                {move.cue}
+              </Text>
+            ) : null}
+          </View>
+          <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.regular, ...font.small }}>
+            Hold to see the move
           </Text>
-        ) : null}
-        <Text
-          style={{
-            textAlign: "center",
-            color: colors.text,
-            fontFamily: fonts.medium,
-            ...font.hero,
-            fontVariant: ["lining-nums", "tabular-nums"],
-          }}
-        >
-          {done ? "Done" : timeLabel(Math.ceil(left))}
-        </Text>
-        {/* What is happening now, else the breath: always laid out, so the
-            words changing move nothing. */}
-        <Text
-          accessibilityLiveRegion="polite"
-          style={{ height: 26, textAlign: "center", color: colors.text, fontFamily: status && turned ? fonts.medium : fonts.italic, fontSize: font.lead.fontSize }}
-        >
-          {status || (breath === "inhale" ? "Breathe in" : breath === "exhale" ? "Breathe out" : "")}
-        </Text>
-        {/* The pace, for a move done for reps: every move runs on a clock;
-            the reps are a pace, not a count. How to do it is under the ⋯. */}
-        {move.reps ? (
-          <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.small }}>
-            About {move.reps} slow reps{side ? " each side" : ""}
-          </Text>
-        ) : null}
-      </View>
+        </>
+      )}
       {/* Back and on, always at the foot, with where you are between: the
           clock still moves on by itself when a move is done. */}
       <View style={{ marginTop: space.s, paddingHorizontal: space.xl, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -3578,6 +3662,19 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
         </Text>
         <MoveArrow icon="open" label={number === count ? "Finish" : "Next move"} onPress={onNext} />
       </View>
+      {!pictures && peek ? (
+        <Reanimated.View
+          entering={FadeIn.duration(duration.quick)}
+          exiting={FadeOut.duration(duration.quick)}
+          pointerEvents="none"
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, gap: space.s, backgroundColor: colors.bg }}
+        >
+          <View style={{ flex: 1 }}>{picture}</View>
+          <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.hero, fontVariant: ["lining-nums", "tabular-nums"] }}>
+            {clock}
+          </Text>
+        </Reanimated.View>
+      ) : null}
     </View>
   );
 }
@@ -5032,6 +5129,102 @@ function Receipt({ rows }: { rows: { name: string; up: string }[] }) {
     </View>
   );
 }
+/** A workout just finished, for the moment after Finish: see `FinishMoment`. */
+type Moment = {
+  name: string;
+  family: Family;
+  quip: string;
+  mood: FinishedMood;
+  numbers: { minutes: number | null; sets: number; up: number };
+};
+/** Set as Finish is pressed, cleared as the moment closes. */
+let justDone: Moment | null = null;
+
+/**
+ * The moment after Finish: the workout is in, and this says so before Today
+ * moves on to the next one, so the next one never reads as "now?". The
+ * whole screen in the workout's colour: "Done.", Klay's word on how it went,
+ * three numbers, and the week so far. It arrives a line at a time, and Close
+ * goes to Today, which says you have trained today.
+ */
+function FinishMoment({ moment }: { moment: Moment }) {
+  return (
+    <Field family={moment.family}>
+      <FinishMomentBody moment={moment} />
+    </Field>
+  );
+}
+
+function FinishMomentBody({ moment }: { moment: Moment }) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { state } = useSession();
+  const still = useReduceMotion();
+  useEffect(() => {
+    haptic.done();
+  }, []);
+  const week = workoutsThisWeek(state);
+  const { minutes, sets, up } = moment.numbers;
+  const numbers = [
+    minutes !== null ? { value: minutes, label: "min" } : null,
+    sets > 0 ? { value: sets, label: sets === 1 ? "set" : "sets" } : null,
+    up > 0 ? { value: up, label: "going up" } : null,
+  ].filter((n): n is { value: number; label: string } => n !== null);
+  // A line at a time, each a beat after the last; with Reduce Motion, a fade.
+  const arrive = (i: number) =>
+    (still ? FadeIn : FadeInDown).duration(duration.base).delay(i * 90);
+  const close = () => {
+    justDone = null;
+    router.replace("/");
+  };
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.ground,
+        paddingTop: insets.top + space.xxl,
+        paddingHorizontal: space.xl,
+        paddingBottom: insets.bottom + space.xl,
+        justifyContent: "space-between",
+      }}
+    >
+      <View style={{ gap: space.xl }}>
+        <Reanimated.View entering={arrive(0)} style={{ gap: space.s }}>
+          <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" }}>
+            {moment.name}
+          </Text>
+          <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, ...font.hero }}>
+            Done.
+          </Text>
+        </Reanimated.View>
+        {moment.mood !== "done" ? (
+          <Reanimated.View entering={arrive(1)}>
+            <Text style={{ color: colors.text, fontFamily: fonts.voice, ...font.heading }}>{moment.quip}</Text>
+          </Reanimated.View>
+        ) : null}
+        {numbers.length > 0 ? (
+          <Reanimated.View entering={arrive(2)} style={{ flexDirection: "row", gap: space.xl, paddingTop: space.s }}>
+            {numbers.map((n) => (
+              <View key={n.label} accessible accessibilityLabel={`${n.value} ${n.label}`} style={{ gap: space.xxs }}>
+                <Text style={{ color: colors.text, fontFamily: fonts.displayBold, ...font.display, fontVariant: ["tabular-nums"] }}>
+                  {n.value}
+                </Text>
+                <Text style={{ color: colors.text, opacity: 0.85, fontFamily: fonts.regular, ...font.body }}>{n.label}</Text>
+              </View>
+            ))}
+          </Reanimated.View>
+        ) : null}
+        <Reanimated.View entering={arrive(3)} style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.m }}>
+          <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
+            This week: {week} {week === 1 ? "workout" : "workouts"}.
+          </Text>
+        </Reanimated.View>
+      </View>
+      <Button kind="primary" size="large" label="Close" onPress={close} />
+    </View>
+  );
+}
+
 /** The receipt's pace: a beat before the first line, then one line each. */
 const RECEIPT = { first: 450, each: 320 } as const;
 
@@ -5075,6 +5268,16 @@ function Finished({
   ].filter(Boolean);
 
   const close = () => {
+    const items = state.active?.items ?? [];
+    const trained = onCard && hasSession && !(items.length > 0 && left.length === items.length);
+    if (trained) {
+      // Finished for real: the moment after it, said before the session is
+      // committed and gone (see `FinishMoment`). Today comes after it.
+      const w = currentWorkout(state);
+      justDone = { name: w.name || "Workout", family: workoutFamily(state, w), quip, mood, numbers: sessionNumbers(state) };
+      setState((s) => finishWorkout(s));
+      return;
+    }
     if (hasSession) setState((s) => finishWorkout(s));
     router.replace("/");
   };

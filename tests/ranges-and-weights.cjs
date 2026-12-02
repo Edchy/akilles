@@ -187,5 +187,6 @@ test("Today continues a workout you stepped out of, and End commits it", () => {
   assert.equal(state.active, null);
   assert.equal(state.log.length, 1);
   assert.notEqual(store.upNext(state).id, workoutId);
-  assert.ok(button("Start"));
+  // Trained today: the next one is next time, and can still be started.
+  assert.ok(button("Start anyway"));
 });

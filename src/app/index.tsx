@@ -40,6 +40,7 @@ import {
   useSession,
   workoutFamily,
   workoutPreview,
+  trainedToday,
 } from "@/store/session";
 
 
@@ -176,11 +177,17 @@ function Deck() {
         days: idleDays ?? undefined,
       })
     : null;
+  // Trained already today: said, so the next workout reads as next time,
+  // not as something to do now. It can still be started.
+  const doneToday = trainedToday(state);
+  const nextUp = round[0];
   // Where you are, or what comes next — said plainly.
   const fact = inProgress
     ? // Counted as the workout card counts: a card is done or it is not.
       `In progress: ${state.active!.items.filter((_, i) => cardMark(state, i) === "done").length} of ${state.active!.items.length} done.`
-    : null;
+    : doneToday && nextUp
+      ? `${nextUp.name || "Untitled"} is next time.`
+      : null;
   const line = fact ?? remark;
 
   return (
@@ -196,6 +203,14 @@ function Deck() {
           gap: space.xl,
         }}
       >
+        {doneToday ? (
+          <View accessible style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+            <Icon name="check" size={20} color={colors.text} />
+            <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, ...font.lead }}>
+              Trained today: {doneToday.name || "Untitled"}
+            </Text>
+          </View>
+        ) : null}
         {inProgress ? null : <EasyWeek />}
         {/* Nothing grows in an easy week, or while one is on offer. */}
         {inProgress || easyWeekShowing(state) ? null : <GrowthOffer />}
@@ -298,7 +313,7 @@ function Deck() {
           ) : null}
           <View style={{ flexDirection: "row", gap: space.m }}>
             {inProgress ? <BigButton label="End" onPress={() => setEnding(true)} /> : null}
-            <BigButton label={inProgress ? "Continue" : "Start"} primary={family} onPress={start} />
+            <BigButton label={inProgress ? "Continue" : doneToday ? "Start anyway" : "Start"} primary={family} onPress={start} />
           </View>
         </Column>
       </View>

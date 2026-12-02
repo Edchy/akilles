@@ -468,6 +468,11 @@ export type SessionState = {
   /** The sound to come back to when unmuted: the last one that wasn't off. */
   soundOn?: Exclude<Sound, "off">;
   /**
+   * Routine cards without their pictures, for when you know the moves: the
+   * clock and the words get the room. Holding a card shows its picture.
+   */
+  pictures?: "hidden";
+  /**
    * Test mode only: every workout runs just its first two exercises, so a
    * whole session can be tried in minutes. Switched from Progress › Test
    * mode, and never shown for your real training.
@@ -4543,6 +4548,59 @@ export const soundOf = (state: SessionState): Sound => state.sound ?? "voice";
 
 export const setSound = (state: SessionState, sound: Sound): SessionState =>
   sound === "off" ? { ...state, sound } : { ...state, sound, soundOn: sound };
+
+/** Whether a routine card shows its move's picture. */
+export const picturesShown = (state: SessionState): boolean => state.pictures !== "hidden";
+
+export const setPicturesShown = (state: SessionState, shown: boolean): SessionState => {
+  const { pictures: _old, ...rest } = state;
+  return shown ? rest : { ...rest, pictures: "hidden" };
+};
+
+/** Past this, a workout was left open, not trained for: its minutes are not said. */
+const LONGEST_MINUTES = 240;
+
+/**
+ * The session in three numbers, for the moment after Finish: how long, how
+ * many sets went in, and how many lifts go up next time. Read before it is
+ * committed; minutes are left out for a workout left open for hours.
+ */
+export const sessionNumbers = (
+  state: SessionState,
+  now: number = Date.now(),
+): { minutes: number | null; sets: number; up: number } => {
+  const active = state.active;
+  if (!active) return { minutes: null, sets: 0, up: 0 };
+  const minutes = Math.max(1, Math.round((now - active.startedAt) / 60000));
+  const sets = active.items
+    .filter(isLift)
+    .reduce(
+      (n, it) =>
+        n +
+        it.logged.filter((r) => r !== null && r > 0).length +
+        (it.supersetLogged ?? []).filter((r) => r !== null && r > 0).length,
+      0,
+    );
+  return { minutes: minutes > LONGEST_MINUTES ? null : minutes, sets, up: goingUp(state).length };
+};
+
+/** Workouts finished since Monday began, this one included once it is in. */
+export const workoutsThisWeek = (state: SessionState, now: number = Date.now()): number => {
+  const monday = new Date(now);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return state.log.filter((l) => l.finishedAt >= monday.getTime()).length;
+};
+
+/**
+ * The workout finished today, if one was and none is under way: Today then
+ * says so, and the next one reads as next time rather than now.
+ */
+export const trainedToday = (state: SessionState, now: number = Date.now()): SessionLog | null => {
+  if (state.active) return null;
+  const last = state.log.at(-1);
+  return last && new Date(last.finishedAt).toDateString() === new Date(now).toDateString() ? last : null;
+};
 
 /** The workout's mute: off, or back to what it was. */
 export const toggleMute = (state: SessionState): SessionState =>

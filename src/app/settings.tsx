@@ -15,7 +15,7 @@ import { Text } from "@/components/text";
 import { colors, space, screenEdge } from "@/constants/theme";
 import { ChoiceRow } from "@/components/buttons";
 import { SOUND_CHOICES } from "@/data/sound";
-import { forgetBody, setSound, soundOf, useSession } from "@/store/session";
+import { forgetBody, picturesShown, setPicturesShown, setSound, soundOf, useSession } from "@/store/session";
 
 
 /**
@@ -29,7 +29,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { state, setState } = useSession();
   const openIntro = useOpenIntro();
-  const [sheet, setSheet] = useState<"backup" | "test" | "body" | "sound" | null>(null);
+  const [sheet, setSheet] = useState<"backup" | "test" | "body" | "sound" | "pictures" | null>(null);
 
   // Said at the start, for first weights only: shown so it can be taken back.
   const body =
@@ -62,6 +62,11 @@ export default function SettingsScreen() {
           title="Sound"
           detail={SOUND_CHOICES.find((c) => c.sound === soundOf(state))!.label}
           onPress={() => setSheet("sound")}
+        />
+        <OpenRow
+          title="Stretch pictures"
+          detail={picturesShown(state) ? "Shown on every move" : "Hidden: hold a move to see it"}
+          onPress={() => setSheet("pictures")}
         />
         <OpenRow
           title="Backup & restore"
@@ -111,6 +116,31 @@ export default function SettingsScreen() {
           ))}
           <Text variant="small" style={{ color: colors.muted, paddingHorizontal: space.s }}>
             Klay lowers your music only while it speaks or chimes, then hands it straight back.
+          </Text>
+        </View>
+      </Sheet>
+      <Sheet
+        visible={sheet === "pictures"}
+        title="Stretch pictures"
+        closeLabel="Done"
+        onClose={() => setSheet(null)}
+      >
+        <View style={{ gap: space.m, paddingTop: space.s }}>
+          {[
+            { shown: true, label: "Show pictures", detail: "Each move with its picture, to follow along" },
+            { shown: false, label: "Hide pictures", detail: "For when you know the moves: a bigger clock, and room for the words" },
+          ].map((c) => (
+            <ChoiceRow
+              key={c.label}
+              label={c.label}
+              detail={c.detail}
+              selected={picturesShown(state) === c.shown}
+              selectionMode="single"
+              onPress={() => setState((s) => setPicturesShown(s, c.shown))}
+            />
+          ))}
+          <Text variant="small" style={{ color: colors.muted, paddingHorizontal: space.s }}>
+            With pictures hidden, press and hold a move to see its picture.
           </Text>
         </View>
       </Sheet>
