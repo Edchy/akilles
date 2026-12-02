@@ -70,7 +70,7 @@ const APPROVED = [
 /** Bring a built-in back from the library; for the setup below. */
 const restoreExercise = (s, id) => ({ ...s, hidden: s.hidden.filter((h) => h !== id) });
 
-/** Deleted on 2 December 2026, after a while switched off: never trained. */
+/** Deleted on 2 December 2026, after a while switched off. */
 const DELETED = ["speed_squat", "speed_deadlift", "depth_jump", "reverse_fly_machine"];
 
 test("deleted lifts are gone, and a save that still names them loads", () => {
