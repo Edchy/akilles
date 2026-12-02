@@ -68,8 +68,10 @@ a workout you made or paused, and a slot you took out is never put back.
 
 Other plans to start from are under Profile → Plans (`src/data/plans.ts`):
 *Push, pull, legs, advanced* (three bigger workouts with dumbbells and
-kettlebells) and *Kettlebell Flow* (one short kettlebell workout, light enough
-for every day).
+kettlebells), *Kettlebell Flow* (one short kettlebell workout, light enough
+for every day) and *Glutes at home* (one workout for the glutes with a
+kettlebell and your own weight: swing, goblet squat, split squat, one-leg
+deadlift and glute bridge, no cardio).
 
 **A workout, in order:**
 

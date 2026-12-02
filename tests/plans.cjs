@@ -5,7 +5,7 @@ const vm = require("node:vm");
 const { test } = require("node:test");
 const ts = require("typescript");
 
-// Three built-in plans: Push, pull, legs to start; the advanced one (id "pplppl") and Kettlebell Flow to switch to in Settings.
+// Four built-in plans: Push, pull, legs to start; the advanced one (id "pplppl"), Kettlebell Flow and Glutes at home to switch to.
 const modules = new Map();
 function load(name) {
   if (name === "@react-native-async-storage/async-storage") return {};
@@ -32,17 +32,17 @@ const storage = load("@/store/storage");
 const ids = (list) => list.map((w) => w.id).join();
 const paused = (state) => state.removedWorkouts.map((r) => r.workout.id);
 
-test("everyone starts on Push, pull, legs, with the advanced plan and Kettlebell Flow waiting", () => {
+test("everyone starts on Push, pull, legs, with the advanced plan, Kettlebell Flow and Glutes at home waiting", () => {
   const state = store.resetToDefault();
   assert.equal(store.loopInUse(state), "ppl");
   assert.equal(ids(state.workouts), "push,pull,legs");
   const plans = store.loopsOf(state);
-  assert.equal(plans.map((p) => p.name).join("|"), "Push, pull, legs|Push, pull, legs, advanced|Kettlebell Flow");
+  assert.equal(plans.map((p) => p.name).join("|"), "Push, pull, legs|Push, pull, legs, advanced|Kettlebell Flow|Glutes at home");
   assert.equal(ids(plans[1].workouts), ids(PLANS.pplppl));
 });
 
 test("every built-in plan's lift and routine is one the app knows", () => {
-  for (const w of [...PLANS.pplppl, ...PLANS.kettlebell_flow]) {
+  for (const w of [...PLANS.pplppl, ...PLANS.kettlebell_flow, ...PLANS.glutes_home]) {
     for (const e of w.exercises) {
       for (const id of e.options) {
         const ex = exercises.byId(id);
@@ -94,7 +94,7 @@ test("a plan of your own: added empty, used, filled on Plan, and kept when you s
   assert.equal(store.upNext(state).id, "bw1");
   state = store.switchLoop(store.switchLoop(state, "pplppl"), "travel");
   assert.equal(ids(state.workouts), "bw1", "it comes back with its workout");
-  assert.equal(store.loopsOf(state).map((p) => p.name).join("|"), "Push, pull, legs|Push, pull, legs, advanced|Kettlebell Flow|Travel");
+  assert.equal(store.loopsOf(state).map((p) => p.name).join("|"), "Push, pull, legs|Push, pull, legs, advanced|Kettlebell Flow|Glutes at home|Travel");
 });
 
 test("plans can be renamed, and deleted when not in use; names stay unique", () => {
@@ -105,7 +105,7 @@ test("plans can be renamed, and deleted when not in use; names stay unique", () 
   assert.equal(store.loopName(state, "ppl"), "Gym");
   assert.equal(store.renameLoop(state, "ppl", "  "), state, "a blank name is ignored");
   assert.equal(store.deleteLoop(state, "ppl"), state, "not the plan in use");
-  state = store.deleteLoop(store.deleteLoop(state, "pplppl"), "kettlebell_flow");
+  state = store.deleteLoop(store.deleteLoop(store.deleteLoop(state, "pplppl"), "kettlebell_flow"), "glutes_home");
   assert.equal(store.loopsOf(state).map((p) => p.name).join("|"), "Gym|Home|Home 2");
   // Down to the one in use, it keeps its name.
   state = store.deleteLoop(store.deleteLoop(state, "a"), "b");
@@ -295,13 +295,38 @@ test("Kettlebell Flow: one workout of six kettlebell lifts, Daily first and no c
 
 test("saves before version 27 get Kettlebell Flow, waiting; the plan in use stays", () => {
   const state = store.switchLoop(store.resetToDefault(), "pplppl");
-  const old = { ...state, loops: state.loops.filter((l) => l.id !== "kettlebell_flow") };
+  const old = { ...state, loops: state.loops.filter((l) => l.id !== "kettlebell_flow" && l.id !== "glutes_home") };
   const now = storage.fromSaved(JSON.stringify({ version: 26, state: old }));
   assert.equal(store.loopInUse(now), "pplppl");
-  assert.equal(store.loopsOf(now).map((p) => p.id).join(), "ppl,pplppl,kettlebell_flow");
+  assert.equal(store.loopsOf(now).map((p) => p.id).join(), "ppl,pplppl,kettlebell_flow,glutes_home");
   assert.equal(ids(store.loopsOf(now)[2].workouts), "kb_flow");
   // Once there, never added twice.
-  assert.equal(store.loopsOf(storage.fromSaved(storage.toSaved(now))).length, 3);
+  assert.equal(store.loopsOf(storage.fromSaved(storage.toSaved(now))).length, 4);
+});
+
+test("saves before version 31 get Glutes at home, waiting, once", () => {
+  const state = store.resetToDefault();
+  const old = { ...state, loops: state.loops.filter((l) => l.id !== "glutes_home") };
+  const now = storage.fromSaved(JSON.stringify({ version: 30, state: old }));
+  assert.equal(store.loopInUse(now), "ppl");
+  assert.equal(store.loopsOf(now).map((p) => p.id).join(), "ppl,pplppl,kettlebell_flow,glutes_home");
+  assert.equal(store.loopsOf(storage.fromSaved(storage.toSaved(now))).length, 4);
+});
+
+test("Glutes at home: one workout at home, warmed up for the hips, swing first and the bridge last", () => {
+  const state = store.switchLoop(store.resetToDefault(), "glutes_home");
+  assert.equal(ids(state.workouts), "glutes_home");
+  const built = store.buildWorkout(state);
+  const items = built.active.items;
+  assert.ok(!items.some((it) => conditioning.cardioById(it.exerciseId)), "no cardio at home");
+  assert.equal(items.at(-1).exerciseId, "everyday");
+  const lifts = items.filter((it) => store.isLift(it)).map((it) => it.exerciseId);
+  assert.equal(lifts.join(), "kb_swing,kb_goblet_squat,bw_split_squat,kb_single_leg_rdl,glute_bridge");
+  for (const id of lifts) {
+    assert.ok(!state.hidden.includes(id), id);
+    for (const need of kit.needsOf({ id })) assert.equal(need, "kettlebell", `${id} needs ${need}`);
+  }
+  assert.equal(store.upNext(store.finishWorkout(built, Date.now())).id, "glutes_home");
 });
 
 test("the KB suitcase carry is a minute a side, two sets, and its bell goes up when both make the minute", () => {

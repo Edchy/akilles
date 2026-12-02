@@ -83,7 +83,7 @@ import { BODYWEIGHT, GYM, fits, nearestWeight, needsOf, TWIN, TWO_BELLS, weights
 import { closestFirst } from "@/lib/similar";
 import { FALL_BACK, fitOf, pick, STAND_IN, type Candidate } from "@/lib/fill";
 import { avoidFor, EXTRAS, SHAPES, type Easy, type Shape, type Time } from "@/data/templates";
-import { OLD_PPLPPL_DAYS, PLAN_NAME, PLANS, type PlanId } from "@/data/plans";
+import { OLD_PPLPPL_DAYS, PLAN_IDS, PLAN_NAME, PLANS, type PlanId } from "@/data/plans";
 import type { Outcome, Say } from "@/data/voice";
 import { familyOf, type Family } from "@/data/families";
 import { chainFor, type Chain } from "@/data/chains";
@@ -1643,6 +1643,7 @@ const startingLoops = (): Loop[] => [
   { id: "ppl", name: PLAN_NAME.ppl },
   { id: "pplppl", name: PLAN_NAME.pplppl, body: waitingBody(PLANS.pplppl) },
   { id: "kettlebell_flow", name: PLAN_NAME.kettlebell_flow, body: waitingBody(PLANS.kettlebell_flow) },
+  { id: "glutes_home", name: PLAN_NAME.glutes_home, body: waitingBody(PLANS.glutes_home) },
 ];
 
 /** The id of the plan in use. */
@@ -1781,8 +1782,8 @@ export const deleteLoop = (state: SessionState, id: string): SessionState => {
 
 // ---- restoring a built-in plan ----
 
-/** Push, pull, legs, advanced and Kettlebell Flow: the plans Klay ships. */
-const isBuiltInPlan = (id: string): id is PlanId => (["ppl", "pplppl", "kettlebell_flow"] as string[]).includes(id);
+/** The plans Klay ships: see `PLAN_IDS`. */
+const isBuiltInPlan = (id: string): id is PlanId => (PLAN_IDS as string[]).includes(id);
 
 /**
  * Push, pull, legs as Klay made it for you — filled as the first questions

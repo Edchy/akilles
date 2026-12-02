@@ -44,8 +44,12 @@ type Step =
 
 const isBuiltIn = (id: string): id is PlanId => (PLAN_IDS as string[]).includes(id);
 
-/** Kettlebell Flow is kettlebells by definition: it asks only which ones, never gym or bodyweight. */
-const BELLS_ONLY = "kettlebell_flow";
+/**
+ * Plans that are kettlebells by definition — Kettlebell Flow, and Glutes at
+ * home with your own weight beside them: they ask only which bells, never gym.
+ */
+const BELL_PLANS: string[] = ["kettlebell_flow", "glutes_home"];
+const bellsOnly = (id: string) => BELL_PLANS.includes(id);
 
 /** Kettlebell Flow's kit: kettlebells, which ones, and which you have two of. */
 const bellKit = (bells: number[], pairs: number[]): Kit => ({
@@ -55,7 +59,7 @@ const bellKit = (bells: number[], pairs: number[]): Kit => ({
 
 /** What a plan is trained with, in a few words — Kettlebell Flow before it is told says so. */
 const equipmentLine = (kit: Kit | undefined, id: string) =>
-  id === BELLS_ONLY && !kit ? "Kettlebells: choose which ones you have" : kitName(kit);
+  bellsOnly(id) && !kit ? "Kettlebells: choose which ones you have" : kitName(kit);
 
 /** "Three workouts", "One workout", "No workouts yet". */
 const countLine = (n: number) =>
@@ -347,8 +351,8 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
               label="Use this plan"
               disabled={training}
               onPress={() => {
-                // Kettlebell Flow still set to a full gym has not been told your bells.
-                if (plan.id === BELLS_ONLY && !kitOfLoop(state, plan.id)) {
+                // A kettlebell plan still set to a full gym has not been told your bells.
+                if (bellsOnly(plan.id) && !kitOfLoop(state, plan.id)) {
                   setBells([]);
                   setPairs([]);
                   go({ at: "bells", id: plan.id, use: true });
@@ -364,7 +368,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
             detail={equipmentLine(kitOfLoop(state, plan.id), plan.id)}
             onPress={() => {
               const kit = kitOfLoop(state, plan.id);
-              if (plan.id === BELLS_ONLY) {
+              if (bellsOnly(plan.id)) {
                 setBells(kit?.weights?.kettlebell ?? []);
                 setPairs(kit?.pairs ?? []);
                 go({ at: "bells", id: plan.id });

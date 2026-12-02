@@ -1,4 +1,4 @@
-import { DEFAULT_MOBILITY, WARMUP } from "@/data/conditioning";
+import { DEFAULT_MOBILITY, QUICK_DAILY, WARMUP } from "@/data/conditioning";
 import type { Pattern } from "@/data/exercises";
 import { DEFAULT_WORKOUTS, type Entry, type Scheme, type Workout } from "@/data/split";
 
@@ -6,7 +6,9 @@ import { DEFAULT_WORKOUTS, type Entry, type Scheme, type Workout } from "@/data/
  * The plans Klay comes with. Everyone starts on Push, pull, legs — three
  * workouts that start small and grow. Push, pull, legs, advanced is the
  * bigger one for someone who already trains: the same three days, with more
- * in each. Kettlebell Flow is one light workout for every day. All three are there from the start, with any plans you add, and
+ * in each. Kettlebell Flow is one light workout for every day, and Glutes at
+ * home one workout for the glutes with a kettlebell and your own weight. All
+ * four are there from the start, with any plans you add, and
  * Settings switches between them; the one you leave waits as it was — see
  * `switchLoop` in the store. These are only where they start: once there, a
  * plan is yours to change.
@@ -20,14 +22,15 @@ import { DEFAULT_WORKOUTS, type Entry, type Scheme, type Workout } from "@/data/
  * is still "pplppl".
  */
 
-export type PlanId = "ppl" | "pplppl" | "kettlebell_flow";
+export type PlanId = "ppl" | "pplppl" | "kettlebell_flow" | "glutes_home";
 
-export const PLAN_IDS: PlanId[] = ["ppl", "pplppl", "kettlebell_flow"];
+export const PLAN_IDS: PlanId[] = ["ppl", "pplppl", "kettlebell_flow", "glutes_home"];
 
 export const PLAN_NAME: Record<PlanId, string> = {
   ppl: "Push, pull, legs",
   pplppl: "Push, pull, legs, advanced",
   kettlebell_flow: "Kettlebell Flow",
+  glutes_home: "Glutes at home",
 };
 
 /** The advanced plan's name before 23 November 2026. Frozen. */
@@ -40,6 +43,7 @@ export const PLAN_ABOUT: Record<PlanId, string> = {
   ppl: "Three workouts. They start small and grow as you come back.",
   pplppl: "Three bigger workouts, for when you already train. Dumbbells and kettlebells.",
   kettlebell_flow: "One short workout with a kettlebell, light enough to do every day.",
+  glutes_home: "One workout at home for the glutes, with a kettlebell and your own weight.",
 };
 
 /** One slot. Its id is its label: labels are unique within each workout. */
@@ -152,9 +156,45 @@ const KETTLEBELL_FLOW: Workout[] = [
   },
 ];
 
+/**
+ * Glutes at home: one workout for the glutes, with one kettlebell and your
+ * own weight, on a floor at home. One workout, so it simply repeats.
+ *
+ * The glutes do two jobs, and the workout trains both: straightening the hip
+ * (the swing, the bridge, the one-leg deadlift) and holding the hip and knee
+ * steady on one leg (the split squat, the one-leg deadlift). The swing comes
+ * first, while you are fresh, since it is the one done fast; the bridge
+ * last, since it is safe to take close to tired. Each is a Klay lift as
+ * usual: the bridge held at the top, the split squat paused at the bottom.
+ *
+ * No cardio at home. It opens on Quick daily and the leg day's mobility
+ * (hips and ankles), and ends on the everyday stretch, which is mostly hips.
+ */
+const GLUTES_HOME: Workout[] = [
+  {
+    id: "glutes_home",
+    name: "Glutes at home",
+    subtitle: "glutes and legs",
+    kind: "legs",
+    cardio: { open: null, close: null },
+    daily: QUICK_DAILY,
+    warmup: WARMUP.legs,
+    mobility: DEFAULT_MOBILITY,
+    exercises: [
+      slot("Swing", "hinge", "kb_swing", "10-14"),
+      slot("Squat", "squat", "kb_goblet_squat", "6-10"),
+      slot("Single leg", "lunge", "bw_split_squat", "6-10"),
+      slot("Single-leg hinge", "hinge", "kb_single_leg_rdl", "6-10"),
+      // The bell across the hips is the added weight; none to start.
+      slot("Bridge", "hinge", "glute_bridge", "10-14"),
+    ],
+  },
+];
+
 /** Each plan's workouts, in the order they come round. */
 export const PLANS: Record<PlanId, Workout[]> = {
   ppl: DEFAULT_WORKOUTS,
   pplppl: PPLPPL,
   kettlebell_flow: KETTLEBELL_FLOW,
+  glutes_home: GLUTES_HOME,
 };

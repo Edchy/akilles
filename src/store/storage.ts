@@ -232,14 +232,15 @@ export const keepAside = async (state: SessionState): Promise<void> => {
 // 25: the first lift of each PPLPPL day is three sets, like the rest, not four —
 //     see `toThreeSets`.
 // 26: PPLPPL becomes Push, pull, legs, advanced: three days, not six — see `toAdvanced`.
-// 27: Kettlebell Flow joins the plans, waiting — see `withKettlebellFlow` — and its
+// 27: Kettlebell Flow joins the plans, waiting — see `withPlan` — and its
 //     one-bell lifts start in the library; on the advanced Legs day they take over from
 //     the dumbbell ones — see `toOneBell`.
 // 28: every workout opens with Daily after its cardio; the general warm-up is retired
 //     for it, and Kettlebell Flow opens on Daily alone — see `toDaily`.
 // 29: the easy plan opens on Quick daily, not the whole of Daily — see `toQuickDaily`.
 // 30: strength notes are shared everywhere; retain notes from an open session.
-const VERSION = 30;
+// 31: Glutes at home joins the plans, waiting — see `withPlan`.
+const VERSION = 31;
 
 /**
  * Version 14: lifts for training away from a gym. They start in the library
@@ -797,7 +798,7 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
     if (saved.version < 26) migrated = toAdvanced(migrated);
     if (saved.version < 27) {
       migrated.hidden = [...migrated.hidden, ...KB_FLOW_IDS.filter((id) => !migrated.hidden.includes(id))];
-      migrated = toOneBell(withKettlebellFlow(migrated));
+      migrated = toOneBell(withPlan(migrated, "kettlebell_flow"));
     }
     if (saved.version < 28) migrated = toDaily(migrated);
     if (saved.version < 29) migrated = toQuickDaily(migrated);
@@ -809,6 +810,7 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
       }
       migrated = { ...migrated, notes, active: { ...migrated.active, notes: {} } };
     }
+    if (saved.version < 31) migrated = withPlan(migrated, "glutes_home");
     return correctTreadmillTarget(saved.version < 17 ? { ...migrated, treadmillTargetRevision: undefined } : migrated);
   } catch {
     return "invalid";
@@ -898,19 +900,19 @@ export const toThreeSets = (state: SessionState): SessionState => {
 };
 
 /**
- * Version 27: Kettlebell Flow joins your plans, waiting until you use it in
- * Settings — unless it is there already.
+ * A built-in plan joins your plans, waiting until you use it — unless it is
+ * there already. Kettlebell Flow in version 27, Glutes at home in 31.
  */
-const withKettlebellFlow = (state: SessionState): SessionState => {
-  if (!state.loops || state.loops.some((l) => l.id === "kettlebell_flow")) return state;
-  const workouts = PLANS.kettlebell_flow;
+const withPlan = (state: SessionState, id: "kettlebell_flow" | "glutes_home"): SessionState => {
+  if (!state.loops || state.loops.some((l) => l.id === id)) return state;
+  const workouts = PLANS[id];
   return {
     ...state,
     loops: [
       ...state.loops,
       {
-        id: "kettlebell_flow",
-        name: PLAN_NAME.kettlebell_flow,
+        id,
+        name: PLAN_NAME[id],
         body: { workouts, nextWorkout: workouts[0].id, removedWorkouts: [] },
       },
     ],
