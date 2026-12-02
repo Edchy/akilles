@@ -136,7 +136,10 @@ test("twenty-card overview keeps every row scrollable and its current progress m
   assert.equal(rows.length, 21);
   // Twenty don't fit: every row at its tightest, still a full thumb high, and the list scrolls.
   assert.ok(rows.every((n) => n.props.style({ pressed: false }).height === 48));
-  assert.equal(findAll(scroll, (n) => n.props?.children === "Now").length, 1, "only the current row says Now");
+  // The current row is the one outlined; no "Now" beside it to cut its name short.
+  const outlined = rows.filter((n) => n.props.style({ pressed: false }).borderColor !== "transparent");
+  assert.equal(outlined.length, 1, "only the current row is outlined");
+  assert.equal(findAll(scroll, (n) => n.props?.children === "Now").length, 0, "no row says Now");
   rows[19].props.onPress();
   assert.equal(picked, 19);
   rows[20].props.onPress();
