@@ -416,6 +416,7 @@ Top left, a chevron and the word **Back**. It is the same on every screen (Setti
 - A workout card is the family's clay (`CLAY_TONE`) with the `puff` light and a `hero` corner. It **always fits**: wrap the body in `Fit`, and it never scrolls or clips.
 - The title row is the gear icon, the name centred in Rubik 800, and a round ⋯ button (44 pt). The ⋯ is the only way into the card's menu.
 - Sets are cream lumps (`setBlank`). A done set is pressed a shade deeper (`deep`).
+- The little exercise shapes on a card are always in the card's own ink, on every card alike. The card's colour already says the kind of day.
 
 ### Text input
 `TextInput` from `text.tsx`, on a `surface` with a `row` corner, `body` size, at least `touch.min` tall. Saving happens as you type. There is no Save button.
@@ -442,7 +443,7 @@ From `motion.ts` and `haptics.ts`. Don't use inline numbers.
   - `clock` for starting or stopping a clock by tap, `go` for a clock's go.
 - Only `haptics.ts` calls expo-haptics; the guard test fails anything else.
 - **Small moments**, each once and quiet: a track dot **lands** (swells and springs back) as its card is done; a changed weight **rolls** to its new number (up for heavier); the end card reads out what is **going up**, a line at a time with a `tick`.
-- **Finishing** a workout you trained gets its own screen in the workout's colour: "Done.", Klay's word, three numbers and the week so far, arriving a line at a time (`FadeInDown`, `base`, 90 ms apart; a fade with Reduce Motion) with a `done` buzz. Close goes to Today, which says "Trained today" and offers the next workout as "Start anyway".
+- **Finishing** a workout you trained gets its own screen in the workout's colour: "Done.", Klay's word, three numbers and the week so far, arriving a line at a time (`FadeInDown`, `base`, 90 ms apart; a fade with Reduce Motion) with a `done` buzz. Close goes to Today, where the next workout's card says "Next time · Push done ✓" above its name, and its button reads "Start anyway".
 
 ### Voice and tone
 

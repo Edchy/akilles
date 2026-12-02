@@ -16,7 +16,7 @@ import { ClaySheen } from "@/components/card-clay";
 import { Mark } from "@/components/mark";
 import { Column, COLUMN } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
-import { CLAY_LOOK, CLAY_TONE, colors, contrast, FAMILY, fonts, mix, radii, font, space } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, fonts, mix, radii, font, space } from "@/constants/theme";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import type { Family } from "@/data/families";
 import type { Workout } from "@/data/split";
@@ -30,7 +30,6 @@ import {
   daysSinceTrained,
   didTrain,
   finishWorkout,
-  itemFamily,
   loopInUse,
   loopName,
   sittingOut,
@@ -177,17 +176,15 @@ function Deck() {
         days: idleDays ?? undefined,
       })
     : null;
-  // Trained already today: said, so the next workout reads as next time,
-  // not as something to do now. It can still be started.
+  // Trained already today: the next workout's card says it is next time,
+  // not something to do now, on the card itself. It can still be started.
   const doneToday = trainedToday(state);
   const nextUp = round[0];
   // Where you are, or what comes next — said plainly.
   const fact = inProgress
     ? // Counted as the workout card counts: a card is done or it is not.
       `In progress: ${state.active!.items.filter((_, i) => cardMark(state, i) === "done").length} of ${state.active!.items.length} done.`
-    : doneToday && nextUp
-      ? `${nextUp.name || "Untitled"} is next time.`
-      : null;
+    : null;
   const line = fact ?? remark;
 
   return (
@@ -203,14 +200,6 @@ function Deck() {
           gap: space.xl,
         }}
       >
-        {doneToday ? (
-          <View accessible style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-            <Icon name="check" size={20} color={colors.text} />
-            <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, ...font.lead }}>
-              Trained today: {doneToday.name || "Untitled"}
-            </Text>
-          </View>
-        ) : null}
         {inProgress ? null : <EasyWeek />}
         {/* Nothing grows in an easy week, or while one is on offer. */}
         {inProgress || easyWeekShowing(state) ? null : <GrowthOffer />}
@@ -260,7 +249,12 @@ function Deck() {
             <View style={{ flex: 1 }}>
               {round.map((w, i) => (
                 <DeckSlot key={`${w.id}-${i}`} index={i} count={n} base={base} x={x} away={away} width={width} onTop={i === at}>
-                  <DayCard state={state} workout={w} inProgress={inProgress} />
+                  <DayCard
+                    state={state}
+                    workout={w}
+                    inProgress={inProgress}
+                    doneToday={doneToday && w.id === nextUp?.id ? doneToday.name || "Untitled" : undefined}
+                  />
                 </DeckSlot>
               ))}
             </View>
@@ -411,7 +405,16 @@ function DeckSlot({
 }
 
 // Drawn again only when what it shows changes, so turning the deck redraws nothing.
-export const DayCard = memo(function DayCard({ state, workout, inProgress = false }: { state: SessionState; workout: Workout; inProgress?: boolean }) {
+export const DayCard = memo(function DayCard({ state, workout, inProgress = false, doneToday }: {
+  state: SessionState;
+  workout: Workout;
+  inProgress?: boolean;
+  /**
+   * The workout already done today, when this one is next after it: said
+   * small above the name, so the card reads as next time, not now.
+   */
+  doneToday?: string;
+}) {
   const family = workoutFamily(state, workout);
   const card = cardInk(family);
   const rows = inProgress ? [] : workoutPreview(state, workout);
@@ -422,9 +425,8 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
   const [content, setContent] = useState(0);
   const [atFoot, setAtFoot] = useState(false);
   const overflows = box > 0 && content > box + 1;
-  // The list sits straight on the day's clay, in its ink; each shape keeps
-  // its own clay and fine edge, so one of the day's own family still shows.
-  const body: CardInk = { ...card, marks: true, line: `${CLAY_TONE[family].ink}1A` };
+  // The list sits straight on the day's clay, in its ink, shapes and all.
+  const body: CardInk = { ...card, line: `${CLAY_TONE[family].ink}1A` };
   return (
     <View
       style={{
@@ -439,6 +441,18 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
     >
       <ClaySheen id={`today-${workout.id}`} />
       <View style={{ paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.l }}>
+        {doneToday ? (
+          <View
+            accessible
+            accessibilityLabel={`Next time. ${doneToday} done today.`}
+            style={{ flexDirection: "row", alignItems: "center", gap: space.xs, marginBottom: space.xxs }}
+          >
+            <Text ui numberOfLines={1} style={{ flexShrink: 1, color: card.ink, opacity: 0.8, fontSize: font.caption.fontSize, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" }}>
+              Next time · {doneToday} done
+            </Text>
+            <Icon name="check" size={14} color={card.ink} />
+          </View>
+        ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: GAP }}>
           <Text
             accessibilityRole="header"
@@ -511,26 +525,20 @@ function missingLine(slots: string[]): string {
   return `${named.charAt(0).toUpperCase()}${named.slice(1)} left out today. There's no suitable equipment or light enough weight here for ${list.length === 1 ? "it" : "them"}.`;
 }
 
-/**
- * What words and shapes are drawn in: on the day's clay, its ink and a
- * softer one; in the cream well, the warm ink, each shape in its own colour
- * (`marks`).
- */
-type CardInk = { field: string; ink: string; soft: string; marks?: boolean; line?: string };
+/** What words and shapes are drawn in: on the day's clay, its ink and a softer one. */
+type CardInk = { field: string; ink: string; soft: string; line?: string };
 const cardInk = (family: Family): CardInk => {
   const { card, ink } = CLAY_TONE[family];
   return { field: card, ink, soft: mix(ink, card, 0.15) };
 };
 
 /**
- * A shape in a list, always solid: in its own colours, or solid in the card's
- * ink where its own colour would vanish on this card (a push triangle on the
- * push card), so every shape in the list reads the same way, never some
- * filled and some hollow.
+ * A shape in a list: solid, in the card's own ink, on every card alike. The
+ * card's colour already says what kind of day it is; shapes in their own
+ * colours showed on a dark card and vanished on a light one, so one rule.
  */
 function RowMark({ family, size, ink }: { family: Family; size: number; ink: CardInk }) {
-  const faint = contrast(FAMILY[family].mark, ink.field) < 1.3;
-  return ink.marks && !faint ? <Mark family={family} size={size} /> : <Mark family={family} size={size} color={ink.ink} plain />;
+  return <Mark family={family} size={size} color={ink.ink} plain />;
 }
 
 /** The left column every shape sits in, and the edge every word starts on. */
@@ -615,10 +623,8 @@ function Progress({ ink }: { ink: CardInk }) {
     <View accessibilityRole="list" style={{ gap: space.xs }}>
       {active.items.map((it, i) => {
         const done = cardMark(state, i) === "done";
-        // Its own colour, unless that vanishes on this card (a push ring on
-        // the push card): then the card's ink.
-        const own = FAMILY[itemFamily(it)].mark;
-        const color = ink.marks && contrast(own, ink.field) >= 1.3 ? own : ink.ink;
+        // The card's ink, as every shape on a card is (see `RowMark`).
+        const color = ink.ink;
         // Done is a band in its own colour with a tick, as in the workout's
         // own list (the pull-down): the same list, marked the same way.
         // Padded out past the column, so the words stay where they were.
