@@ -77,6 +77,44 @@ export function say(line: string): boolean {
   return true;
 }
 
+/** A breath between lines said one after another. */
+const BETWEEN_MS = 150;
+
+/** How long lines take said one after another, in ms; the ones never recorded are left out. */
+export const sayAllMs = (lines: string[]): number => {
+  const ms = lines.map(sayMs).filter((n) => n > 0);
+  return ms.length ? ms.reduce((a, b) => a + b, 0) + BETWEEN_MS * (ms.length - 1) : 0;
+};
+
+/**
+ * Say lines one after another — "Next: side stance." "Left side first." —
+ * as one: a line said over them, or a hush, stops the rest too. Returns how
+ * long it takes, 0 if there was nothing to say.
+ */
+export function sayAll(lines: string[]): number {
+  const said = lines.filter((line) => sayMs(line) > 0);
+  if (!said.length) return 0;
+  stopVoices();
+  let at = 0;
+  said.forEach((line, i) => {
+    const clip = CLIPS[line];
+    if (i === 0) play(`voice:${line}`, clip.source, clip.ms);
+    else {
+      const id = `voice:then:${i}:${line}`;
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        play(`voice:${line}`, clip.source, clip.ms);
+      }, at);
+      pending.set(id, () => {
+        clearTimeout(timer);
+        pending.delete(id);
+      });
+    }
+    at += clip.ms + BETWEEN_MS;
+  });
+  return sayAllMs(said);
+}
+
 /**
  * Load every line and chime ahead, as a workout opens, so the first
  * "halfway" of the day is heard on time. A player made at the moment it is

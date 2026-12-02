@@ -6,10 +6,10 @@
 //
 // The lines are in src/data/spoken.ts. The key is read the way the film's is
 // (video/scripts/voice.mjs): ELEVENLABS_API_KEY in .local.env or video/.env.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { MOBILITY } from "../src/data/conditioning.ts";
-import { LINES, SAID_NAME, SPOKEN_ROUTINES, nextLine } from "../src/data/spoken.ts";
+import { MOBILITY, STRETCHES } from "../src/data/conditioning.ts";
+import { LINES, SAID_NAME, finishedLine, nextLine, startLine } from "../src/data/spoken.ts";
 
 const root = new URL("..", import.meta.url).pathname;
 const OUT = join(root, "assets/voice");
@@ -22,12 +22,18 @@ const voice = process.env.KLAY_VOICE_ID ?? "jv41DhCf464zw0TI7I1w";
 const model = "eleven_v4";
 
 const lines = { ...LINES };
-for (const id of SPOKEN_ROUTINES) {
-  const routine = MOBILITY.find((r) => r.id === id);
-  if (!routine) throw new Error(`No routine ${id}`);
-  for (const m of routine.moves) lines[`next:${m.id}`] = nextLine(SAID_NAME[m.id] ?? m.name.toLowerCase(), m.perSide);
+// Every move there is, by its picture id: the library's stretches, and the
+// moves a built-in routine defines itself (a dead hang, a scapular pull-up).
+const said = (id, name) => SAID_NAME[id] ?? name.toLowerCase();
+for (const s of STRETCHES) lines[`next:${s.id}`] = nextLine(said(s.id, s.name));
+for (const routine of MOBILITY) {
+  lines[`start:${routine.id}`] = startLine(routine.name);
+  lines[`finished:${routine.id}`] = finishedLine(routine.name);
+  for (const m of routine.moves) {
+    const id = m.stretch ?? m.id;
+    lines[`next:${id}`] ??= nextLine(said(id, m.name));
+  }
 }
-
 const file = (k) => k.replace(/[^a-z0-9]+/gi, "-") + ".mp3";
 const index = join(OUT, "index.json");
 const known = existsSync(index) ? JSON.parse(readFileSync(index, "utf8")) : {};
@@ -46,7 +52,12 @@ for (const [k, text] of Object.entries(lines)) {
   known[k] = { text, ms: Math.ceil(alignment.character_end_times_seconds.at(-1) * 1000) };
   console.log(`${k.padEnd(28)} ${String(known[k].ms).padStart(5)} ms  ${text}`);
 }
-for (const k of Object.keys(known)) if (!(k in lines)) delete known[k];
+// A line no longer said goes, recording and all.
+for (const k of Object.keys(known)) {
+  if (k in lines) continue;
+  delete known[k];
+  if (existsSync(join(OUT, file(k)))) unlinkSync(join(OUT, file(k)));
+}
 writeFileSync(index, JSON.stringify(known, null, 1) + "\n");
 
 const rows = Object.entries(known).map(

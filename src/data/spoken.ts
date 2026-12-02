@@ -4,10 +4,12 @@
  * into assets/voice, in the intro film's voice; a line with no recording is a
  * chime instead, as before.
  *
- * Keys: `go`, `paused`, the moments of a hold (`VARIANTS`), `pun:<move>`,
- * `first:<routine>`, `done:<routine>`, `next:<move>` for each move of a
- * spoken routine, `form:<n>`, the reminders said arriving on a lift, and
- * `quip:<say>:<n>`, the line after a lift's last set.
+ * Keys: `go`, `paused`, `left` ("Left side first."), the moments of a hold
+ * (`VARIANTS`), `pun:<move>`, `start:<routine>` and `finished:<routine>` for
+ * every built-in routine, `next:<move>` for every move there is (by its
+ * picture id, so a routine of your own is talked through too), `form:<n>`,
+ * the reminders said arriving on a lift, and `quip:<say>:<n>`, the line
+ * after a lift's last set.
  *
  * The voice's tone is in data/voice.ts: cheeky about the lifting, never
  * about the person.
@@ -73,9 +75,6 @@ export const pickIndex = (count: number, seed: string): number => {
   return Math.abs(h) % count;
 };
 
-/** The routines with a voice. Daily first; the rest keep their chimes. */
-export const SPOKEN_ROUTINES = ["daily", "daily_quick"];
-
 /** A move's name as said aloud, where the written one reads badly. */
 export const SAID_NAME: Record<string, string> = {
   hip_switch: "ninety-ninety hip switches",
@@ -92,6 +91,8 @@ export const VARIANTS = {
   switch: ["switch", "switch:1", "switch:2"],
   halfway: ["halfway", "halfway:1", "halfway:2"],
   left15: ["left15", "left15:1", "left15:2"],
+  /** A routine over that has no line of its own: one of yours, or renamed. */
+  done: ["done", "done:1", "done:2"],
 } as const;
 
 /**
@@ -139,14 +140,16 @@ export const LINES: Record<string, string> = {
     ),
   ),
   paused: "Paused.",
-  "first:daily": "Daily. First: cat-cow.",
-  "done:daily": "That's Daily done. Nice work.",
-  "first:daily_quick": "Quick daily. First: cat-cow.",
-  "done:daily_quick": "That's Quick daily done. Nice work.",
+  left: "Left side first.",
+  done: "That's it. Nice work.",
+  "done:1": "All done. Good work.",
+  "done:2": "Done. Nicely moved.",
   // Arriving on a lift, before its first set: the house rule (data/form.ts),
   // one reminder a card, taking turns, so it never becomes a recording.
-  "form:0": "Two seconds down. One second pause. Then up, with control.",
-  "form:1": "Slow on the way down. Pause where it's hardest.",
+  // No "down, then up": a pull-up starts at the bottom and goes up first. The
+  // slow part is always the weight coming down, whichever way you start.
+  "form:0": "Lower the weight in two seconds. Pause where it's hardest.",
+  "form:1": "No swinging, no bouncing. Just control.",
   "form:2": "Breathe out as you push.",
   "form:3": "Feel the muscle, not the weight.",
   "form:4": "Clean reps only. Leave the ego at the door.",
@@ -155,6 +158,11 @@ export const LINES: Record<string, string> = {
 /** The form reminders, in the order they take turns. */
 export const FORM_LINES = ["form:0", "form:1", "form:2", "form:3", "form:4"] as const;
 
-/** "Next: wide stance." — and, for a move done on each side, which goes first. */
-export const nextLine = (name: string, perSide?: boolean): string =>
-  `Next: ${name}.${perSide ? " Left side first." : ""}`;
+/** "Next: wide stance." Which side goes first is its own line, `left`. */
+export const nextLine = (name: string): string => `Next: ${name}.`;
+
+/** A routine's name said as it starts: "Pull mobility." */
+export const startLine = (name: string): string => `${name}.`;
+
+/** A routine's name said as it ends. */
+export const finishedLine = (name: string): string => `That's ${name} done. Nice work.`;

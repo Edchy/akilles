@@ -89,6 +89,7 @@ import {
   EFFORT,
   onTheClock,
   GROWS,
+  MOBILITY,
   pictureOf,
   setupOf,
   timeLabel,
@@ -98,7 +99,7 @@ import {
 } from "@/data/conditioning";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { duration, spring } from "@/constants/motion";
-import { cue, hush, say, sayMs, warm } from "@/lib/chime";
+import { cue, hush, say, sayAll, sayAllMs, sayMs, warm } from "@/lib/chime";
 import { weightLabel, type WarmupSet } from "@/lib/warmup";
 import type { Feel } from "@/lib/start-weight";
 import {
@@ -2908,6 +2909,19 @@ function HoldSets({
  */
 const CHANGE_SECONDS = 5;
 
+/** What is said arriving at a move: its name, and which side first if it has two. */
+const introOf = (m: MobilityMove): string[] => [`next:${pictureOf(m)}`, ...(m.perSide ? ["left"] : [])];
+
+/**
+ * The built-in routine this is, when it still goes by the name its own
+ * lines say — not one of yours, nor one you renamed — so it can be named
+ * aloud as it starts and ends. An away version is its home routine.
+ */
+const shippedAs = (routine: MobilityRoutine): string | null => {
+  const id = routine.id.replace(/:away$/, "");
+  return MOBILITY.find((r) => r.id === id)?.name === routine.name ? id : null;
+};
+
 // A move that grows goes up 5 seconds at a time, so it is not rounded to the step.
 const holdOf = (m: MobilityMove) => (GROWS[pictureOf(m)] ? m.seconds : toStep(m.seconds));
 
@@ -3078,19 +3092,30 @@ function MobilityDeck({
   // Which way each moment is said today: the same all day, another tomorrow.
   const seed = `${routine.id}:${move?.id}:${here?.side}:${new Date().toDateString()}`;
   const fresh = !!here && here.side === 0 && here.left >= holdOf(move);
+  const shipped = shippedAs(routine);
+  // How long until the move starts, while you get set: shown, so a long
+  // wait — to get to a bar, or for the grip to come back — is never a mystery.
+  const [startsAt, setStartsAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (startsAt === null) return;
+    setNow(Date.now());
+    const tick = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(tick);
+  }, [startsAt]);
   useEffect(() => {
     if (!waiting) return;
-    const line = turned
-      ? variant("switch", seed)
-      : page === 0 && fresh && sayMs(`first:${routine.id}`)
-        ? `first:${routine.id}`
-        : `next:${move.id}`;
+    // The routine's name as it starts, then the move's; a side switch says so.
+    const lines = turned
+      ? [variant("switch", seed)]
+      : [...(page === 0 && fresh && shipped ? [`start:${shipped}`] : []), ...introOf(move)];
+    const line = lines.join("|");
     // Only on arriving at a move or a side, not on carrying on after a pause;
     // and not again if it was said ahead, as the last move ended.
     const ahead = said.current?.line === line ? said.current : null;
     said.current = null;
-    const intro = !(turned || fresh) ? 0 : ahead ? Math.max(0, ahead.until - Date.now()) : sayMs(line);
-    if (intro && !ahead) say(line);
+    const intro = !(turned || fresh) ? 0 : ahead ? Math.max(0, ahead.until - Date.now()) : sayAllMs(lines);
+    if (intro && !ahead) sayAll(lines);
     const count = sayMs("go");
     // Arriving at a move that needs setting up (a bar, a band, a bell) waits
     // longer; a switch of sides is the usual moment.
@@ -3102,7 +3127,11 @@ function MobilityDeck({
       ...(count ? [setTimeout(mine(() => say("go")), gap - count)] : []),
       setTimeout(mine(() => begin(here.left, !!count)), gap),
     ];
-    return () => timers.forEach(clearTimeout);
+    setStartsAt(Date.now() + gap);
+    return () => {
+      timers.forEach(clearTimeout);
+      setStartsAt(null);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting, page, here?.side]);
 
@@ -3137,12 +3166,13 @@ function MobilityDeck({
       // is done, where the voice says what it is. On the last, the whole
       // routine is done, and counts as done right here.
       if (last) {
-        if (!say(`done:${routine.id}`)) cue("finish");
+        if (!say(shipped ? `finished:${shipped}` : variant("done", seed))) cue("finish");
       } else {
         // The next move's name straight away, so most of it is said before
         // the card has even gone.
-        const line = `next:${moves[page + 1].id}`;
-        if (say(line)) said.current = { line, until: Date.now() + sayMs(line) };
+        const lines = introOf(moves[page + 1]);
+        const ms = sayAll(lines);
+        if (ms) said.current = { line: lines.join("|"), until: Date.now() + ms };
         else cue("end");
       }
       setHere({ left: 0 });
@@ -3332,11 +3362,12 @@ function MobilityDeck({
   // One short line: there is room for one, over the move's own words.
   // Done says itself in the clock's place, and a pause on the card's cover:
   // neither again here.
+  const startsIn = startsAt === null ? null : Math.max(1, Math.ceil((startsAt - now) / 1000));
   const status = running || done || held
     ? ""
     : turned
-      ? "Now your right side"
-      : "Get into position";
+      ? startsIn ? `Right side in ${startsIn}` : "Now your right side"
+      : startsIn ? `Starts in ${startsIn}` : "Get into position";
 
   // The moves as a stack: the one on top, the next under it, and the one
   // after, ready. Each keeps its key as it rises, so its picture is never

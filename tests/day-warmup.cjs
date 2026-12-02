@@ -79,9 +79,18 @@ test("Quick daily is four of Daily's moves, in about three minutes, with a voice
       return s;
     });
   }
+});
+
+test("every routine is talked through: its name at each end, every move's name, every line recorded", () => {
+  const recorded = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../assets/voice/index.json"), "utf8"));
   const spoken = load("@/data/spoken");
-  assert.ok(spoken.SPOKEN_ROUTINES.includes("daily_quick"));
-  assert.ok(spoken.LINES["first:daily_quick"] && spoken.LINES["done:daily_quick"]);
+  for (const r of conditioning.MOBILITY) {
+    assert.ok(recorded[`start:${r.id}`] && recorded[`finished:${r.id}`], r.id);
+    for (const m of r.moves) assert.ok(recorded[`next:${conditioning.pictureOf(m)}`], `${r.id}: ${m.id}`);
+  }
+  for (const s of conditioning.STRETCHES) assert.ok(recorded[`next:${s.id}`], s.id);
+  for (const k of Object.keys(spoken.LINES)) assert.equal(recorded[k]?.text, spoken.LINES[k], k);
+  for (const k of ["left", "go", ...Object.values(spoken.VARIANTS).flat()]) assert.ok(recorded[k], k);
 });
 
 test("Daily can be taken out of a workout, swapped, and put back", () => {

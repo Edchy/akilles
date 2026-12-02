@@ -88,3 +88,21 @@ test("a hushed line still loading never starts", () => {
   assert.equal(t.player("go.mp3").plays, 0);
   t.done();
 });
+
+test("lines said one after another play in turn, and a hush stops the ones still to come", () => {
+  const t = setup();
+  t.chime.warm();
+  t.players.forEach((p) => (p.isLoaded = true));
+  const ms = t.chime.sayAll(["next:side_stance", "left"]);
+  assert.ok(ms > 0);
+  assert.equal(t.player("next-side-stance.mp3").playing, true);
+  assert.equal(t.player("left.mp3").plays, 0);
+  mock.timers.tick(ms);
+  assert.equal(t.player("left.mp3").plays, 1, "then which side first");
+
+  t.chime.sayAll(["next:side_stance", "left"]);
+  t.chime.hush();
+  mock.timers.tick(ms);
+  assert.equal(t.player("left.mp3").plays, 1, "hushed: never said");
+  t.done();
+});

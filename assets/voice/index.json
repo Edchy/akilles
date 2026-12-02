@@ -15,29 +15,21 @@
   "text": "Paused.",
   "ms": 1040
  },
- "first:daily": {
-  "text": "Daily. First: cat-cow.",
-  "ms": 3040
- },
- "done:daily": {
-  "text": "That's Daily done. Nice work.",
-  "ms": 2640
- },
  "next:cat_cow": {
   "text": "Next: cat-cow.",
   "ms": 2080
  },
  "next:worlds_greatest": {
-  "text": "Next: world's greatest stretch. Left side first.",
-  "ms": 4640
+  "text": "Next: world's greatest stretch.",
+  "ms": 3120
  },
  "next:hip_switch": {
   "text": "Next: ninety-ninety hip switches.",
   "ms": 2960
  },
  "next:hip_opener": {
-  "text": "Next: dynamic hip opener. Left side first.",
-  "ms": 4160
+  "text": "Next: dynamic hip opener.",
+  "ms": 2560
  },
  "next:kickups": {
   "text": "Next: kick-ups and stretches.",
@@ -48,40 +40,32 @@
   "ms": 2400
  },
  "next:side_stance": {
-  "text": "Next: side stance. Left side first.",
-  "ms": 3760
+  "text": "Next: side stance.",
+  "ms": 2240
  },
  "next:box_stretch": {
-  "text": "Next: leg up on a box. Left side first.",
-  "ms": 4240
+  "text": "Next: leg up on a box.",
+  "ms": 2720
  },
  "next:front_kick_swing": {
-  "text": "Next: front kick swings. Left side first.",
-  "ms": 4160
+  "text": "Next: front kick swings.",
+  "ms": 2640
  },
  "next:side_kick_swing": {
-  "text": "Next: side kick swings. Left side first.",
-  "ms": 4080
- },
- "first:daily_quick": {
-  "text": "Quick daily. First: cat-cow.",
-  "ms": 3360
- },
- "done:daily_quick": {
-  "text": "That's Quick daily done. Nice work.",
-  "ms": 3120
+  "text": "Next: side kick swings.",
+  "ms": 2480
  },
  "next:hip_ir": {
   "text": "Next: seated hip internal rotation. Left and right, in turn.",
   "ms": 5840
  },
  "form:0": {
-  "text": "Two seconds down. One second pause. Then up, with control.",
-  "ms": 5280
+  "text": "Lower the weight in two seconds. Pause where it's hardest.",
+  "ms": 4320
  },
  "form:1": {
-  "text": "Slow on the way down. Pause where it's hardest.",
-  "ms": 3680
+  "text": "No swinging, no bouncing. Just control.",
+  "ms": 3840
  },
  "form:2": {
   "text": "Breathe out as you push.",
@@ -246,5 +230,245 @@
  "quip:owned:3": {
   "text": "Proved it. Add a little.",
   "ms": 2080
+ },
+ "left": {
+  "text": "Left side first.",
+  "ms": 1760
+ },
+ "done": {
+  "text": "That's it. Nice work.",
+  "ms": 2000
+ },
+ "done:1": {
+  "text": "All done. Good work.",
+  "ms": 2080
+ },
+ "done:2": {
+  "text": "Done. Nicely moved.",
+  "ms": 2400
+ },
+ "next:couch": {
+  "text": "Next: couch stretch.",
+  "ms": 2080
+ },
+ "next:figure_four": {
+  "text": "Next: figure-four stretch.",
+  "ms": 2640
+ },
+ "next:seated_hamstring": {
+  "text": "Next: seated hamstring stretch.",
+  "ms": 2960
+ },
+ "next:standing_hip_flexor": {
+  "text": "Next: standing hip flexor stretch.",
+  "ms": 3040
+ },
+ "next:forward_fold": {
+  "text": "Next: standing forward fold.",
+  "ms": 2800
+ },
+ "next:calf_wall": {
+  "text": "Next: calf stretch.",
+  "ms": 2080
+ },
+ "next:supine_twist": {
+  "text": "Next: lying twist.",
+  "ms": 2320
+ },
+ "next:knees_to_chest": {
+  "text": "Next: knees to chest.",
+  "ms": 2400
+ },
+ "next:childs_pose": {
+  "text": "Next: child's pose.",
+  "ms": 2240
+ },
+ "next:chest_opener": {
+  "text": "Next: chest and shoulder opener.",
+  "ms": 2880
+ },
+ "next:lat_wall": {
+  "text": "Next: lat stretch on a wall.",
+  "ms": 2880
+ },
+ "next:cross_body": {
+  "text": "Next: cross-body shoulder stretch.",
+  "ms": 2960
+ },
+ "next:leg_swing": {
+  "text": "Next: leg swings.",
+  "ms": 2080
+ },
+ "next:bodyweight_squat": {
+  "text": "Next: bodyweight squat.",
+  "ms": 2560
+ },
+ "next:ball_shoulder": {
+  "text": "Next: ball on the wall.",
+  "ms": 2640
+ },
+ "next:band_pull_apart": {
+  "text": "Next: band pull-apart.",
+  "ms": 2480
+ },
+ "next:band_external_rotation": {
+  "text": "Next: band external rotation.",
+  "ms": 3120
+ },
+ "next:arm_circles": {
+  "text": "Next: arm circles.",
+  "ms": 2240
+ },
+ "next:wall_slide": {
+  "text": "Next: wall slide.",
+  "ms": 2080
+ },
+ "next:prone_y_raise": {
+  "text": "Next: lying y-raise.",
+  "ms": 2560
+ },
+ "next:scapular_pushup": {
+  "text": "Next: scapular push-up.",
+  "ms": 2480
+ },
+ "next:thread_needle": {
+  "text": "Next: thread the needle.",
+  "ms": 2240
+ },
+ "next:downward_dog": {
+  "text": "Next: downward dog.",
+  "ms": 2400
+ },
+ "next:low_lunge": {
+  "text": "Next: low lunge.",
+  "ms": 2080
+ },
+ "next:pigeon": {
+  "text": "Next: pigeon.",
+  "ms": 1840
+ },
+ "next:cobra": {
+  "text": "Next: cobra.",
+  "ms": 2000
+ },
+ "next:knee_circles": {
+  "text": "Next: knee circles.",
+  "ms": 2240
+ },
+ "next:hamstring_bounce": {
+  "text": "Next: hamstring bounces.",
+  "ms": 2480
+ },
+ "next:ankle_rock": {
+  "text": "Next: knee-to-wall ankle rocks.",
+  "ms": 3040
+ },
+ "next:frog": {
+  "text": "Next: frog stretch.",
+  "ms": 2240
+ },
+ "next:seated_twist": {
+  "text": "Next: seated twist.",
+  "ms": 2240
+ },
+ "next:goblet_hold": {
+  "text": "Next: goblet squat hold.",
+  "ms": 2640
+ },
+ "start:everyday": {
+  "text": "Everyday stretch.",
+  "ms": 1680
+ },
+ "finished:everyday": {
+  "text": "That's Everyday stretch done. Nice work.",
+  "ms": 3360
+ },
+ "start:daily": {
+  "text": "Daily.",
+  "ms": 960
+ },
+ "finished:daily": {
+  "text": "That's Daily done. Nice work.",
+  "ms": 2720
+ },
+ "start:daily_quick": {
+  "text": "Quick daily.",
+  "ms": 1280
+ },
+ "finished:daily_quick": {
+  "text": "That's Quick daily done. Nice work.",
+  "ms": 2960
+ },
+ "start:warmup_push": {
+  "text": "Push mobility.",
+  "ms": 1360
+ },
+ "finished:warmup_push": {
+  "text": "That's Push mobility done. Nice work.",
+  "ms": 3120
+ },
+ "start:warmup_pull": {
+  "text": "Pull mobility.",
+  "ms": 1440
+ },
+ "finished:warmup_pull": {
+  "text": "That's Pull mobility done. Nice work.",
+  "ms": 3120
+ },
+ "next:dead_hang": {
+  "text": "Next: dead hang.",
+  "ms": 2080
+ },
+ "next:scap_pullup": {
+  "text": "Next: scapular pull-up.",
+  "ms": 2480
+ },
+ "start:warmup_legs": {
+  "text": "Leg mobility.",
+  "ms": 1440
+ },
+ "finished:warmup_legs": {
+  "text": "That's Leg mobility done. Nice work.",
+  "ms": 3040
+ },
+ "start:yoga": {
+  "text": "Yoga flow.",
+  "ms": 1280
+ },
+ "finished:yoga": {
+  "text": "That's Yoga flow done. Nice work.",
+  "ms": 3120
+ },
+ "start:kung_fu": {
+  "text": "Kung fu mobility.",
+  "ms": 1760
+ },
+ "finished:kung_fu": {
+  "text": "That's Kung fu mobility done. Nice work.",
+  "ms": 3360
+ },
+ "start:animal": {
+  "text": "Animal.",
+  "ms": 880
+ },
+ "finished:animal": {
+  "text": "That's Animal done. Nice work.",
+  "ms": 2800
+ },
+ "next:back_bend": {
+  "text": "Next: back bend.",
+  "ms": 2080
+ },
+ "next:alligator_crawl": {
+  "text": "Next: alligator crawl.",
+  "ms": 2400
+ },
+ "next:cobra_pushup": {
+  "text": "Next: cobra push-up.",
+  "ms": 2240
+ },
+ "next:turkish_get_up": {
+  "text": "Next: turkish get-up.",
+  "ms": 2240
  }
 }
