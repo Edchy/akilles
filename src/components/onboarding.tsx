@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Asset } from "expo-asset";
 import {
   Animated,
   Easing,
@@ -621,8 +622,10 @@ function Welcome({ onBegin, onFilm }: { onBegin: () => void; onFilm: () => void 
   const { width } = useWindowDimensions();
   // Edge to edge: the group is the page's picture, not an illustration in it.
   const side = Math.min(width, COLUMN);
-  const { width: w, height: h } = Image.resolveAssetSource(TOGETHER);
-  const tall = (side * h) / w;
+  // Its shape from the asset itself, the same on the phone and the web
+  // (Image.resolveAssetSource is phone-only: the web page went blank).
+  const { width: w, height: h } = Asset.fromModule(TOGETHER);
+  const tall = w && h ? (side * h) / w : side * 0.77;
   const size = side * NAME.size;
   return (
     <>
