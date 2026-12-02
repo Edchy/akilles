@@ -294,7 +294,7 @@ const SETUP_SECONDS: Record<string, number> = {
   // No extra wait for the dead hang: it opens the routine, and its name and
   // the count-in already give the moment to step up to the bar.
   // Straight after the dead hang: the hands need a rest before the bar again.
-  scap_pullup: 25,
+  scap_pullup: 15,
   band_pull_apart: 10,
   band_external_rotation: 10,
   goblet_hold: 15,

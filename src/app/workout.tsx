@@ -3027,6 +3027,14 @@ function MobilityDeck({
   // The move whose name was said as you arrived, waiting for a tap; and
   // whether the tap that started it was just now, so it counts straight in.
   const announced = useRef<number | null>(null);
+  // The routine's own name: said as it is first reached, never again on this
+  // visit — not going back to the first move, nor coming back to the card.
+  const nameSaid = useRef(false);
+  const nameOnce = (): string[] => {
+    if (nameSaid.current || page !== 0 || !fresh || !shipped) return [];
+    nameSaid.current = true;
+    return [`start:${shipped}`];
+  };
   const tapped = useRef(false);
   // Moved on or back by hand: a sound belongs to the move it started on, so
   // the voice stops, and a count-in already timed for that move never comes.
@@ -3126,13 +3134,15 @@ function MobilityDeck({
   // Arriving at a routine that is not going: its name and the move's, and
   // that it waits for you — then nothing until a tap. Said once a visit.
   useEffect(() => {
-    if (!cardActive || flowing || held || done || running || announced.current === page) return;
+    if (!cardActive || guiding || flowing || held || done || running || announced.current === page) return;
     const timer = setTimeout(() => {
       announced.current = page;
-      sayAll([...(page === 0 && fresh && shipped ? [`start:${shipped}`] : []), ...introOf(move), "ready"]);
+      // Back on a move's second side: its name, without "left side first".
+      const name = here?.side ? [`next:${pictureOf(move)}`] : introOf(move);
+      sayAll([...nameOnce(), ...name, "ready"]);
     }, ARRIVE_MS);
     return () => clearTimeout(timer);
-  }, [cardActive, flowing, held, done, page]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cardActive, guiding, flowing, held, done, page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!waiting) return;
@@ -3141,17 +3151,24 @@ function MobilityDeck({
     tapped.current = false;
     // The routine's name as it starts, then the move's; a side switch says
     // so. Not again for a move already named as you arrived.
+    const named = announced.current === page;
+    // Named once: back on this move later, by hand, it is named again.
+    announced.current = null;
+    // A tap means you are in place: no names, just the count (a side switch
+    // still says so).
     const lines = turned
       ? [variant("switch", seed)]
-      : announced.current === page
+      : named || byTap
         ? []
-        : [...(page === 0 && fresh && shipped ? [`start:${shipped}`] : []), ...introOf(move)];
+        : [...nameOnce(), ...introOf(move)];
     const line = lines.join("|");
     // Only on arriving at a move or a side, not on carrying on after a pause;
     // and not again if it was said ahead, as the last move ended.
     const ahead = said.current?.line === line ? said.current : null;
     said.current = null;
-    const intro = !(turned || fresh) ? 0 : ahead ? Math.max(0, ahead.until - Date.now()) : sayAllMs(lines);
+    // Said ahead, it is waited out whatever the move; said now, only on a
+    // fresh move or side.
+    const intro = ahead ? Math.max(0, ahead.until - Date.now()) : turned || fresh ? sayAllMs(lines) : 0;
     if (intro && !ahead) sayAll(lines);
     const count = sayMs("go");
     // Arriving at a move that needs setting up (a bar, a band, a bell) waits
@@ -3264,6 +3281,11 @@ function MobilityDeck({
     if (guiding === wasGuiding.current) return;
     wasGuiding.current = guiding;
     if (guiding) {
+      // Reading how to do it: whatever was being said stops, and the move is
+      // named again once it is closed.
+      hush();
+      said.current = null;
+      announced.current = null;
       resumeAfterHow.current = flowing && !held;
       if (!resumeAfterHow.current) return;
       setFlowing(false);
@@ -3405,9 +3427,11 @@ function MobilityDeck({
   const startsIn = startsAt === null ? null : Math.max(1, Math.ceil((startsAt - now) / 1000));
   const status = running || done || held
     ? ""
-    : turned
+    : !flowing && !startsIn
+      ? "Tap to start"
+      : turned
       ? startsIn ? `Right side in ${startsIn}` : "Now your right side"
-      : startsIn ? `Starts in ${startsIn}` : flowing ? "Get into position" : "Tap to start";
+      : startsIn ? `Starts in ${startsIn}` : "Get into position";
 
   // The moves as a stack: the one on top, the next under it, and the one
   // after, ready. Each keeps its key as it rises, so its picture is never
