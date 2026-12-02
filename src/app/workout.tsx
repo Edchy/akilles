@@ -1298,7 +1298,8 @@ function WorkoutCard({
           const current = i === active.cursor;
           // Read at a glance: done is a solid band in its clay, struck
           // through, with a tick; the one you are on is white with an
-          // outline and says so; the rest are plain.
+          // outline, its name in bold; the rest are plain. No "Now" beside it:
+          // the outline says it, and the word cut long names short.
           return (
             <Pressable
               key={i}
@@ -1332,11 +1333,7 @@ function WorkoutCard({
               >
                 {cardName(state, i)}
               </WholeText>
-              {current ? (
-                <Text style={{ color: colors.text, fontFamily: fonts.uiSemibold, fontSize: font.small.fontSize }}>Now</Text>
-              ) : done ? (
-                <Icon name="check" size={20} color={colors.text} />
-              ) : null}
+              {done && !current ? <Icon name="check" size={20} color={colors.text} /> : null}
             </Pressable>
           );
         })}
