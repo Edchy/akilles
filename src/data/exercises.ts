@@ -557,9 +557,9 @@ export const EXERCISES: Exercise[] = [
   { id: "double_kb_front_squat", name: "Double KB front squat", patterns: ["squat"], autoSelect: false, increment: 4, perHand: true, startWeight: 12,
     cue: "Both bells in the rack, elbows under them. Hips drop straight down.", aliases: ["double kettlebell front squat", "kettlebell front squat"] },
   // Kettlebell Flow's one-bell lifts — see `data/plans.ts`.
-  { id: "kb_single_leg_rdl", name: "One-arm, one-leg KB deadlift", patterns: ["hinge", "hamstrings"], autoSelect: false, increment: 4, startWeight: 8,
+  { id: "kb_single_leg_rdl", name: "One-leg KB deadlift", patterns: ["hinge", "hamstrings"], autoSelect: false, increment: 4, startWeight: 8,
     cue: "One bell, in the hand opposite the standing leg. Hips square.",
-    aliases: ["single leg kettlebell deadlift", "single arm single leg deadlift", "kettlebell single leg rdl", "kb single leg rdl"] },
+    aliases: ["single leg kettlebell deadlift", "single arm single leg deadlift", "one-arm, one-leg kb deadlift", "kettlebell single leg rdl", "kb single leg rdl"] },
   // Marched with high knees, forward and back. A minute each side, every set:
   // the bell gets heavier, the minute stays.
   { id: "kb_suitcase_carry", name: "KB suitcase carry", patterns: ["carry", "abs"], movements: ["carry", "lateral_stability"], muscles: ["forearms", "obliques"],
