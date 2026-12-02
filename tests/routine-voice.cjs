@@ -147,6 +147,11 @@ function pull(script) {
   mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: 0 });
   const r = routine("warmup_pull");
   const m = mount({ routine: r, barSpace: 0, completed: r.moves.map(() => false), steps: [], onStep() {}, onFinish() {}, onDone() {} });
+  // It waits for you: its name and the first move's, then nothing until a tap.
+  run(20);
+  assert.deepEqual(said.map(([, l]) => l), ["start:warmup_pull + next:dead_hang + ready"], log());
+  said.push([Date.now(), "--- tap to start"]);
+  tapTarget(m).onPress();
   script(m);
   const out = said.map(([t, l]) => ({ t, l, end: t + chime.sayAllMs(l.split(" + ")) }));
   mock.timers.reset();
@@ -163,13 +168,14 @@ const countInsClear = (out) => {
   }
 };
 
-test("pull mobility by ear: a count-in for every hold, never on top of a line, the hang straight away", () => {
+test("pull mobility by ear: waits for a tap, then a count-in for every hold, never on top of a line", () => {
   const out = pull(() => run(240));
   const holds = 1 + 1 + 2; // the hang, the scapular pull-up, thread the needle on each side
   assert.equal(out.filter((e) => e.l === "go").length, holds, log());
   countInsClear(out);
-  // The routine's name, the hang's, and the count: no waiting about at the bar.
-  assert.ok(out.find((e) => e.l === "go").t < 9000, log());
+  // Tapped: you are at the bar, so straight to the count.
+  const tap = out.find((e) => e.l === "--- tap to start").t;
+  assert.ok(out.find((e) => e.l === "go").t - tap < 1000, log());
   assert.equal(out.at(-1).l, "finished:warmup_pull");
 });
 
@@ -181,14 +187,14 @@ for (const [name, at] of [["the scapular pull-up's wait", 70], ["the scapular pu
       card(m).onNext();
       run(60);
     });
-    const after = out.filter((e) => e.t >= at * 1000);
+    const after = out.filter((e) => e.t >= out.find((p) => p.l === "--- next").t);
     assert.ok(after.some((e) => e.l.startsWith("next:thread_needle")), log());
     assert.equal(after.filter((e) => e.l === "go").length, 2, log());
     countInsClear(out);
   });
 }
 
-test("pull mobility: paused while the move is named and carried on, the count comes once", () => {
+test("pull mobility: paused in the count-in and carried on, it counts in again, once", () => {
   const out = pull((m) => {
     run(2);
     tapTarget(m).onPress();
@@ -197,6 +203,7 @@ test("pull mobility: paused while the move is named and carried on, the count co
     run(30);
   });
   assert.ok(out.some((e) => e.l === "paused"));
-  assert.equal(out.filter((e) => e.l === "go" && e.t < 30000).length, 1, log());
+  const resumed = out.find((e) => e.l === "paused").t;
+  assert.equal(out.filter((e) => e.l === "go" && e.t > resumed && e.t < resumed + 30000).length, 1, log());
   countInsClear(out);
 });

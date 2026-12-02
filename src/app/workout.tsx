@@ -2912,6 +2912,12 @@ function HoldSets({
  */
 const CHANGE_SECONDS = 5;
 
+/** Tapped to start: you are in place, so only the count — or, with no voice, this long. */
+const TAP_START_SECONDS = 3;
+
+/** A beat after a routine's card arrives before it says what is first, so a swipe past it stays quiet. */
+const ARRIVE_MS = 600;
+
 /** The quiet between what is said arriving at a move and its count-in. */
 const COUNT_BREATH_MS = 500;
 
@@ -3018,6 +3024,10 @@ function MobilityDeck({
   const leftSaid = useRef(false);
   // A line said ahead, as the last move ended: which, and when it is over.
   const said = useRef<{ line: string; until: number } | null>(null);
+  // The move whose name was said as you arrived, waiting for a tap; and
+  // whether the tap that started it was just now, so it counts straight in.
+  const announced = useRef<number | null>(null);
+  const tapped = useRef(false);
   // Moved on or back by hand: a sound belongs to the move it started on, so
   // the voice stops, and a count-in already timed for that move never comes.
   const epoch = useRef(0);
@@ -3059,6 +3069,8 @@ function MobilityDeck({
       hush();
       said.current = null;
     }
+    // Back on it later, it says where it is again and waits for a tap.
+    announced.current = null;
     setFlowing(false);
     if (!running) return;
     setHere({ left: Math.max(0, (running.endAt - Date.now()) / 1000) });
@@ -3070,11 +3082,9 @@ function MobilityDeck({
     if (wasOnTop.current) hush();
   }, []);
 
-  // No button to start it: on top, the routine starts by itself — unless it
-  // was paused by a tap.
-  useEffect(() => {
-    if (cardActive && !held && !flowing && !done) setFlowing(true);
-  }, [cardActive, held, flowing, done, page]);
+  // Never by itself: arriving at a routine, you may still be on your way to
+  // the bar or the mat, so it waits for a tap (see `announced`). Once
+  // started, each move follows the last by itself.
 
   const setHere = (patch: Partial<{ side: number; left: number }>, p = page) =>
     setAt((all) => all.map((a, i) => (i === p ? { ...a, ...patch } : a)));
@@ -3113,12 +3123,29 @@ function MobilityDeck({
     const tick = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(tick);
   }, [startsAt]);
+  // Arriving at a routine that is not going: its name and the move's, and
+  // that it waits for you — then nothing until a tap. Said once a visit.
+  useEffect(() => {
+    if (!cardActive || flowing || held || done || running || announced.current === page) return;
+    const timer = setTimeout(() => {
+      announced.current = page;
+      sayAll([...(page === 0 && fresh && shipped ? [`start:${shipped}`] : []), ...introOf(move), "ready"]);
+    }, ARRIVE_MS);
+    return () => clearTimeout(timer);
+  }, [cardActive, flowing, held, done, page]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!waiting) return;
-    // The routine's name as it starts, then the move's; a side switch says so.
+    // Started by a tap: you are in place, so straight to the count.
+    const byTap = tapped.current;
+    tapped.current = false;
+    // The routine's name as it starts, then the move's; a side switch says
+    // so. Not again for a move already named as you arrived.
     const lines = turned
       ? [variant("switch", seed)]
-      : [...(page === 0 && fresh && shipped ? [`start:${shipped}`] : []), ...introOf(move)];
+      : announced.current === page
+        ? []
+        : [...(page === 0 && fresh && shipped ? [`start:${shipped}`] : []), ...introOf(move)];
     const line = lines.join("|");
     // Only on arriving at a move or a side, not on carrying on after a pause;
     // and not again if it was said ahead, as the last move ended.
@@ -3129,7 +3156,7 @@ function MobilityDeck({
     const count = sayMs("go");
     // Arriving at a move that needs setting up (a bar, a band, a bell) waits
     // longer; a switch of sides is the usual moment.
-    const change = fresh && !turned ? Math.max(CHANGE_SECONDS, setupOf(move)) : CHANGE_SECONDS;
+    const change = byTap ? TAP_START_SECONDS : fresh && !turned ? Math.max(CHANGE_SECONDS, setupOf(move)) : CHANGE_SECONDS;
     // A breath between the words and the count-in, so "three, two, one"
     // never starts on the tail of a line a phone was slow to begin.
     const gap = Math.max(change * 1000, intro + (intro ? COUNT_BREATH_MS : 0) + count);
@@ -3226,6 +3253,7 @@ function MobilityDeck({
 
   /** Carry on after a pause: straight on, with the count-in if there is one. */
   const start = () => {
+    tapped.current = true;
     setHeld(false);
     setFlowing(true);
   };
@@ -3368,7 +3396,7 @@ function MobilityDeck({
     ? { hint: "Tap to pause", onPress: pause }
     : done
       ? { hint: last ? "Tap to finish" : "Tap for the next move", onPress: () => throwAway() }
-      : { hint: "Tap to carry on", onPress: start };
+      : { hint: held ? "Tap to carry on" : "Tap to start", onPress: start };
   // Under the clock: what is happening now, when there is something to say;
   // otherwise the breath, where the picture keeps one.
   // One short line: there is room for one, over the move's own words.
@@ -3379,7 +3407,7 @@ function MobilityDeck({
     ? ""
     : turned
       ? startsIn ? `Right side in ${startsIn}` : "Now your right side"
-      : startsIn ? `Starts in ${startsIn}` : "Get into position";
+      : startsIn ? `Starts in ${startsIn}` : flowing ? "Get into position" : "Tap to start";
 
   // The moves as a stack: the one on top, the next under it, and the one
   // after, ready. Each keeps its key as it rises, so its picture is never

@@ -494,5 +494,9 @@
  "honest:250": {
   "text": "Two hundred and fifty honest sets. That's who you are now.",
   "ms": 4480
+ },
+ "ready": {
+  "text": "Tap the screen when you're ready.",
+  "ms": 2000
  }
 }

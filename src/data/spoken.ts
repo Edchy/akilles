@@ -157,6 +157,8 @@ export const LINES: Record<string, string> = {
   ...Object.fromEntries(Object.entries(HONEST_LINES).map(([n, line]) => [`honest:${n}`, line])),
   paused: "Paused.",
   left: "Left side first.",
+  // A routine waits for a tap to start, so you can get to the bar first.
+  ready: "Tap the screen when you're ready.",
   done: "That's it. Nice work.",
   "done:1": "All done. Good work.",
   "done:2": "Done. Nicely moved.",
