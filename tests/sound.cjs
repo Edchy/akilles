@@ -53,3 +53,20 @@ test("the player hears when the level changes, once", () => {
   assert.deepEqual(heard, ["off", "voice"]);
   assert.equal(level.soundLevel(), "chimes");
 });
+
+test("the line said after a lift is the line shown, and every spoken moment has its words", () => {
+  const spoken = load("@/data/spoken");
+  const voice = load("@/data/voice");
+  for (const say of Object.keys(spoken.OUTCOME_LINES)) {
+    for (const seed of ["1:0", "1:3", "1733000000000:7"]) {
+      assert.equal(spoken.LINES[spoken.quipKey(say, seed)], voice.pickLine(spoken.OUTCOME_LINES[say], seed));
+    }
+  }
+  for (const keys of Object.values(spoken.VARIANTS)) for (const k of keys) assert.ok(spoken.LINES[k], k);
+  for (const id of Object.keys(spoken.PUNS)) assert.ok(spoken.LINES[`pun:${id}`], id);
+  // A pun sometimes, never always: the plain line is the usual one.
+  const said = Array.from({ length: 300 }, (_, i) => spoken.fifteenLeft("dead_hang", `s${i}`));
+  const puns = said.filter((k) => k === "pun:dead_hang").length;
+  assert.ok(puns > 50 && puns < 150, `${puns} of 300`);
+  assert.ok(said.every((k) => spoken.LINES[k]));
+});

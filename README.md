@@ -35,7 +35,7 @@ week. They are a starting point, not a fixture — see
 | 2 | **Pull** · back, arms | lat pulldown `3x` · seated cable row `3x` · face pull `3x` | DB curl `3x` · plank `2x` |
 | 3 | **Legs** · legs, hips | goblet squat `3x` · DB Romanian deadlift `3x` · leg press `3x` · leg curl `3x` | |
 
-Every lift climbs **6 → 8 → 10 → 12** reps — except the small muscles:
+Every lift climbs **6 → 8 → 10** reps, then the weight goes up — however big the step to the next one — except the small muscles:
 triceps, biceps, shoulders, calves and core climb **10 → 12 → 14**, since
 they do their best work on ten reps or more. Dips and close-grip bench are
 presses first, so they keep their six; planks keep their 30–60 seconds. Abs

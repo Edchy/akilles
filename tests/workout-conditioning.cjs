@@ -117,6 +117,41 @@ test("swapping mid-session is for today only", () => {
   assert.equal(workout(state, "legs").mobility, undefined);
 });
 
+test("a routine you have changed still follows the app's updates to every move you did not touch", () => {
+  let state = fresh();
+  const daily = () => conditioning.mobilityById("daily");
+  const shipped = conditioning.MOBILITY.find((r) => r.id === "daily").moves.find((m) => m.id === "hip_ir");
+
+  // Changing one hold does not freeze the others.
+  state = store.nudgeHold(state, "daily", "hip_switch", 1);
+  const ir = daily().moves.find((m) => m.id === "hip_ir");
+  assert.equal(ir.seconds, shipped.seconds);
+  assert.equal(!!ir.perSide, !!shipped.perSide);
+  assert.equal(ir.cue, shipped.cue);
+
+  // A copy saved by an older app: the app's version wins, except what you set.
+  const old = { ...shipped, seconds: 30, perSide: true, reps: 8, cue: "an old cue" };
+  state = { ...state, mobilityEdits: { daily: { moves: [
+    { ...old, mine: {} },
+    { ...old, id: "hip_ir_timed", stretch: "hip_ir", seconds: 90, mine: { time: true } },
+  ] } } };
+  conditioning.setMobilityEdits(state.mobilityEdits);
+  const [untouched, timed] = daily().moves;
+  assert.deepEqual([untouched.seconds, !!untouched.perSide, untouched.cue], [shipped.seconds, !!shipped.perSide, shipped.cue]);
+  assert.deepEqual([timed.seconds, !!timed.perSide, timed.cue], [90, !!shipped.perSide, shipped.cue]);
+
+  // Saved before anything was marked as yours: what differs is kept, so nothing you set is lost.
+  conditioning.setMobilityEdits({ daily: { moves: [{ ...shipped, seconds: 90 }] } });
+  assert.equal(daily().moves[0].seconds, 90);
+  conditioning.setMobilityEdits({});
+});
+
+test("the warm-up dead hang grows to a minute and no further", () => {
+  const pull = conditioning.mobilityById("warmup_pull");
+  const state = { ...fresh(), drills: { dead_hang: 110 } };
+  assert.equal(store.withDrills(state, pull).moves.find((m) => m.id === "dead_hang").seconds, 60);
+});
+
 test("editing the everyday stretch keeps the changes beside it, and putting it back undoes them", () => {
   let state = fresh();
   const everyday = () => conditioning.mobilityById("everyday");

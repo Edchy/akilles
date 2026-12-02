@@ -2751,9 +2751,6 @@ const verdictFor = (state: SessionState, item: Item): Verdict | null => {
   if (after.weight !== before.weight) {
     return { outcome, say: before.reloading ? "owned" : "hit", fact: `Up to ${weight} next time.`, up: weight };
   }
-  if ((after.extra ?? 0) > (before.extra ?? 0)) {
-    return { outcome, say: "hit", fact: `${target} next time, on the same ${weight}. Then the next weight.`, up: target };
-  }
   if (after.rung === before.rung) {
     // At the top with nowhere further to go: the same again, which is the point.
     const again = exercise.holds && after.weight > 0 ? `${target} with a ${weight}` : target;
@@ -3894,7 +3891,8 @@ export const withDrills = (state: SessionState, routine: MobilityRoutine): Mobil
   routine.moves.some((m) => state.drills?.[pictureOf(m)] !== undefined)
     ? { ...routine, moves: routine.moves.map((m) => {
         const seconds = state.drills?.[pictureOf(m)];
-        return seconds !== undefined && GROWS[pictureOf(m)] ? { ...m, seconds } : m;
+        const grows = GROWS[pictureOf(m)];
+        return seconds !== undefined && grows ? { ...m, seconds: Math.min(seconds, grows.to) } : m;
       }) }
     : routine;
 
@@ -4103,12 +4101,14 @@ export const nudgeHold = (
   editHolds(state, routineId, (moves) =>
     moves.map((m) => {
       if (m.id !== holdId) return m;
+      const mine = { ...m.mine, time: true as const };
       if (m.reps) {
         const reps = Math.max(REPS_RANGE_MOVE.min, Math.min(REPS_RANGE_MOVE.max, m.reps + direction));
-        return { ...m, reps, seconds: secondsFor(reps) };
+        return { ...m, reps, seconds: secondsFor(reps), mine };
       }
       return {
         ...m,
+        mine,
         seconds: Math.max(
           HOLD_RANGE.min,
           Math.min(HOLD_RANGE.max, Math.round(m.seconds / HOLD_STEP) * HOLD_STEP + HOLD_STEP * direction),
@@ -4127,7 +4127,8 @@ export const setHoldSides = (
     moves.map((m) => {
       if (m.id !== holdId) return m;
       const { perSide: _old, ...rest } = m;
-      return perSide ? { ...rest, perSide: true } : rest;
+      const mine = { ...m.mine, sides: true as const };
+      return perSide ? { ...rest, perSide: true, mine } : { ...rest, mine };
     }),
   );
 

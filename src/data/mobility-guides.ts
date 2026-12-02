@@ -252,7 +252,7 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
   hip_ir: checked(["Sit", "Knee in", "Back out"], [
     "Sit on the floor, knees bent, feet flat and wide apart, wider than your hips. Hands on the floor behind you, chest tall.",
     "Keep one foot planted and fold that knee in toward the other foot, slowly, as far as it goes on its own. Most people only get a little way: that is normal.",
-    "Bring it back up, then the other leg. Slow, one knee at a time, the chest staying tall.",
+    "Bring it back up, then the other leg: left, right, left, right. Slow, one knee at a time, the chest staying tall.",
   ], "Forcing the knee down with your hands, or letting the foot roll. The leg does it alone; stop at once if the knee hurts.", [prehabIR, hingeIR, pelotonIR]),
   hip_opener: checked(["Sit in 90/90", "Lift the back knee", "Rise up"], [
     "Sit in the 90/90: one shin across in front, the other leg out to the side, its shin behind. Hands together at the chest.",

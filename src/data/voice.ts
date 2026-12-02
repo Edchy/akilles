@@ -14,63 +14,8 @@
  * under about fifty characters.
  */
 
-export type Outcome = "hit" | "miss" | "drop";
-
-/**
- * Which list answers a lift. A hit that starts a reload, or finishes one,
- * gets its own: those are the moments the philosophy is easiest to say.
- */
-export type Say = Outcome | "reload" | "owned";
-
-/** After the last circle is filled: how that exercise went. */
-export const OUTCOME_LINES: Record<Say, string[]> = {
-  hit: [
-    "Owned, not borrowed.",
-    "Slow and clean. That's the flex.",
-    "Tension feeds the muscle. Momentum feeds the ego.",
-    "Felt every rep? Then every rep counted.",
-    "Light enough to own. Heavy enough to grow.",
-    "Control is the hard part. You did the hard part.",
-    "The muscle can't read the plate. It felt that.",
-    "Less weight, still stronger. That's doing it right.",
-    "Clean reps. The ego is sulking.",
-    "No swing, no bounce. Lovely.",
-  ],
-  miss: [
-    "Honest count. The bar respects that.",
-    "Six owned beats eight swung.",
-    "You stopped when the form did. That's the skill.",
-    "A clean miss beats a dirty rep.",
-    "The reps you didn't cheat are the ones that count.",
-    "Fewer, but cleaner. That's the job.",
-    "The weight won the round. Your form didn't lose.",
-    "No ego reps. Respect.",
-  ],
-  drop: [
-    "Lighter. Now own it.",
-    "Ego check. The muscle doesn't mind.",
-    "Less weight, better reps. Not a step back.",
-    "Lighter is how you get heavier.",
-    "The plate gets smaller. The standard doesn't.",
-    "That weight wrote cheques your form couldn't cash.",
-    "Back off, lock in.",
-  ],
-  reload: [
-    "You climbed. Now own it.",
-    "Two steps up. Prove you own them.",
-    "Heavy enough. Now make it boring.",
-    "The weight stays. The standard goes up.",
-    "Same weight, slower. That's where it sticks.",
-    "The ego wants more. You get better.",
-  ],
-  owned: [
-    "Owned. Now you've earned the next one.",
-    "That weight is yours now. Up you go.",
-    "Proved it twice. Add a little.",
-    "That's what owning it looks like.",
-    "Earned, not borrowed. Next plate.",
-  ],
-};
+export { OUTCOME_LINES, pickIndex, type Outcome, type Say } from "@/data/spoken";
+import { pickIndex } from "@/data/spoken";
 
 /**
  * The Today screen, under the workout. Which list depends on where you are:
@@ -169,9 +114,6 @@ export type FinishedMood = keyof typeof FINISHED_LINES;
  * moment always says the same thing — going Back and forward again does not
  * reshuffle it — while the next exercise or session says something else.
  */
-export const pickLine = (lines: readonly string[], seed: string): string => {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
-  return lines[Math.abs(h) % lines.length];
-};
+export const pickLine = (lines: readonly string[], seed: string): string => lines[pickIndex(lines.length, seed)];
+
 

@@ -72,8 +72,8 @@
   "ms": 3120
  },
  "next:hip_ir": {
-  "text": "Next: seated hip internal rotation. Left side first.",
-  "ms": 4880
+  "text": "Next: seated hip internal rotation. Left and right, in turn.",
+  "ms": 5840
  },
  "form:0": {
   "text": "Two seconds down. One second pause. Then up, with control.",
@@ -94,5 +94,157 @@
  "form:4": {
   "text": "Clean reps only. Leave the ego at the door.",
   "ms": 3520
+ },
+ "switch:1": {
+  "text": "Other side.",
+  "ms": 1120
+ },
+ "switch:2": {
+  "text": "And the other side.",
+  "ms": 1440
+ },
+ "halfway:1": {
+  "text": "Halfway there.",
+  "ms": 1360
+ },
+ "halfway:2": {
+  "text": "Half done.",
+  "ms": 1120
+ },
+ "left15": {
+  "text": "Fifteen seconds.",
+  "ms": 1600
+ },
+ "left15:1": {
+  "text": "Fifteen to go.",
+  "ms": 1600
+ },
+ "left15:2": {
+  "text": "Last fifteen.",
+  "ms": 1520
+ },
+ "pun:dead_hang": {
+  "text": "Hang in there.",
+  "ms": 1120
+ },
+ "pun:downward_dog": {
+  "text": "Good dog.",
+  "ms": 1120
+ },
+ "pun:childs_pose": {
+  "text": "Officially, a nap.",
+  "ms": 1920
+ },
+ "pun:goblet_hold": {
+  "text": "Sit tight.",
+  "ms": 1040
+ },
+ "quip:hit:0": {
+  "text": "Owned, not borrowed.",
+  "ms": 2080
+ },
+ "quip:hit:1": {
+  "text": "Slow and clean. That's the flex.",
+  "ms": 3360
+ },
+ "quip:hit:2": {
+  "text": "No swing, no bounce. Lovely.",
+  "ms": 3040
+ },
+ "quip:hit:3": {
+  "text": "Clean reps. The ego is sulking.",
+  "ms": 3360
+ },
+ "quip:hit:4": {
+  "text": "Felt every rep? They all counted.",
+  "ms": 3040
+ },
+ "quip:hit:5": {
+  "text": "Smooth. Like butter.",
+  "ms": 2560
+ },
+ "quip:hit:6": {
+  "text": "That's how it's done.",
+  "ms": 1600
+ },
+ "quip:hit:7": {
+  "text": "Control. Nailed it.",
+  "ms": 2080
+ },
+ "quip:miss:0": {
+  "text": "Honest count. Respect.",
+  "ms": 2400
+ },
+ "quip:miss:1": {
+  "text": "You stopped when the form did. Smart.",
+  "ms": 2880
+ },
+ "quip:miss:2": {
+  "text": "A clean miss beats a dirty rep.",
+  "ms": 2560
+ },
+ "quip:miss:3": {
+  "text": "Fewer, but cleaner.",
+  "ms": 2000
+ },
+ "quip:miss:4": {
+  "text": "No ego reps. Nice.",
+  "ms": 2640
+ },
+ "quip:miss:5": {
+  "text": "The weight won this round. Next time.",
+  "ms": 2880
+ },
+ "quip:drop:0": {
+  "text": "Lighter. Now own it.",
+  "ms": 2480
+ },
+ "quip:drop:1": {
+  "text": "Ego check. The muscle doesn't mind.",
+  "ms": 2880
+ },
+ "quip:drop:2": {
+  "text": "Lighter is how you get heavier.",
+  "ms": 2560
+ },
+ "quip:drop:3": {
+  "text": "Less weight, better reps.",
+  "ms": 2240
+ },
+ "quip:drop:4": {
+  "text": "Back off, lock in.",
+  "ms": 2080
+ },
+ "quip:reload:0": {
+  "text": "You climbed. Now own it.",
+  "ms": 2560
+ },
+ "quip:reload:1": {
+  "text": "Same weight, slower. That's where it sticks.",
+  "ms": 3680
+ },
+ "quip:reload:2": {
+  "text": "Heavy enough. Now make it boring.",
+  "ms": 3360
+ },
+ "quip:reload:3": {
+  "text": "Two steps up. Prove it.",
+  "ms": 2400
+ },
+ "quip:owned:0": {
+  "text": "Owned. Next plate.",
+  "ms": 2080
+ },
+ "quip:owned:1": {
+  "text": "That weight is yours now.",
+  "ms": 2080
+ },
+ "quip:owned:2": {
+  "text": "Earned, not borrowed. Up you go.",
+  "ms": 3120
+ },
+ "quip:owned:3": {
+  "text": "Proved it. Add a little.",
+  "ms": 2080
  }
 }

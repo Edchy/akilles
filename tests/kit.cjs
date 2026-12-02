@@ -142,43 +142,29 @@ test("with only some weights, a step up goes to the next one there is", () => {
   assert.equal(after.rung, 0);
 });
 
-test("before a big jump, the lift climbs past the ladder two reps at a time, then jumps", () => {
-  // A 10 and a 16 kg bell: 10, then 12 and 14 reps on the 10, then the 16 at 6.
+test("a big jump is still the next weight: 10 reps on the 10 kg bell, then the 16", () => {
+  // No climbing past the ladder to put the jump off: the top is the top.
   const ex = exercises.byId("kb_goblet_squat");
   const ladder = prog.ladderOf(ex, SCHEME);
-  let st = { exerciseId: "kb_goblet_squat", weight: 10, rung: ladder.length - 1, downStreak: 0, deloads: 0 };
-  const seen = [];
-  for (let i = 0; i < 3; i++) {
-    const due = prog.prescribe(st, SCHEME, 3).reps;
-    seen.push(due);
-    st = prog.applyResult(st, SCHEME, [due, due, due], Date.now(), [10, 16]);
-  }
-  assert.deepEqual(seen, [10, 12, 14]);
-  assert.equal(st.weight, 16);
-  assert.equal(st.rung, 0);
-  assert.equal(st.extra, undefined);
-  assert.equal(prog.prescribe(st, SCHEME, 3).reps, ladder[0]);
+  const st = { exerciseId: "kb_goblet_squat", weight: 10, rung: ladder.length - 1, downStreak: 0, deloads: 0 };
+  const top = prog.prescribe(st, SCHEME, 3).reps;
+  assert.equal(top, ladder[ladder.length - 1]);
+  const after = prog.applyResult(st, SCHEME, [top, top, top], Date.now(), [10, 16]);
+  assert.equal(after.weight, 16);
+  assert.equal(after.rung, 0);
+  assert.equal(prog.prescribe(after, SCHEME, 3).reps, ladder[0]);
 });
 
-test("short twice past the ladder, two reps come off before anything else", () => {
-  const st = { exerciseId: "kb_goblet_squat", weight: 10, rung: 2, extra: 4, downStreak: 1, deloads: 0 };
-  const after = prog.applyResult(st, SCHEME, [12, 11, 10], Date.now(), [10, 16]);
-  assert.equal(after.weight, 10);
-  assert.equal(after.rung, 2);
-  assert.equal(after.extra, 2);
-  assert.equal(after.deloads, 0);
-});
-
-test("at a gym nothing climbs past the ladder", () => {
-  const st = { exerciseId: "goblet_squat", weight: 20, rung: 2, downStreak: 0, deloads: 0 };
-  const top = prog.ladderOf(exercises.byId("goblet_squat"), SCHEME)[2];
-  assert.equal(prog.applyResult(st, SCHEME, [top, top, top], Date.now()).extra, undefined);
+test("an old save's reps past the ladder are ignored and dropped", () => {
+  const ladder = prog.ladderOf(exercises.byId("kb_goblet_squat"), SCHEME);
+  const st = { exerciseId: "kb_goblet_squat", weight: 10, rung: 2, extra: 4, downStreak: 0, deloads: 0 };
+  assert.equal(prog.prescribe(st, SCHEME, 3).reps, ladder[ladder.length - 1]);
+  const after = prog.applyResult(st, SCHEME, [8, 8, 8], Date.now(), [10, 16]);
+  assert.equal(after.extra, undefined);
 });
 
 test("topped out at the heaviest bell, the lift stays at the top and counts as outgrown", () => {
-  // Already climbed as far past the ladder as it goes.
-  const ladder = prog.ladderOf(exercises.byId("kb_goblet_squat"), SCHEME);
-  const st = { exerciseId: "kb_goblet_squat", weight: 10, rung: 2, extra: prog.extraCap(ladder), downStreak: 0, deloads: 0 };
+  const st = { exerciseId: "kb_goblet_squat", weight: 10, rung: 2, downStreak: 0, deloads: 0 };
   const top = prog.prescribe(st, SCHEME, 3).reps;
   const after = prog.applyResult(st, SCHEME, [top, top, top], Date.now(), [10]);
   assert.equal(after.weight, 10);
@@ -301,15 +287,12 @@ const finishedPress = (weights, extra = {}, reps = 10) => {
 
 test("the verdict and saved progression use the same sparse rack", () => {
   const state = finishedPress([12, 20]);
-  assert.equal(store.nextTime(state).fact, "12 reps next time, on the same 12 kg. Then the next weight.");
-  assert.equal(store.finishWorkout(state).history[store.key("kb_press", SCHEME)].extra, 2);
-  const climbed = finishedPress([12, 20], { extra: 4 }, 14);
-  assert.equal(store.nextTime(climbed).fact, "Up to 20 kg next time.");
-  assert.equal(store.finishWorkout(climbed).history[store.key("kb_press", SCHEME)].weight, 20);
+  assert.equal(store.nextTime(state).fact, "Up to 20 kg next time.");
+  assert.equal(store.finishWorkout(state).history[store.key("kb_press", SCHEME)].weight, 20);
 });
 
 test("the verdict never promises a heavier bell when already at the heaviest", () => {
-  const state = finishedPress([12], { extra: 4 }, 14);
+  const state = finishedPress([12]);
   assert.match(store.nextTime(state).fact, /again next time.*top/);
   assert.equal(store.finishWorkout(state).history[store.key("kb_press", SCHEME)].weight, 12);
 });

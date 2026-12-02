@@ -221,7 +221,8 @@ export const STRETCHES: Stretch[] = [
   // kick and the splits.
   { id: "hip_switch", name: "90/90 hip switches", seconds: 45, reps: 8, cue: "Sit with both knees bent to one side. Tip them over to the other side, chest tall, and back." },
   // The hip turning in: the range most people lack, and a small one at first.
-  { id: "hip_ir", name: "Seated hip internal rotation", seconds: 30, reps: 8, perSide: true, cue: "Feet wide and flat. Fold one knee in toward the other foot, slowly, then back." },
+  // Left and right in turn, not one side then the other: one minute, eight a side.
+  { id: "hip_ir", name: "Seated hip internal rotation", seconds: 60, reps: 16, cue: "Feet wide and flat. Fold one knee in toward the other foot, slowly, then back. Left, right, in turn." },
   { id: "hip_opener", name: "Dynamic hip opener", seconds: 45, reps: 8, perSide: true, cue: "From the 90/90 sit, lift the back knee and lower it. Then rise up tall on your knees and sit back down." },
   { id: "kickups", name: "Kick-ups and stretches", seconds: 90, cue: "On your back, kick the legs up to the ceiling, then roll forward into a stretch. A different stretch each time." },
   { id: "box_stretch", name: "Leg up on a box", seconds: 45, perSide: true, cue: "Heel on the box in front, lean in. At halfway, turn and lay the foot on its side, like a side kick." },
@@ -272,6 +273,12 @@ export type MobilityMove = {
   /** Done for this many reps rather than held — see `Stretch`. `seconds` is then how long they take. */
   reps?: number;
   cue?: string;
+  /**
+   * What you have changed on this move yourself: its time (or reps), its
+   * sides. Only those are yours; everything else follows the app as it is
+   * updated — see `liveMove`. Absent on a move saved before this was kept.
+   */
+  mine?: { time?: true; sides?: true };
 };
 
 /** The id a move's picture and guide are found under. */
@@ -303,7 +310,9 @@ export const setupOf = (move: MobilityMove): number => SETUP_SECONDS[pictureOf(m
  * reached is kept in the save, by picture id — see `SessionState.drills`.
  */
 export const GROWS: Record<string, { step: number; to: number }> = {
-  dead_hang: { step: 5, to: 120 },
+  // A warm-up, before pull-ups: a minute wakes the grip without spending it.
+  // The pull-up chain's own dead hang is the one that keeps climbing.
+  dead_hang: { step: 5, to: 60 },
 };
 
 /** A stretch from the library as a hold in a routine, with its own times unless told otherwise. */
@@ -643,11 +652,51 @@ export const setMobilityEdits = (edits: Record<string, MobilityEdit>) => {
   mobilityEdits = edits;
 };
 
-/** A built-in routine as you have changed it. */
+/**
+ * A saved move as it is today. A routine you have changed keeps its own list
+ * — which moves, in what order — but each move in it is still the app's:
+ * its name, cue, time and sides follow every update, except what you changed
+ * on it yourself (`mine`). So changing one hold never freezes the rest.
+ *
+ * `base` is how the app ships that move in this routine, if it does; else
+ * the library's stretch. A move you typed in yourself is all yours.
+ */
+export const liveMove = (move: MobilityMove, base?: MobilityMove): MobilityMove => {
+  const stretch = move.stretch ? stretchById(move.stretch) : undefined;
+  const shipped = base ?? (stretch && holdOf(stretch, move.id));
+  if (!shipped) return move;
+  // Saved before `mine` was kept: whatever differs from the app is taken as
+  // yours, so nothing you set is lost.
+  const mine = move.mine ?? {
+    ...(move.seconds !== shipped.seconds || move.reps !== shipped.reps ? { time: true as const } : {}),
+    ...(!!move.perSide !== !!shipped.perSide ? { sides: true as const } : {}),
+  };
+  const { perSide: _sides, reps: _reps, ...rest } = shipped;
+  const perSide = mine.sides ? move.perSide : shipped.perSide;
+  const reps = mine.time && shipped.reps ? (move.reps ?? shipped.reps) : shipped.reps;
+  return {
+    ...rest,
+    id: move.id,
+    seconds: mine.time ? move.seconds : shipped.seconds,
+    ...(perSide ? { perSide: true } : {}),
+    ...(reps ? { reps } : {}),
+    mine,
+  };
+};
+
+/** A built-in routine as you have changed it, its moves as they are today. */
 const withMobilityEdits = (routine: MobilityRoutine): MobilityRoutine => {
   const edit = mobilityEdits[routine.id];
-  return edit ? { ...routine, ...edit } : routine;
+  if (!edit) return routine;
+  const moves = edit.moves?.map((m) => liveMove(m, routine.moves.find((b) => b.id === m.id)));
+  return { ...routine, ...edit, ...(moves ? { moves } : {}) };
 };
+
+/** A routine of your own, its library moves as they are today. */
+const liveRoutine = (routine: MobilityRoutine): MobilityRoutine => ({
+  ...routine,
+  moves: routine.moves.map((m) => liveMove(m)),
+});
 
 export const cardioById = (id: string): CardioExercise | undefined =>
   CARDIO.find((c) => c.id === id) ??
@@ -662,7 +711,9 @@ export const mobilityById = (id: string): MobilityRoutine | undefined => {
   const old = OLD_WARMUPS.find((m) => m.id === id);
   if (old) return old;
   const builtIn = MOBILITY.find((m) => m.id === id);
-  return builtIn ? withMobilityEdits(builtIn) : customMobility.find((m) => m.id === id);
+  if (builtIn) return withMobilityEdits(builtIn);
+  const mine = customMobility.find((m) => m.id === id);
+  return mine && liveRoutine(mine);
 };
 
 /**
@@ -678,7 +729,7 @@ export const cardioPool = (hidden: string[] = []): CardioExercise[] => [
 
 export const mobilityPool = (hidden: string[] = []): MobilityRoutine[] => [
   ...MOBILITY.filter((m) => m.enabled !== false && !hidden.includes(m.id)).map(withMobilityEdits),
-  ...customMobility,
+  ...customMobility.map(liveRoutine),
 ];
 
 /** Built-ins you have removed, so they can be put back. */

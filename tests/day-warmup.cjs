@@ -189,7 +189,7 @@ test("every move runs a whole step of 15 seconds: 15, 30, 45, 60", () => {
   assert.equal(daily.moves.find((m) => m.id === "cat_cow").seconds, 30);
 });
 
-test("the dead hang grows 5 seconds each time it is held to the end, from 45 up to 120", () => {
+test("the dead hang grows 5 seconds each time it is held to the end, from 45 up to a minute", () => {
   /** A pull day with the warm-up's dead hang done or skipped, and one set logged so it commits. */
   const pullDay = (state, status) => {
     let s = store.buildWorkout(store.setNextWorkout(state, "pull"));
@@ -212,5 +212,5 @@ test("the dead hang grows 5 seconds each time it is held to the end, from 45 up 
   state = pullDay(state, "skipped");
   assert.equal(hang(state), 50, "cut short, it stays");
   for (let i = 0; i < 20; i++) state = pullDay(state, "done");
-  assert.equal(hang(state), 120, "up to two minutes");
+  assert.equal(hang(state), 60, "up to a minute");
 });

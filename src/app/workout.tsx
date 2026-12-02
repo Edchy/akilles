@@ -76,7 +76,7 @@ import { FitText, WholeText } from "@/components/fit-text";
 import { byId, inSentence, type Exercise } from "@/data/exercises";
 import { ownCue } from "@/data/guides";
 import { FORM } from "@/data/form";
-import { FORM_LINES } from "@/data/spoken";
+import { FORM_LINES, TALKED_THROUGH, fifteenLeft, quipKey, variant } from "@/data/spoken";
 import { familyOf, type Family } from "@/data/families";
 import {
   FINISHED_LINES,
@@ -1435,6 +1435,7 @@ function StepBody() {
   // A lift done well gets its moment — see `useCheer`. Reduce Motion keeps
   // the buzzes and drops the movement.
   const { cheer } = useCheer(state);
+  useSpokenVerdict(state);
   const still = useReduceMotion();
 
   // What the gaps and the weight came to on this draw (set further down,
@@ -2980,8 +2981,9 @@ function MobilityDeck({
   const [flowing, setFlowing] = useState(false);
   // A side just changed: said until the second side starts.
   const [turned, setTurned] = useState(false);
-  // "Halfway" said for this hold already.
+  // "Halfway", and the last fifteen seconds, said for this hold already.
   const halfSaid = useRef(false);
+  const leftSaid = useRef(false);
   // A line said ahead, as the last move ended: which, and when it is over.
   const said = useRef<{ line: string; until: number } | null>(null);
   // Finished, and asked to go round again.
@@ -3037,7 +3039,12 @@ function MobilityDeck({
   const begin = (seconds: number, said = false) => {
     if (!said) cue("start");
     haptic.go();
-    halfSaid.current = false;
+    // A fresh hold hears its moments again; one carried on after a pause
+    // does not hear what it already heard.
+    if (seconds >= holdOf(move) - 0.5) {
+      halfSaid.current = false;
+      leftSaid.current = false;
+    }
     setTurned(false);
     setRunning({ endAt: Date.now() + seconds * 1000 });
   };
@@ -3048,11 +3055,13 @@ function MobilityDeck({
   // begins and counts you in at its end — the moment stretched, if need be,
   // so the words never run over the start. A tap pauses it all.
   const waiting = flowing && !running && !done;
+  // Which way each moment is said today: the same all day, another tomorrow.
+  const seed = `${routine.id}:${move?.id}:${here?.side}:${new Date().toDateString()}`;
   const fresh = !!here && here.side === 0 && here.left >= holdOf(move);
   useEffect(() => {
     if (!waiting) return;
     const line = turned
-      ? "switch"
+      ? variant("switch", seed)
       : page === 0 && fresh && sayMs(`first:${routine.id}`)
         ? `first:${routine.id}`
         : `next:${move.id}`;
@@ -3080,9 +3089,14 @@ function MobilityDeck({
     const tick = setInterval(() => {
       const rem = (running.endAt - Date.now()) / 1000;
       const half = holdOf(move) / 2;
-      if (!halfSaid.current && holdOf(move) >= 45 && rem <= half && rem > half - 1) {
+      const talked = holdOf(move) >= TALKED_THROUGH;
+      if (!halfSaid.current && talked && rem <= half && rem > half - 1) {
         halfSaid.current = true;
-        say("halfway");
+        say(variant("halfway", seed));
+      }
+      if (!leftSaid.current && talked && rem <= 15 && rem > 14) {
+        leftSaid.current = true;
+        say(fifteenLeft(pictureOf(move), seed));
       }
       if (rem > 0) return setHere({ left: rem });
       clearInterval(tick);
@@ -4149,6 +4163,37 @@ function Step({ label, onPress }: { label: "−" | "+"; onPress: () => void }) {
       </View>
     </Pressable>
   );
+}
+
+/**
+ * The line under a lift's last circle, said in your ear as well, so the
+ * phone can stay in the pocket: once the circles have settled, once a lift.
+ * The same line the card shows (same seed). Coming back to a lift already
+ * done is not the moment, and correcting a circle afterwards says nothing.
+ */
+function useSpokenVerdict(state: ReturnType<typeof useSession>["state"]) {
+  const cardActive = useCardActive();
+  const active = state.active;
+  const item = active && !isComplete(state) ? active.items[active.cursor] : undefined;
+  const lift = !!item && isLift(item) && currentWarmup(state).length === 0;
+  const verdict = lift && allSetsLogged(state) ? nextTime(state) : null;
+  const key = active && item ? `${active.startedAt}:${active.cursor}` : "";
+  const line = verdict ? quipKey(verdict.say, key) : null;
+  const circles = item ? `${item.logged.join()}|${item.supersetLogged?.join() ?? ""}` : "";
+  const spoken = useRef(new Set<string>());
+  const arrived = useRef("");
+  if (arrived.current !== key) {
+    arrived.current = key;
+    if (line) spoken.current.add(key);
+  }
+  useEffect(() => {
+    if (!cardActive || !line || spoken.current.has(key)) return;
+    const settled = setTimeout(() => {
+      spoken.current.add(key);
+      say(line);
+    }, SETTLE_MS + 250);
+    return () => clearTimeout(settled);
+  }, [cardActive, line, key, circles]);
 }
 
 /** A lift done well, just now: on target, or the heavier weight earned (`big`). */
