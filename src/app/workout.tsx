@@ -98,7 +98,7 @@ import {
 } from "@/data/conditioning";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { duration, spring } from "@/constants/motion";
-import { cue, hush, say, sayMs } from "@/lib/chime";
+import { cue, hush, say, sayMs, warm } from "@/lib/chime";
 import { weightLabel, type WarmupSet } from "@/lib/warmup";
 import type { Feel } from "@/lib/start-weight";
 import {
@@ -470,6 +470,18 @@ function Deck() {
     aim.value = top;
     turned.value = still ? top : withSpring(top, SETTLE);
   }, [top, still, aim, turned]);
+
+  // Every line loaded as the workout opens, so the first is heard on time.
+  useEffect(warm, []);
+  // A sound belongs to its card: on to another, and the last one goes quiet.
+  // Before the effects of the card arriving (a layout effect runs first), so
+  // its own first words are not the ones cut.
+  const shownTop = useRef(top);
+  useLayoutEffect(() => {
+    if (shownTop.current === top) return;
+    shownTop.current = top;
+    hush();
+  }, [top]);
 
   // A first-time tip for the card on top, one at a time (see `components/tips.tsx`).
   // None for a stretch: its arrows and count say how to move on.
@@ -2986,6 +2998,14 @@ function MobilityDeck({
   const leftSaid = useRef(false);
   // A line said ahead, as the last move ended: which, and when it is over.
   const said = useRef<{ line: string; until: number } | null>(null);
+  // Moved on or back by hand: a sound belongs to the move it started on, so
+  // the voice stops, and a count-in already timed for that move never comes.
+  const epoch = useRef(0);
+  const byHand = () => {
+    epoch.current += 1;
+    said.current = null;
+    hush();
+  };
   // Finished, and asked to go round again.
   const [again, setAgain] = useState(false);
   // Paused by a tap: it stays paused until the next tap.
@@ -3076,9 +3096,11 @@ function MobilityDeck({
     // longer; a switch of sides is the usual moment.
     const change = fresh && !turned ? Math.max(CHANGE_SECONDS, setupOf(move)) : CHANGE_SECONDS;
     const gap = Math.max(change * 1000, intro + count);
+    const at = epoch.current;
+    const mine = (fn: () => void) => () => epoch.current === at && fn();
     const timers = [
-      ...(count ? [setTimeout(() => say("go"), gap - count)] : []),
-      setTimeout(() => begin(here.left, !!count), gap),
+      ...(count ? [setTimeout(mine(() => say("go")), gap - count)] : []),
+      setTimeout(mine(() => begin(here.left, !!count)), gap),
     ];
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3137,6 +3159,8 @@ function MobilityDeck({
   const pause = () => {
     setHeld(true);
     setFlowing(false);
+    // Whatever was being said stops: "paused" is the only word now.
+    said.current = null;
     say("paused");
     if (!running) return;
     setHere({ left: Math.max(0, (running.endAt - Date.now()) / 1000) });
@@ -3238,6 +3262,7 @@ function MobilityDeck({
   };
 
   const throwAway = (automatic = false) => {
+    if (!automatic) byHand();
     if (still) return advanceRef.current(automatic);
     lift.value = withTiming(-height - 60, { duration: 260 }, (finished) => {
       if (finished) handOn(automatic, last);
@@ -3251,6 +3276,7 @@ function MobilityDeck({
    */
   const back = () => {
     if (page === 0) return;
+    byHand();
     setRunning(null);
     if (!done && here.left < holdOf(move)) onStep(first[page] + here.side, "skipped");
     setTurned(false);

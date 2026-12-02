@@ -1,0 +1,90 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { test, mock } = require("node:test");
+const ts = require("typescript");
+
+// The real lib/chime.ts over a pretend player, with the clock in the test's hands.
+function setup() {
+  mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: 0 });
+  const players = [];
+  const active = [];
+  const audio = {
+    setAudioModeAsync: async () => {},
+    setIsAudioActiveAsync: async (on) => void active.push(on),
+    createAudioPlayer: (source) => {
+      const p = { source, isLoaded: false, playing: false, plays: 0, seekTo: async () => {}, play() { p.playing = true; p.plays += 1; }, pause() { p.playing = false; } };
+      players.push(p);
+      return p;
+    },
+  };
+  const modules = new Map();
+  const load = (name) => {
+    if (name === "expo-audio") return audio;
+    if (!name.startsWith("@/")) return require(name);
+    const filename = path.resolve(__dirname, "../src", name.slice(2)) + ".ts";
+    if (modules.has(filename)) return modules.get(filename).exports;
+    const module = { exports: {} };
+    modules.set(filename, module);
+    let source = fs.readFileSync(filename, "utf8");
+    // Each clip a name rather than an mp3.
+    source = source.replace(/require\("[^"]+\/([^/"]+)"\)/g, '"$1"');
+    const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } });
+    vm.runInNewContext(outputText, { module, exports: module.exports, require: load, setTimeout, clearTimeout, setInterval, clearInterval, Date }, { filename });
+    return module.exports;
+  };
+  const chime = load("@/lib/chime");
+  const player = (file) => players.find((p) => p.source === file);
+  return { chime, players, player, active, done: () => mock.timers.reset() };
+}
+
+test("a line not loaded yet waits for it, and the music only dips once it plays", () => {
+  const t = setup();
+  t.chime.say("halfway");
+  const p = t.player("halfway.mp3");
+  assert.equal(p.playing, false);
+  assert.deepEqual(t.active, [], "no dip for a line that is not playing");
+  mock.timers.tick(200);
+  p.isLoaded = true;
+  mock.timers.tick(50);
+  assert.equal(p.playing, true);
+  assert.equal(t.active[0], true);
+  t.done();
+});
+
+test("a line that cannot load within a second is dropped, never said late", () => {
+  const t = setup();
+  t.chime.say("halfway");
+  const p = t.player("halfway.mp3");
+  mock.timers.tick(1100);
+  p.isLoaded = true;
+  mock.timers.tick(500);
+  assert.equal(p.plays, 0);
+  assert.deepEqual(t.active, []);
+  t.done();
+});
+
+test("one voice at a time: a new line stops the last, and hush stops it all", () => {
+  const t = setup();
+  t.chime.warm();
+  t.players.forEach((p) => (p.isLoaded = true));
+  assert.ok(t.player("go.mp3"), "warmed ahead");
+  t.chime.say("go");
+  t.chime.say("paused");
+  assert.equal(t.player("go.mp3").playing, false);
+  assert.equal(t.player("paused.mp3").playing, true);
+  t.chime.hush();
+  assert.equal(t.player("paused.mp3").playing, false);
+  t.done();
+});
+
+test("a hushed line still loading never starts", () => {
+  const t = setup();
+  t.chime.say("go");
+  t.chime.hush();
+  t.player("go.mp3").isLoaded = true;
+  mock.timers.tick(300);
+  assert.equal(t.player("go.mp3").plays, 0);
+  t.done();
+});

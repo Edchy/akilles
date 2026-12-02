@@ -20,6 +20,11 @@ import { createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync, type Audio
  * was. (Left holding it, iOS kept Spotify low for a while, then let it jump
  * back up — muted, then loud.) Never throws: a sound that cannot play is
  * simply not heard, and the buzz that goes with it still says the same thing.
+ *
+ * The voice speaks one line at a time, and a line belongs to the moment it
+ * was said for: a new one takes over, and moving on or pausing stops it
+ * (`hush`). Everything is loaded as a workout opens (`warm`); a line still
+ * loading lowers nothing, and one more than a second late is dropped.
  */
 type Cue = "start" | "end" | "finish" | "rest";
 
@@ -66,8 +71,38 @@ export const sayMs = (line: string): number => (soundLevel() === "voice" ? (CLIP
 export function say(line: string): boolean {
   const clip = CLIPS[line];
   if (!clip || soundLevel() !== "voice") return false;
+  // One voice at a time: a new line takes over from the last, never on top of it.
+  stopVoices();
   play(`voice:${line}`, clip.source, clip.ms);
   return true;
+}
+
+/**
+ * Load every line and chime ahead, as a workout opens, so the first
+ * "halfway" of the day is heard on time. A player made at the moment it is
+ * needed was not ready to play: the music dipped for a line that never came.
+ */
+export function warm() {
+  if (soundLevel() === "off") return;
+  try {
+    for (const [line, clip] of Object.entries(CLIPS)) playerFor(`voice:${line}`, clip.source);
+    for (const which of Object.keys(SOURCES) as Cue[]) playerFor(which, SOURCES[which]);
+  } catch {
+    // Loaded later, when first played.
+  }
+}
+
+/** Every voice player paused; the timer that gives the music back is left alone. */
+function stopVoices() {
+  for (const [id, player] of Object.entries(players)) {
+    if (!id.startsWith("voice:")) continue;
+    try {
+      player.pause();
+    } catch {
+      // Already stopped.
+    }
+  }
+  pending.forEach((cancel, id) => id.startsWith("voice:") && cancel());
 }
 
 /**
@@ -76,7 +111,7 @@ export function say(line: string): boolean {
  */
 export function hush() {
   try {
-    for (const [id, player] of Object.entries(players)) if (id.startsWith("voice:")) player.pause();
+    stopVoices();
     until = Date.now() + AFTER_MS;
     if (release) clearTimeout(release);
     release = setTimeout(() => {
@@ -88,6 +123,16 @@ export function hush() {
   }
 }
 
+/** How late a sound may start, waiting to load, before it is better unheard: "halfway" at two-thirds is wrong. */
+const LATE_MS = 1000;
+
+/** Sounds waiting for their player to load, by id: call to give up on one. */
+const pending = new Map<string, () => void>();
+
+function playerFor(id: string, source: number): AudioPlayer {
+  return (players[id] ??= createAudioPlayer(source, { downloadFirst: true }));
+}
+
 function play(id: string, source: number, ms: number) {
   if (soundLevel() === "off") return;
   try {
@@ -95,8 +140,31 @@ function play(id: string, source: number, ms: number) {
       ready = true;
       setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers" }).catch(() => {});
     }
+    const player = playerFor(id, source);
+    pending.get(id)?.();
+    if (player.isLoaded) return start(player, ms);
+    // Not loaded yet: wait a moment for it, and only then lower the music.
+    const since = Date.now();
+    const check = setInterval(() => {
+      if (player.isLoaded) {
+        cancel();
+        start(player, ms);
+      } else if (Date.now() - since > LATE_MS) cancel();
+    }, 50);
+    const cancel = () => {
+      clearInterval(check);
+      pending.delete(id);
+    };
+    pending.set(id, cancel);
+  } catch {
+    // Heard or not, the haptic carries it.
+  }
+}
+
+function start(player: AudioPlayer, ms: number) {
+  if (soundLevel() === "off") return;
+  try {
     setIsAudioActiveAsync(true).catch(() => {});
-    const player = (players[id] ??= createAudioPlayer(source));
     player.seekTo(0).catch(() => {});
     player.play();
     // Let go once the last sound started has finished, not before.
