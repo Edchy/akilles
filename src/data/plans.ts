@@ -164,12 +164,18 @@ const KETTLEBELL_FLOW: Workout[] = [
  * (the swing, the bridge, the one-leg deadlift) and holding the hip and knee
  * steady on one leg (the split squat, the one-leg deadlift). The swing comes
  * first, while you are fresh, since it is the one done fast; the bridge
- * last, since it is safe to take close to tired. Each is a Klay lift as
- * usual: the bridge held at the top, the split squat paused at the bottom.
+ * late, since it is safe to take close to tired. The side-lying leg raise
+ * closes it for the side of the hip, which the others barely reach. Each is
+ * a Klay lift as usual: the bridge held at the top, the split squat paused at
+ * the bottom. Harder versions are a swap away: the one-leg bridge or the hip
+ * thrust for the bridge, the Bulgarian for the split squat.
  *
  * No cardio at home. It opens on Quick daily and the leg day's mobility
  * (hips and ankles), and ends on the everyday stretch, which is mostly hips.
  */
+/** Glutes at home's last slot: added a day after the plan, in save version 32. */
+export const SIDE_OF_HIP = "Side of the hip";
+
 const GLUTES_HOME: Workout[] = [
   {
     id: "glutes_home",
@@ -187,6 +193,7 @@ const GLUTES_HOME: Workout[] = [
       slot("Single-leg hinge", "hinge", "kb_single_leg_rdl", "6-10"),
       // The bell across the hips is the added weight; none to start.
       slot("Bridge", "hinge", "glute_bridge", "10-14"),
+      slot(SIDE_OF_HIP, "hamstrings", "side_lying_leg_raise", "10-14"),
     ],
   },
 ];

@@ -34,6 +34,7 @@ import {
   HANDSTAND_IDS,
   PPLPPL_IDS,
   KB_FLOW_IDS,
+  GLUTE_IDS,
   byId,
   leanHiddenExercises,
   setCustomExercises,
@@ -49,7 +50,7 @@ import {
   type Scheme,
   type Workout,
 } from "@/data/split";
-import { OLD_PPLPPL_DAYS, OLD_PPLPPL_NAME, PLAN_NAME, PLANS } from "@/data/plans";
+import { OLD_PPLPPL_DAYS, OLD_PPLPPL_NAME, PLAN_NAME, PLANS, SIDE_OF_HIP } from "@/data/plans";
 import { HOLD_MAX, schemeOf, type ExerciseState } from "@/lib/progression";
 import {
   CARDIO_SLOTS,
@@ -240,7 +241,9 @@ export const keepAside = async (state: SessionState): Promise<void> => {
 // 29: the easy plan opens on Quick daily, not the whole of Daily — see `toQuickDaily`.
 // 30: strength notes are shared everywhere; retain notes from an open session.
 // 31: Glutes at home joins the plans, waiting — see `withPlan`.
-const VERSION = 31;
+// 32: four glute lifts for home start in the library, and Glutes at home,
+//     still waiting, gains the side-lying leg raise — see `withSideOfHip`.
+const VERSION = 32;
 
 /**
  * Version 14: lifts for training away from a gym. They start in the library
@@ -811,6 +814,10 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
       migrated = { ...migrated, notes, active: { ...migrated.active, notes: {} } };
     }
     if (saved.version < 31) migrated = withPlan(migrated, "glutes_home");
+    if (saved.version < 32) {
+      migrated.hidden = [...migrated.hidden, ...GLUTE_IDS.filter((id) => !migrated.hidden.includes(id))];
+      migrated = withSideOfHip(migrated);
+    }
     return correctTreadmillTarget(saved.version < 17 ? { ...migrated, treadmillTargetRevision: undefined } : migrated);
   } catch {
     return "invalid";
@@ -897,6 +904,21 @@ export const toThreeSets = (state: SessionState): SessionState => {
       ? { loops: state.loops.map((l) => (l.body ? { ...l, body: { ...l.body, workouts: fix(l.body.workouts) } } : l)) }
       : {}),
   };
+};
+
+/**
+ * Version 32: Glutes at home, a day old and still waiting, gains its last
+ * slot, the side-lying leg raise. In use, or with the slot there, it is
+ * yours and stays as it is.
+ */
+const withSideOfHip = (state: SessionState): SessionState => {
+  const loop = state.loops?.find((l) => l.id === "glutes_home");
+  if (!loop?.body) return state;
+  const slot = PLANS.glutes_home[0].exercises.find((e) => e.id === SIDE_OF_HIP)!;
+  const workouts = loop.body.workouts.map((w) =>
+    w.id === "glutes_home" && !w.exercises.some((e) => e.id === SIDE_OF_HIP) ? { ...w, exercises: [...w.exercises, slot] } : w,
+  );
+  return { ...state, loops: state.loops!.map((l) => (l === loop ? { ...l, body: { ...loop.body!, workouts } } : l)) };
 };
 
 /**

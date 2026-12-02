@@ -21,6 +21,9 @@ const reviewedHandstand = (steps: string[], avoid: string, sources: NonNullable<
 const aloHeadstand = { title: "Alo Moves · Pose breakdown: headstand", url: "https://blog.alomoves.com/movement/pose-breakdown-headstand-sirsasana" };
 const tripodHeadstand = { title: "Sensational Yoga Poses · Tripod headstand", url: "https://sensational-yoga-poses.com/tripod-headstand.html" };
 const lifeTimeHandstand = { title: "Life Time · How to do a handstand", url: "https://experiencelife.lifetime.life/article/break-it-down-the-handstand/" };
+/** As `reviewed`, for the glute work added with Glutes at home, checked on 2026-12-02. */
+const reviewedGlutes = (steps: string[], avoid: string, sources: NonNullable<Guide["sources"]>, own: string, stepTitles: string[], hold?: string): Guide =>
+  ({ ...reviewed(steps, avoid, sources, own, stepTitles, hold), reviewedOn: "2026-12-02" });
 const aceKettlebells = { title: "ACE · Advanced kettlebell workout", url: "https://www.acefitness.org/resources/pros/expert-articles/5386/advanced-kettlebell-workout-for-increased-strength-and-conditioning/" };
 
 export const REVIEWED_GUIDES: Record<string, Guide> = {
@@ -445,4 +448,37 @@ export const REVIEWED_GUIDES: Record<string, Guide> = {
   ], "Bending the elbows to drop out of it. Keep the arms strong until a foot is on the floor.",
   [lifeTimeHandstand],
   "Fingers do the balancing. Step down any time.", ["Hands down", "Kick up", "Come down safely"]),
+  single_leg_glute_bridge: reviewedGlutes([
+    "Lie on your back, knees bent, feet flat and hip width apart. Hold one knee to your chest with your hands and slide the other foot in a little.",
+    "Brace your stomach gently to flatten your lower back. Breathe out and press the foot on the floor down, heel first, to lift your hips.",
+    "Breathe in and lower your hips slowly. Do all your reps, then the other side, and log the lower side’s count.",
+  ], "Pushing the hips too high, which arches the lower back. Keep the stomach braced and stop before the back arches.",
+  [{ title: "ACE · Glute bridge, single-leg progression", url: "https://www.acefitness.org/resources/everyone/exercise-library/145/glute-bridge-single-leg-progression/" }],
+  "Pause at the top, stomach braced, hips level.", ["Knee to the chest", "Press up", "Lower slowly"],
+  "Pause for {s} at the top, hips level."),
+  kb_hip_thrust: reviewedGlutes([
+    "Sit on the floor with the bottom of your shoulder blades against the edge of a stable bench. Hold the kettlebell on the crease of your hips with both hands; a folded towel under it is kinder to the hips.",
+    "Feet flat, hip width apart, close enough that your shins are upright at the top. Breathe in, brace, and drive through your heels until your body is straight from shoulders to knees.",
+    "Lower slowly, keeping the glutes working, chin neutral and shoulders down.",
+  ], "Arching the lower back to get the hips up. It usually means the bell is too heavy: go lighter and keep your stomach braced.",
+  [{ title: "Bret Contreras · How to hip thrust", url: "https://bretcontreras.com/how-to-hip-thrust/" },
+   { title: "Trainwell · Kettlebell hip thrust", url: "https://www.trainwell.net/exercises/kettlebell-hip-thrust" }],
+  "Pause at the top, glutes squeezed, ribs down.", ["Back on the bench", "Drive up", "Lower slowly"]),
+  side_lying_leg_raise: reviewedGlutes([
+    "Lie on your side, legs straight and stacked, feet flexed. Rest your head on your lower arm and your top hand on your hip. Hips and shoulders stacked straight up.",
+    "Breathe out and lift the top leg, knee straight and toes pointing forward, until your hips start to tilt or you feel it in your lower back.",
+    "Breathe in and lower it slowly. Do all your reps, then roll over for the other side, and log the lower side’s count.",
+  ], "Lifting the leg too high. Past about 45 degrees the whole hip tips and the side of the hip stops doing the work. Keep the knee facing forward, not turned up to the ceiling.",
+  [{ title: "ACE · Side-lying hip abduction", url: "https://www.acefitness.org/resources/everyone/exercise-library/38/side-lying-hip-abduction/" }],
+  "Pause at the top, toes forward, hips still.", ["Lie on your side", "Lift the top leg", "Lower slowly"],
+  "Pause for {s} at the top, toes forward."),
+  bw_bulgarian: reviewedGlutes([
+    "Stand with your back to a knee-high bench or step, about a stride in front of it. Rest the toes of one foot on it behind you, hands on your hips. Keep your feet apart from side to side, not one straight behind the other.",
+    "Keep your chest up and lower your back knee slowly toward the floor, until your front thigh is about level with the floor and the front knee is over the foot.",
+    "Push through the whole front foot to stand up. Do all your reps, then the other side, and log the lower side’s count.",
+  ], "Leaning forward so your weight tips onto the front toes, or letting the front knee cave in. Keep your shoulders over your hips and the knee in line with the foot.",
+  [{ title: "NASM · Bulgarian split squat", url: "https://www.nasm.org/resource-center/exercise-library/bulgarian-split-squat" },
+   { title: "Life Time · How to do the Bulgarian split squat", url: "https://experiencelife.lifetime.life/article/break-it-down-how-to-do-the-bulgarian-split-squat/" }],
+  "Pause at the bottom, front foot planted.", ["Foot on the bench", "Lower slowly", "Stand up"],
+  "Pause for {s} at the bottom, front thigh level."),
 };

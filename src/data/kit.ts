@@ -166,6 +166,11 @@ const NEEDS: Record<string, Gear[]> = {
   sumo_deadlift: ["barbell"],
   trap_bar_deadlift: ["gym"],
   glute_bridge: [],
+  single_leg_glute_bridge: [],
+  kb_hip_thrust: ["kettlebell", "bench"],
+  side_lying_leg_raise: [],
+  // A knee-high step or bench, like a chair: the floor and what is in a home.
+  bw_bulgarian: [],
   cable_pull_through: ["cable"],
   single_leg_rdl: ["dumbbells"],
   // lunge / single leg — a chair stands in for the bench

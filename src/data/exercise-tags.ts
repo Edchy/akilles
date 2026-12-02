@@ -73,6 +73,10 @@ type Tags = { movements?: Movement[]; muscles?: Muscle[] };
 const SPECIFIC: Record<string, Tags> = {
   hip_thrust: { movements: ["hip_extension"], muscles: ["glutes"] },
   glute_bridge: { movements: ["hip_extension"], muscles: ["glutes"] },
+  single_leg_glute_bridge: { movements: ["hip_extension"], muscles: ["glutes", "hamstrings"] },
+  kb_hip_thrust: { movements: ["hip_extension"], muscles: ["glutes"] },
+  side_lying_leg_raise: { movements: ["hip_abduction"], muscles: ["glutes"] },
+  bw_bulgarian: { movements: ["lunge"] },
   cable_kickback: { movements: ["hip_extension"], muscles: ["glutes"] },
   hip_abduction: { movements: ["hip_abduction"], muscles: ["glutes"] },
   hip_adduction: { movements: ["hip_adduction"], muscles: ["adductors"] },

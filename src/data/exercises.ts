@@ -317,6 +317,14 @@ export const EXERCISES: Exercise[] = [
     aliases: ["hex bar deadlift", "trap bar", "hex bar", "trap bar dl"] },
   { id: "glute_bridge", name: "Glute bridge", patterns: ["hinge", "hamstrings"], increment: 2.5, bodyweight: true,
     aliases: ["hip bridge", "barbell glute bridge", "glute bridges", "bridge"] },
+  // For the glutes at home, with Glutes at home (December 2026). The one-leg
+  // bridge grows by the hold, the hip thrust by the bell.
+  { id: "single_leg_glute_bridge", name: "Single-leg glute bridge", patterns: ["hinge", "hamstrings"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+    cue: "One knee held to the chest, the other foot pressing down.",
+    aliases: ["single leg bridge", "single leg glute bridge", "one leg glute bridge", "one-leg bridge", "single-leg hip bridge"] },
+  { id: "kb_hip_thrust", name: "KB hip thrust", patterns: ["hinge", "hamstrings"], autoSelect: false, increment: 4, startWeight: 12,
+    cue: "Shoulder blades on the bench, the bell on the crease of the hips.",
+    aliases: ["kettlebell hip thrust", "kb hip thrusts", "hip thrust with a kettlebell"] },
   { id: "cable_pull_through", name: "Cable pull-through", patterns: ["hinge"], increment: 5,
     aliases: ["cable pull through", "pull through", "pull-through", "rope pull-through"] },
   { id: "single_leg_rdl", name: "Single-leg Romanian deadlift", patterns: ["hinge", "hamstrings"], increment: 2.5, perHand: true,
@@ -334,6 +342,9 @@ export const EXERCISES: Exercise[] = [
     aliases: ["reverse lunges", "dumbbell reverse lunge", "step back lunge", "rear lunge"] },
   { id: "split_squat", name: "Split squat", patterns: ["lunge", "quads"], increment: 2.5, perHand: true,
     aliases: ["split squats", "static lunge", "stationary lunge", "dumbbell split squat"] },
+  { id: "bw_bulgarian", name: "Bodyweight Bulgarian split squat", patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+    cue: "Back toes on a knee-high bench. Drop the back knee straight down.",
+    aliases: ["bulgarian split squat no weight", "bodyweight rear foot elevated split squat", "bw bulgarian"] },
   { id: "bw_split_squat", name: "Bodyweight split squat", patterns: ["lunge", "quads"], increment: 1, bodyweight: true, holds: true,
     cue: "Arms at your sides. Drop the back knee straight down.",
     aliases: ["body weight split squat", "split squat with no weight", "bodyweight static lunge"] },
@@ -350,6 +361,10 @@ export const EXERCISES: Exercise[] = [
   // thrust and the leg curl, rather than turning up as a swap for a squat.
   { id: "hip_abduction", name: "Hip abduction", patterns: ["hamstrings"], range: HIGH, increment: 5,
     aliases: ["abductor machine", "abduction machine", "hip abductor", "outer thigh machine", "abductors"] },
+  // The side of the hip with nothing but the floor. Grows by the hold at the top.
+  { id: "side_lying_leg_raise", name: "Side-lying leg raise", patterns: ["hamstrings"], range: HIGH, autoSelect: false, increment: 1, bodyweight: true, holds: true,
+    cue: "Hips stacked, top leg straight, toes forward.",
+    aliases: ["side lying hip abduction", "side-lying hip abduction", "side leg raise", "side leg lift", "lying hip abduction"] },
   { id: "hip_adduction", name: "Hip adduction", patterns: ["hamstrings"], range: HIGH, increment: 5,
     aliases: ["adductor machine", "adduction machine", "hip adductor", "inner thigh machine", "adductors"] },
   { id: "cable_kickback", name: "Cable glute kickback", patterns: ["hamstrings"], range: HIGH, increment: 2.5,
@@ -554,6 +569,9 @@ export const EXERCISES: Exercise[] = [
 
 /** Frozen batch: Kettlebell Flow's one-bell lifts, new in save version 27. */
 export const KB_FLOW_IDS = ["kb_single_leg_rdl", "kb_suitcase_carry"];
+
+/** Frozen batch: glute work for home, new in save version 32. They start in the library. */
+export const GLUTE_IDS = ["single_leg_glute_bridge", "kb_hip_thrust", "side_lying_leg_raise", "bw_bulgarian"];
 
 /** Frozen batch: the PPLPPL plan's lifts, new in save version 22. */
 export const PPLPPL_IDS = [

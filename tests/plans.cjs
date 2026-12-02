@@ -321,11 +321,12 @@ test("Glutes at home: one workout at home, warmed up for the hips, swing first a
   assert.ok(!items.some((it) => conditioning.cardioById(it.exerciseId)), "no cardio at home");
   assert.equal(items.at(-1).exerciseId, "everyday");
   const lifts = items.filter((it) => store.isLift(it)).map((it) => it.exerciseId);
-  assert.equal(lifts.join(), "kb_swing,kb_goblet_squat,bw_split_squat,kb_single_leg_rdl,glute_bridge");
+  assert.equal(lifts.join(), "kb_swing,kb_goblet_squat,bw_split_squat,kb_single_leg_rdl,glute_bridge,side_lying_leg_raise");
   for (const id of lifts) {
     assert.ok(!state.hidden.includes(id), id);
     for (const need of kit.needsOf({ id })) assert.equal(need, "kettlebell", `${id} needs ${need}`);
   }
+  for (const id of exercises.GLUTE_IDS) assert.ok(guideFor(id).reviewedOn, `${id} has a checked guide`);
   assert.equal(store.upNext(store.finishWorkout(built, Date.now())).id, "glutes_home");
 });
 
@@ -387,4 +388,23 @@ test("saves before version 29 open the easy plan on Quick daily, unless a day ch
     for (const w of s.workouts) assert.equal(store.dailyPlan(s, w).id, "daily");
     return s;
   });
+});
+
+test("saves before version 32: the new glute lifts wait in the library, and a waiting Glutes at home gains its last slot", () => {
+  const fresh = store.resetToDefault();
+  const glutes = fresh.loops.find((l) => l.id === "glutes_home");
+  const v31 = glutes.body.workouts.map((w) => ({ ...w, exercises: w.exercises.filter((e) => e.id !== "Side of the hip") }));
+  const old = {
+    ...fresh,
+    hidden: fresh.hidden.filter((id) => !exercises.GLUTE_IDS.includes(id)),
+    loops: fresh.loops.map((l) => (l.id === "glutes_home" ? { ...l, body: { ...l.body, workouts: v31 } } : l)),
+  };
+  const now = storage.fromSaved(JSON.stringify({ version: 31, state: old }));
+  for (const id of exercises.GLUTE_IDS) assert.ok(now.hidden.includes(id), id);
+  const used = store.switchLoop(now, "glutes_home");
+  assert.equal(used.workouts[0].exercises.at(-1).options[0], "side_lying_leg_raise");
+  assert.ok(!used.hidden.includes("side_lying_leg_raise"), "in use, it leaves the library");
+  // Run again, nothing is added twice.
+  const again = storage.fromSaved(JSON.stringify({ version: 31, state: storage.fromSaved(storage.toSaved(now)) }));
+  assert.equal(again.loops.find((l) => l.id === "glutes_home").body.workouts[0].exercises.length, 6);
 });

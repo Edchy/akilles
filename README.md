@@ -71,7 +71,9 @@ Other plans to start from are under Profile → Plans (`src/data/plans.ts`):
 kettlebells), *Kettlebell Flow* (one short kettlebell workout, light enough
 for every day) and *Glutes at home* (one workout for the glutes with a
 kettlebell and your own weight: swing, goblet squat, split squat, one-leg
-deadlift and glute bridge, no cardio).
+deadlift, glute bridge and side-lying leg raise, no cardio; the single-leg
+bridge, KB hip thrust and bodyweight Bulgarian split squat are its harder
+swaps).
 
 **A workout, in order:**
 

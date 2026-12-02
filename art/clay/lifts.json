@@ -2159,5 +2159,55 @@
   "single": 0,
   "common": 2,
   "cast": "arne"
+ },
+ "single_leg_glute_bridge": {
+  "what": "The single-leg glute bridge.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "frames": [
+   "lying on the back on the exercise mat, the near foot flat on the mat with the knee bent; the far knee pulled in towards the chest, both hands holding it behind the thigh.",
+   "the hips driven up on the one planted foot until the body is a straight line from the planted knee through the hips to the shoulders, that shin vertical; the other knee still held to the chest with both hands; the upper back and head still on the mat."
+  ],
+  "props": "the exercise mat from the equipment sheet",
+  "gear": 2,
+  "effort": "to1",
+  "common": 3,
+  "cast": "noor"
+ },
+ "kb_hip_thrust": {
+  "what": "The kettlebell hip thrust.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "frames": [
+   "sitting on the floor with the bottom of the shoulder blades against the long side of the flat bench, knees bent and feet flat; the kettlebell resting on the crease of the hips, both hands holding it by the handle.",
+   "the hips driven up until the body is a straight table from knees to shoulders, the shins vertical, the chin tucked; the upper back still on the bench, the kettlebell still on the hips held with both hands."
+  ],
+  "props": "the flat bench from the equipment sheet and the kettlebell from the equipment sheet",
+  "effort": "to1",
+  "common": 3,
+  "cast": "kofi"
+ },
+ "side_lying_leg_raise": {
+  "what": "The side-lying leg raise (side-lying hip abduction).",
+  "view": "Seen from the front, the camera level with the figure, who lies along the picture on their side, head on the left, so the top leg lifting goes straight up the picture.",
+  "frames": [
+   "lying on the left side on the exercise mat, legs straight and stacked one on the other, feet flexed; the head resting on the bent lower arm, the top hand resting on the top hip; hips and shoulders stacked straight up.",
+   "the same, the top leg lifted straight up and away from the bottom one to about 45 degrees, knee straight, toes pointing forward at the camera, not up; the hips still stacked, the bottom leg still on the mat."
+  ],
+  "props": "the exercise mat from the equipment sheet",
+  "gear": 2,
+  "effort": "to1",
+  "common": 3,
+  "cast": "maeve"
+ },
+ "bw_bulgarian": {
+  "what": "The bodyweight Bulgarian split squat.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "frames": [
+   "standing in a long split stance, the back foot's toes up on the flat bench behind, the front foot flat on the floor; hands on the hips, torso upright.",
+   "lowered straight down until the front thigh is level with the floor and the back knee is near the floor, the front shin near vertical, hands still on the hips, torso upright."
+  ],
+  "props": "the flat bench from the equipment sheet",
+  "effort": "to0",
+  "common": 3,
+  "cast": "dele"
  }
 }
