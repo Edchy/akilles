@@ -1098,7 +1098,7 @@ const OWN: Record<string, string> = {
 };
 
 /** The standard itself, for a movement with no line of its own. */
-const OWN_ANY = "Two seconds down, pause a second where it's hardest, then up with control.";
+const OWN_ANY = "Pause a second where it's hardest, and take two seconds on the way down.";
 
 /**
  * Where a holds lift is held, with `{s}` for how long: "2 seconds". Once its

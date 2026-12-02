@@ -77,7 +77,7 @@ import { Fit, useFitPlace } from "@/components/fit";
 import { FitText, WholeText } from "@/components/fit-text";
 import { byId, inSentence, type Exercise } from "@/data/exercises";
 import { ownCue } from "@/data/guides";
-import { FORM } from "@/data/form";
+import { FORM, tempoFor } from "@/data/form";
 import { FORM_LINES, TALKED_THROUGH, fifteenLeft, quipKey, variant } from "@/data/spoken";
 import { familyOf, type Family } from "@/data/families";
 import {
@@ -2914,6 +2914,9 @@ function HoldSets({
  */
 const CHANGE_SECONDS = 5;
 
+/** The quiet between what is said arriving at a move and its count-in. */
+const COUNT_BREATH_MS = 500;
+
 /** What is said arriving at a move: its name, and which side first if it has two. */
 const introOf = (m: MobilityMove): string[] => [`next:${pictureOf(m)}`, ...(m.perSide ? ["left"] : [])];
 
@@ -3129,7 +3132,9 @@ function MobilityDeck({
     // Arriving at a move that needs setting up (a bar, a band, a bell) waits
     // longer; a switch of sides is the usual moment.
     const change = fresh && !turned ? Math.max(CHANGE_SECONDS, setupOf(move)) : CHANGE_SECONDS;
-    const gap = Math.max(change * 1000, intro + count);
+    // A breath between the words and the count-in, so "three, two, one"
+    // never starts on the tail of a line a phone was slow to begin.
+    const gap = Math.max(change * 1000, intro + (intro ? COUNT_BREATH_MS : 0) + count);
     const at = epoch.current;
     const mine = (fn: () => void) => () => epoch.current === at && fn();
     const timers = [
@@ -4599,29 +4604,31 @@ function Glow() {
 const FEEL_LABEL: Record<Feel, string> = { light: "Too light", right: "About right", heavy: "Too heavy" };
 
 /**
- * The house tempo under the circles: two seconds down, a second's pause, up
- * with control (`FORM.tempo`). Each lights in turn at that pace, so the
+ * The house tempo under the circles: up with control, a second's pause, two
+ * seconds down — in the order this lift goes, down first for one that
+ * starts at the top (`tempoFor`). Each lights in turn at that pace, so the
  * rhythm can be followed from the corner of an eye, mid-rep, without
  * reading; still, with Reduce Motion on.
  */
-const TEMPO_MS = [2000, 1000, 1000];
+const TEMPO_MS: Record<string, number> = { [FORM.tempo.down.say]: 2000, [FORM.tempo.pause.say]: 1000, [FORM.tempo.up.say]: 1000 };
 
-function Tempo() {
+function Tempo({ exercise }: { exercise: Exercise }) {
   const colors = useColors();
   const still = useReduceMotion();
+  const steps = tempoFor(exercise);
   const [at, setAt] = useState(0);
   useEffect(() => {
     if (still) return;
-    const timer = setTimeout(() => setAt((i) => (i + 1) % TEMPO_MS.length), TEMPO_MS[at]);
+    const timer = setTimeout(() => setAt((i) => (i + 1) % steps.length), TEMPO_MS[steps[at].say]);
     return () => clearTimeout(timer);
-  }, [at, still]);
+  }, [at, still]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View
       accessible
-      accessibilityLabel={`Every rep: ${FORM.tempo.map((t) => t.say).join(", ")}.`}
+      accessibilityLabel={`Every rep: ${steps.map((t) => t.say).join(", ")}.`}
       style={{ flexDirection: "row", alignItems: "center", gap: space.m }}
     >
-      {FORM.tempo.map((t, i) => {
+      {steps.map((t, i) => {
         const lit = still || i === at;
         return (
           <View key={t.say} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, opacity: lit ? 1 : dimmed.unlit }}>
@@ -4748,7 +4755,7 @@ function Why({
       <View style={{ alignItems: "center", gap: space.s }}>
         {/* Every rep's rhythm, while the sets are going (data/form.ts). A hold
             is its own clock, so it has none. */}
-        {exercise.timed || compact ? null : <Tempo />}
+        {exercise.timed || compact ? null : <Tempo exercise={exercise} />}
         <Text style={line}>
           <Text style={{ fontFamily: fonts.bold }}>Own it: </Text>
           {cue.charAt(0).toLowerCase() + cue.slice(1)}

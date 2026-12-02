@@ -74,3 +74,15 @@ test("routine pictures can be hidden, and that survives a save", () => {
   s = store.setPicturesShown(s, true);
   assert.equal(s.pictures, undefined);
 });
+
+test("the tempo on a lift card goes the way the lift starts", () => {
+  const form = load("@/data/form");
+  const ex = load("@/data/exercises");
+  const first = (id) => form.tempoFor(ex.byId(id))[0].say;
+  const DOWN = form.FORM.tempo.down.say, UP = form.FORM.tempo.up.say;
+  // From the top: the way down first.
+  for (const id of ["bench", "db_bench", "push_up", "dips", "goblet_squat", "leg_press", "split_squat", "db_rdl", "skullcrusher"]) assert.equal(first(id), DOWN, id);
+  // From the bottom, or the hang: the way up first.
+  for (const id of ["pullup", "lat_pulldown", "cable_row", "db_row", "db_curl", "pushdown", "ohp", "db_shoulder", "lateral_raise", "deadlift", "hip_thrust", "leg_curl", "step_up", "calf_raise"]) assert.equal(first(id), UP, id);
+  for (const id of ["pullup", "bench"]) assert.equal(form.tempoFor(ex.byId(id))[1].say, form.FORM.tempo.pause.say);
+});

@@ -291,7 +291,8 @@ export const pictureOf = (move: MobilityMove): string => move.stretch ?? move.id
  * seconds. Keyed by the picture's id, so copies in a save get it too.
  */
 const SETUP_SECONDS: Record<string, number> = {
-  dead_hang: 15,
+  // No extra wait for the dead hang: it opens the routine, and its name and
+  // the count-in already give the moment to step up to the bar.
   // Straight after the dead hang: the hands need a rest before the bar again.
   scap_pullup: 25,
   band_pull_apart: 10,
