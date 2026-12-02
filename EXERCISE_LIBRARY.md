@@ -13,8 +13,9 @@ exercises remain available as accessories and accessible options; they do not
 define the default program. Dips and pull-ups are useful options, with assistance
 or simpler progressions when appropriate, rather than compulsory beginner lifts.
 
-The November 16 batch adds 14 options, taking the strength pool to 148 entries
-(147 enabled). Default plans replace the chest-fly slot with an incline push-up,
+The November 16 batch added 14 options, taking the strength pool to 148 entries
+(147 enabled); on 2 December 2026 it was 166 (161 enabled). `npm run audit:exercises`
+has the current count. Default plans replace the chest-fly slot with an incline push-up,
 the machine crunch with a dead bug, and the second bilateral leg press with a
 split squat. A pushdown and curl remain as accessories. Existing saved workouts
 and training history keep their actual exercises; creating a new plan uses the

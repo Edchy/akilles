@@ -30,7 +30,7 @@ The ElevenLabs key is read from `.local.env` at the top of the project (`ELEVEN_
 
 ## The app
 
-When the app changes, record it again. The web build runs in headless Chrome as an iPhone, with a save made by the app's own store (`capture/save.cjs`), and is driven by touch (`capture/record.mjs`): Start tapped on Today, then a set tapped on the bench press and three swipes. Your Metro, simulator and saves are never touched.
+When the app changes, record it again. The web build runs in headless Chrome as an iPhone, with a save made by the app's own store (`capture/save.cjs`), and is driven by touch (`capture/record.mjs`): Start tapped on Next up; on the bench press, the circles filled with one tapped down, then a swipe on to the next card, past it and back; and the ⋯ menu opened to swap for today. Your Metro, simulator and saves are never touched.
 
 ```sh
 cd .. && npx expo export -p web --output-dir /tmp/klay-web && cd video
