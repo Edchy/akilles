@@ -3060,9 +3060,12 @@ function MobilityDeck({
   const done = !!here && here.left <= 0 && here.side === sides(move) - 1;
   const last = page === moves.length - 1;
 
+  // Told when the move on screen changes, not when its object does: an edited,
+  // your own or a growing routine is rebuilt on every render, so its moves are
+  // new objects each time, and telling the card each time loops forever.
   useEffect(() => {
     if (move) onMove?.(move);
-  }, [move]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [page, move?.id, move?.name, move?.seconds, move?.cue]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Leaving this card stops the routine where it is, the voice mid-word
   // included; back on top, it gets going again after the usual moment to get
