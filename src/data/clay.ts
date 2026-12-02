@@ -244,4 +244,8 @@ export const CLAY: Record<string, ClayStretch> = {
   double_kb_front_squat: { frames: [require("../../assets/clay/double_kb_front_squat-0.webp"), require("../../assets/clay/double_kb_front_squat-1.webp")], breath: "steady", effort: "to0" },
   kb_single_leg_rdl: { frames: [require("../../assets/clay/kb_single_leg_rdl-0.webp"), require("../../assets/clay/kb_single_leg_rdl-1.webp")], breath: "steady", effort: "to0" },
   kb_suitcase_carry: { frames: [require("../../assets/clay/kb_suitcase_carry-0.webp")], breath: "steady" },
+  single_leg_glute_bridge: { frames: [require("../../assets/clay/single_leg_glute_bridge-0.webp"), require("../../assets/clay/single_leg_glute_bridge-1.webp")], breath: "steady", effort: "to1" },
+  kb_hip_thrust: { frames: [require("../../assets/clay/kb_hip_thrust-0.webp"), require("../../assets/clay/kb_hip_thrust-1.webp")], breath: "steady", effort: "to1" },
+  side_lying_leg_raise: { frames: [require("../../assets/clay/side_lying_leg_raise-0.webp"), require("../../assets/clay/side_lying_leg_raise-1.webp")], breath: "steady", effort: "to1" },
+  bw_bulgarian: { frames: [require("../../assets/clay/bw_bulgarian-0.webp"), require("../../assets/clay/bw_bulgarian-1.webp")], breath: "steady", effort: "to0" },
 };
