@@ -25,8 +25,14 @@ export function SoundLog() {
     <View style={{ gap: space.l, paddingTop: space.s }}>
       <Text variant="small" style={{ color: colors.muted }}>
         Everything the voice and the chimes did since the app was opened: {events.length} moments. Do a
-        routine, then send this. Closing the app clears it.
+        routine, then send it: Copy in the list that opens puts it on the clipboard. Closing the app clears it.
       </Text>
+      <BigButton
+        label="Send or copy the log"
+        disabled={!events.length}
+        onPress={() => Share.share({ message: soundLogText() }).catch(() => {})}
+      />
+      <TextButton label="Clear" disabled={!events.length} onPress={clearSoundLog} />
       {shown.length ? (
         <View style={{ gap: space.xxs }}>
           {events.length > SHOWN ? (
@@ -35,7 +41,7 @@ export function SoundLog() {
             </Text>
           ) : null}
           {shown.map((e, i) => (
-            <Text key={`${e.at}:${i}`} style={{ fontFamily: mono, ...font.caption, color: colors.text }}>
+            <Text key={`${e.at}:${i}`} selectable style={{ fontFamily: mono, ...font.caption, color: colors.text }}>
               {new Date(e.at).toTimeString().slice(0, 8)} {e.what}
               {e.detail ? <Text style={{ fontFamily: mono, ...font.caption, color: colors.muted }}> {e.detail}</Text> : null}
             </Text>
@@ -44,12 +50,6 @@ export function SoundLog() {
       ) : (
         <Text variant="small" style={{ color: colors.muted }}>Nothing yet. Start a routine with the voice on.</Text>
       )}
-      <BigButton
-        label="Send the log"
-        disabled={!events.length}
-        onPress={() => Share.share({ message: soundLogText() }).catch(() => {})}
-      />
-      <TextButton label="Clear" disabled={!events.length} onPress={clearSoundLog} />
     </View>
   );
 }
