@@ -3175,13 +3175,9 @@ function MobilityDeck({
     const named = announced.current === page;
     // Named once: back on this move later, by hand, it is named again.
     announced.current = null;
-    // A tap means you are in place: no names, just the count (a side switch
-    // still says so).
-    const lines = turned
-      ? [variant("switch", seed)]
-      : named || byTap
-        ? []
-        : [...nameOnce(), ...introOf(move)];
+    // The move is always named as it starts, tapped or not, unless it was
+    // just named on arriving (a side switch says so instead).
+    const lines = turned ? [variant("switch", seed)] : named ? [] : [...nameOnce(), ...introOf(move)];
     const line = lines.join("|");
     // Only on arriving at a move or a side, not on carrying on after a pause;
     // and not again if it was said ahead, as the last move ended.

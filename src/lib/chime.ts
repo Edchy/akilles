@@ -165,6 +165,8 @@ function stopVoices(why: string) {
   for (const [id, player] of Object.entries(players)) {
     if (!id.startsWith("voice:")) continue;
     try {
+      // Only one playing, or asked to and about to: the rest are left alone.
+      if (!player.playing && startedAt[id] === undefined) continue;
       if (player.playing) {
         const ran = startedAt[id] === undefined ? "?" : `${Date.now() - startedAt[id]}`;
         logSound("cut", `${id.slice(6)} after ${ran} of ${lengthOf[id] ?? "?"} ms, by ${why}`);
@@ -209,8 +211,16 @@ const LATE_MS = 1000;
 /** Sounds waiting for their player to load, by id: call to give up on one. */
 const pending = new Map<string, () => void>();
 
+/**
+ * Each player leaves the audio to us (`keepAudioSessionActive`). Left to
+ * itself, expo-audio turns the audio off a tenth of a second after any
+ * player stops or finishes, unless something is already playing: the music
+ * came back up after every line, and a count-in still starting when another
+ * line was stopped died after "three". Here it goes off only after a quiet
+ * spell (`QUIET_MS`).
+ */
 function playerFor(id: string, source: number): AudioPlayer {
-  return (players[id] ??= createAudioPlayer(source, { downloadFirst: true }));
+  return (players[id] ??= createAudioPlayer(source, { downloadFirst: true, keepAudioSessionActive: true }));
 }
 
 function play(id: string, source: number, ms: number) {

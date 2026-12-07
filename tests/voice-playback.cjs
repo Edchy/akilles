@@ -13,8 +13,8 @@ function setup() {
   const audio = {
     setAudioModeAsync: async () => {},
     setIsAudioActiveAsync: async (on) => void active.push(on),
-    createAudioPlayer: (source) => {
-      const p = { source, isLoaded: false, playing: false, plays: 0, seekTo: async () => {}, play() { p.playing = true; p.plays += 1; }, pause() { p.playing = false; } };
+    createAudioPlayer: (source, options) => {
+      const p = { source, options, isLoaded: false, playing: false, plays: 0, pauses: 0, seekTo: async () => {}, play() { p.playing = true; p.plays += 1; }, pause() { p.playing = false; p.pauses += 1; } };
       players.push(p);
       return p;
     },
@@ -149,5 +149,19 @@ test("a workout opened with the sound off loads the voice once it is turned on",
   assert.equal(t.players.length, 0);
   t.level.setSoundLevel("voice");
   assert.ok(t.players.length > 100, "every line loaded");
+  t.done();
+});
+
+test("the players leave the audio on between lines, and a new line stops only the one playing", () => {
+  const t = setup();
+  t.chime.warm();
+  for (const p of t.players) p.isLoaded = true;
+  assert.ok(t.players.every((p) => p.options?.keepAudioSessionActive === true),
+    "expo-audio must not turn the audio off when a player stops: it cut the count-in after 'three'");
+  t.chime.say("halfway");
+  mock.timers.tick(100);
+  t.chime.say("go");
+  const paused = t.players.filter((p) => p.pauses > 0).map((p) => p.source);
+  assert.deepEqual(paused, ["halfway.mp3"]);
   t.done();
 });
