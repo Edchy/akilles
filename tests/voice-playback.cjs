@@ -36,7 +36,8 @@ function setup() {
   };
   const chime = load("@/lib/chime");
   const player = (file) => players.find((p) => p.source === file);
-  return { chime, players, player, active, done: () => mock.timers.reset() };
+  const log = load("@/lib/sound-log");
+  return { chime, log, players, player, active, done: () => mock.timers.reset() };
 }
 
 test("a line not loaded yet waits for it, and the music only dips once it plays", () => {
@@ -104,5 +105,21 @@ test("lines said one after another play in turn, and a hush stops the ones still
   t.chime.hush();
   mock.timers.tick(ms);
   assert.equal(t.player("left.mp3").plays, 1, "hushed: never said");
+  t.done();
+});
+
+test("the sound log says what was cut, by what, and what was dropped", () => {
+  const t = setup();
+  t.chime.say("go");
+  t.player("go.mp3").isLoaded = true;
+  mock.timers.tick(100);
+  mock.timers.tick(900);
+  t.chime.hush("another card on top");
+  t.chime.say("halfway");
+  mock.timers.tick(1100);
+  const text = t.log.soundLogText();
+  assert.match(text, /play  go \(3360 ms\)/);
+  assert.match(text, /cut  go after \d+ of 3360 ms, by hush: another card on top/);
+  assert.match(text, /dropped  halfway: not loaded after 1000 ms/);
   t.done();
 });

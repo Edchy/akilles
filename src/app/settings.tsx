@@ -9,6 +9,7 @@ import { useBarSpace } from "@/components/bottom-bar";
 import { useOpenIntro } from "@/components/intro";
 import { COLUMN } from "@/components/screen";
 import { OpenRow, Section, Sheet } from "@/components/sheet";
+import { SoundLog } from "@/components/sound-log";
 import { TestMode } from "@/components/test-mode";
 import { TEST_MODE_OFFERED } from "@/store/test-mode";
 import { Text } from "@/components/text";
@@ -29,7 +30,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { state, setState } = useSession();
   const openIntro = useOpenIntro();
-  const [sheet, setSheet] = useState<"backup" | "test" | "body" | "sound" | "pictures" | null>(null);
+  const [sheet, setSheet] = useState<"backup" | "test" | "body" | "sound" | "sound-log" | "pictures" | null>(null);
 
   // Said at the start, for first weights only: shown so it can be taken back.
   const body =
@@ -75,6 +76,13 @@ export default function SettingsScreen() {
         />
         {TEST_MODE_OFFERED ? (
           <OpenRow
+            title="Sound log"
+            detail="What the voice and chimes did, to find sound bugs"
+            onPress={() => setSheet("sound-log")}
+          />
+        ) : null}
+        {TEST_MODE_OFFERED ? (
+          <OpenRow
             title="Test mode"
             detail="Try things out without touching your training"
             onPress={() => setSheet("test")}
@@ -118,6 +126,14 @@ export default function SettingsScreen() {
             Klay lowers your music only while it speaks or chimes, then hands it straight back.
           </Text>
         </View>
+      </Sheet>
+      <Sheet
+        visible={sheet === "sound-log"}
+        title="Sound log"
+        closeLabel="Done"
+        onClose={() => setSheet(null)}
+      >
+        <SoundLog />
       </Sheet>
       <Sheet
         visible={sheet === "pictures"}

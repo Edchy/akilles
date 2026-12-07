@@ -1,4 +1,5 @@
 import { CLIPS } from "@/data/voice-clips";
+import { logSound } from "@/lib/sound-log";
 import { onSoundLevel, soundLevel } from "@/lib/sound-level";
 import { createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync, type AudioPlayer } from "expo-audio";
 
@@ -30,7 +31,8 @@ type Cue = "start" | "end" | "finish" | "rest";
 
 // Muted mid-line: stop at once, and give the music back (see lib/sound-level.ts).
 onSoundLevel((next) => {
-  if (next !== "voice") hush();
+  logSound("sound setting", next);
+  if (next !== "voice") hush("sound setting changed");
   if (next === "off") {
     try {
       for (const player of Object.values(players)) player.pause();
@@ -68,9 +70,13 @@ export const sayMs = (line: string): number => (soundLevel() === "voice" ? (CLIP
  */
 export function say(line: string): boolean {
   const clip = CLIPS[line];
-  if (!clip || soundLevel() !== "voice") return false;
+  if (!clip || soundLevel() !== "voice") {
+    logSound("say: not said", `${line} (${clip ? `sound is ${soundLevel()}` : "no recording"})`);
+    return false;
+  }
+  logSound("say", line);
   // One voice at a time: a new line takes over from the last, never on top of it.
-  stopVoices();
+  stopVoices(`new line "${line}"`);
   play(`voice:${line}`, clip.source, clip.ms);
   return true;
 }
@@ -91,8 +97,9 @@ export const sayAllMs = (lines: string[]): number => {
  */
 export function sayAll(lines: string[]): number {
   const said = lines.filter((line) => sayMs(line) > 0);
+  logSound("say all", `${lines.join(" + ") || "(nothing)"}${said.length < lines.length ? ` · unrecorded or off: ${lines.filter((l) => !said.includes(l)).join(", ")}` : ""}`);
   if (!said.length) return 0;
-  stopVoices();
+  stopVoices(`new lines "${said.join(" + ")}"`);
   let at = 0;
   said.forEach((line, i) => {
     const clip = CLIPS[line];
@@ -119,40 +126,60 @@ export function sayAll(lines: string[]): number {
  * needed was not ready to play: the music dipped for a line that never came.
  */
 export function warm() {
-  if (soundLevel() === "off") return;
+  if (soundLevel() === "off") return logSound("warm: skipped", "sound is off");
   try {
+    const since = Date.now();
     for (const [line, clip] of Object.entries(CLIPS)) playerFor(`voice:${line}`, clip.source);
     for (const which of Object.keys(SOURCES) as Cue[]) playerFor(which, SOURCES[which]);
-  } catch {
-    // Loaded later, when first played.
+    const all = Object.values(players);
+    logSound("warm", `${all.length} players made in ${Date.now() - since} ms`);
+    // How many are ready to play a little later: a phone that cannot hold them all shows here.
+    for (const after of [2000, 8000])
+      setTimeout(() => {
+        const loaded = all.filter((p) => p.isLoaded).length;
+        logSound("warm: loaded", `${loaded} of ${all.length} after ${after / 1000} s`);
+      }, after);
+  } catch (e) {
+    logSound("warm: failed", String(e));
   }
 }
 
 /** Every voice player paused; the timer that gives the music back is left alone. */
-function stopVoices() {
+function stopVoices(why: string) {
   for (const [id, player] of Object.entries(players)) {
     if (!id.startsWith("voice:")) continue;
     try {
+      if (player.playing) {
+        const ran = startedAt[id] === undefined ? "?" : `${Date.now() - startedAt[id]}`;
+        logSound("cut", `${id.slice(6)} after ${ran} of ${lengthOf[id] ?? "?"} ms, by ${why}`);
+      }
+      delete startedAt[id];
       player.pause();
     } catch {
       // Already stopped.
     }
   }
-  pending.forEach((cancel, id) => id.startsWith("voice:") && cancel());
+  pending.forEach((cancel, id) => {
+    if (!id.startsWith("voice:")) return;
+    logSound("cut before it began", `${id.slice(6)}, by ${why}`);
+    cancel();
+  });
 }
 
 /**
  * Stop the voice mid-line: the routine it was talking about has gone off
  * the top. A chime rings on; the music comes back once nothing is left.
  */
-export function hush() {
+export function hush(why = "unknown") {
+  logSound("hush", why);
   try {
-    stopVoices();
+    stopVoices(`hush: ${why}`);
     until = Date.now() + AFTER_MS;
     if (release) clearTimeout(release);
     release = setTimeout(() => {
       release = undefined;
-      setIsAudioActiveAsync(false).catch(() => {});
+      logSound("music back", "after hush");
+      setIsAudioActiveAsync(false).catch((e) => logSound("music back: failed", String(e)));
     }, AFTER_MS);
   } catch {
     // Nothing to stop.
@@ -174,44 +201,72 @@ function play(id: string, source: number, ms: number) {
   try {
     if (!ready) {
       ready = true;
-      setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers" }).catch(() => {});
+      logSound("audio mode", "plays in silent mode, lowers other audio");
+      setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers" }).catch((e) =>
+        logSound("audio mode: failed", String(e)),
+      );
     }
     const player = playerFor(id, source);
     pending.get(id)?.();
-    if (player.isLoaded) return start(player, ms);
+    if (player.isLoaded) return start(id, player, ms);
     // Not loaded yet: wait a moment for it, and only then lower the music.
+    logSound("waiting to load", name(id));
     const since = Date.now();
     const check = setInterval(() => {
       if (player.isLoaded) {
         cancel();
-        start(player, ms);
-      } else if (Date.now() - since > LATE_MS) cancel();
+        logSound("loaded", `${name(id)} after ${Date.now() - since} ms`);
+        start(id, player, ms);
+      } else if (Date.now() - since > LATE_MS) {
+        cancel();
+        logSound("dropped", `${name(id)}: not loaded after ${LATE_MS} ms`);
+      }
     }, 50);
     const cancel = () => {
       clearInterval(check);
       pending.delete(id);
     };
     pending.set(id, cancel);
-  } catch {
-    // Heard or not, the haptic carries it.
+  } catch (e) {
+    logSound("play: failed", `${name(id)}: ${String(e)}`);
   }
 }
 
-function start(player: AudioPlayer, ms: number) {
+/** When each voice line started, and how long it is: to say how much of it a cut left unsaid. */
+const startedAt: Record<string, number> = {};
+const lengthOf: Record<string, number> = {};
+const name = (id: string) => (id.startsWith("voice:") ? id.slice(6) : `chime ${id}`);
+
+function start(id: string, player: AudioPlayer, ms: number) {
   if (soundLevel() === "off") return;
   try {
-    setIsAudioActiveAsync(true).catch(() => {});
-    player.seekTo(0).catch(() => {});
+    logSound("play", `${name(id)} (${ms} ms)${release ? "" : " · music lowered"}`);
+    startedAt[id] = Date.now();
+    lengthOf[id] = ms;
+    setIsAudioActiveAsync(true).catch((e) => logSound("lower music: failed", String(e)));
+    player.seekTo(0).catch((e) => logSound("seek: failed", `${name(id)}: ${String(e)}`));
     player.play();
+    // Asked to play but silent: the music dips and nothing is heard.
+    const at = startedAt[id];
+    setTimeout(() => {
+      if (startedAt[id] !== at) return;
+      try {
+        if (!player.playing && player.currentTime === 0)
+          logSound("silent?", `${name(id)} not playing 0.5 s after play`);
+      } catch {
+        // Gone.
+      }
+    }, 500);
     // Let go once the last sound started has finished, not before.
     until = Math.max(until, Date.now() + ms + AFTER_MS);
     if (release) clearTimeout(release);
     release = setTimeout(() => {
       release = undefined;
-      setIsAudioActiveAsync(false).catch(() => {});
+      logSound("music back");
+      setIsAudioActiveAsync(false).catch((e) => logSound("music back: failed", String(e)));
     }, until - Date.now());
-  } catch {
-    // Heard or not, the haptic carries it.
+  } catch (e) {
+    logSound("play: failed", `${name(id)}: ${String(e)}`);
   }
 }
 

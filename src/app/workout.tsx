@@ -17,6 +17,7 @@ import {
 } from "react";
 import {
   Animated,
+  AppState,
   Easing,
   Keyboard,
   Pressable,
@@ -102,6 +103,7 @@ import {
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { duration, spring } from "@/constants/motion";
 import { cue, hush, say, sayAll, sayAllMs, sayMs, warm } from "@/lib/chime";
+import { logSound } from "@/lib/sound-log";
 import { weightLabel, type WarmupSet } from "@/lib/warmup";
 import type { Feel } from "@/lib/start-weight";
 import {
@@ -483,6 +485,12 @@ function Deck() {
 
   // Every line loaded as the workout opens, so the first is heard on time.
   useEffect(warm, []);
+  // The phone locked or the app left: a sound timed for then may never come (`SoundLog`).
+  useEffect(() => {
+    logSound("workout opened");
+    const sub = AppState.addEventListener("change", (next) => logSound("app", next));
+    return () => sub.remove();
+  }, []);
   // A sound belongs to its card: on to another, and the last one goes quiet.
   // Before the effects of the card arriving (a layout effect runs first), so
   // its own first words are not the ones cut.
@@ -490,7 +498,7 @@ function Deck() {
   useLayoutEffect(() => {
     if (shownTop.current === top) return;
     shownTop.current = top;
-    hush();
+    hush("another card on top");
   }, [top]);
 
   // A first-time tip for the card on top, one at a time (see `components/tips.tsx`).
@@ -3051,7 +3059,7 @@ function MobilityDeck({
   const byHand = () => {
     epoch.current += 1;
     said.current = null;
-    hush();
+    hush("moved by hand");
   };
   // Finished, and asked to go round again.
   const [again, setAgain] = useState(false);
@@ -3086,7 +3094,7 @@ function MobilityDeck({
     if (cardActive) return;
     // Only a card that was talking: one waiting under the deck has nothing to stop.
     if (left) {
-      hush();
+      hush("routine card left the top");
       said.current = null;
     }
     // Back on it later, it says where it is again and waits for a tap.
@@ -3099,7 +3107,7 @@ function MobilityDeck({
 
   // Out of the workout altogether, the voice stops with it.
   useEffect(() => () => {
-    if (wasOnTop.current) hush();
+    if (wasOnTop.current) hush("workout closed");
   }, []);
 
   // Never by itself: arriving at a routine, you may still be on your way to
@@ -3111,6 +3119,7 @@ function MobilityDeck({
 
   /** Hold now: heard (unless the voice just said "go") and felt, and the clock runs. */
   const begin = (seconds: number, said = false) => {
+    logSound("hold starts", `${move?.name}, ${Math.round(seconds)} s${here?.side ? ", side 2" : ""}`);
     if (!said) cue("start");
     haptic.go();
     // A fresh hold hears its moments again; one carried on after a pause
@@ -3190,7 +3199,14 @@ function MobilityDeck({
     // never starts on the tail of a line a phone was slow to begin.
     const gap = Math.max(change * 1000, intro + (intro ? COUNT_BREATH_MS : 0) + count);
     const at = epoch.current;
-    const mine = (fn: () => void) => () => epoch.current === at && fn();
+    const mine = (fn: () => void) => () => {
+      if (epoch.current === at) fn();
+      else logSound("count-in skipped", `${move?.name}: moved by hand since`);
+    };
+    logSound(
+      "count-in timed",
+      `${move?.name}${turned ? " (other side)" : ""}${byTap ? " (by tap)" : ""}: words ${intro} ms${ahead ? " (said ahead)" : ""}, "go" at ${count ? gap - count : "none"} ms, hold at ${gap} ms`,
+    );
     const timers = [
       ...(count ? [setTimeout(mine(() => say("go")), gap - count)] : []),
       setTimeout(mine(() => begin(here.left, !!count)), gap),
@@ -3295,7 +3311,7 @@ function MobilityDeck({
     if (guiding) {
       // Reading how to do it: whatever was being said stops, and the move is
       // named again once it is closed.
-      hush();
+      hush("how-to opened");
       said.current = null;
       announced.current = null;
       resumeAfterHow.current = flowing && !held;
