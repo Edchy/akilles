@@ -1,0 +1,36 @@
+# On every push and pull request: the code type-checks, the tests pass, the
+# dependencies match this Expo SDK, and the iPhone app's JavaScript bundle
+# still builds. The web export runs too, as the friends' test build.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Dependencies match the Expo SDK
+        run: npx expo install --check
+      - name: iPhone bundle builds
+        run: npx expo export -p ios --output-dir /tmp/export-ios
+      - name: Web build builds
+        run: npx expo export -p web --output-dir /tmp/export-web
