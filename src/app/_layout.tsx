@@ -165,6 +165,12 @@ function Root() {
     Rubik_700Bold,
     Rubik_800ExtraBold,
   });
+  // The web page's clay K (see `+html.tsx`) stays until there is something
+  // to show in its place.
+  const shown = ready && (fontsLoaded || !!fontError);
+  useEffect(() => {
+    if (shown && Platform.OS === "web") document.getElementById("boot")?.remove();
+  }, [shown]);
 
 
   // Nothing renders until the saved training is read back, so no screen can
