@@ -258,7 +258,7 @@ export function Option({
   return (
     <Pressable
       accessibilityRole={check ? "checkbox" : "radio"}
-      accessibilityState={check ? { checked: on } : { selected: on }}
+      aria-checked={on}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: "row",

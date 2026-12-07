@@ -179,6 +179,7 @@ import {
 } from "@/store/session";
 import type { Chain, Placement } from "@/data/chains";
 import { haptic } from "@/lib/haptics";
+import { selectedButton, setInert } from "@/lib/a11y";
 
 
 /**
@@ -293,7 +294,7 @@ function StepsSheet({ visible, chain, at, onClose, onStep }: {
             <Pressable
               key={st.exerciseId}
               accessibilityRole="button"
-              accessibilityState={{ selected: here }}
+              {...selectedButton(here)}
               onPress={() => onStep(i)}
               style={({ pressed }) => ({
                 flexDirection: "row",
@@ -897,8 +898,13 @@ function DeckCard({
     return { left: -trim, right: -trim };
   });
 
+  // On the web, a card under the top one can't be tabbed into either.
+  const node = useRef<unknown>(null);
+  useEffect(() => setInert(node.current, !onTop), [onTop]);
+
   return (
     <Reanimated.View
+      ref={node as never}
       // Only the top card is for the thumb; the rest are the deck.
       aria-hidden={!onTop}
       style={[
@@ -1202,6 +1208,9 @@ function WorkoutCard({
   );
   const turnChevron = useAnimatedStyle(() => ({ transform: [{ rotateZ: `${180 * Math.min(1, Math.max(0, opened.value))}deg` }] }));
   const showList = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, (opened.value - 0.25) / 0.5)) }));
+  // Shut, the list can't be tabbed into on the web either (see `setInert`).
+  const shutList = useRef<unknown>(null);
+  useEffect(() => setInert(shutList.current, !open), [open]);
   // The room the list has, measured. Rows close up to fit it — the words
   // stay their size, only the space between goes — and only past the
   // tightest still easy to hit does the list scroll.
@@ -1254,7 +1263,7 @@ function WorkoutCard({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         accessibilityLabel={`${currentWorkout(state).name}. ${done} of ${active.items.length} cards done. ${open ? "Close the list" : "Show every card"}`}
         onPress={onToggle}
         onLayout={(e) => onShut(e.nativeEvent.layout.height)}
@@ -1278,6 +1287,7 @@ function WorkoutCard({
       </Pressable>
 
       <Reanimated.View
+        ref={shutList as never}
         aria-hidden={!open}
         style={[{ flex: 1, paddingHorizontal: space.m, pointerEvents: open ? "auto" : "none" }, showList]}
       >
@@ -2224,7 +2234,7 @@ function MuteButton() {
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel="Sound"
-      accessibilityState={{ checked: !off }}
+      aria-checked={!off}
       accessibilityHint={off ? "Klay is silent. Tap to turn sound on." : "Tap to mute Klay."}
       onPress={() => {
         haptic.tick();
@@ -4245,9 +4255,8 @@ function WeightControl({
         <Pressable
           accessibilityRole="adjustable"
           accessibilityLabel={holds ? "Hold" : "Weight"}
-          accessibilityValue={{
-            text: label ? (holds ? "Bodyweight, no hold" : "Bodyweight") : `${weight} ${unit}`,
-          }}
+          aria-valuenow={weight}
+          aria-valuetext={label ? (holds ? "Bodyweight, no hold" : "Bodyweight") : `${weight} ${unit}`}
           accessibilityHint={holds ? "Tap to type a hold" : "Tap to type a weight"}
           accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
           onAccessibilityAction={(e) => onNudge(e.nativeEvent.actionName === "increment" ? 1 : -1)}
@@ -4744,7 +4753,7 @@ function Why({
               <Pressable
                 key={f}
                 accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
+                aria-checked={on}
                 onPress={() => {
                   haptic.tick();
                   feel.onSay(f);

@@ -9,6 +9,7 @@ import { duration, SINK, spring } from "@/constants/motion";
 import { useColors } from "@/components/field";
 import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, radii, space, stroke, touch, type Palette } from "@/constants/theme";
 import type { Family } from "@/data/families";
+import { selectedButton } from "@/lib/a11y";
 
 /**
  * Every button in the app, by what it does — so the same kind of action
@@ -116,7 +117,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled, expanded: on }}
+      aria-disabled={disabled} aria-expanded={on}
       disabled={disabled}
       onPress={onPress}
       onPressIn={press}
@@ -171,7 +172,7 @@ export function LinkButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
+      aria-disabled={disabled}
       disabled={disabled}
       hitSlop={6}
       onPress={onPress}
@@ -206,7 +207,7 @@ export function Chip({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: on }}
+      {...selectedButton(on)}
       onPress={onPress}
       style={({ pressed }) => ({
         justifyContent: "center",
@@ -416,7 +417,8 @@ export function ChoiceRow({
     <Pressable
       accessibilityRole={selected === undefined ? "button" : selectionMode === "single" ? "radio" : "checkbox"}
       accessibilityLabel={accessibilityLabel ?? (blocked ? `${label}, already in this workout` : current ? `${label}, the one now` : selected ? `${label}, selected` : label)}
-      accessibilityState={{ selected: picked, checked: selected, disabled: blocked }}
+      {...(selected === undefined ? selectedButton(picked) : { "aria-checked": selected })}
+      aria-disabled={blocked}
       disabled={blocked}
       onPress={onPress}
       style={({ pressed }) => ({

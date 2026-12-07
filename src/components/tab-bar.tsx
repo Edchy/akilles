@@ -1,4 +1,5 @@
 import { useGlobalSearchParams, usePathname, useRouter } from "expo-router";
+import { View } from "react-native";
 
 import { TabButton } from "@/components/bottom-bar";
 import type { IconName } from "@/components/icon";
@@ -18,7 +19,8 @@ export function TabButtons() {
   const { view } = useGlobalSearchParams<{ view?: string }>();
 
   return (
-    <>
+    // One tab list, so a screen reader says "tab, 1 of 3".
+    <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: "row" }}>
       {TABS.map((tab) => (
         <TabButton
           key={tab.href}
@@ -40,6 +42,6 @@ export function TabButtons() {
           }}
         />
       ))}
-    </>
+    </View>
   );
 }

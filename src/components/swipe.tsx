@@ -83,7 +83,7 @@ export function Swipe({ label, disabled = false, radius, onAction, actions, chil
               key={action.label}
               accessibilityRole="button"
               accessibilityLabel={action.label}
-              accessibilityState={{ disabled: !!action.disabled }}
+              aria-disabled={!!action.disabled}
               aria-hidden={!open}
               disabled={!open || disabled || action.disabled}
               onPress={() => { if (action.destructive) haptic.warn(); close(); action.onPress(); }}

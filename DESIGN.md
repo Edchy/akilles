@@ -402,7 +402,7 @@ Top left, a chevron and the word **Back**. It is the same on every screen (Setti
 - **Swipe a row left** to see its actions. A destructive action is red, and Undo follows.
 
 ### Navigation
-- **Three tabs** in the floating bottom bar: Today, Plan, Profile. The main screens change only through the tabs.
+- **Three tabs** in the floating bottom bar: Today, Plan, Profile. The main screens change only through the tabs. The tab you are on is full ink and bold; the others are the ink at 65%, still 5:1 on white.
 - **In a workout,** the same bar carries Back, Leave and Skip. The bar's shape never changes, only what it carries.
 - **Deeper screens** (Settings, History, About) push in from Profile with `BackButton`.
 - **Gestures** mean one thing everywhere:

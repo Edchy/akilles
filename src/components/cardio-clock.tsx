@@ -104,7 +104,7 @@ export function CardioClock({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={done ? `${minutes} minutes done` : label}
-        accessibilityState={{ disabled: done }}
+        aria-disabled={done}
         disabled={done}
         onPress={() => {
           haptic.tick();

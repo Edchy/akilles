@@ -59,7 +59,7 @@ export function IntroProvider({ children }: { children: ReactNode }) {
 function Intro({ visible, again, onDone }: { visible: boolean; again: boolean; onDone: () => void }) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} animationType={again ? "slide" : "fade"} presentationStyle="fullScreen" onRequestClose={onDone}>
+    <Modal visible={visible} animationType={again ? "slide" : "fade"} presentationStyle="fullScreen" onRequestClose={onDone} aria-label="How Klay works">
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
         <View style={{ height: 44, paddingHorizontal: space.l, alignItems: "flex-end", justifyContent: "center" }}>
           <Pressable

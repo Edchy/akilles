@@ -329,7 +329,7 @@ function Steps({ onDone }: { onDone: (answers: Answers, sound?: Sound) => void }
   const along = placeOnLine(step);
 
   return (
-    <Modal visible animationType="fade" presentationStyle="fullScreen">
+    <Modal visible animationType="fade" presentationStyle="fullScreen" aria-label="Getting started">
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
         {/* Welcome has nothing to go back to, skip or count: its room goes to the pitch. */}
         {step === "welcome" ? null : (

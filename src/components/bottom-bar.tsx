@@ -31,9 +31,9 @@ function useGround(): Family | null {
 
 /** The bar's words and its pressed fill: the warm ink, on every ground (none is dark). */
 type Ink = { ink: string; quiet: string; pressed: string };
-// The tabs you are not on are a pale ghost of the ink, so the one you are on
-// stands out at a glance.
-const WHITE_INK: Ink = { ink: colors.text, quiet: `${colors.text}59`, pressed: colors.surface };
+// The tabs you are not on are a quieter ink, so the one you are on stands
+// out at a glance, and they still read at 5:1 on white.
+const WHITE_INK: Ink = { ink: colors.text, quiet: `${colors.text}A6`, pressed: colors.surface };
 const InkContext = createContext<Ink>(WHITE_INK);
 
 /** How far the capsule floats above the bottom edge of the screen. */
@@ -199,7 +199,7 @@ export function TabButton({
     <Pressable
       accessibilityRole="tab"
       accessibilityLabel={label}
-      accessibilityState={{ selected: active }}
+      aria-selected={active}
       onPress={onPress}
       style={{ flex: 1 }}
     >
@@ -208,7 +208,7 @@ export function TabButton({
           icon={icon}
           label={label}
           // The tab you are on is in full ink with a bold label; the others
-          // are a pale ghost of it. No shape behind, ever — a press only
+          // are a quieter ink. No shape behind, ever — a press only
           // dims it, for a moment.
           tint={active ? ink : quiet}
           strong={active}

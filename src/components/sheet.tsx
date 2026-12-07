@@ -125,6 +125,7 @@ export function Sheet({
       presentationStyle={full ? "fullScreen" : "pageSheet"}
       allowSwipeDismissal={swipeToDismiss && !full}
       onRequestClose={onBack ?? onClose}
+      aria-label={title}
     >
       <Plain>
         {/* A modal is its own window: swipes inside it (a row swiped to

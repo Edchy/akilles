@@ -181,8 +181,10 @@ export function fieldColors(family: Family): Palette {
     panel: step(0.1),
     panelEdge: ink,
     text: ink,
-    muted: mix(ink, card, 0.22),
-    faint: mix(ink, card, 0.22),
+    // Close to the ink: secondary words on a card still read at 4.5:1 on
+    // every light family, on the card and on its panel.
+    muted: mix(ink, card, 0.12),
+    faint: mix(ink, card, 0.12),
     dim: mix(ink, card, 0.32),
     rise: ink,
     riseWash: mix(card, ink, 0.1),
@@ -360,7 +362,8 @@ export const dimmed = {
   /** Can't be pressed right now. Say why next to it. */
   disabled: 0.35,
   /** Waiting its turn in a sequence that lights one at a time: the tempo line. */
-  unlit: 0.5,
+  // The tempo's waiting steps: quieter than the lit one, still readable.
+  unlit: 0.8,
 } as const;
 
 /** Line widths: a hairline, an outline (the remove button, a picked chip). */

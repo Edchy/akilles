@@ -163,7 +163,7 @@ export function GuideInstructions({ id }: { id: string }) {
       </View>
       {guide.sources?.length ? (
         <View style={{ gap: space.xs }}>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: sourcesOpen }}
+          <Pressable accessibilityRole="button" aria-expanded={sourcesOpen}
             onPress={() => setSourcesOpen((open) => !open)} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.m }}>
             <Text ui style={{ color: colors.muted, fontSize: font.small.fontSize, fontWeight: "600" }}>Technique sources</Text>
             <Icon name={sourcesOpen ? "minus" : "plus"} color={colors.muted} size={18} />

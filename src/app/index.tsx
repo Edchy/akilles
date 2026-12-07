@@ -41,6 +41,7 @@ import {
   workoutPreview,
   trainedToday,
 } from "@/store/session";
+import { selectedButton } from "@/lib/a11y";
 
 
 export default function TodayScreen() {
@@ -275,7 +276,7 @@ function Deck() {
                   key={w.id}
                   accessibilityRole="button"
                   accessibilityLabel={`Show ${w.name || "Untitled"}`}
-                  accessibilityState={{ selected: lit }}
+                  {...selectedButton(lit)}
                   hitSlop={6}
                   onPress={() => goTo(round.findIndex((r) => r.id === w.id))}
                   style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center", opacity: lit ? 1 : 0.4 }}
@@ -561,6 +562,7 @@ function Preview({ rows, rowHeight = ROWS.most, ink }: { rows: PreviewRow[]; row
           <View
             key={r.id}
             accessible
+            role="listitem"
             accessibilityLabel={[r.name, figure, r.adjustment].filter(Boolean).join(". ")}
             style={{
               flexDirection: "row",
@@ -632,6 +634,7 @@ function Progress({ ink }: { ink: CardInk }) {
           <View
             key={i}
             accessible
+            role="listitem"
             accessibilityLabel={`${cardName(state, i)}, ${done ? "done" : "not done"}`}
             style={{
               flexDirection: "row",

@@ -7,10 +7,11 @@ import {
   useFonts,
 } from "@expo-google-fonts/rubik";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
+import Head from "expo-router/head";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
   SafeAreaInsetsContext,
@@ -91,7 +92,44 @@ function Shell() {
   );
 }
 
+/** Each page's name in the browser tab, history and a screen reader's first words. */
+const TITLES: Record<string, string> = {
+  "/": "Next up",
+  "/plan": "Plan",
+  "/profile": "Profile",
+  "/settings": "Settings",
+  "/history": "History",
+  "/about": "About Klay",
+  "/workout": "Workout",
+  "/new-workout": "New workout",
+  "/plan-editor": "Edit workout",
+  "/plan-editor/exercise": "Exercise",
+  "/plan-editor/guide": "How to do it",
+  "/plan-editor/replacements": "Swap for",
+};
+
+/** The web only: on iOS a page has no title to set. */
+function PageTitle() {
+  const pathname = usePathname();
+  if (Platform.OS !== "web") return null;
+  const name = TITLES[pathname];
+  return (
+    <Head>
+      <title>{name ? `${name} · Klay` : "Klay"}</title>
+    </Head>
+  );
+}
+
 export default function RootLayout() {
+  return (
+    <>
+      <PageTitle />
+      <Root />
+    </>
+  );
+}
+
+function Root() {
   const { state, setState, ready, locked, profile, switchTo } = useSaved();
   const testMode = useMemo<TestModeValue>(
     () => ({

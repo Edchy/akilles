@@ -313,7 +313,7 @@ export function Callout({
 export function CalloutSteps({ at, count, onNext }: { at: number; count: number; onNext: () => void }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.m, marginRight: -space.xxl }}>
-      <View style={{ flexDirection: "row", gap: space.xs }} accessibilityLabel={`${at + 1} of ${count}`}>
+      <View style={{ flexDirection: "row", gap: space.xs }} accessible accessibilityRole="image" accessibilityLabel={`${at + 1} of ${count}`}>
         {Array.from({ length: count }, (_, i) => (
           <View key={i} style={{ width: 6, height: 6, borderRadius: radii.pill, backgroundColor: i === at ? colors.text : colors.line }} />
         ))}

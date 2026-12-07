@@ -31,7 +31,7 @@ export function CardioTarget({ exercise, target, onChange }: {
         {(["distance", "time"] as const).map((mode) => {
           const selected = distance === (mode === "distance");
           return (
-            <Pressable key={mode} accessibilityRole="tab" accessibilityState={{ selected }}
+            <Pressable key={mode} accessibilityRole="tab" aria-selected={selected}
               onPress={() => { Keyboard.dismiss(); if (!selected) onChange(mode === "distance" ? { course: defaultCourse(exercise) } : { minutes: CARDIO_MINUTES }); }}
               style={({ pressed }) => ({ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radii.button, backgroundColor: selected ? colors.cloud : "transparent", opacity: pressed ? dimmed.pressed : 1 })}>
               <Text style={{ color: selected ? colors.ink : colors.text, fontFamily: selected ? fonts.medium : fonts.regular, fontSize: font.lead.fontSize }}>

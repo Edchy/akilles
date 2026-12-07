@@ -154,7 +154,7 @@ function SessionCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
+      aria-expanded={open}
       onPress={onToggle}
       style={({ pressed }) => ({
         gap: space.m,
@@ -498,7 +498,7 @@ function LiftRowView({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
+      aria-expanded={open}
       onPress={onToggle}
       style={({ pressed }) => ({
         gap: space.s,

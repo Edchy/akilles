@@ -142,7 +142,7 @@ function HoldRow({
       <View style={{ flexDirection: "row", alignItems: "center", paddingRight: space.m }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
+          aria-expanded={open}
           accessibilityHint="Opens the hold. Hold and drag to reorder."
           accessibilityActions={[
             ...(drag.index > 0 ? [{ name: "moveUp", label: "Move up" }] : []),
@@ -352,7 +352,7 @@ function AddStretch({
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: !name.trim() }}
+            aria-disabled={!name.trim()}
             disabled={!name.trim()}
             onPress={submit}
             style={({ pressed }) => ({

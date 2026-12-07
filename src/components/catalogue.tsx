@@ -272,7 +272,7 @@ function ExerciseSheet({
           <View style={{ gap: space.s }}>
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ expanded: details }}
+              aria-expanded={details}
               onPress={() => setDetails((open) => !open)}
               style={({ pressed }) => ({
                 minHeight: touch.link,
@@ -1005,7 +1005,7 @@ function Submit({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
+      aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({
