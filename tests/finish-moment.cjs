@@ -57,7 +57,7 @@ test("the moment after Finish counts minutes, sets and lifts going up", () => {
 
 test("after a workout, Today knows it was today, and the week counts it", () => {
   const wed = new Date(2026, 11, 2, 18, 0).getTime();
-  let s = store.finishWorkout(trained(wed - 60 * 60000));
+  let s = store.finishWorkout(trained(wed - 60 * 60000), wed);
   const done = s.log.at(-1);
   assert.equal(store.trainedToday(s, done.finishedAt + 60000).name, "Pull");
   assert.equal(store.trainedToday(s, done.finishedAt + DAY), null, "tomorrow is a new day");
