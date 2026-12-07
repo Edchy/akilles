@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Button, ChoiceRow } from "@/components/buttons";
 import { SetCircle } from "@/components/set-circle";
@@ -425,7 +425,9 @@ const SETTLE = { damping: 26, stiffness: 260, mass: 1 };
 export default function WorkoutScreen() {
   const { state } = useSession();
   useHideBar();
-  if (!state.active) return justDone ? <FinishMoment moment={justDone} /> : <Finished hasSession={false} />;
+  // Nothing under way and nothing just finished (a reload, an old link):
+  // there is no workout to show, so back to Next up.
+  if (!state.active) return justDone ? <FinishMoment moment={justDone} /> : <Redirect href="/" />;
   return <Deck />;
 }
 
