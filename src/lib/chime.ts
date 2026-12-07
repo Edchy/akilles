@@ -16,11 +16,13 @@ import { createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync, type Audio
  * scripts/sounds.mjs: a nudge, never a fright.
  *
  * They play on a phone set to silent, as a timer should, and lower your
- * music only while they sound: the moment the last note has rung out the
- * app lets go of the audio and the music comes straight back to where it
- * was. (Left holding it, iOS kept Spotify low for a while, then let it jump
- * back up — muted, then loud.) Never throws: a sound that cannot play is
- * simply not heard, and the buzz that goes with it still says the same thing.
+ * music while they sound. Sounds close together share one dip: the music
+ * comes back only after a few quiet seconds (`QUIET_MS`), so a move's name,
+ * its side and the count-in lower it once, not three times. (Let go after
+ * every line, Spotify went down and up all through a routine; held for
+ * good, iOS kept it low a while, then let it jump back up.) Never throws: a
+ * sound that cannot play is simply not heard, and the buzz that goes with it
+ * still says the same thing.
  *
  * The voice speaks one line at a time, and a line belongs to the moment it
  * was said for: a new one takes over, and moving on or pausing stops it
@@ -33,6 +35,8 @@ type Cue = "start" | "end" | "finish" | "rest";
 onSoundLevel((next) => {
   logSound("sound setting", next);
   if (next !== "voice") hush("sound setting changed");
+  // Turned on in a workout that opened with the sound off: load it all now.
+  if (next !== "off" && warmWanted) warm();
   if (next === "off") {
     try {
       for (const player of Object.values(players)) player.pause();
@@ -49,9 +53,14 @@ const SOURCES: Record<Cue, number> = {
   rest: require("../../assets/sounds/rest-done.wav"),
 };
 
-/** How long each sound rings, in ms (the files in assets/sounds), and a breath after. */
+/** How long each sound rings, in ms (the files in assets/sounds). */
 const LENGTH: Record<Cue, number> = { start: 1800, end: 2200, finish: 3200, rest: 2200 };
-const AFTER_MS = 250;
+/**
+ * How long nothing has to sound before the music comes back up: longer than
+ * the gaps between a move's name, its side and its count-in, shorter than
+ * a hold's quiet stretches.
+ */
+const QUIET_MS = 3000;
 
 const players: Record<string, AudioPlayer> = {};
 let ready = false;
@@ -125,8 +134,15 @@ export function sayAll(lines: string[]): number {
  * "halfway" of the day is heard on time. A player made at the moment it is
  * needed was not ready to play: the music dipped for a line that never came.
  */
+/** A workout is open and wants everything loaded, once the sound is on. */
+let warmWanted = false;
+let warmed = false;
+
 export function warm() {
-  if (soundLevel() === "off") return logSound("warm: skipped", "sound is off");
+  warmWanted = true;
+  if (warmed) return;
+  if (soundLevel() === "off") return logSound("warm: waiting", "sound is off; loads when it is turned on");
+  warmed = true;
   try {
     const since = Date.now();
     for (const [line, clip] of Object.entries(CLIPS)) playerFor(`voice:${line}`, clip.source);
@@ -174,13 +190,14 @@ export function hush(why = "unknown") {
   logSound("hush", why);
   try {
     stopVoices(`hush: ${why}`);
-    until = Date.now() + AFTER_MS;
+    // Another card's first words usually follow at once: they share the dip.
+    until = Date.now() + QUIET_MS;
     if (release) clearTimeout(release);
     release = setTimeout(() => {
       release = undefined;
       logSound("music back", "after hush");
       setIsAudioActiveAsync(false).catch((e) => logSound("music back: failed", String(e)));
-    }, AFTER_MS);
+    }, QUIET_MS);
   } catch {
     // Nothing to stop.
   }
@@ -242,23 +259,45 @@ function start(id: string, player: AudioPlayer, ms: number) {
   try {
     logSound("play", `${name(id)} (${ms} ms)${release ? "" : " · music lowered"}`);
     startedAt[id] = Date.now();
+    const at = startedAt[id];
     lengthOf[id] = ms;
     setIsAudioActiveAsync(true).catch((e) => logSound("lower music: failed", String(e)));
-    player.seekTo(0).catch((e) => logSound("seek: failed", `${name(id)}: ${String(e)}`));
-    player.play();
-    // Asked to play but silent: the music dips and nothing is heard.
-    const at = startedAt[id];
-    setTimeout(() => {
-      if (startedAt[id] !== at) return;
+    // A player heard before sits at its end: back to the start first, and
+    // play once it is there. Played while the seek was still under way, it
+    // could start from the end and say nothing. A fresh one plays at once.
+    let rewound = false;
+    try {
+      rewound = player.currentTime > 0;
+    } catch {
+      // Unknown: play it as it is.
+    }
+    if (rewound)
+      player
+        .seekTo(0)
+        .then(() => startedAt[id] === at && player.play())
+        .catch((e) => {
+          logSound("seek: failed", `${name(id)}: ${String(e)}`);
+          if (startedAt[id] === at) player.play();
+        });
+    else player.play();
+    // When it is really heard: late, or never, shows here.
+    const watch = setInterval(() => {
+      if (startedAt[id] !== at) return clearInterval(watch);
       try {
-        if (!player.playing && player.currentTime === 0)
-          logSound("silent?", `${name(id)} not playing 0.5 s after play`);
+        const waited = Date.now() - at;
+        if (player.playing && player.currentTime > 0) {
+          clearInterval(watch);
+          if (waited > 300) logSound("started late", `${name(id)} by about ${waited} ms`);
+        } else if (waited >= 3000) {
+          clearInterval(watch);
+          logSound("never started", `${name(id)}: not playing 3 s after play`);
+        }
       } catch {
-        // Gone.
+        clearInterval(watch);
       }
-    }, 500);
-    // Let go once the last sound started has finished, not before.
-    until = Math.max(until, Date.now() + ms + AFTER_MS);
+    }, 100);
+    // Let go once the last sound started has finished and a quiet spell has passed.
+    until = Math.max(until, Date.now() + ms + QUIET_MS);
     if (release) clearTimeout(release);
     release = setTimeout(() => {
       release = undefined;

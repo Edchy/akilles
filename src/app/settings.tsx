@@ -123,7 +123,7 @@ export default function SettingsScreen() {
             />
           ))}
           <Text variant="small" style={{ color: colors.muted, paddingHorizontal: space.s }}>
-            Klay lowers your music only while it speaks or chimes, then hands it straight back.
+            Klay lowers your music while it speaks or chimes, and brings it back after a few quiet seconds.
           </Text>
         </View>
       </Sheet>

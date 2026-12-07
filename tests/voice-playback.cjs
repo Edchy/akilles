@@ -37,7 +37,8 @@ function setup() {
   const chime = load("@/lib/chime");
   const player = (file) => players.find((p) => p.source === file);
   const log = load("@/lib/sound-log");
-  return { chime, log, players, player, active, done: () => mock.timers.reset() };
+  const level = load("@/lib/sound-level");
+  return { chime, log, level, players, player, active, done: () => mock.timers.reset() };
 }
 
 test("a line not loaded yet waits for it, and the music only dips once it plays", () => {
@@ -121,5 +122,32 @@ test("the sound log says what was cut, by what, and what was dropped", () => {
   assert.match(text, /play  go \(3360 ms\)/);
   assert.match(text, /cut  go after \d+ of 3360 ms, by hush: another card on top/);
   assert.match(text, /dropped  halfway: not loaded after 1000 ms/);
+  t.done();
+});
+
+test("lines a moment apart share one dip: the music comes back only after a quiet spell", () => {
+  const t = setup();
+  t.chime.say("halfway");
+  t.player("halfway.mp3").isLoaded = true;
+  mock.timers.tick(100);
+  mock.timers.tick(1500);
+  t.chime.say("go");
+  t.player("go.mp3").isLoaded = true;
+  mock.timers.tick(100);
+  assert.ok(!t.active.includes(false), "not let go between the two");
+  mock.timers.tick(3360 + 2900);
+  assert.ok(!t.active.includes(false), "still lowered just before the quiet spell is over");
+  mock.timers.tick(200);
+  assert.equal(t.active.at(-1), false, "back up after it");
+  t.done();
+});
+
+test("a workout opened with the sound off loads the voice once it is turned on", () => {
+  const t = setup();
+  t.level.setSoundLevel("off");
+  t.chime.warm();
+  assert.equal(t.players.length, 0);
+  t.level.setSoundLevel("voice");
+  assert.ok(t.players.length > 100, "every line loaded");
   t.done();
 });
