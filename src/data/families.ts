@@ -1,4 +1,4 @@
-import { categoriesOf, type Exercise, type Pattern } from "@/data/exercises";
+import { categoriesOf, type Exercise } from "@/data/exercises";
 
 /**
  * The six kinds of exercise the app tells apart by colour and shape: the
@@ -13,28 +13,6 @@ import { categoriesOf, type Exercise, type Pattern } from "@/data/exercises";
  */
 export type Family = "push" | "pull" | "legs" | "core" | "cardio" | "mobility" | "goal" | "full";
 
-const BY_PATTERN: Record<Pattern, Family> = {
-  horizontal_push: "push",
-  vertical_push: "push",
-  chest_iso: "push",
-  triceps: "push",
-  shoulders: "push",
-  horizontal_pull: "pull",
-  vertical_pull: "pull",
-  biceps: "pull",
-  squat: "legs",
-  hinge: "legs",
-  lunge: "legs",
-  quads: "legs",
-  hamstrings: "legs",
-  calves: "legs",
-  jump: "legs",
-  abs: "core",
-  carry: "core",
-};
-
-/** The family a movement type belongs to. */
-export const familyOfPattern = (pattern: Pattern): Family => BY_PATTERN[pattern] ?? "push";
 
 /** A lift's colour follows its display category, independently of workout slots. */
 export const familyOf = (exercise: Exercise | undefined): Family =>

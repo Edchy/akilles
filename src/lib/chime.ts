@@ -59,8 +59,6 @@ let release: ReturnType<typeof setTimeout> | undefined;
 
 export const cue = (which: Cue) => play(which, SOURCES[which], LENGTH[which]);
 
-/** Whether the voice will say this line (see data/spoken.ts): recorded, and the voice on. */
-export const canSay = (line: string): boolean => soundLevel() === "voice" && line in CLIPS;
 /** How long a line takes to say, in ms; 0 if it was never recorded, or the voice is off. */
 export const sayMs = (line: string): number => (soundLevel() === "voice" ? (CLIPS[line]?.ms ?? 0) : 0);
 
