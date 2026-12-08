@@ -61,6 +61,7 @@ import { useBarSpace } from "@/components/bottom-bar";
 import { ClayField, Field, useColors } from "@/components/field";
 import { REST_CLOCK_HEIGHT, RestClock } from "@/components/rest-clock";
 import { AnyExerciseRow, SwapBrowser } from "@/components/add-exercise";
+import { ShortList } from "@/components/short-list";
 import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { NoteLine, NoteSheet } from "@/components/note";
@@ -3829,9 +3830,12 @@ function SwapList({
   current: string;
   onPick: (id: string) => void;
 }) {
+  // The common few first; the rest a tap away (see `ShortList`).
   return (
-    <View style={{ gap: space.s }}>
-      {options.map((id) => (
+    <ShortList
+      ids={options}
+      always={[current]}
+      render={(id) => (
         <ChoiceRow
           key={id}
           family={familyOf(byId(id))}
@@ -3841,8 +3845,8 @@ function SwapList({
           action="swap"
           onPress={() => onPick(id)}
         />
-      ))}
-    </View>
+      )}
+    />
   );
 }
 

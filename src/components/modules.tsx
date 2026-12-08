@@ -10,6 +10,7 @@ import { router } from "expo-router";
 
 import { CardioChoices, CardioTarget } from "@/components/cardio-target";
 import { AddExerciseSheet, AnyExerciseRow, SwapBrowser, type AddBlock } from "@/components/add-exercise";
+import { ShortList } from "@/components/short-list";
 import { Count, Setting, Step } from "@/components/controls";
 import { DragList, type Drag } from "@/components/drag-list";
 import { useDraft } from "@/components/draft-scope";
@@ -1104,16 +1105,19 @@ export function SlotSheet({
           <Text style={{ color: colors.muted, ...font.small, marginBottom: space.m }}>
             Choose a replacement for future sessions of this workout.
           </Text>
-          {[...options, ...library.map((e) => e.id)].filter((id) => id !== exerciseId).map((id) => (
-            <Choice
-              key={id}
-              label={byId(id)!.name}
-              active={false}
-              used={taken.has(id)}
-              onPress={() => pick(id)}
-              onPreview={() => preview(id)}
-            />
-          ))}
+          <ShortList
+            ids={[...options, ...library.map((e) => e.id)].filter((id) => id !== exerciseId)}
+            render={(id) => (
+              <Choice
+                key={id}
+                label={byId(id)!.name}
+                active={false}
+                used={taken.has(id)}
+                onPress={() => pick(id)}
+                onPreview={() => preview(id)}
+              />
+            )}
+          />
           <View style={{ marginTop: space.m }}>
             <AnyExerciseRow onPress={() => setAnywhere(true)} />
           </View>
