@@ -2340,6 +2340,12 @@ const stepsUp = (state: SessionState, chain: Chain, at: number, scheme: Scheme):
 };
 
 /** The same values, whatever order their keys are in; an `undefined` key is no key. */
+/** What a card holds of what you did to it: logged, weighed, swapped, put off, run. */
+const YOURS = [
+  "logged", "supersetLogged", "skipped", "later", "feel", "finished", "clock", "ran", "moves",
+  "routineSteps", "distance", "seconds", "exerciseId", "weight", "supersetWith", "steppedUp", "placing",
+] as const satisfies readonly (keyof Item)[];
+
 const same = (a: unknown, b: unknown): boolean => {
   if (a === b) return true;
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
@@ -2385,7 +2391,13 @@ export const followPlan = (prev: SessionState, next: SessionState): SessionState
   const { items, cursor } = active;
   const head = items.slice(0, cursor + 1);
   const holding = active.hold ? items[active.hold.item] : undefined;
-  const untouched = (it: Item) => it !== holding && before.has(it.id) && same(it, before.get(it.id));
+  // Touched means you did something to it. Anything else a card carries can
+  // drift from a fresh build of the same plan — a weight read again, a
+  // routine's grown seconds — and must not keep it from following.
+  const untouched = (it: Item) => {
+    const was = before.get(it.id);
+    return it !== holding && !!was && YOURS.every((k) => same(it[k], was[k]));
+  };
 
   // The cards still ahead: touched ones stay put; untouched ones become the
   // plan's version, or go.

@@ -104,3 +104,16 @@ test("a change that isn't to the plan leaves the workout alone", () => {
   const tapped = store.tapSet(before, 0);
   assert.equal(store.followPlan(before, tapped), tapped);
 });
+
+test("a card that drifted from a fresh build, but that you never touched, still follows a new order", () => {
+  const before = lifting();
+  before.active.cursor -= 1;
+  const w = store.workoutById(before, here(before));
+  // Something the plan, not you, put on every card ahead differs now.
+  before.active.items = before.active.items.map((it, i) => (i > before.active.cursor && store.isLift(it) ? { ...it, scheme: `${it.scheme} ` } : it));
+  const order = store.partIds(w, "main");
+  const moved = [order[order.length - 1], ...order.slice(0, -1)];
+  const after = edit(before, (s) => store.arrangePart(s, here(s), "main", moved));
+  const lifts = (state) => state.active.items.filter(store.isLift).map((it) => it.exerciseId);
+  assert.notDeepEqual(lifts(after), lifts(before), "the new order reached the workout");
+});
