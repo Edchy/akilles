@@ -1,7 +1,7 @@
 {
  "bench": {
   "what": "The barbell bench press.",
-  "view": "Seen at three-quarters, from beside the bench and towards its foot, a little above: the bench runs diagonally into the picture, the head at the far end. The barbell is seen in true perspective from this same angle, crossing over the chest at a slant, the near plates bigger than the far ones \u2014 the bar and the body are seen from one and the same camera.",
+  "view": "Seen at three-quarters, from beside the bench and towards its foot, a little above: the bench runs diagonally into the picture, the head at the far end. The barbell is seen in true perspective from this same angle, crossing over the chest at a slant, the near plates bigger than the far ones — the bar and the body are seen from one and the same camera.",
   "frames": [
    "lying on the flat bench, both feet flat on the floor beside the bench, one on each side, knees bent about 90 degrees (not hanging off the end of the bench), shoulder blades squeezed together, a small natural arch in the low back, the head and bottom on the bench; both hands gripping the barbell a little wider than the shoulders, arms straight, the bar held directly above the shoulders. Wrists straight over the elbows.",
    "the barbell lowered under control until it touches the LOWER chest, at the bottom of the breastbone, well below the collarbones and far from the neck and face; the elbows bent about 45 degrees out from the body, below the bar, forearms vertical; feet, back, head and bench exactly as before, only the arms and bar move."
@@ -903,7 +903,7 @@
   "what": "The kettlebell swing.",
   "view": "Seen from the front at a slight three-quarter angle, the figure facing the camera, so the kettlebell going between the legs clearly shows.",
   "frames": [
-   "hinged at the hips, back flat, knees slightly bent, feet a little wider than the hips; BOTH hands together on the kettlebell's handle, arms straight, the kettlebell swung back BETWEEN the legs so it is seen between the thighs, under the hips \u2014 NOT beside either leg.",
+   "hinged at the hips, back flat, knees slightly bent, feet a little wider than the hips; BOTH hands together on the kettlebell's handle, arms straight, the kettlebell swung back BETWEEN the legs so it is seen between the thighs, under the hips — NOT beside either leg.",
    "standing tall, the hips snapped forward, the bottom squeezed; BOTH hands together on the handle, arms straight, the kettlebell floated up straight in front of the chest at chest height, in the middle of the body."
   ],
   "props": "the kettlebell from the equipment sheet",
@@ -2209,5 +2209,57 @@
   "effort": "to0",
   "common": 3,
   "cast": "dele"
+ },
+ "assisted_pistol": {
+  "what": "The assisted pistol squat: a one-leg squat holding on to something steady.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "frames": [
+   "standing tall on the right leg beside the upright post of the pull-up station, both hands holding the post at about waist height, the left leg lifted straight out in front, foot off the floor.",
+   "sitting down deep on the right leg, the right heel flat and the knee over the toes, hips low near the right heel, both hands still holding the post, the left leg straight out in front off the floor, chest up."
+  ],
+  "props": "the pull-up station from the equipment sheet",
+  "gear": 2,
+  "effort": "to0",
+  "common": 2,
+  "cast": "kenji"
+ },
+ "rolling_pistol": {
+  "what": "The rolling pistol squat: roll back on the mat, then roll forward and stand up on one leg using the momentum.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "frames": [
+   "rolled back onto the upper back on the mat, the chin tucked, hips lifted, both legs straight up toward the ceiling, hands on the mat by the hips.",
+   "rolling forward: sitting up, the right foot landing flat on the mat right under the hips, the right knee fully bent, the left leg straight out in front off the floor, arms reaching forward.",
+   "rising from the bottom of a one-leg squat on the right foot, the hips just above the right heel, the left leg straight out in front off the floor, arms forward, chest up."
+  ],
+  "props": "the exercise mat from the equipment sheet",
+  "gear": 2,
+  "effort": "to1",
+  "playback": "forward",
+  "common": 2,
+  "cast": "kenji"
+ },
+ "balance_pistol": {
+  "what": "The pistol squat on a half ball: a one-leg squat standing on a balance trainer.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "frames": [
+   "standing balanced on the right foot in the middle of the top of the half ball, the left leg lifted out in front, arms reaching forward for balance, torso upright.",
+   "squatted halfway down on the right leg on the half ball, the right knee over the toes, the left leg straight out in front off the floor, arms forward, chest up, steady."
+  ],
+  "props": "one half balance ball (a BOSU): a black clay dome on a flat round grey base, dome side up, on the floor",
+  "effort": "to0",
+  "common": 2,
+  "cast": "kenji"
+ },
+ "pistol_squat": {
+  "what": "The pistol squat: a full one-leg squat with the other leg out in front.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "frames": [
+   "standing tall on the right leg, the left leg lifted straight out in front, foot off the floor, arms reaching forward at shoulder height.",
+   "at the bottom of a full one-leg squat: the hips right down by the right heel, the right heel flat on the floor, the left leg straight out in front just off the floor, arms forward, chest up."
+  ],
+  "props": "none",
+  "effort": "to0",
+  "common": 2,
+  "cast": "kenji"
  }
 }

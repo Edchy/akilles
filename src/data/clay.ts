@@ -248,4 +248,8 @@ export const CLAY: Record<string, ClayStretch> = {
   kb_hip_thrust: { frames: [require("../../assets/clay/kb_hip_thrust-0.webp"), require("../../assets/clay/kb_hip_thrust-1.webp")], breath: "steady", effort: "to1" },
   side_lying_leg_raise: { frames: [require("../../assets/clay/side_lying_leg_raise-0.webp"), require("../../assets/clay/side_lying_leg_raise-1.webp")], breath: "steady", effort: "to1" },
   bw_bulgarian: { frames: [require("../../assets/clay/bw_bulgarian-0.webp"), require("../../assets/clay/bw_bulgarian-1.webp")], breath: "steady", effort: "to0" },
+  assisted_pistol: { frames: [require("../../assets/clay/assisted_pistol-0.webp"), require("../../assets/clay/assisted_pistol-1.webp")], breath: "steady", effort: "to0" },
+  rolling_pistol: { frames: [require("../../assets/clay/rolling_pistol-0.webp"), require("../../assets/clay/rolling_pistol-1.webp"), require("../../assets/clay/rolling_pistol-2.webp")], breath: "steady", effort: "to1", playback: "forward" },
+  balance_pistol: { frames: [require("../../assets/clay/balance_pistol-0.webp"), require("../../assets/clay/balance_pistol-1.webp")], breath: "steady", effort: "to0" },
+  pistol_squat: { frames: [require("../../assets/clay/pistol_squat-0.webp"), require("../../assets/clay/pistol_squat-1.webp")], breath: "steady", effort: "to0" },
 };
