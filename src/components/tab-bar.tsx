@@ -3,7 +3,6 @@ import { View } from "react-native";
 
 import { TabButton } from "@/components/bottom-bar";
 import type { IconName } from "@/components/icon";
-import { useSession } from "@/store/session";
 
 type Tab = { href: string; label: string; icon: IconName };
 
@@ -18,9 +17,6 @@ export function TabButtons() {
   const router = useRouter();
   const pathname = usePathname();
   const { view } = useGlobalSearchParams<{ view?: string }>();
-  // With a workout under way the first tab is that workout, not what is next.
-  const { state } = useSession();
-  const going = !!state.active;
 
   return (
     // One tab list, so a screen reader says "tab, 1 of 3".
@@ -29,7 +25,7 @@ export function TabButtons() {
         <TabButton
           key={tab.href}
           icon={tab.icon}
-          label={tab.href === "/" && going ? "Workout" : tab.label}
+          label={tab.label}
           // The workout's own screens — its Done among them — belong to Today;
           // Progress and Settings belong to Profile.
           active={
