@@ -1,15 +1,19 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBarSpace } from "@/components/bottom-bar";
 import { Catalogue } from "@/components/catalogue";
+import { Icon } from "@/components/icon";
+import { PlansSheet } from "@/components/plans-sheet";
+import { Text } from "@/components/text";
 import { Modules, NEW_SIZE, NewWorkoutButton } from "@/components/modules";
 import { COLUMN } from "@/components/screen";
 import { InlineTip } from "@/components/tips";
 import { Segments } from "@/components/segments";
-import { colors, space, screenEdge } from "@/constants/theme";
+import { colors, dimmed, font, space, screenEdge } from "@/constants/theme";
+import { loopInUse, loopName, useSession } from "@/store/session";
 
 
 type Segment = "modules" | "exercises";
@@ -30,6 +34,9 @@ export default function PlanScreen() {
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [segment]);
+  // The plan's name opens the list of plans, to change it without going to Profile.
+  const { state } = useSession();
+  const [plansOpen, setPlansOpen] = useState(false);
   // Frozen while a row is being dragged, or the drag would scroll the page too.
   const [dragging, setDragging] = useState(false);
   useEffect(() => {
@@ -72,12 +79,32 @@ export default function PlanScreen() {
       {segment === "exercises" ? <InlineTip id="library" /> : null}
 
       {segment === "modules" ? (
-        <Modules onDragChange={setDragging} />
+        <View style={{ gap: space.l }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Plan: ${loopName(state, loopInUse(state))}. Change plan`}
+            onPress={() => setPlansOpen(true)}
+            hitSlop={8}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              alignSelf: "flex-start",
+              gap: space.xs,
+              minHeight: 44,
+              opacity: pressed ? dimmed.pressedText : 1,
+            })}
+          >
+            <Text style={{ color: colors.text, ...font.heading, fontWeight: "700" }}>{loopName(state, loopInUse(state))}</Text>
+            <Icon name="expand" size={18} color={colors.text} />
+          </Pressable>
+          <Modules onDragChange={setDragging} />
+        </View>
       ) : (
         <Catalogue />
       )}
     </ScrollView>
     {segment === "modules" ? <NewWorkoutButton bottom={barSpace + 4} /> : null}
+    <PlansSheet visible={plansOpen} onClose={() => setPlansOpen(false)} />
     </View>
   );
 }
