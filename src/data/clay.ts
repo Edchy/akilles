@@ -65,7 +65,7 @@ export const CLAY: Record<string, ClayStretch> = {
   band_pull_apart: { frames: [require("../../assets/clay/band_pull_apart-0-in.webp"), require("../../assets/clay/band_pull_apart-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
   wall_slide: { frames: [require("../../assets/clay/wall_slide-0-in.webp"), require("../../assets/clay/wall_slide-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
   prone_y_raise: { frames: [require("../../assets/clay/prone_y_raise-1.webp")], breath: "steady" },
-  hip_switch: { frames: [require("../../assets/clay/hip_switch-0-out.webp"), require("../../assets/clay/hip_switch-1-out.webp")], breath: { to1: "exhale", to0: "exhale" } },
+  hip_switch: { frames: [require("../../assets/clay/hip_switch-0.webp"), require("../../assets/clay/hip_switch-2.webp"), require("../../assets/clay/hip_switch-3.webp"), require("../../assets/clay/hip_switch-1.webp")], breath: "steady", restFrame: 0 },
   hip_opener: { frames: [require("../../assets/clay/hip_opener-0-in.webp"), require("../../assets/clay/hip_opener-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
   kickups: { frames: [require("../../assets/clay/kickups-0-in.webp"), require("../../assets/clay/kickups-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
   box_stretch: { frames: [require("../../assets/clay/box_stretch-0-out.webp"), require("../../assets/clay/box_stretch-1-out.webp")], breath: { to1: "exhale", to0: "exhale" }, halves: true },

@@ -383,12 +383,20 @@
   "view": "Seen from high above at about 45 degrees, from in front of the figure, looking down, so both shins lying on the floor read clearly as two right angles.",
   "frames": [
    "sitting upright on the floor in the 90/90 position, NOT cross-legged: the LEFT leg in front of the body, its thigh pointing forward and its shin lying flat on the floor across in front, the knee bent at a right angle; the RIGHT leg out to the figure's right side, its thigh pointing sideways and its shin lying flat on the floor pointing straight BACK behind the body, that knee also bent at a right angle, the foot behind the hip. Seen from above the legs make a zigzag. Hands lightly on the floor behind the hips, chest up.",
-   "EXACTLY the same camera as the attached first picture, the knees now tipped over to the other side, NOT cross-legged: the RIGHT leg in front of the body with its shin flat on the floor across in front, the knee at a right angle; the LEFT leg out to the figure's left side with its shin flat on the floor pointing straight BACK, the foot behind the hip. The mirror image of the first picture's legs. Hands behind the hips, chest up."
+   "EXACTLY the same camera as the attached first picture, the knees now tipped over to the other side, NOT cross-legged: the RIGHT leg in front of the body with its shin flat on the floor across in front, the knee at a right angle; the LEFT leg out to the figure's left side with its shin flat on the floor pointing straight BACK, the foot behind the hip. The mirror image of the first picture's legs. Hands behind the hips, chest up.",
+   "EXACTLY the same camera, figure and floor as the attached first picture: the switch has just begun. Both feet stay planted on the floor where they were, wide apart. Both knees have lifted off the floor together and are rising toward the ceiling, still leaning over about 45 degrees toward the side they lay on in the first picture. Sitting tall, hands on the floor behind the hips, chest up.",
+   "Past the middle of the switch: both feet planted, both knees high off the floor and leaning toward the side they land on in the second picture. (Drawn leaning the other way and mirrored, 8 December 2026: the image tool would not draw the straight-up middle.)"
   ],
   "breath": {
    "to1": "exhale",
    "to0": "exhale"
-  }
+  },
+  "sequence": [
+   0,
+   2,
+   3,
+   1
+  ]
  },
  "hip_opener": {
   "what": "The dynamic hip opener: from the 90/90 sit, up to tall kneeling.",

@@ -58,7 +58,12 @@ for (const [id, s0] of Object.entries(spec)) {
   // The breathing faces (art/clay.mjs <id> <n> in|out), where they are made:
   // a hold becomes two pictures, in and out, flipping with the breath; a
   // pair gets each picture's face for the breath that brings it.
-  if (!s.effort && !s.lift && s.faces !== false) {
+  // A stretch shown as a run of pictures, in the order given (`sequence`): it
+  // plays through and back, with no breath to flip on, like a lift's sequence.
+  if (s.sequence) {
+    names = s.sequence.map((n) => `${artId}${who}-${n}`);
+    s = { ...s, breath: "steady", restFrame: s.restFrame ?? 0 };
+  } else if (!s.effort && !s.lift && s.faces !== false) {
     if (s.single !== undefined) {
       const breathing = [`${id}-${s.single}-in`, `${id}-${s.single}-out`];
       if (breathing.every((n) => existsSync(png(n)))) {
