@@ -26,7 +26,47 @@ const reviewedGlutes = (steps: string[], avoid: string, sources: NonNullable<Gui
   ({ ...reviewed(steps, avoid, sources, own, stepTitles, hold), reviewedOn: "2026-12-02" });
 const aceKettlebells = { title: "ACE · Advanced kettlebell workout", url: "https://www.acefitness.org/resources/pros/expert-articles/5386/advanced-kettlebell-workout-for-increased-strength-and-conditioning/" };
 
+/** As `reviewed`, for the pistol squat and its steps, checked on 2026-12-08. */
+const reviewedPistol = (steps: string[], avoid: string, sources: NonNullable<Guide["sources"]>, own: string, stepTitles: string[], hold?: string): Guide =>
+  ({ ...reviewed(steps, avoid, sources, own, stepTitles, hold), reviewedOn: "2026-12-08" });
+const lifeTimePistol = { title: "Life Time · How to do the single-leg pistol squat", url: "https://experiencelife.lifetime.life/article/break-it-down-the-single-leg-pistol-squat/" };
+const repPistol = { title: "REP Fitness · How to do a pistol squat", url: "https://repfitness.com/blogs/training/how-to-do-pistol-squats" };
+const caliverseRolling = { title: "Caliverse · Rolling pistol squat", url: "https://www.caliverse.app/exercises/rolling-pistol-squat-1056" };
+const aceBosu = { title: "ACE · 7 basic BOSU balance exercises", url: "https://www.acefitness.org/resources/pros/expert-articles/5819/7-basic-bosu-balance-exercises/" };
+
 export const REVIEWED_GUIDES: Record<string, Guide> = {
+  assisted_pistol: reviewedPistol([
+    "Stand on one leg beside something steady at about hip height: a rack, a post, a door frame or suspension straps. Hold it with one or both hands and lift the other leg out in front.",
+    "Sit down on the standing leg, the knee over the toes and the heel flat, only as deep as feels good. Never into pain.",
+    "Pull lightly on what you hold to help yourself up. Do all your reps, then the other leg; log the lower count. Use your hands less as you get stronger.",
+  ], "Letting the knee cave inward or the heel come up. Keep the knee in line with the foot and the whole foot down; go less deep if you have to.",
+  [lifeTimePistol, repPistol],
+  "Pause at your lowest point, still holding on, then stand.", ["Hold on", "Sit down on one leg", "Help yourself up"],
+  "Pause for {s} at your lowest point."),
+  rolling_pistol: reviewedPistol([
+    "Stand on one leg on a mat, the other leg out in front. Sit down on the standing leg as far as you can, then let your bottom down to the floor.",
+    "Roll back onto your upper back, legs up, chin tucked. Roll straight forward again, and as your foot lands, keep the other leg out in front.",
+    "Use the roll's speed to come up onto that one foot and stand. Do all your reps, then the other leg; log the lower count.",
+  ], "Rolling fast and loose, so the back rounds and the knee caves in as you stand. Roll at a pace you control, and keep the knee over the foot.",
+  [caliverseRolling, lifeTimePistol],
+  "Pause at the bottom on one foot before you stand.", ["Sit down", "Roll back", "Roll up to stand"],
+  "Pause for {s} on one foot at the bottom before you stand."),
+  balance_pistol: reviewedPistol([
+    "Put a half ball (a BOSU) on the floor near something you can grab. Step one foot onto the middle of it and find your balance, the other leg lifted out in front.",
+    "Sit down on the standing leg, slowly, only as deep as you stay steady: the knee over the toes, arms out in front for balance.",
+    "Stand back up without bouncing. Do all your reps, then the other leg; log the lower count. Step off at once if you wobble.",
+  ], "Going for depth before balance. Be steady on the floor first; on the ball, a shallow squat you control beats a deep one you don't.",
+  [aceBosu, repPistol],
+  "Pause at your lowest steady point, then stand.", ["Find your balance", "Sit down slowly", "Stand up"],
+  "Pause for {s} at your lowest steady point."),
+  pistol_squat: reviewedPistol([
+    "Stand on one leg, the other straight out in front of you, arms forward for balance. Brace your middle.",
+    "Sit down on the standing leg as low as you can control, the heel flat and the knee over the toes, the free leg kept off the floor.",
+    "Press through the whole foot to stand without bouncing. Do all your reps, then the other leg; log the lower count.",
+  ], "Bouncing out of the bottom, the knee caving in, or the heel lifting. Go only as low as you control, and stand up smoothly.",
+  [repPistol, lifeTimePistol],
+  "Pause at the bottom, the free leg off the floor, then stand.", ["Leg out in front", "Sit all the way down", "Stand up"],
+  "Pause for {s} at the bottom."),
   dips: reviewedPplppl([
     "Hold the middle of the grips and lift yourself to straight arms. Shoulders down and back, away from your ears. On the assisted machine, kneel or stand on the pad first.",
     "Lean a little forward and bend your elbows to lower yourself slowly, until your upper arms are about level with the bars.",

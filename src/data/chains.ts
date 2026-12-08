@@ -114,6 +114,25 @@ const CHAINS: Chain[] = [
       ],
     },
   },
+  {
+    id: "pistol_squat",
+    name: "Pistol squat",
+    start: 0,
+    steps: [
+      { exerciseId: "assisted_pistol", why: "Holding on, you go down on one leg only as deep as feels good, and the depth comes by itself." },
+      { exerciseId: "rolling_pistol", why: "The roll back gives you the speed to come up on one leg: the hardest part, made easier." },
+      { exerciseId: "balance_pistol", why: "On the half ball the small muscles round the ankle and knee learn to keep you steady." },
+      { exerciseId: "pistol_squat", why: "The whole pistol: all the way down on one leg and up again, nothing to hold." },
+    ],
+    place: {
+      question: "Stand on one leg, the other out in front, and squat down without holding on. How far can you go and still stand up?",
+      answers: [
+        { label: "Not far", step: 0 },
+        { label: "Most of the way", step: 1 },
+        { label: "All the way", step: 3 },
+      ],
+    },
+  },
 ];
 
 /** The chain an exercise names, if it is one. */

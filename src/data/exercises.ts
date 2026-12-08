@@ -342,6 +342,19 @@ export const EXERCISES: Exercise[] = [
     aliases: ["reverse lunges", "dumbbell reverse lunge", "step back lunge", "rear lunge"] },
   { id: "split_squat", name: "Split squat", patterns: ["lunge", "quads"], increment: 2.5, perHand: true,
     aliases: ["split squats", "static lunge", "stationary lunge", "dumbbell split squat"] },
+  // The steps to a pistol squat: see the "pistol_squat" chain in chains.ts.
+  { id: "assisted_pistol", name: "Assisted pistol squat", patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+    cue: "Hold on to something steady. Only as deep as feels good, never into pain.",
+    aliases: ["supported pistol squat", "pistol squat holding on", "assisted single leg squat", "trx pistol squat"] },
+  { id: "rolling_pistol", name: "Rolling pistol squat", patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+    cue: "Roll back, legs up, then roll forward onto one foot and stand.",
+    aliases: ["rolling pistol", "pistol roll", "rocking pistol squat", "rolling single leg squat"] },
+  { id: "balance_pistol", name: "Pistol squat on a half ball", patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+    cue: "One foot on the half ball. Down only as far as you stay steady.",
+    aliases: ["bosu pistol squat", "bosu single leg squat", "single leg squat on bosu", "balance ball pistol squat"] },
+  { id: "pistol_squat", name: "Pistol squat", patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+    cue: "One leg out in front. Sit all the way down and stand back up.",
+    aliases: ["pistol", "pistols", "pistol squats", "single leg squat", "one leg squat"] },
   { id: "bw_bulgarian", name: "Bodyweight Bulgarian split squat", patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
     cue: "Back toes on a knee-high bench. Drop the back knee straight down.",
     aliases: ["bulgarian split squat no weight", "bodyweight rear foot elevated split squat", "bw bulgarian"] },
@@ -581,6 +594,9 @@ export const PPLPPL_IDS = [
 
 /** Frozen batch: the handstand and its steps, new in save version 24. */
 export const HANDSTAND_IDS = ["tripod_knees_elbows", "tripod_headstand", "wall_walk", "wall_handstand", "handstand"];
+
+/** Frozen batch: the pistol squat and its steps, new in save version 33. */
+export const PISTOL_IDS = ["assisted_pistol", "rolling_pistol", "balance_pistol", "pistol_squat"];
 
 /** Frozen batch: the steps to a pull-up, new in save version 21. */
 export const PULLUP_STEP_IDS = ["scap_pullup", "pullup_negative"];

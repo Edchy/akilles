@@ -35,6 +35,7 @@ import {
   PPLPPL_IDS,
   KB_FLOW_IDS,
   GLUTE_IDS,
+  PISTOL_IDS,
   byId,
   leanHiddenExercises,
   setCustomExercises,
@@ -243,7 +244,10 @@ export const keepAside = async (state: SessionState): Promise<void> => {
 // 31: Glutes at home joins the plans, waiting — see `withPlan`.
 // 32: four glute lifts for home start in the library, and Glutes at home,
 //     still waiting, gains the side-lying leg raise — see `withSideOfHip`.
-const VERSION = 32;
+// 33: the pistol squat and its steps start in the library, and the advanced
+//     plan's Legs gains the pistol and its Push opens on lateral raises — see
+//     `toPistolAndRaises`.
+const VERSION = 33;
 
 /**
  * Version 14: lifts for training away from a gym. They start in the library
@@ -818,6 +822,10 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
       migrated.hidden = [...migrated.hidden, ...GLUTE_IDS.filter((id) => !migrated.hidden.includes(id))];
       migrated = withSideOfHip(migrated);
     }
+    if (saved.version < 33) {
+      migrated.hidden = [...migrated.hidden, ...PISTOL_IDS.filter((id) => !migrated.hidden.includes(id))];
+      migrated = toPistolAndRaises(migrated);
+    }
     return correctTreadmillTarget(saved.version < 17 ? { ...migrated, treadmillTargetRevision: undefined } : migrated);
   } catch {
     return "invalid";
@@ -919,6 +927,45 @@ const withSideOfHip = (state: SessionState): SessionState => {
     w.id === "glutes_home" && !w.exercises.some((e) => e.id === SIDE_OF_HIP) ? { ...w, exercises: [...w.exercises, slot] } : w,
   );
   return { ...state, loops: state.loops!.map((l) => (l === loop ? { ...l, body: { ...loop.body!, workouts } } : l)) };
+};
+
+/**
+ * Version 33, the advanced plan, in use or waiting: its Legs gains the
+ * pistol squat after the single-leg hinge, and its Push opens on lateral
+ * raises, light enough to warm the shoulders for the presses. A Legs that
+ * already has the slot, or a Push without the raises, is left as it is.
+ */
+const PISTOL_SLOT = "Pistol squat";
+const RAISES_SLOT = "Shoulders";
+const toPistolAndRaises = (state: SessionState): SessionState => {
+  const pistol = PLANS.pplppl.find((w) => w.id === "legs_a")!.exercises.find((e) => e.id === PISTOL_SLOT)!;
+  const fix = (workouts: Workout[]): Workout[] =>
+    workouts.map((w) => {
+      if (w.id === "legs_a" && !w.exercises.some((e) => e.id === PISTOL_SLOT)) {
+        const after = w.exercises.findIndex((e) => e.id === "Single-leg hinge");
+        const exercises = [...w.exercises];
+        exercises.splice(after >= 0 ? after + 1 : exercises.length, 0, pistol);
+        const main = w.order?.main;
+        const order = main && !main.includes(PISTOL_SLOT)
+          ? { ...w.order, main: [...main.slice(0, main.indexOf("Single-leg hinge") + 1), PISTOL_SLOT, ...main.slice(main.indexOf("Single-leg hinge") + 1)] }
+          : w.order;
+        return { ...w, exercises, ...(order ? { order } : {}) };
+      }
+      if (w.id === "push_a" && w.exercises.some((e) => e.id === RAISES_SLOT)) {
+        const exercises = [...w.exercises.filter((e) => e.id === RAISES_SLOT), ...w.exercises.filter((e) => e.id !== RAISES_SLOT)];
+        const main = w.order?.main;
+        const order = main ? { ...w.order, main: [...main.filter((id) => id === RAISES_SLOT), ...main.filter((id) => id !== RAISES_SLOT)] } : w.order;
+        return { ...w, exercises, ...(order ? { order } : {}) };
+      }
+      return w;
+    });
+  const advanced = state.loops?.find((l) => l.id === "pplppl");
+  if (!advanced) return state;
+  if (!advanced.body) return { ...state, workouts: fix(state.workouts) };
+  return {
+    ...state,
+    loops: state.loops!.map((l) => (l === advanced ? { ...l, body: { ...advanced.body!, workouts: fix(advanced.body!.workouts) } } : l)),
+  };
 };
 
 /**

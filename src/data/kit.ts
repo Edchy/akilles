@@ -171,6 +171,11 @@ const NEEDS: Record<string, Gear[]> = {
   side_lying_leg_raise: [],
   // A knee-high step or bench, like a chair: the floor and what is in a home.
   bw_bulgarian: [],
+  // A door frame or a post to hold, or a mat to roll on: anywhere. The half ball is a gym's.
+  assisted_pistol: [],
+  rolling_pistol: [],
+  balance_pistol: ["gym"],
+  pistol_squat: [],
   cable_pull_through: ["cable"],
   single_leg_rdl: ["dumbbells"],
   // lunge / single leg — a chair stands in for the bench

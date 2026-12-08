@@ -119,6 +119,8 @@ const PPLPPL: Workout[] = [
       slot("Squat", "squat", "goblet_squat", "volume"),
       slot("Hinge", "hinge", "db_rdl", "volume"),
       slot("Single-leg hinge", "hinge", "kb_single_leg_rdl", "8-10"),
+      // A hard one to climb to, a step at a time: see the pistol_squat chain.
+      slot("Pistol squat", "lunge", "pistol_squat", "6-10"),
       slot("Quads", "quads", "single_leg_ext", "10-14"),
       // A minute each side is a set: two sets, four minutes.
       slot("Carry", "carry", "kb_suitcase_carry", "6-8", 2),

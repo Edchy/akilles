@@ -121,7 +121,7 @@ test("each PPLPPL day opens with its cardio and drills and ends on one stretch",
     assert.ok(items.some((it) => it.exerciseId === w.warmup), `${w.id} has its drills`);
     assert.equal(items.at(-1).exerciseId, w.mobility, `${w.id} ends on its stretch`);
     // A pull-up is done at your step of its chain until you say where you are.
-    const lifts = items.filter((it) => store.isLift(it)).map((it) => (it.chain ? "pullup" : it.exerciseId));
+    const lifts = items.filter((it) => store.isLift(it)).map((it) => it.chain ?? it.exerciseId);
     assert.equal(lifts.join(), w.exercises.map((e) => e.options[0]).join(), w.id);
   }
 });
@@ -246,7 +246,8 @@ test("saves before version 26: the six PPLPPL days become three, on the same kin
   assert.ok(!now.hiddenConditioning.includes("animal"));
   // The one-bell lifts on Legs, the carry at two sets, and in your list.
   const legs = now.workouts.find((w) => w.id === "legs_a").exercises;
-  assert.equal(legs.map((e) => e.options[0]).join(), "goblet_squat,db_rdl,kb_single_leg_rdl,single_leg_ext,kb_suitcase_carry");
+  // Version 33 adds the pistol after the single-leg hinge.
+  assert.equal(legs.map((e) => e.options[0]).join(), "goblet_squat,db_rdl,kb_single_leg_rdl,pistol_squat,single_leg_ext,kb_suitcase_carry");
   assert.equal(legs.at(-1).sets, 2);
   assert.ok(!now.hidden.includes("kb_suitcase_carry") && !now.hidden.includes("kb_single_leg_rdl"));
   // From a second-version day, the first version of the same.
@@ -407,4 +408,28 @@ test("saves before version 32: the new glute lifts wait in the library, and a wa
   // Run again, nothing is added twice.
   const again = storage.fromSaved(JSON.stringify({ version: 31, state: storage.fromSaved(storage.toSaved(now)) }));
   assert.equal(again.loops.find((l) => l.id === "glutes_home").body.workouts[0].exercises.length, 6);
+});
+
+test("saves before version 33: the advanced Legs gains the pistol, its Push opens on raises, in use or waiting", () => {
+  // The advanced plan as it was: no pistol, raises fourth.
+  const old = PLANS.pplppl.map((w) => ({
+    ...w,
+    exercises: w.id === "legs_a"
+      ? w.exercises.filter((e) => e.id !== "Pistol squat")
+      : w.id === "push_a"
+        ? [...w.exercises.slice(1, 4), w.exercises[0], ...w.exercises.slice(4)]
+        : w.exercises,
+  }));
+  const check = (state, label) => {
+    const now = storage.fromSaved(JSON.stringify({ version: 32, state }));
+    const plan = store.viewLoop(now, "pplppl");
+    const legs = plan.workouts.find((w) => w.id === "legs_a").exercises.map((e) => e.id);
+    assert.equal(legs[legs.indexOf("Single-leg hinge") + 1], "Pistol squat", label);
+    assert.equal(plan.workouts.find((w) => w.id === "push_a").exercises[0].id, "Shoulders", label);
+    assert.ok(now.hidden.includes("pistol_squat"), `${label}: the steps wait in the library`);
+  };
+  const inUse = store.switchLoop(store.resetToDefault(), "pplppl");
+  check({ ...inUse, workouts: old }, "in use");
+  const waiting = store.resetToDefault();
+  check({ ...waiting, loops: waiting.loops.map((l) => (l.id === "pplppl" ? { ...l, body: { ...l.body, workouts: old } } : l)) }, "waiting");
 });
