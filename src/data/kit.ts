@@ -313,6 +313,20 @@ const loadOf = (ex: Pick<Exercise, "id">): Load | null => {
 };
 
 /**
+ * A gym's dumbbell rack, per dumbbell: every kilogram from 1 to 10, then
+ * 2.5 kg apart. Where any weight is on hand, a dumbbell lift still steps
+ * along it: a lateral raise goes 8, 9, 10, then 12.5, rather than 8, 10.5.
+ */
+export const GYM_DUMBBELLS: readonly number[] = [
+  ...Array.from({ length: 10 }, (_, i) => i + 1),
+  ...Array.from({ length: 20 }, (_, i) => 12.5 + i * 2.5),
+];
+
+/** The steps a lift's weight moves along where any weight is on hand: the rack, for dumbbells. */
+export const gymSteps = (ex: Pick<Exercise, "id">): number[] | null =>
+  loadOf(ex) === "dumbbells" ? [...GYM_DUMBBELLS] : null;
+
+/**
  * The weights an exercise can be done with in this kit, lightest first. Null
  * means any weight — a gym, a full rack, or an exercise whose weight is not
  * dumbbells or kettlebells.

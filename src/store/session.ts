@@ -79,7 +79,7 @@ import {
 } from "@/data/split";
 import { warmupFor, weightLabel, type WarmupSet } from "@/lib/warmup";
 import { feelWeight, firstWeight, type Feel, type Lifter } from "@/lib/start-weight";
-import { BODYWEIGHT, GYM, fits, nearestWeight, needsOf, TWIN, TWO_BELLS, weightsFor, type Gear, type Kit } from "@/data/kit";
+import { BODYWEIGHT, GYM, fits, gymSteps, nearestWeight, needsOf, TWIN, TWO_BELLS, weightsFor, type Gear, type Kit } from "@/data/kit";
 import { closestFirst } from "@/lib/similar";
 import { FALL_BACK, fitOf, pick, STAND_IN, type Candidate } from "@/lib/fill";
 import { avoidFor, EXTRAS, SHAPES, type Easy, type Shape, type Time } from "@/data/templates";
@@ -2815,6 +2815,12 @@ export const nudgeWeight = (state: SessionState, direction: 1 | -1): SessionStat
   patchItem(state, (it) => {
     const ex = byId(it.exerciseId)!;
     const step = ex.increment || 2.5;
+    // Dumbbells go along the rack, whatever is in the kit: 9, 10, 12.5.
+    const rack = weightsFor(ex, kitAt(state)) ?? gymSteps(ex);
+    if (rack) {
+      const next = direction > 0 ? rack.find((w) => w > it.weight) : [...rack].reverse().find((w) => w < it.weight);
+      if (next !== undefined) return { ...it, weight: clampWeight(ex, next) };
+    }
     return { ...it, weight: clampWeight(ex, it.weight + step * direction) };
   });
 

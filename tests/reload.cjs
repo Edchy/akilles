@@ -22,6 +22,7 @@ function load(name) {
 }
 
 const prog = load("@/lib/progression");
+const require_ex = (id) => load("@/data/exercises").byId(id);
 const split = load("@/data/split");
 const store = load("@/store/session");
 const voice = load("@/data/voice");
@@ -115,8 +116,8 @@ test("two misses take the reps down a rung first; only on the bottom rung does t
   assert.equal(st.weight, 55);
   assert.equal(target(st), 6);
   assert.equal(st.deloadHeld, false);
-  // Light dumbbells still go down a whole step from the bottom rung.
-  assert.equal(miss(miss(record("db_bench", 10))).weight, 7.5);
+  // Light dumbbells go down to the next on the rack: a tenth off 10 is 9.
+  assert.equal(miss(miss(record("db_bench", 10))).weight, 9);
 });
 
 test("a lift with no weight step never reloads", () => {
@@ -198,8 +199,8 @@ test("the verdict states the real reduced weight without claiming an exact perce
   const missed = { ...state, active: { ...state.active, items: state.active.items.map((it, i) =>
     i === at ? { ...it, logged: it.logged.map(() => 4) } : it,
   ) } };
-  assert.equal(store.nextTime(missed).fact, "Lighter next time: 7.5 kg per hand.");
-  assert.equal(store.finishWorkout(missed).history["db_bench:6-10"].weight, 7.5);
+  assert.equal(store.nextTime(missed).fact, "Lighter next time: 9 kg per hand.");
+  assert.equal(store.finishWorkout(missed).history["db_bench:6-10"].weight, 9);
 });
 
 test("a trained manual weight carries to the same exercise in another workout and rep range", () => {
@@ -271,4 +272,23 @@ test("far short steps back at once; close to it gets another try", () => {
   // On the bottom rung, far short takes the weight down.
   const bench = prog.applyResult(record("db_bench", 20), PLAN, [4, 3, 3], NOW);
   assert.ok(bench.weight < 20, "the weight comes down");
+});
+
+test("dumbbells step along a gym's rack: a kilogram at a time to 10, then 2.5", () => {
+  let st = record("lateral_raise", 8, { rung: 2 });
+  const top = (st) => Array(3).fill(split.ladderFor(PLAN)[Math.min(st.rung, 2)]);
+  const climb = (st) => {
+    for (let i = 0; i < 3 && st.rung < 2; i++) st = prog.applyResult(st, PLAN, top(st), NOW);
+    return prog.applyResult(st, PLAN, top(st), NOW);
+  };
+  // Lateral raises use their own 10-14 range; climb to the top and step.
+  st = record("lateral_raise", 8, { rung: 99 });
+  const weights = [];
+  for (let i = 0; i < 4; i++) {
+    const ladder = prog.ladderOf(require_ex("lateral_raise"), PLAN);
+    const after = prog.applyResult({ ...st, rung: ladder.length - 1, climbs: 0 }, PLAN, Array(3).fill(ladder[ladder.length - 1]), NOW);
+    weights.push(after.weight);
+    st = after;
+  }
+  assert.deepEqual(weights, [9, 10, 12.5, 15]);
 });

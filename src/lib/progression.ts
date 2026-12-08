@@ -27,7 +27,7 @@
  */
 
 import { byId, highReps, type Exercise, type Pattern } from "@/data/exercises";
-import { nextWeightDown, nextWeightUp } from "@/data/kit";
+import { gymSteps, nextWeightDown, nextWeightUp } from "@/data/kit";
 import {
   HIGH_REPS_RANGE,
   HIGH_REPS_SCHEME,
@@ -518,6 +518,8 @@ const applyCore = (
   weights: number[] | null = null,
 ): ExerciseState => {
   const exercise = byId(state.exerciseId)!;
+  // Any weight on hand: dumbbells still come in the rack's steps.
+  weights = weights ?? gymSteps(exercise);
   const ladder = ladderOf(exercise, scheme);
   const target = targetOf(ladder, state);
   const performed = {
@@ -602,7 +604,9 @@ const applyCore = (
   // weight there is. Eased along the same axis as a layoff, so an assisted
   // pull-up gets more help rather than being rounded up to added weight.
   const held = state.rung > 0;
-  const intended = cutWeight(state.weight, 0.1, exercise.increment, !!exercise.assistable);
+  // On a rack, a tenth off to the nearest weight on it: 10 kg dumbbells go to 9.
+  const onRack = !!weights && !exercise.assistable;
+  const intended = onRack ? state.weight * 0.9 : cutWeight(state.weight, 0.1, exercise.increment, !!exercise.assistable);
   const available = held ? state.weight : nextWeightDown(weights, state.weight, intended);
   // Keep the intended reduction when no lighter weight exists here. The
   // equipment picker must substitute or omit this lift, never round it back

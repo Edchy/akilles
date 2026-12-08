@@ -328,13 +328,13 @@ test("every set clean at the top of the range: the weight goes up, never down", 
   assert.ok(last > start, `climbed from ${start} to ${last}`);
 });
 
-test("a light dumbbell takes its big jump straight from ten reps: 7.5 kg goes to 10 kg", () => {
+test("a light dumbbell steps to the next on the rack straight from ten reps: 7.5 kg goes to 8 kg", () => {
   // The top of the ladder is the top, however big the next step.
   const prog = load("@/lib/progression");
   const rec = { exerciseId: "db_bench", weight: 7.5, rung: 4, downStreak: 0, deloads: 0 };
   const clean = (st, reps) => prog.applyResult(st, "6-10", [reps, reps, reps], now0);
   const jumped = clean(rec, 10);
-  assert.equal(jumped.weight, 10);
+  assert.equal(jumped.weight, 8);
   assert.equal(jumped.rung, 0);
   assert.equal(clean({ ...rec, weight: 40 }, 10).weight, 42.5);
 });

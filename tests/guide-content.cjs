@@ -82,7 +82,7 @@ test("loaded carries track seconds and kilograms independently, never kg multipl
   assert.equal(prog.ladderOf(carry, "6-12").join(), "30,40,50,60");
   assert.equal(warmupFor(carry, 20).length, 0);
   const next = prog.applyResult({ ...fresh, rung: 3 }, "6-12", [60, 60, 60], Date.now());
-  assert.equal(next.weight, 10);
+  assert.equal(next.weight, 8);
   assert.equal(next.rung, 0);
   const volume = totalLifted([{ entries: [{ kind: "lift", exerciseId: carry.id, weight: 7.5, reps: [60, 60], outcome: "hit" }] }]);
   assert.equal(volume, 0);
