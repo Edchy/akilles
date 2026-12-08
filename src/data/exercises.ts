@@ -13,10 +13,7 @@ import type { RepBounds } from "@/data/split";
  *
  * `increment` is the smallest weight jump you can actually make on that
  * equipment: 2.5 for a barbell (2 x 1.25 plates), 2.5 between dumbbells,
- * 4 for kettlebells, 5 for most machine stacks. A small muscle on dumbbells
- * steps less, since 2.5 kg on an 8 kg lateral raise is a third more: 1 kg on
- * shoulder raises and the strictest arm work, 2 kg on curls, overhead
- * extensions and flies.
+ * 4 for kettlebells, 5 for most machine stacks.
  */
 
 export type Pattern =
@@ -192,9 +189,9 @@ export const EXERCISES: Exercise[] = [
     aliases: ["cable fly", "high to low cable fly", "cable crossovers", "standing cable fly"] },
   { id: "pec_deck", name: "Pec deck", patterns: ["chest_iso"], increment: 5,
     aliases: ["machine fly", "pec fly", "chest fly machine", "butterfly", "pec dec", "fly machine"] },
-  { id: "db_fly", name: "DB fly", patterns: ["chest_iso"], increment: 2, perHand: true,
+  { id: "db_fly", name: "DB fly", patterns: ["chest_iso"], increment: 2.5, perHand: true,
     aliases: ["dumbbell flye", "flat dumbbell fly", "chest fly", "dumbbell fly"] },
-  { id: "incline_db_fly", name: "Incline DB fly", patterns: ["chest_iso"], increment: 2, perHand: true,
+  { id: "incline_db_fly", name: "Incline DB fly", patterns: ["chest_iso"], increment: 2.5, perHand: true,
     aliases: ["incline dumbbell flye", "incline fly", "incline dumbbell fly"] },
 
   // ---------- vertical push ----------
@@ -375,9 +372,9 @@ export const EXERCISES: Exercise[] = [
     aliases: ["glute kickback", "cable kickback", "glute kickback machine"] },
 
   // ---------- shoulders ----------
-  { id: "lateral_raise", name: "Lateral raise", patterns: ["shoulders"], increment: 1, perHand: true,
+  { id: "lateral_raise", name: "Lateral raise", patterns: ["shoulders"], increment: 2.5, perHand: true,
     aliases: ["side raise", "side lateral raise", "lat raise", "dumbbell lateral raise", "lateral raises"] },
-  { id: "rear_delt_fly", categories: ["pull"], name: "Rear delt fly", patterns: ["shoulders"], increment: 1, perHand: true,
+  { id: "rear_delt_fly", categories: ["pull"], name: "Rear delt fly", patterns: ["shoulders"], increment: 2.5, perHand: true,
     aliases: ["reverse fly", "rear delt raise", "bent-over reverse fly", "dumbbell reverse fly"] },
   { id: "face_pull", categories: ["pull"], name: "Face pull", patterns: ["shoulders", "horizontal_pull"], increment: 5,
     aliases: ["face pulls", "rope face pull"] },
@@ -385,7 +382,7 @@ export const EXERCISES: Exercise[] = [
     aliases: ["cable side raise", "cable lat raise", "single arm cable lateral raise"] },
   { id: "machine_lateral_raise", name: "Machine lateral raise", patterns: ["shoulders"], increment: 5,
     aliases: ["lateral raise machine", "side raise machine", "lateral delt machine"] },
-  { id: "front_raise", name: "Front raise", patterns: ["shoulders"], increment: 1, perHand: true,
+  { id: "front_raise", name: "Front raise", patterns: ["shoulders"], increment: 2.5, perHand: true,
     aliases: ["dumbbell front raise", "front raises", "front delt raise", "plate front raise"] },
   { id: "upright_row", categories: ["pull"], name: "Upright row", patterns: ["shoulders"], increment: 2.5, cue: "Stop at chest height.",
     aliases: ["upright rows", "barbell upright row", "ez bar upright row"] },
@@ -399,25 +396,25 @@ export const EXERCISES: Exercise[] = [
     aliases: ["barbell shrug", "shrug", "shrugs", "barbell shrugs"] },
 
   // ---------- biceps ----------
-  { id: "db_curl", name: "DB curl", patterns: ["biceps"], increment: 2, perHand: true,
+  { id: "db_curl", name: "DB curl", patterns: ["biceps"], increment: 2.5, perHand: true,
     aliases: ["bicep curl", "biceps curl", "dumbbell curl", "alternating curl"] },
   { id: "kb_curl", name: "KB curl", patterns: ["biceps"], increment: 4, cue: "Both hands on the handle. Elbows still.",
     aliases: ["kettlebell curl", "kettlebell bicep curl"] },
   { id: "bb_curl", name: "BB curl", patterns: ["biceps"], increment: 2.5, cue: "Elbows pinned, no swing.",
     aliases: ["bicep curl", "biceps curl", "standing barbell curl", "barbell curl"] },
-  { id: "hammer_curl", name: "Hammer curl", patterns: ["biceps"], increment: 2, perHand: true,
+  { id: "hammer_curl", name: "Hammer curl", patterns: ["biceps"], increment: 2.5, perHand: true,
     aliases: ["hammer curls", "dumbbell hammer curl", "neutral grip curl"] },
   { id: "cable_curl", name: "Cable curl", patterns: ["biceps"], increment: 2.5,
     aliases: ["cable bicep curl", "cable biceps curl", "straight bar cable curl"] },
-  { id: "spider_curl", name: "Spider curl", patterns: ["biceps"], increment: 1, perHand: true, cue: "Chest on the incline, arms straight down. No swing.",
+  { id: "spider_curl", name: "Spider curl", patterns: ["biceps"], increment: 2.5, perHand: true, cue: "Chest on the incline, arms straight down. No swing.",
     aliases: ["incline prone curl", "chest supported curl"] },
   { id: "preacher_curl", name: "Preacher curl", patterns: ["biceps"], increment: 2.5,
     aliases: ["ez bar preacher curl", "scott curl", "preacher curls", "preacher bench curl"] },
   { id: "ez_bar_curl", name: "EZ-bar curl", patterns: ["biceps"], increment: 2.5,
     aliases: ["ez bar curl", "ez curl", "ez bar bicep curl", "cambered bar curl"] },
-  { id: "incline_db_curl", name: "Incline DB curl", patterns: ["biceps"], increment: 1, perHand: true,
+  { id: "incline_db_curl", name: "Incline DB curl", patterns: ["biceps"], increment: 2.5, perHand: true,
     aliases: ["incline curl", "incline bicep curl", "incline dumbbell curl", "seated incline curl"] },
-  { id: "concentration_curl", name: "Concentration curl", patterns: ["biceps"], increment: 1, perHand: true,
+  { id: "concentration_curl", name: "Concentration curl", patterns: ["biceps"], increment: 2.5, perHand: true,
     cue: "One arm at a time, elbow braced on the thigh.",
     aliases: ["concentration curls", "seated concentration curl"] },
   { id: "machine_curl", name: "Machine curl", patterns: ["biceps"], increment: 5,
@@ -430,11 +427,11 @@ export const EXERCISES: Exercise[] = [
   // ---------- triceps ----------
   { id: "pushdown", name: "Triceps pushdown", patterns: ["triceps"], increment: 2.5,
     aliases: ["tricep pushdown", "triceps pressdown", "tricep pressdown", "cable pushdown", "bar pushdown"] },
-  { id: "overhead_ext", name: "Overhead triceps extension", patterns: ["triceps"], increment: 2, perHand: true,
+  { id: "overhead_ext", name: "Overhead triceps extension", patterns: ["triceps"], increment: 2.5, perHand: true,
     aliases: ["overhead tricep extension", "overhead extension", "dumbbell overhead extension", "seated triceps extension"] },
   { id: "skullcrusher", name: "Skullcrusher", patterns: ["triceps"], increment: 2.5,
     aliases: ["skull crusher", "skull crushers", "lying triceps extension", "ez bar skullcrusher", "french press"] },
-  { id: "kickback", name: "Triceps kickback", patterns: ["triceps"], increment: 1, perHand: true, cue: "Upper arm pinned to your side, straighten from the elbow.",
+  { id: "kickback", name: "Triceps kickback", patterns: ["triceps"], increment: 2.5, perHand: true, cue: "Upper arm pinned to your side, straighten from the elbow.",
     aliases: ["tricep kickback", "dumbbell kickback"] },
   { id: "rope_pushdown", name: "Rope pushdown", patterns: ["triceps"], increment: 2.5,
     aliases: ["rope pressdown", "tricep rope pushdown", "triceps rope pushdown", "rope triceps extension"] },
