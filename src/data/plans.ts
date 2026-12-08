@@ -86,10 +86,11 @@ const PPLPPL: Workout[] = [
     // The animal routine after the shoulders: floor work, and the get-up.
     extras: [{ id: "animal", part: "start", routine: "animal" }],
     exercises: [
+      // First: light enough to warm the shoulders up for the presses after it.
+      slot("Shoulders", "shoulders", "lateral_raise", "10-14"),
       slot("Horizontal press", "horizontal_push", "db_bench", "6-10"),
       slot("Vertical press", "vertical_push", "kb_press", "6-10"),
       slot("Bodyweight press", "horizontal_push", "decline_push_up", "volume"),
-      slot("Shoulders", "shoulders", "lateral_raise", "10-14"),
       slot("Dips", "horizontal_push", "dips", "volume"),
       slot("Abs", "abs", "hollow_hold", "4-8", 3),
     ],
