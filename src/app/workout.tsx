@@ -71,7 +71,7 @@ import { FloatingTip, HINT_LABELS, firstUnseen, isHint, playedHint, type HintId 
 import { GestureHint } from "@/components/hint";
 import { ClayStretch, hasClay, inHalves } from "@/components/clay";
 import { Sheet } from "@/components/sheet";
-import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, radii, font, space, dimmed } from "@/constants/theme";
+import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, radii, font, space, dimmed, stroke } from "@/constants/theme";
 import { GearIcon, gearOf, type Pictured } from "@/components/gear-icon";
 import { fullName } from "@/lib/exercise-name";
 import { ClayGround } from "@/components/clay-ground";
@@ -2053,7 +2053,11 @@ const moreButton: { measure: ((at: (x: number, y: number) => void) => void) | nu
 /** A name on a card: the screen-name size, so a lift is named like a screen. */
 const TITLE_SIZE = font.display.fontSize;
 /** The gear's icon at the start of a card's title row. */
-const GEAR_ICON = 30;
+const GEAR_ICON = 24;
+/** The gear's ring: a little inside the ⋯'s circle, since a ring reads larger than a fill. */
+const GEAR_RING = 44;
+/** How far the gear is turned down: a label beside the button, not a second button. */
+const GEAR_QUIET = 0.7;
 /** The round ⋯ button in the card's top-right corner. */
 const MORE_BUTTON = 52;
 /** How far below the card's top edge every title row sits: lift, cardio and routine alike. */
@@ -2114,20 +2118,27 @@ function LiftTitle({
     return (
       <View style={style}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-          {/* The gear in a circle the size of the ⋯, so the row is even: only
-              an outline, since it is a label and not a button. */}
-          <View
-            style={{
-              width: MORE_BUTTON,
-              height: MORE_BUTTON,
-              borderRadius: MORE_BUTTON / 2,
-              alignItems: "center",
-              justifyContent: "center",
-              borderWidth: gear ? 2 : 0,
-              borderColor: colors.text,
-            }}
-          >
-            {gear ? <GearIcon gear={gear} size={GEAR_ICON} color={colors.text} /> : null}
+          {/* The gear in the ⋯'s place, so the name stays centred, but quieter
+              than it: a label, not a button. A ring reads larger than a filled
+              circle the same size, so this one is drawn smaller, in a hairline,
+              and the ⋯ is the louder of the two. */}
+          <View style={{ width: MORE_BUTTON, height: MORE_BUTTON, alignItems: "center", justifyContent: "center" }}>
+            {gear ? (
+              <View
+                style={{
+                  width: GEAR_RING,
+                  height: GEAR_RING,
+                  borderRadius: GEAR_RING / 2,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderWidth: stroke.hair,
+                  borderColor: colors.text,
+                  opacity: GEAR_QUIET,
+                }}
+              >
+                <GearIcon gear={gear} size={GEAR_ICON} color={colors.text} />
+              </View>
+            ) : null}
           </View>
           {/* Centred on its line, which lines it up with the gear and the ⋯. */}
           <View
