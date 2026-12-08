@@ -3,6 +3,7 @@ import { Linking, Pressable, View } from "react-native";
 import { Text } from "@/components/text";
 
 import { useColors } from "@/components/field";
+import { GuideVideo } from "@/components/guide-video";
 import { Icon } from "@/components/icon";
 import { hasIllustration, Illustration } from "@/components/illustration";
 import { Sheet } from "@/components/sheet";
@@ -103,6 +104,8 @@ export function Guide({
         id={id}
         style={{ height: 240, borderRadius: radii.card, borderCurve: "continuous", ...(onWhite ? { backgroundColor: PICTURE_WHITE } : {}) }}
       /> : guide?.demonstration ? <ReferenceDemonstration key={`demo:${id}`} source={guide.demonstration} /> : null}
+
+      <GuideVideo key={`video:${id}`} id={id} />
 
       {guide ? <GuideInstructions key={`steps:${id}`} id={id} /> : (
         <Text style={{ color: colors.muted, ...font.small }}>

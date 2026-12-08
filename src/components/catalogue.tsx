@@ -20,6 +20,7 @@ import { fullName } from "@/lib/exercise-name";
 import { guideFor } from "@/data/guides";
 import { hasIllustration, Illustration } from "@/components/illustration";
 import { Guide, GuideInstructions } from "@/components/guide";
+import { GuideVideo } from "@/components/guide-video";
 import {
   DEFAULT_MOBILITY,
   METRICS,
@@ -567,6 +568,7 @@ function MobilitySheet({
             <Illustration key={shown.id} id={shown.id} style={{ height: 240, borderRadius: radii.card, borderCurve: "continuous" }} />
           ) : null}
           <Text ui style={{ color: colors.muted, fontSize: font.small.fontSize }}>{moveAmount(shown)}</Text>
+          <GuideVideo key={`video:${shown.id}`} id={shown.id} />
           {guideFor(shown.id) ? (
             <GuideInstructions key={shown.id} id={shown.id} />
           ) : shown.cue ? (
