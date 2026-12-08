@@ -117,3 +117,20 @@ test("a card that drifted from a fresh build, but that you never touched, still 
   const lifts = (state) => state.active.items.filter(store.isLift).map((it) => it.exerciseId);
   assert.notDeepEqual(lifts(after), lifts(before), "the new order reached the workout");
 });
+
+test("a lift moved in the plan ahead of one already done goes there in the workout, and is next", () => {
+  const before = lifting();
+  const c = before.active.cursor;
+  const did = before.active.items[c];
+  // The first lift done, all sets, and still on screen.
+  before.active.items = before.active.items.map((it) => (it === did ? { ...it, logged: it.logged.map(() => 8) } : it));
+  const next = before.active.items.slice(c + 1).find(store.isLift);
+  const w = store.workoutById(before, here(before));
+  const order = store.partIds(w, "main").filter((id) => id !== next.id);
+  order.splice(order.indexOf(did.id), 0, next.id);
+  const after = edit(before, (s) => store.arrangePart(s, here(s), "main", order));
+  const at = (id) => after.active.items.findIndex((it) => it.id === id);
+  assert.ok(at(next.id) < at(did.id), "the row now comes before the pull-ups");
+  assert.equal(after.active.items[after.active.cursor].id, next.id, "and it is the card to do now");
+  assert.deepEqual(after.active.items[at(did.id)].logged, did.logged.map(() => 8), "what was done stays done");
+});

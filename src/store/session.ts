@@ -2370,8 +2370,9 @@ const same = (a: unknown, b: unknown): boolean => {
  * Only cards you have not touched follow. A card is untouched when it is
  * still exactly as Start built it — the plan before the change, built again,
  * gives the same card. Anything logged, weighed, swapped, put off or ticked
- * stays as it is, and so does every card up to the one on screen: nothing
- * you are looking at, or did, moves under you. Something new lands after the
+ * stays as it is, and so does every card up to the one on screen — unless
+ * the plan moves a card still ahead in front of one of them: then it goes
+ * there and is next. Something new lands after the
  * card on screen at the earliest — on the Finish card, it is the next thing.
  *
  * Runs on every change the session itself didn't make (see `use-saved.ts`).
@@ -2436,13 +2437,36 @@ export const followPlan = (prev: SessionState, next: SessionState): SessionState
     present.add(it.id);
   });
 
-  const merged = [...head, ...tail];
-  if (merged.length === items.length && merged.every((it, i) => it === items[i])) return next;
+  // A card still ahead that the plan has just moved in front of one already
+  // behind you — the row put before the pull-ups you did — goes there, and
+  // the workout opens on it: what you moved up is what's next. Not while a
+  // hold is counting.
+  const oldOrder = new Map([...before.keys()].map((id, i) => [id, i]));
+  const done = [...head];
+  const pulled: Item[] = [];
+  if (!holding) {
+    for (const id of following) {
+      const card = tail.find((x) => x.id === id)!;
+      const at = done.findIndex(
+        (x) =>
+          order.has(x.id) && oldOrder.has(x.id) && oldOrder.has(id) &&
+          order.get(x.id)! > order.get(id)! && oldOrder.get(x.id)! < oldOrder.get(id)!,
+      );
+      if (at < 0) continue;
+      tail.splice(tail.indexOf(card), 1);
+      done.splice(at, 0, card);
+      pulled.push(card);
+    }
+  }
+
+  const merged = [...done, ...tail];
+  const onTo = pulled.length ? Math.min(...pulled.map((it) => merged.indexOf(it))) : cursor;
+  if (onTo === cursor && merged.length === items.length && merged.every((it, i) => it === items[i])) return next;
   const held = holding ? merged.indexOf(holding) : -1;
   const { hold, ...rest } = active;
   return {
     ...next,
-    active: { ...rest, items: merged, ...(hold && held >= 0 ? { hold: { ...hold, item: held } } : {}) },
+    active: { ...rest, items: merged, cursor: onTo, ...(hold && held >= 0 ? { hold: { ...hold, item: held } } : {}) },
   };
 };
 
