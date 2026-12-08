@@ -258,3 +258,17 @@ test("the end card's receipt names each lift going up, and only those", () => {
   assert.match(lines[0].up, /^\d+(\.\d+)? (kg|lb|reps?|s)$/);
   assert.ok(!lines.some((l) => l.name === name(second)));
 });
+
+test("far short steps back at once; close to it gets another try", () => {
+  // Push-ups at 10, 10, 10 on the 6–10 ladder's top rung.
+  const at10 = record("push_up", 0, { rung: 2 });
+  const far = prog.applyResult(at10, PLAN, [8, 7, 5], NOW);
+  assert.equal(far.rung, 1, "8, 7, 5 of 10: down a rung now");
+  assert.equal(far.deloads, 1);
+  const close = prog.applyResult(at10, PLAN, [8, 9, 8], NOW);
+  assert.equal(close.rung, 2, "8, 9, 8: the same again");
+  assert.equal(close.downStreak, 1);
+  // On the bottom rung, far short takes the weight down.
+  const bench = prog.applyResult(record("db_bench", 20), PLAN, [4, 3, 3], NOW);
+  assert.ok(bench.weight < 20, "the weight comes down");
+});

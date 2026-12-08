@@ -24,7 +24,7 @@ const TIPS = {
   begin: "Do this one and tap a circle after each set. Then swipe to the next card. Anything you didn't do just isn't counted. It doesn't count as a miss.",
   // The first set logged: which reps count (data/form.ts).
   clean: FORM.clean,
-  short: "Fewer than the number is fine. You'll try for the same again next time. Did none? Press and hold the circle.",
+  short: "Fewer than the number is fine. A few short, and you try the same again next time; well short, and it gets easier. Did none? Press and hold the circle.",
   warmup: "Your first lift starts with a few lighter rounds. Tap “Warm up first” to see them.",
   library: "Every exercise Klay knows is here, grouped by movement. Search or filter by muscle and equipment.",
 } as const;

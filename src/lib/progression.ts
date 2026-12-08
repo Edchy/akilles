@@ -12,6 +12,7 @@
  *                              (10 reps), climbed again before the next step
  *   short of target            repeat the exact same prescription
  *   short twice in a row       same weight, one rung down (10 → 8 reps)
+ *   far short, even once       the same step back at once (`FAR_SHORT`)
  *     ...on the bottom rung    the weight down a step, about 10%
  *
  * The top of the ladder is the top: 10 reps on a 6–10 lift, never 12 or 14
@@ -467,6 +468,17 @@ const RELOAD_AFTER = 2;
  */
 export const reloadRung = (ladder: readonly number[]): number => Math.max(0, ladder.length - 2);
 
+/**
+ * How far short counts as far: under 80% of the reps due, all sets
+ * together. 8, 7, 5 of 10, 10, 10 is 67%: not close, so it steps back at
+ * once rather than trying the same again. 8, 9, 8 is 83%: close enough for
+ * another try.
+ */
+export const FAR_SHORT = 0.8;
+
+export const farShort = (reps: (number | null)[], target: number): boolean =>
+  reps.length > 0 && reps.reduce<number>((sum, r) => sum + (r ?? 0), 0) < FAR_SHORT * target * reps.length;
+
 /** Every set logged at or above target. Only then does the lift move up. */
 export const hitTarget = (reps: (number | null)[], target: number): boolean =>
   reps.length > 0 && reps.every((r) => r !== null && r >= target);
@@ -572,8 +584,9 @@ const applyCore = (
 
   const downStreak = state.downStreak + 1;
 
-  // Short of target once: hold everything and repeat it exactly.
-  if (downStreak < 2) {
+  // Short of target once, and close: hold everything and repeat it exactly.
+  // Far short, it steps back now; another go at the same would go the same way.
+  if (downStreak < 2 && !farShort(reps, target)) {
     return {
       ...trained,
       downStreak,
@@ -582,7 +595,7 @@ const applyCore = (
     };
   }
 
-  // Short twice in a row: a step back, so the count toward the next reload
+  // Short twice in a row, or far short once: a step back, so the count toward the next reload
   // starts again. The reps come down first — one rung, same weight: own the
   // weight you have rather than lose it. Only on the bottom rung, with no
   // reps left to drop, does the weight come down: about 10%, to the nearest
