@@ -456,6 +456,12 @@ export function wearLook(look: Look): void {
 }
 
 /**
+ * A family's clay card whatever the look: in Calm, where every card is
+ * white, the one workout that is up today still wears its colour.
+ */
+export const clayCardOf = (family: Family): { bg: string; ink: string } => ({ bg: CLAY.tone[family].card, ink: CLAY.tone[family].ink });
+
+/**
  * The Profile's own colours: dark cards with light words, on a page of
  * colour in Clay (a plain page in Calm), and one light card — the time under
  * control — that stands out among them. Read as it draws, so it follows the

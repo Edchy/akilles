@@ -53,18 +53,16 @@ export default function PlanScreen() {
         gap: space.xl,
       }}
     >
-      <View style={{ gap: space.l }}>
-        {/* "Your plan" over its name, the name one line beside its chevron:
-            the whole of it is the button that changes plan. */}
+      <View style={{ gap: space.xxl }}>
+        {/* The plan's name, one line beside its chevron: the button that changes plan. */}
         <View style={{ gap: space.s }}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Your plan: ${loopName(state, loopInUse(state))}. Change plan`}
             onPress={() => setPlansOpen(true)}
             hitSlop={8}
-            style={({ pressed }) => ({ alignSelf: "flex-start", maxWidth: "100%", gap: space.xxs, opacity: pressed ? dimmed.pressedText : 1 })}
+            style={({ pressed }) => ({ alignSelf: "flex-start", maxWidth: "100%", opacity: pressed ? dimmed.pressedText : 1 })}
           >
-            <Text style={{ color: colors.muted, ...font.small }}>Your plan</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, minHeight: 44 }}>
               <Text
                 accessibilityRole="header"

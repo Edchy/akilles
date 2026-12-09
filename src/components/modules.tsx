@@ -30,7 +30,7 @@ import {
 } from "@/components/sheet";
 import { NoteField } from "@/components/note";
 import { WeightField } from "@/components/weight-field";
-import { CLAY_LOOK, cardOf, colors, fonts, radii, font, space, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, cardOf, clayCardOf, colors, fonts, lookNow, radii, font, space, dimmed } from "@/constants/theme";
 import {
   cardioPool,
   mobilityPool,
@@ -395,7 +395,7 @@ const KIND_MARK: Record<WorkoutKind, Family | undefined> = {
  * doing, else the one up next — whichever day you get to it.
  */
 const nextWord = (state: SessionState): string =>
-  state.active ? "In progress" : "Next";
+  state.active ? "In progress" : "Up next";
 
 /**
  * One workout in the list, the way Today shows it: its shape, its name, what
@@ -429,7 +429,12 @@ function WorkoutRow({
   // Active: the day's colour at full strength, with white words on the dark
   // ones and ink on the light ones (legs, mobility), as on the Start button.
   // Paused: grey, stepped back.
-  const fill = cardOf(family);
+  // The one up today — next, or under way — is unmistakable: a dark badge
+  // on its own line, a taller card, and in Clay a dark ring; in Calm, where
+  // the rest are white, it alone wears its colour.
+  const now = isNext && !paused;
+  const calm = lookNow() === "calm";
+  const fill = now && calm ? clayCardOf(family) : cardOf(family);
   const ink = paused ? colors.text : fill.ink;
   return (
     <Swipe
@@ -458,15 +463,15 @@ function WorkoutRow({
           flexDirection: "row",
           alignItems: "center",
           gap: space.l,
-          minHeight: 84,
+          minHeight: now ? 120 : 84,
           paddingLeft: space.xl,
           paddingRight: space.xl,
           paddingVertical: space.l,
           borderRadius: radii.card,
           borderCurve: "continuous",
           backgroundColor: paused ? colors.surface : fill.bg,
-          borderWidth: 1.5,
-          borderColor: drag.active ? colors.text : "transparent",
+          borderWidth: now && !calm ? 3 : 1.5,
+          borderColor: drag.active || (now && !calm) ? colors.text : "transparent",
           // A soft lump of clay.
           boxShadow: paused ? undefined : CLAY_LOOK.bump,
           overflow: "hidden",
@@ -478,20 +483,15 @@ function WorkoutRow({
             as out of the loop at a glance; "Paused" says it in words too, and
             it comes back with a swipe left, Resume. */}
         <View style={{ flex: 1, gap: space.xxs, opacity: paused ? dimmed.disabled : 1 }}>
-          {/* "Next up" on the name's line, so the line under it has the whole width. */}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
-            <Text
-              numberOfLines={1}
-              style={{ flex: 1, color: ink, fontFamily: fonts.display, ...font.title }}
-            >
-              {workout.name || "Untitled"}
-            </Text>
-            {!paused && isNext ? (
-              <Text ui style={{ color: ink, fontSize: font.small.fontSize, fontWeight: "600" }}>
-                {nextWord(state)}
-              </Text>
-            ) : null}
-          </View>
+          {now ? (
+            <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.m, paddingVertical: space.xs, marginBottom: space.xs, borderRadius: radii.pill, backgroundColor: colors.text }}>
+              <Icon name={state.active ? "play" : "forward"} size={14} color={colors.bg} />
+              <Text ui style={{ color: colors.bg, fontSize: font.small.fontSize, fontWeight: "800" }}>{nextWord(state)}</Text>
+            </View>
+          ) : null}
+          <Text numberOfLines={1} style={{ color: ink, fontFamily: fonts.display, ...font.title }}>
+            {workout.name || "Untitled"}
+          </Text>
           <Text
             numberOfLines={1}
             style={{ color: paused ? colors.muted : ink, fontSize: font.small.fontSize, fontStyle: "italic" }}
@@ -1359,7 +1359,7 @@ function RowHint({ onPlayed }: { onPlayed: () => void }) {
           from={{ x: size.width * 0.72, y }}
           to={{ x: size.width * 0.28, y }}
           label={HINT_LABELS.rows}
-          labelAt={{ x: 0, y: -20 }}
+          labelAt={{ x: 0, y: -16 }}
           onPlayed={onPlayed}
         />
       ) : null}
