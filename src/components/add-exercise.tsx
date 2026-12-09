@@ -62,17 +62,10 @@ export function AddExerciseSheet({
   onClose: () => void;
 }) {
   const { state, setState } = useSession();
-  // The name typed before Create your own, to start the form with it.
-  const [query, setQuery] = useState("");
-  const [creating, setCreating] = useState(false);
-  // The body area Create your own was opened from, for its first guess.
-  const [from, setFrom] = useState<Pattern | null>(null);
   // A block opened from the top — choosing a cardio machine, say.
   const [block, setBlock] = useState<string | null>(null);
 
   const close = () => {
-    setQuery("");
-    setCreating(false);
     setBlock(null);
     onClose();
   };
@@ -81,7 +74,6 @@ export function AddExerciseSheet({
   const inIt = servedIn(state, workout);
   // Only what this plan's equipment can do.
   const all = doableHere(state, everyExercise(state));
-  const typed = query.trim();
   const kind = kindOf(workout);
   // A few to start from: what this kind of workout doesn't train yet. The
   // warm-up and cool-down take anything, so they get none.
@@ -102,17 +94,6 @@ export function AddExerciseSheet({
           <Text style={{ color: colors.text, fontSize: font.title.fontSize, fontWeight: "700" }}>{chosenBlock.label}</Text>
           {chosenBlock.choose(close)}
         </View>
-      ) : creating ? (
-        <Create
-          initialName={typed}
-          workoutName={name}
-          fallback={from ?? KIND_MAIN[kind]}
-          onCreate={(exercise) => {
-            setState((s) => createExerciseInWorkout(s, workout.id, exercise, undefined, part));
-            close();
-          }}
-          onBack={() => setCreating(false)}
-        />
       ) : (
         <LibraryBrowser
           key={visible ? "open" : "shut"}
@@ -124,11 +105,6 @@ export function AddExerciseSheet({
           suggestedLabel={`Suggested for ${name}`}
           inIt={inIt}
           onPick={add}
-          onCreate={(typedName, from) => {
-            setQuery(typedName);
-            setFrom(from ?? null);
-            setCreating(true);
-          }}
         />
       )}
     </Sheet>
@@ -239,7 +215,7 @@ const suggestFor = (
  * six movement groups. Tap a group and you see only its exercises. Never one
  * long list to scroll. Only what a tap on an exercise does differs: `add`
  * puts it in the workout (a + says so), `edit` opens it to change it
- * everywhere (an arrow says so). New exercise is at the foot of both.
+ * everywhere (an arrow says so). Ask for it — for what is missing — is at the foot of both.
  */
 export function LibraryBrowser({
   mode,
@@ -250,7 +226,6 @@ export function LibraryBrowser({
   suggestedLabel,
   inIt = new Set<string>(),
   onPick,
-  onCreate,
   moves = [],
   onMove,
 }: {
@@ -262,8 +237,6 @@ export function LibraryBrowser({
   suggestedLabel?: string;
   inIt?: Set<string>;
   onPick: (id: string) => void;
-  /** With what was typed in the search, if anything, and the area it was made from. None: no Create. */
-  onCreate?: (name: string, area?: Pattern) => void;
   /** Stretches and mobility moves, found by the same search; a tap opens one. */
   moves?: { id: string; name: string }[];
   onMove?: (id: string) => void;
@@ -384,9 +357,7 @@ export function LibraryBrowser({
             ))
           ) : <Rows list={list} mode={mode} inIt={inIt} onPick={onPick} />}
           {foundMoves.length ? <MoveRows list={foundMoves} onPick={onMove!} /> : null}
-          {onCreate && (!typed || (list.length === 0 && foundMoves.length === 0 && !hasName(exercises, typed))) ? (
-            <CreateButton label={typed ? `New exercise “${typed}”` : "New exercise"} onPress={() => onCreate(typed, opened?.fallback)} />
-          ) : null}
+          {!typed || (list.length === 0 && foundMoves.length === 0 && !hasName(exercises, typed)) ? <AskForIt typed={typed} /> : null}
         </>
       ) : (
         <>
@@ -410,7 +381,7 @@ export function LibraryBrowser({
                 action="forward" onPress={() => onBlock(b.id)} />)}
             </View>
           ) : null}
-          {onCreate ? <CreateButton label="New exercise" onPress={() => onCreate("")} /> : null}
+          <AskForIt typed="" />
         </>
       )}
     </View>
@@ -546,6 +517,39 @@ function Rows({
 }
 
 /** Make your own: a dashed button, the same as the workout editor's + Add. */
+/**
+ * Klay's exercises are its own — each with pictures, a guide and a video —
+ * so you don't make new ones: you ask for what is missing, and it comes in
+ * an update, for everyone. Not working yet: the form is a placeholder.
+ */
+function AskForIt({ typed }: { typed: string }) {
+  const [open, setOpen] = useState(false);
+  const [what, setWhat] = useState(typed);
+  return (
+    <>
+      <CreateButton label={typed ? `Missing “${typed}”? Ask for it` : "Missing something? Ask for it"} onPress={() => { setWhat(typed); setOpen(true); }} />
+      <Sheet visible={open} title="Ask for an exercise" onClose={() => setOpen(false)}>
+        <View style={{ gap: space.l, paddingTop: space.m }}>
+          <Text style={{ color: colors.text, ...font.body }}>
+            Tell us what is missing, and we add it for everyone — with pictures, a guide and a video — in an update.
+          </Text>
+          <TextInput
+            value={what}
+            onChangeText={setWhat}
+            placeholder="What is it? A link to a video helps"
+            accessibilityLabel="What is missing"
+            placeholderTextColor={colors.faint}
+            multiline
+            style={{ minHeight: 96, padding: space.l, borderRadius: radii.row, backgroundColor: colors.surface, color: colors.text, ...font.body, textAlignVertical: "top" }}
+          />
+          <Button label="Send" kind="primary" disabled onPress={() => setOpen(false)} />
+          <Text style={{ color: colors.muted, ...font.small, textAlign: "center" }}>Sending isn't working yet.</Text>
+        </View>
+      </Sheet>
+    </>
+  );
+}
+
 function CreateButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable
@@ -568,240 +572,5 @@ function CreateButton({ label, onPress }: { label: string; onPress: () => void }
       <Icon name="plus" size={16} color={colors.text} />
       <Text style={{ color: colors.text, fontSize: font.lead.fontSize, fontWeight: "600" }}>{label}</Text>
     </Pressable>
-  );
-}
-
-/** What you lift it with: its weight step, and whether it is one per hand. */
-const GEAR: {
-  label: string;
-  equipment: Gear[];
-  increment: number;
-  perHand?: boolean;
-  bodyweight?: boolean;
-  holds?: boolean;
-}[] = [
-  { label: "Barbell", equipment: ["barbell"], increment: 2.5 },
-  { label: "Dumbbells", equipment: ["dumbbells"], increment: 2.5, perHand: true },
-  { label: "Kettlebell", equipment: ["kettlebell"], increment: 4 },
-  { label: "Machine", equipment: ["machine"], increment: 5 },
-  { label: "Cable", equipment: ["cable"], increment: 2.5 },
-  // Nothing to add to your own bodyweight in the gym, so it gets longer
-  // holds instead of kilograms — see `holds` in exercises.ts.
-  { label: "Bodyweight", equipment: [], increment: 1, bodyweight: true, holds: true },
-];
-
-/** The gear a name already gives away: "DB fly", "Cable kickback". */
-const gearIn = (name: string): number | null => {
-  const n = ` ${name.toLowerCase()} `;
-  if (/\b(dumbbells?|db)\b/.test(n)) return 1;
-  if (/\b(kettlebells?|kb)\b/.test(n)) return 2;
-  if (/\bmachine\b|\bsmith\b/.test(n)) return 3;
-  if (/\bcable\b/.test(n)) return 4;
-  if (/\b(barbell|bb)\b/.test(n)) return 0;
-  return null;
-};
-
-/** Not sure what you lift: plain weight steps, no gear assumed. */
-const NOT_SURE_GEAR = { equipment: [] as Gear[], increment: 2.5, perHand: undefined, bodyweight: undefined, holds: undefined };
-
-/** What a workout of each kind mostly trains: a new exercise's last guess. */
-const KIND_MAIN: Partial<Record<WorkoutKind, Pattern>> = {
-  push: "horizontal_push",
-  pull: "horizontal_pull",
-  legs: "squat",
-  full: "squat",
-  bodyweight: "horizontal_push",
-};
-
-/**
- * What a name gives away about what it works: "DB fly" a chest fly, "Leg
- * curl" hamstrings. The first that matches; the more particular first, so
- * a split squat is a lunge and a leg curl is not biceps.
- */
-const WORDS: [RegExp, Pattern][] = [
-  [/\b(hanging |lying )?leg raises?\b|\bknee raises?\b/, "abs"],
-  [/\b(carr(y|ies)|suitcase|farmer.?s? walk)\b/, "carry"],
-  [/\bface pulls?\b/, "horizontal_pull"],
-  [/\b(split squat|lunges?|step-?ups?)\b/, "lunge"],
-  [/\bleg extensions?\b|\bquads?\b|\bsissy\b/, "quads"],
-  [/\b(leg|hamstring|nordic) curls?\b|\bhamstrings?\b|\bnordics?\b/, "hamstrings"],
-  [/\bcalf|calves\b/, "calves"],
-  [/\b(deadlifts?|rdl|hip thrusts?|good mornings?|swings?|glute bridges?|hinge)\b/, "hinge"],
-  [/\b(squats?|leg press)\b/, "squat"],
-  [/\b(flyes?|flys?|pec deck|crossover)\b/, "chest_iso"],
-  [/\b(lateral|front|rear delt|y) raises?\b|\braises?\b|\bface pulls?\b/, "shoulders"],
-  [/\b(overhead|shoulder|military|arnold) press\b|\bohp\b|\bpike\b/, "vertical_push"],
-  [/\b(triceps?|pushdowns?|skull ?crushers?|kickbacks?|dips?)\b/, "triceps"],
-  [/\b(bench|chest press|push-?ups?|floor press)\b/, "horizontal_push"],
-  [/\bcurls?\b|\bbiceps?\b/, "biceps"],
-  [/\b(pull-?ups?|chin-?ups?|pulldowns?|lat)\b/, "vertical_pull"],
-  [/\brows?\b/, "horizontal_pull"],
-  [/\b(planks?|crunch(es)?|sit-?ups?|abs?|core|dead ?bugs?|leg raises?|rollouts?|pallof)\b/, "abs"],
-];
-const worksIn = (name: string): Pattern[] => {
-  const n = ` ${name.toLowerCase()} `;
-  const hit = WORDS.find(([words]) => words.test(n));
-  return hit ? [hit[1]] : [];
-};
-
-/** Why a question is asked, or that it is already answered by a guess. */
-function Why({ children }: { children: string }) {
-  return <Text style={{ color: colors.muted, ...font.small, fontStyle: "italic" }}>{children}</Text>;
-}
-
-/** What it works, in gym words, by family — the slot's movement underneath. */
-const WORKS: { family: Family; options: { pattern: Pattern; label: string }[] }[] = [
-  {
-    family: "push",
-    options: [
-      { pattern: "horizontal_push", label: "Chest press" },
-      { pattern: "chest_iso", label: "Chest fly" },
-      { pattern: "vertical_push", label: "Shoulder press" },
-      { pattern: "shoulders", label: "Raises" },
-      { pattern: "triceps", label: "Triceps" },
-    ],
-  },
-  {
-    family: "pull",
-    options: [
-      { pattern: "horizontal_pull", label: "Row" },
-      { pattern: "vertical_pull", label: "Pull-up or pulldown" },
-      { pattern: "biceps", label: "Biceps" },
-    ],
-  },
-  {
-    family: "legs",
-    options: [
-      { pattern: "squat", label: "Squat" },
-      { pattern: "hinge", label: "Hinge" },
-      { pattern: "lunge", label: "Lunge" },
-      { pattern: "quads", label: "Quads" },
-      { pattern: "hamstrings", label: "Hamstrings" },
-      { pattern: "calves", label: "Calves" },
-    ],
-  },
-  { family: "core", options: [{ pattern: "abs", label: "Core" }, { pattern: "carry", label: "Carry" }] },
-];
-
-/** Make your own: a name, what you lift, what it works. */
-export function Create({
-  initialName,
-  workoutName,
-  fallback,
-  onCreate,
-  onBack,
-}: {
-  initialName: string;
-  workoutName: string;
-  /** What it works when neither the name nor you say: where it was made from. */
-  fallback?: Pattern;
-  onCreate: (exercise: Exercise) => void;
-  onBack: () => void;
-}) {
-  // Only the name is needed. Both questions start on Klay's guess — from
-  // the name, else from where you were — and "Not sure" keeps the guess, or
-  // a safe default when there is none. A guess follows the name as you type
-  // until you choose for yourself. All of it can be changed in the Library.
-  const [name, setName] = useState(initialName);
-  const [gear, setGear] = useState<number | null>(() => gearIn(initialName));
-  const [gearChosen, setGearChosen] = useState(false);
-  const [patterns, setPatterns] = useState<Pattern[]>(() => worksIn(initialName));
-  const [worksChosen, setWorksChosen] = useState(false);
-  const trimmed = name.trim();
-  const ready = !!trimmed;
-  const guessedGear = !gearChosen && gear !== null;
-  const guessedWorks = !worksChosen && patterns.length > 0;
-  const submit = () => {
-    if (!ready) return;
-    const g = gear === null ? NOT_SURE_GEAR : GEAR[gear];
-    const works: Pattern[] = patterns.length ? patterns : [fallback ?? "horizontal_push"];
-    onCreate({
-      // Prefixed so a custom exercise can never collide with a built-in id.
-      id: newId("custom"),
-      name: trimmed,
-      patterns: works,
-      equipment: g.equipment,
-      increment: g.increment,
-      perHand: g.perHand,
-      bodyweight: g.bodyweight,
-      holds: g.holds,
-    });
-  };
-
-  return (
-    <View style={{ gap: space.xxl, paddingTop: space.s }}>
-      <TextInput
-        value={name}
-        onChangeText={(text) => {
-          setName(text);
-          if (!gearChosen) setGear(gearIn(text));
-          if (!worksChosen) setPatterns(worksIn(text));
-        }}
-        placeholder="Exercise name"
-        placeholderTextColor={colors.faint}
-        accessibilityLabel="Exercise name"
-        autoFocus={!initialName}
-        returnKeyType="done"
-        style={{
-          minHeight: 56,
-          paddingHorizontal: space.l,
-          borderRadius: radii.pill,
-          backgroundColor: colors.surface,
-          color: colors.text,
-          fontSize: font.heading.fontSize,
-          fontWeight: "600",
-        }}
-      />
-
-      <View style={{ gap: space.m }}>
-        <View style={{ gap: space.xxs }}>
-          <SectionLabel>What do you lift?</SectionLabel>
-          <Why>{guessedGear ? "Guessed from the name. Change it if it's wrong." : "So Klay knows how much to add each time."}</Why>
-        </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
-          {GEAR.map((g, i) => (
-            <Chip key={g.label} label={g.label} on={gear === i} onPress={() => { setGear(i); setGearChosen(true); }} />
-          ))}
-          <Chip label="Not sure" on={gear === null} onPress={() => { setGear(null); setGearChosen(true); }} />
-        </View>
-      </View>
-
-      <View style={{ gap: space.m }}>
-        <View style={{ gap: space.xxs }}>
-          <SectionLabel>What does it work?</SectionLabel>
-          <Why>{guessedWorks ? "Guessed from the name. Change it if it's wrong." : "So it's listed in the right place, and Swap offers sensible ones. Pick one or more."}</Why>
-        </View>
-        <View style={{ gap: space.l }}>
-          {WORKS.map(({ family, options }) => (
-            <View key={family} style={{ flexDirection: "row", alignItems: "flex-start", gap: space.m }}>
-              <View style={{ height: 44, justifyContent: "center" }}>
-                <Mark family={family} size={16} />
-              </View>
-              <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
-                {options.map((o) => (
-                  <Chip
-                    key={o.pattern}
-                    label={o.label}
-                    on={patterns.includes(o.pattern)}
-                    onPress={() => {
-                      setWorksChosen(true);
-                      setPatterns((current) => current.includes(o.pattern) ? current.filter((p) => p !== o.pattern) : [...current, o.pattern]);
-                    }}
-                  />
-                ))}
-              </View>
-            </View>
-          ))}
-          <View style={{ paddingLeft: space.xxl, flexDirection: "row" }}>
-            <Chip label="Not sure" on={patterns.length === 0} onPress={() => { setPatterns([]); setWorksChosen(true); }} />
-          </View>
-        </View>
-      </View>
-
-      <View style={{ gap: space.xs }}>
-        <Button kind="primary" size="large" label={`Add to ${workoutName}`} disabled={!ready} onPress={submit} />
-        <TextButton label="Back to the list" onPress={onBack} />
-      </View>
-    </View>
   );
 }

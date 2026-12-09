@@ -94,11 +94,13 @@ const CHAINS: Chain[] = [
       { exerciseId: "tripod_headstand", why: "The same balance with your legs up: your first time fully upside down." },
       { exerciseId: "pike_push_up", why: "Hips high, you press with your shoulders. That is the strength a handstand stands on." },
       { exerciseId: "wall_walk", why: "Feet up the wall, hands closer each time: more of you over your hands." },
-      { exerciseId: "wall_handstand", why: "Chest to the wall, arms straight: a handstand, with the wall to keep you there." },
+      { exerciseId: "wall_handstand", why: "Walk up the wall until your chest faces it, arms straight: a handstand, with the wall to keep you there." },
       { exerciseId: "handstand", why: "On your own. Learn to step down safely before you try to hold it." },
     ],
     place: {
-      question: "Try a handstand against a wall, chest facing the wall. Can you hold it for 20 seconds?",
+      // You walk up, never kick up: from a plank, feet on the wall (as in the
+      // wall walk), so a wall handstand faces it — the straight line to learn.
+      question: "Start in a plank with your feet against a wall. Walk your feet up the wall and your hands in, until your chest faces the wall. Can you hold it there for 20 seconds?",
       answers: [
         {
           label: "No",

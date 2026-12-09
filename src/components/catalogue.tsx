@@ -3,12 +3,11 @@ import { Chip, ConfirmRemove, LinkButton } from "@/components/buttons";
 import { Image, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 
-import { Create, LibraryBrowser } from "@/components/add-exercise";
+import { LibraryBrowser } from "@/components/add-exercise";
 import { Icon } from "@/components/icon";
 import { NoteField, NoteLine } from "@/components/note";
 import { RoutineEditor } from "@/components/routine";
 import { OpenRow, SHEET_SWAP_MS, SectionLabel, Sheet } from "@/components/sheet";
-import { LadderMaker } from "@/components/ladder-maker";
 import { WeightField } from "@/components/weight-field";
 import { FAMILY, PICTURE_WHITE, colors, radii, font, space, touch, dimmed } from "@/constants/theme";
 import { Mark } from "@/components/mark";
@@ -42,7 +41,6 @@ import {
 } from "@/data/exercises";
 import { newId } from "@/data/split";
 import {
-  addCardio,
   addExercise,
   atGym,
   doableHere,
@@ -78,29 +76,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * each exercise opens its own sheet on top, with room for what you can
  * change. Built-ins you are not using are the library, offered by Add.
  */
-/** What New makes: one exercise, a routine, or an exercise with levels. */
-export type NewKind = "one" | "routine" | "ladder";
-
-export function Catalogue({ make = null, onMaking }: {
-  /** Set by New on Exercises: open that maker, then `onMaking` clears it. */
-  make?: NewKind | null;
-  onMaking?: () => void;
-} = {}) {
-  const { state, setState } = useSession();
-  const [ladder, setLadder] = useState(false);
-  const [newRoutine, setNewRoutine] = useState(false);
-  const [openRoutine, setOpenRoutine] = useState<string | null>(null);
-  useEffect(() => {
-    if (!make) return;
-    if (make === "one") setMaking("");
-    else if (make === "routine") setNewRoutine(true);
-    else setLadder(true);
-    onMaking?.();
-  }, [make, onMaking]);
+export function Catalogue() {
+  const { state } = useSession();
   const [open, setOpen] = useState<"cardio" | "mobility" | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  // Making your own: the name typed so far, or null while not.
-  const [making, setMaking] = useState<string | null>(null);
   // Every exercise the app knows, and any you made, that the plan in use
   // can do with its equipment: at a full gym, all of them. Which ones the
   // app picks for your workouts is separate.
@@ -140,46 +119,11 @@ export function Catalogue({ make = null, onMaking }: {
       <MobilitySheet
         visible={open === "mobility"}
         start={stretch}
-        edit={openRoutine}
         onClose={() => {
           setStretch(null);
-          setOpenRoutine(null);
           setOpen(null);
         }}
       />
-      <Sheet visible={newRoutine} title="New routine" onClose={() => setNewRoutine(false)}>
-        <View style={{ gap: space.m, paddingTop: space.m }}>
-          <Text style={{ color: colors.muted, ...font.small }}>
-            A few moves done one after another, timed. Name it; then choose its moves.
-          </Text>
-          <AddMobility
-            onAdd={(name) => {
-              const id = newId("m");
-              setState((s) => createRoutine(s, id, name));
-              setNewRoutine(false);
-              // Its moves next, once this sheet has gone.
-              setTimeout(() => {
-                setOpenRoutine(id);
-                setOpen("mobility");
-              }, SHEET_SWAP_MS);
-            }}
-          />
-        </View>
-      </Sheet>
-      <LadderMaker visible={ladder} onClose={() => setLadder(false)} />
-      <Sheet visible={making !== null} title="New exercise" onClose={() => setMaking(null)}>
-        {making !== null ? (
-          <Create
-            initialName={making}
-            workoutName="your library"
-            onCreate={(exercise) => {
-              setState((s) => addExercise(s, exercise));
-              setMaking(null);
-            }}
-            onBack={() => setMaking(null)}
-          />
-        ) : null}
-      </Sheet>
     </View>
   );
 }
@@ -483,7 +427,6 @@ function CardioSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
             onPress={() => setEditing(c.id)}
           />
         ))}
-        <AddLink label="Add cardio exercise" onPress={() => setAdding(true)} />
       </View>
 
       <Sheet
@@ -495,24 +438,6 @@ function CardioSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
         {editing ? <MachineEditor id={editing} onRemoved={() => setEditing(null)} /> : null}
       </Sheet>
 
-      <Sheet visible={adding} title="Add to Cardio" onClose={() => setAdding(false)}>
-        <AddPanel
-          newLabel="New machine or run"
-          library={[]}
-          onTake={(id) => {
-            setState((s) => restoreConditioning(s, id));
-            setAdding(false);
-          }}
-          create={
-            <AddCardio
-              onAdd={(machine) => {
-                setAdding(false);
-                setState((s) => addCardio(s, machine));
-              }}
-            />
-          }
-        />
-      </Sheet>
     </Sheet>
   );
 }
@@ -891,82 +816,6 @@ function RemovedList({ kind }: { kind: "cardio" | "mobility" }) {
           />
         </View>
       ))}
-    </View>
-  );
-}
-
-/** Name a machine and say what it measures. That is all a cardio block needs. */
-function AddCardio({
-  onAdd,
-}: {
-  onAdd: (machine: {
-    id: string;
-    name: string;
-    metric: (typeof METRICS)[number]["metric"];
-  }) => void;
-}) {
-  const [name, setName] = useState("");
-  const [unit, setUnit] = useState(0);
-
-  const submit = () => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    onAdd({
-      // Prefixed so a machine you add can never collide with a built-in id.
-      id: newId("cardio"),
-      name: trimmed,
-      metric: METRICS[unit].metric,
-    });
-    setName("");
-  };
-
-  return (
-    <View
-      style={{
-        gap: space.m,
-        borderRadius: radii.card,
-        borderCurve: "continuous",
-        backgroundColor: colors.surface,
-        padding: space.l,
-        marginBottom: space.s,
-      }}
-    >
-      <TextInput
-        value={name}
-        onChangeText={setName}
-        onSubmitEditing={submit}
-        placeholder="Exercise name, e.g. Outdoor run"
-        placeholderTextColor={colors.faint}
-        style={{
-          minHeight: 48,
-          paddingHorizontal: space.l,
-          borderRadius: radii.small,
-          backgroundColor: colors.raised,
-          color: colors.text,
-          fontSize: font.small.fontSize,
-          fontWeight: "600",
-        }}
-      />
-
-      <View style={{ gap: space.s }}>
-        <Label>Measured in</Label>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
-          {METRICS.map((m, i) => (
-            <Chip
-              key={m.label}
-              label={m.label}
-              on={unit === i}
-              onPress={() => setUnit(i)}
-            />
-          ))}
-        </View>
-      </View>
-
-      <Text style={{ color: colors.faint, ...font.caption }}>
-        Choose a time or distance target after adding it. No machine needed — outdoor runs and bodyweight cardio belong here too.
-      </Text>
-
-      <Submit label="Add" disabled={!name.trim()} onPress={submit} />
     </View>
   );
 }
