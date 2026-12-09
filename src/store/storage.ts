@@ -27,6 +27,7 @@ import {
   type CardioBlock,
   type CardioEnd,
 } from "@/data/conditioning";
+import { setCustomChains } from "@/data/chains";
 import {
   LEAN,
   MOVEMENT_EXPANSION_IDS,
@@ -720,6 +721,7 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
     // module-level lists, so those have to be repopulated before anything
     // looks one up — including the migration and the commit below.
     setCustomExercises(held.custom);
+    setCustomChains(held.ladders ?? []);
     setExerciseEdits(held.exerciseEdits);
     setCustomConditioning(held.customCardio, held.customMobility);
     setMobilityEdits(held.mobilityEdits);

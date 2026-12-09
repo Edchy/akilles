@@ -125,3 +125,30 @@ test("a ladder's row says your level on it, not the ladder's top", () => {
   // An ordinary lift has no level.
   assert.equal(store.levelOf(fresh, "db_row"), undefined);
 });
+
+test("a ladder you make starts you where you said, and moves like a built-in one", () => {
+  let s = store.resetToDefault();
+  s = store.createLadder(s, "Push-up path", ["wall_push_up", "incline_push_up", "knee_push_up", "push_up"], 1);
+  const ladder = s.ladders[0];
+  assert.equal(ladder.name, "Push-up path");
+  assert.equal(ladder.steps.length, 4);
+  // It is an exercise of yours, and the workout serves your level.
+  assert.ok(s.custom.some((e) => e.id === ladder.id));
+  assert.equal(store.levelOf(s, ladder.id).at, 2);
+  // On Legs: Push has a push-up ladder of its own, at this very level.
+  s = store.addExerciseToWorkout(s, "legs", ladder.id);
+  const built = store.buildWorkout(store.setNextWorkout(s, "legs"));
+  const item = built.active.items.find((it) => it.chain === ladder.id);
+  assert.equal(item.exerciseId, "incline_push_up");
+  // Placed when made: it does not ask.
+  assert.equal(item.placing, undefined);
+  // Removing its exercise removes the ladder.
+  const gone = store.removeExercise(s, ladder.id);
+  assert.equal(gone.ladders.length, 0);
+});
+
+test("a ladder needs a name and two levels", () => {
+  const s = store.resetToDefault();
+  assert.equal(store.createLadder(s, "  ", ["wall_push_up", "push_up"], 0), s);
+  assert.equal(store.createLadder(s, "One", ["push_up"], 0), s);
+});

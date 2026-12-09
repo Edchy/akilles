@@ -7,7 +7,8 @@ import { Create, LibraryBrowser } from "@/components/add-exercise";
 import { Icon } from "@/components/icon";
 import { NoteField, NoteLine } from "@/components/note";
 import { RoutineEditor } from "@/components/routine";
-import { OpenRow, SectionLabel, Sheet } from "@/components/sheet";
+import { OpenRow, SHEET_SWAP_MS, SectionLabel, Sheet } from "@/components/sheet";
+import { LadderMaker } from "@/components/ladder-maker";
 import { WeightField } from "@/components/weight-field";
 import { FAMILY, PICTURE_WHITE, colors, radii, font, space, touch, dimmed } from "@/constants/theme";
 import { Mark } from "@/components/mark";
@@ -77,8 +78,25 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * each exercise opens its own sheet on top, with room for what you can
  * change. Built-ins you are not using are the library, offered by Add.
  */
-export function Catalogue() {
+/** What New makes: one exercise, a routine, or an exercise with levels. */
+export type NewKind = "one" | "routine" | "ladder";
+
+export function Catalogue({ make = null, onMaking }: {
+  /** Set by New on Exercises: open that maker, then `onMaking` clears it. */
+  make?: NewKind | null;
+  onMaking?: () => void;
+} = {}) {
   const { state, setState } = useSession();
+  const [ladder, setLadder] = useState(false);
+  const [newRoutine, setNewRoutine] = useState(false);
+  const [openRoutine, setOpenRoutine] = useState<string | null>(null);
+  useEffect(() => {
+    if (!make) return;
+    if (make === "one") setMaking("");
+    else if (make === "routine") setNewRoutine(true);
+    else setLadder(true);
+    onMaking?.();
+  }, [make, onMaking]);
   const [open, setOpen] = useState<"cardio" | "mobility" | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   // Making your own: the name typed so far, or null while not.
@@ -127,11 +145,33 @@ export function Catalogue() {
       <MobilitySheet
         visible={open === "mobility"}
         start={stretch}
+        edit={openRoutine}
         onClose={() => {
           setStretch(null);
+          setOpenRoutine(null);
           setOpen(null);
         }}
       />
+      <Sheet visible={newRoutine} title="New routine" onClose={() => setNewRoutine(false)}>
+        <View style={{ gap: space.m, paddingTop: space.m }}>
+          <Text style={{ color: colors.muted, ...font.small }}>
+            A few moves done one after another, timed. Name it; then choose its moves.
+          </Text>
+          <AddMobility
+            onAdd={(name) => {
+              const id = newId("m");
+              setState((s) => createRoutine(s, id, name));
+              setNewRoutine(false);
+              // Its moves next, once this sheet has gone.
+              setTimeout(() => {
+                setOpenRoutine(id);
+                setOpen("mobility");
+              }, SHEET_SWAP_MS);
+            }}
+          />
+        </View>
+      </Sheet>
+      <LadderMaker visible={ladder} onClose={() => setLadder(false)} />
       <Sheet visible={making !== null} title="Create your own" onClose={() => setMaking(null)}>
         {making !== null ? (
           <Create
@@ -520,11 +560,14 @@ function MachineEditor({ id, onRemoved }: { id: string; onRemoved: () => void })
 function MobilitySheet({
   visible,
   start,
+  edit,
   onClose,
 }: {
   visible: boolean;
   /** A move to open straight away, from the Library's search. */
   start?: string | null;
+  /** A routine to open straight away: one just made, to choose its moves. */
+  edit?: string | null;
   onClose: () => void;
 }) {
   const { state, setState } = useSession();
@@ -541,6 +584,9 @@ function MobilitySheet({
       setMove(start);
     }
   }, [visible, start]);
+  useEffect(() => {
+    if (visible && edit) setEditing(edit);
+  }, [visible, edit]);
   const routines = mobilityPool(state.hiddenConditioning);
   const routine = routines.find((m) => m.id === editing);
 

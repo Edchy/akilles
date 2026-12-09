@@ -86,7 +86,7 @@ import { avoidFor, EXTRAS, SHAPES, type Easy, type Shape, type Time } from "@/da
 import { OLD_PPLPPL_DAYS, PLAN_IDS, PLAN_NAME, PLANS, type PlanId } from "@/data/plans";
 import type { Outcome, Say } from "@/data/voice";
 import { familyOf, type Family } from "@/data/families";
-import { chainFor, type Chain } from "@/data/chains";
+import { chainFor, setCustomChains, type Chain } from "@/data/chains";
 import {
   GROWTH_EVERY_DAYS,
   GROWTH_SESSIONS,
@@ -412,6 +412,12 @@ export type SessionState = {
   choices: Record<string, string>;
   /** Exercises you have added to the catalogue. */
   custom: Exercise[];
+  /**
+   * Exercises with levels you made: easier to harder versions of one move.
+   * Each names one of `custom` — the exercise a workout holds — and its steps
+   * are exercises, built in or yours. Absent from older saves: none.
+   */
+  ladders?: Chain[];
   /** Your renames, weight steps and starting weights, by exercise id — built-in or yours. */
   exerciseEdits: Record<string, ExerciseEdit>;
   /**
@@ -810,10 +816,14 @@ export const removeExercise = (state: SessionState, id: string): SessionState =>
   for (const [k, v] of Object.entries(choices)) if (v === id) delete choices[k];
   const custom = state.custom.filter((e) => e.id !== id);
   setCustomExercises(custom);
+  // A ladder of yours goes with its exercise.
+  const ladders = (state.ladders ?? []).filter((c) => c.id !== id);
+  setCustomChains(ladders);
   return {
     ...state,
     choices,
     custom,
+    ...(state.ladders ? { ladders } : {}),
     // A built-in is hidden rather than deleted, so it can be restored.
     hidden: isCustom(state, id) ? state.hidden : [...state.hidden, id],
   };
@@ -2113,6 +2123,7 @@ export const initialState: SessionState = {
  */
 export const resetToDefault = (): SessionState => {
   setCustomExercises([]);
+  setCustomChains([]);
   setExerciseEdits({});
   setCustomConditioning([], []);
   setMobilityEdits({});
@@ -4220,6 +4231,46 @@ export const isRoutineEdited = (state: SessionState, routineId: string): boolean
 export const resetRoutine = (state: SessionState, routineId: string): SessionState => {
   const { [routineId]: _gone, ...mobilityEdits } = state.mobilityEdits;
   return syncMobilityEdits({ ...state, mobilityEdits });
+};
+
+/**
+ * An exercise with levels of your own: a name, its levels from easiest to
+ * hardest — two or more exercises, built in or yours — and the one you can
+ * do now, where it starts you, so it never asks. It joins your exercises
+ * as one: add it to a workout and the workout serves your level, and moves
+ * you up the way a pull-up does.
+ */
+export const createLadder = (
+  state: SessionState,
+  name: string,
+  levels: string[],
+  at: number,
+): SessionState => {
+  const trimmed = name.trim();
+  const steps = levels.filter((id, i) => levels.indexOf(id) === i && !!lookup(state, id));
+  if (!trimmed || steps.length < 2) return state;
+  const top = lookup(state, steps[steps.length - 1])!;
+  // A workout holds the ladder as an exercise: the top level's kind, your name.
+  const added = addExercise(state, { ...top, id: newId("ladder"), name: trimmed });
+  const id = added.custom[added.custom.length - 1].id;
+  const start = Math.max(0, Math.min(at, steps.length - 1));
+  const names = steps.map((s) => lookup(state, s)!.name);
+  const chain: Chain = {
+    id,
+    name: trimmed,
+    start,
+    steps: steps.map((exerciseId, i) => ({ exerciseId, why: `Level ${i + 1} of ${steps.length}.` })),
+    // Never asked — you were placed when you made it — but kept as a chain's is.
+    place: { question: "Which level can you do now?", answers: names.map((label, step) => ({ label, step })) },
+  };
+  const ladders = [...(added.ladders ?? []), chain];
+  setCustomChains(ladders);
+  return {
+    ...added,
+    ladders,
+    steps: { ...added.steps, [id]: start },
+    stepSince: { ...added.stepSince, [id]: Date.now() },
+  };
 };
 
 /** Which routine of a workout: Daily, the day's warm-up after it, or the stretch it ends on. */

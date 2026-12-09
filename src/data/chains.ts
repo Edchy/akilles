@@ -135,5 +135,17 @@ const CHAINS: Chain[] = [
   },
 ];
 
-/** The chain an exercise names, if it is one. */
-export const chainFor = (exerciseId: string): Chain | undefined => CHAINS.find((c) => c.id === exerciseId);
+/**
+ * Ladders you made, kept here so `chainFor` finds them everywhere without
+ * threading session state through — like the custom exercise list. The store
+ * keeps it in sync; nothing else should write to it.
+ */
+let mine: Chain[] = [];
+
+export const setCustomChains = (list: Chain[]) => {
+  mine = list;
+};
+
+/** The chain an exercise names, if it is one: built in, or one you made. */
+export const chainFor = (exerciseId: string): Chain | undefined =>
+  CHAINS.find((c) => c.id === exerciseId) ?? mine.find((c) => c.id === exerciseId);
