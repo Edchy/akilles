@@ -86,7 +86,7 @@ import { avoidFor, EXTRAS, SHAPES, type Easy, type Shape, type Time } from "@/da
 import { OLD_PPLPPL_DAYS, PLAN_IDS, PLAN_NAME, PLANS, type PlanId } from "@/data/plans";
 import type { Outcome, Say } from "@/data/voice";
 import { familyOf, type Family } from "@/data/families";
-import { chainFor, type Chain } from "@/data/chains";
+import { chainFor, levelIn, type Chain } from "@/data/chains";
 import {
   GROWTH_EVERY_DAYS,
   GROWTH_SESSIONS,
@@ -1191,6 +1191,10 @@ export type PreviewRow = {
   adjustment?: string;
   /** Compact visible label; the full explanation remains available to screen readers. */
   adjustmentLabel?: string;
+  /** A step of a ladder: its level, counted from the easiest. */
+  level?: { at: number; of: number };
+  /** A routine: how many moves it plays, one after another. */
+  moves?: number;
   /** Which shape and colour it gets. */
   family: Family;
 };
@@ -1272,6 +1276,7 @@ export const workoutPreview = (state: SessionState, workout: Workout, now = Date
       guess: !known,
       adjustment: adjustment?.detail,
       adjustmentLabel: adjustment?.label,
+      level: levelIn(ex.id),
       family: familyOf(ex),
     };
   });
@@ -1280,7 +1285,7 @@ export const workoutPreview = (state: SessionState, workout: Workout, now = Date
     return plan ? [{ id, name: plan.machine.name, amount: cardioAmount(plan), family: "cardio" }] : [];
   };
   const routine = (r: MobilityRoutine | null, id: string): PreviewRow[] =>
-    r ? [{ id, name: r.name, amount: `about ${routineMinutes(r)} min`, family: "mobility" }] : [];
+    r ? [{ id, name: r.name, amount: `${r.moves.length} ${r.moves.length === 1 ? "move" : "moves"} · ${routineMinutes(r)} min`, moves: r.moves.length, family: "mobility" }] : [];
   // As the session runs them: see `buildWorkout`.
   const lift = new Map(lifts.map((l) => [l.id, l]));
   const rows = (part: Block): PreviewRow[] =>

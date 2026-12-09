@@ -16,7 +16,7 @@ import { ClaySheen } from "@/components/card-clay";
 import { Mark } from "@/components/mark";
 import { Column, COLUMN } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
-import { CLAY_LOOK, CLAY_TONE, colors, fonts, mix, radii, font, space } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, fonts, mix, radii, font, space, stroke } from "@/constants/theme";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import type { Family } from "@/data/families";
 import type { Workout } from "@/data/split";
@@ -563,7 +563,7 @@ function Preview({ rows, rowHeight = ROWS.most, ink }: { rows: PreviewRow[]; row
             key={r.id}
             accessible
             role="listitem"
-            accessibilityLabel={[r.name, figure, r.adjustment].filter(Boolean).join(". ")}
+            accessibilityLabel={[r.name, r.level ? `level ${r.level.at} of ${r.level.of}` : undefined, figure, r.adjustment].filter(Boolean).join(". ")}
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -577,9 +577,13 @@ function Preview({ rows, rowHeight = ROWS.most, ink }: { rows: PreviewRow[]; row
             <View style={{ width: MARKS, alignItems: "center" }}>
               <RowMark family={r.family} size={22} ink={ink} />
             </View>
-            <Text style={{ flex: 1, color: ink.ink, fontFamily: fonts.regular, ...font.body }}>
-              {r.name}
-            </Text>
+            <View style={{ flex: 1, gap: space.xxs }}>
+              <Text style={{ color: ink.ink, fontFamily: fonts.regular, ...font.body }}>
+                {r.name}
+              </Text>
+              {/* A ladder's step says which level it is: one exercise, easier and harder. */}
+              {r.level ? <Level level={r.level} ink={ink} /> : null}
+            </View>
             {figure ? (
               <View style={{ alignItems: "flex-end", flexShrink: 0 }}>
                 <Text
@@ -603,6 +607,23 @@ function Preview({ rows, rowHeight = ROWS.most, ink }: { rows: PreviewRow[]; row
           </View>
         );
       })}
+    </View>
+  );
+}
+
+/** "Level 2 of 4" and a pip for each level, the ones reached filled. */
+function Level({ level, ink }: { level: { at: number; of: number }; ink: CardInk }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+      <Text style={{ color: ink.soft, ...font.caption }}>{`Level ${level.at} of ${level.of}`}</Text>
+      <View aria-hidden style={{ flexDirection: "row", gap: space.xs }}>
+        {Array.from({ length: level.of }, (_, i) => (
+          <View
+            key={i}
+            style={{ width: 7, height: 7, borderRadius: radii.pill, borderWidth: stroke.hair, borderColor: ink.ink, backgroundColor: i < level.at ? ink.ink : "transparent" }}
+          />
+        ))}
+      </View>
     </View>
   );
 }

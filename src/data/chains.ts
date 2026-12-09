@@ -137,3 +137,14 @@ const CHAINS: Chain[] = [
 
 /** The chain an exercise names, if it is one. */
 export const chainFor = (exerciseId: string): Chain | undefined => CHAINS.find((c) => c.id === exerciseId);
+
+/**
+ * Where an exercise sits on its ladder, if it is a step of one: "level 2 of
+ * 4", counted from the easiest. Shown on a workout's row, so a ladder reads
+ * as one exercise with levels, not as a different exercise each time.
+ */
+export const levelIn = (exerciseId: string): { at: number; of: number } | undefined => {
+  const chain = CHAINS.find((c) => c.steps.some((s) => s.exerciseId === exerciseId));
+  if (!chain) return undefined;
+  return { at: chain.steps.findIndex((s) => s.exerciseId === exerciseId) + 1, of: chain.steps.length };
+};
