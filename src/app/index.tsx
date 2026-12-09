@@ -39,6 +39,7 @@ import {
   useSession,
   workoutFamily,
   workoutPreview,
+  type Level as LevelOf,
   trainedToday,
 } from "@/store/session";
 import { selectedButton } from "@/lib/a11y";
@@ -563,7 +564,7 @@ function Preview({ rows, rowHeight = ROWS.most, ink }: { rows: PreviewRow[]; row
             key={r.id}
             accessible
             role="listitem"
-            accessibilityLabel={[r.name, r.level ? `level ${r.level.at} of ${r.level.of}` : undefined, figure, r.adjustment].filter(Boolean).join(". ")}
+            accessibilityLabel={[r.name, r.level ? `level ${r.level.at} of ${r.level.of}, ${r.level.name}` : undefined, figure, r.adjustment].filter(Boolean).join(". ")}
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -612,7 +613,7 @@ function Preview({ rows, rowHeight = ROWS.most, ink }: { rows: PreviewRow[]; row
 }
 
 /** "Level 2 of 4" and a pip for each level, the ones reached filled. */
-function Level({ level, ink }: { level: { at: number; of: number }; ink: CardInk }) {
+function Level({ level, ink }: { level: LevelOf; ink: CardInk }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
       <Text style={{ color: ink.soft, ...font.caption }}>{`Level ${level.at} of ${level.of}`}</Text>

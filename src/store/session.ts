@@ -86,7 +86,7 @@ import { avoidFor, EXTRAS, SHAPES, type Easy, type Shape, type Time } from "@/da
 import { OLD_PPLPPL_DAYS, PLAN_IDS, PLAN_NAME, PLANS, type PlanId } from "@/data/plans";
 import type { Outcome, Say } from "@/data/voice";
 import { familyOf, type Family } from "@/data/families";
-import { chainFor, levelIn, type Chain } from "@/data/chains";
+import { chainFor, type Chain } from "@/data/chains";
 import {
   GROWTH_EVERY_DAYS,
   GROWTH_SESSIONS,
@@ -1171,6 +1171,21 @@ export const workoutById = (state: SessionState, id: string): Workout | undefine
  * would prescribe, the closing cardio, then mobility. For the Today screen,
  * before anything is built.
  */
+export type Level = { at: number; of: number; name: string };
+
+/**
+ * Your level on a ladder a workout names — pull-up, push-up — counted from
+ * the easiest, with the move that level is: "level 2 of 4, scapular
+ * pull-up". Where you were placed, else where the ladder starts you. Not for
+ * an ordinary exercise, even one that is also a ladder's step.
+ */
+export const levelOf = (state: SessionState, exerciseId: string): Level | undefined => {
+  const chain = chainFor(exerciseId);
+  if (!chain) return undefined;
+  const at = Math.min(state.steps?.[chain.id] ?? chain.start, chain.steps.length - 1);
+  return { at: at + 1, of: chain.steps.length, name: byId(chain.steps[at].exerciseId)?.name ?? "" };
+};
+
 export type PreviewRow = {
   id: string;
   name: string;
@@ -1191,8 +1206,8 @@ export type PreviewRow = {
   adjustment?: string;
   /** Compact visible label; the full explanation remains available to screen readers. */
   adjustmentLabel?: string;
-  /** A step of a ladder: its level, counted from the easiest. */
-  level?: { at: number; of: number };
+  /** A ladder: your level on it, counted from the easiest, and that level's move. */
+  level?: Level;
   /** A routine: how many moves it plays, one after another. */
   moves?: number;
   /** Which shape and colour it gets. */
@@ -1276,7 +1291,7 @@ export const workoutPreview = (state: SessionState, workout: Workout, now = Date
       guess: !known,
       adjustment: adjustment?.detail,
       adjustmentLabel: adjustment?.label,
-      level: levelIn(ex.id),
+      level: levelOf(state, ex.id),
       family: familyOf(ex),
     };
   });

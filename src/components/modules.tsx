@@ -75,6 +75,7 @@ import {
   renameWorkout,
   resumeWorkout,
   routineMinutes,
+  levelOf,
   setCardio,
   balanceNotes,
   everyExercise,
@@ -629,7 +630,7 @@ export function WorkoutSheet({
             <Row
               family="mobility"
               title={routine.name}
-              detail={`about ${routineMinutes(routine)} min`}
+              detail={`${plural(routine.moves.length, "move", "moves")} · ${routineMinutes(routine)} min`}
               drag={drag}
               onPress={() => setBlock({ placed: p, part: name })}
               onRemove={() => remove(name, routine.name, (s) => chooseRoutine(s, workout.id, p.routine, null))}
@@ -882,11 +883,13 @@ function LiftRow({
   const { state } = useSession();
   const exercise = byId(chosen(state, workoutId, entry));
   const family = familyOf(exercise);
+  // A ladder says where you are on it: "Level 2 of 4 · Scapular pull-up".
+  const level = exercise ? levelOf(state, exercise.id) : undefined;
   return (
     <Row
       family={family}
       title={exercise?.name ?? "—"}
-      detail={`${setsFor(entry)} × ${repLabel(schemeOf(exercise, entry.scheme))}`}
+      detail={level ? `Level ${level.at} of ${level.of} · ${level.name}` : `${setsFor(entry)} × ${repLabel(schemeOf(exercise, entry.scheme))}`}
       onPress={onOpen}
       onRemove={onRemove}
       drag={drag}

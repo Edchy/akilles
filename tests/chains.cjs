@@ -112,3 +112,16 @@ test("a step owned moves up by itself the next time, says so, and Easier isn't u
   top = store.buildWorkout(store.setNextWorkout(top, "push"), 6000);
   assert.equal(top.active.items[chainItem(top, "push_up")].exerciseId, "decline_push_up");
 });
+
+test("a ladder's row says your level on it, not the ladder's top", () => {
+  const fresh = store.resetToDefault();
+  const pull = fresh.workouts.find((w) => w.id === "pull");
+  const row = (s) => store.workoutPreview(s, pull).find((r) => r.level);
+  // Before you are placed: where the ladder starts you.
+  assert.deepEqual({ ...row(fresh).level }, { at: 1, of: 4, name: "Dead hang" });
+  // Placed on negatives: level 3.
+  const placed = { ...fresh, steps: { ...fresh.steps, pullup: 2 } };
+  assert.equal(row(placed).level.at, 3);
+  // An ordinary lift has no level.
+  assert.equal(store.levelOf(fresh, "db_row"), undefined);
+});
