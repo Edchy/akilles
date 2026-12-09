@@ -4,13 +4,12 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBarSpace } from "@/components/bottom-bar";
-import { ClaySheen } from "@/components/card-clay";
 import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { PlansSheet } from "@/components/plans-sheet";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
-import { CLAY_LOOK, colors, fonts, radii, font, space, screenEdge } from "@/constants/theme";
+import { fonts, profileColors, radii, font, space, screenEdge } from "@/constants/theme";
 import { byId } from "@/data/exercises";
 import { familyOf, type Family } from "@/data/families";
 import {
@@ -27,29 +26,26 @@ import {
   totalLifted,
   weekStreak,
 } from "@/lib/insights";
-import { loopInUse, loopName, useSession, type SessionState } from "@/store/session";
+import { loopInUse, loopName, upNext, useSession, type SessionState } from "@/store/session";
 
 /** How many of each kind of good news: the best few, the rest is in Lifts. */
 const SHOWN = 3;
 
-/**
- * You, read top to bottom in one pass: your week, what the work adds up to,
- * the two ways into your past, then the lifts that went up. Every block is
- * a card of clay, as on Plan and Next up; Plans and Settings follow below.
- */
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const barSpace = useBarSpace();
   const { state } = useSession();
   const [plansOpen, setPlansOpen] = useState(false);
+  const P = profileColors();
   const { log } = state;
   const latest = log.at(-1);
   const liftCount = new Set(log.flatMap((s) => s.entries.flatMap((e) => (e.kind === "lift" ? [e.exerciseId] : [])))).size;
+  const next = upNext(state);
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={{ flex: 1, backgroundColor: P.page }}
       contentContainerStyle={{
         paddingTop: insets.top + screenEdge.top,
         paddingHorizontal: space.xl,
@@ -57,34 +53,40 @@ export default function ProfileScreen() {
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
-        gap: space.l,
+        gap: space.m,
       }}
     >
-      {/* No title: the tab bar already says Profile. */}
+      {/* No title: the tab bar already says Profile. A bento of dark cards:
+          the week across the top, then the ways on — Plans the biggest, since
+          it is the one you come here to change — then the numbers. */}
       <Week state={state} />
 
-      {/* The three ways on, together and up top: no scrolling past the
-          numbers to reach Settings or a plan. */}
       <View style={{ flexDirection: "row", gap: space.m }}>
         <Tile
-          title="History"
-          icon="history"
-          detail={
-            latest
-              ? `Last workout ${shortDay(latest.startedAt)}${liftCount > 0 ? `, ${liftCount} ${liftCount === 1 ? "lift" : "lifts"} tracked` : ""}`
-              : "Every workout and every weight, once you've trained"
-          }
-          onPress={() => router.push("/history")}
+          big
+          title="Plans"
+          icon="plan"
+          value={loopName(state, loopInUse(state))}
+          detail={next ? `Next: ${next.name}` : "Change plan, or make one"}
+          onPress={() => setPlansOpen(true)}
         />
-        <Tile title="Plans" icon="plan" detail={`In use: ${loopName(state, loopInUse(state))}`} onPress={() => setPlansOpen(true)} />
-        <Tile title="Settings" icon="settings" detail="Sound, look, help and backups" onPress={() => router.push("/settings")} />
+        <View style={{ flex: 1, gap: space.m }}>
+          <Tile
+            title="History"
+            icon="history"
+            detail={latest ? `Last ${shortDay(latest.startedAt)}` : "Once you've trained"}
+            label={latest && liftCount > 0 ? `${liftCount} ${liftCount === 1 ? "lift" : "lifts"} tracked` : undefined}
+            onPress={() => router.push("/history")}
+          />
+          <Tile title="Settings" icon="settings" detail="Sound, look, backups" onPress={() => router.push("/settings")} />
+        </View>
       </View>
 
       {log.length > 0 ? <Totals state={state} /> : null}
 
       {log.length === 0 ? (
         <Card title="Your results" icon="progress">
-          <Text style={{ color: colors.text, ...font.body }}>
+          <Text style={{ color: P.text, ...font.body }}>
             Finish a workout and this fills in: your time under control, how much stronger you are,
             and every record you set.
           </Text>
@@ -125,6 +127,7 @@ function Week({ state }: { state: SessionState }) {
   });
   const count = days.filter((day) => trained.has(day)).length;
   const streak = weekStreak(state.log);
+  const P = profileColors();
 
   return (
     <Card
@@ -142,7 +145,7 @@ function Week({ state }: { state: SessionState }) {
               accessibilityLabel={`${new Date(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}${isToday ? ", today" : ""}, ${done ? "trained" : day > today ? "still to come" : "no workout"}`}
               style={{ flex: 1, alignItems: "center", gap: space.s }}
             >
-              <Text ui style={{ color: colors.muted, fontSize: font.caption.fontSize, fontWeight: isToday ? "700" : "400" }}>
+              <Text ui style={{ color: P.muted, fontSize: font.caption.fontSize, fontWeight: isToday ? "700" : "400" }}>
                 {["M", "T", "W", "T", "F", "S", "S"][index]}
               </Text>
               <View
@@ -152,16 +155,15 @@ function Week({ state }: { state: SessionState }) {
                   borderRadius: radii.pill,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: done ? colors.text : colors.bg,
+                  backgroundColor: done ? P.text : P.well,
                   borderWidth: isToday ? 2 : 0,
-                  borderColor: colors.text,
-                  boxShadow: done ? undefined : CLAY_LOOK.dent,
+                  borderColor: P.text,
                 }}
               >
                 {done ? (
-                  <Icon name="check" size={16} color={colors.ink} />
+                  <Icon name="check" size={16} color={P.card} />
                 ) : (
-                  <Text ui style={{ color: colors.text, fontSize: font.caption.fontSize, fontWeight: isToday ? "700" : "400", fontVariant: ["tabular-nums"] }}>
+                  <Text ui style={{ color: P.text, fontSize: font.caption.fontSize, fontWeight: isToday ? "700" : "400", fontVariant: ["tabular-nums"] }}>
                     {new Date(day).getDate()}
                   </Text>
                 )}
@@ -171,7 +173,7 @@ function Week({ state }: { state: SessionState }) {
         })}
       </View>
       {streak > 1 ? (
-        <Text ui style={{ color: colors.muted, fontSize: font.small.fontSize }}>
+        <Text ui style={{ color: P.muted, fontSize: font.small.fontSize }}>
           {`${streak} weeks in a row. Keep it going.`}
         </Text>
       ) : null}
@@ -201,6 +203,7 @@ function Totals({ state }: { state: SessionState }) {
   const month = monthSessions(state.log);
   const honest = honestSets(state.log);
   const monthDelta = month.now - month.before;
+  const P = profileColors();
 
   return (
     <View
@@ -211,13 +214,11 @@ function Totals({ state }: { state: SessionState }) {
         paddingBottom: space.xl,
         borderRadius: radii.card,
         borderCurve: "continuous",
-        backgroundColor: colors.text,
-        boxShadow: CLAY_LOOK.puff,
+        backgroundColor: P.light,
         overflow: "hidden",
       }}
     >
-      <ClaySheen id="profile-total" reach="40%" />
-      <Text ui style={{ color: colors.ink, opacity: 0.8, fontSize: font.small.fontSize }}>Time under control</Text>
+      <Text ui style={{ color: P.onLightMuted, fontSize: font.small.fontSize }}>Time under control</Text>
       <View
         accessible
         accessibilityLabel={`${hours > 0 ? `${hours} hours ` : ""}${minutes} minutes under control`}
@@ -225,20 +226,20 @@ function Totals({ state }: { state: SessionState }) {
       >
         {hours > 0 ? (
           <>
-            <Text style={{ color: colors.ink, fontFamily: fonts.display, ...font.numeral }}>{thousands(hours)}</Text>
-            <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: font.title.fontSize, marginRight: space.s }}>h</Text>
+            <Text style={{ color: P.onLight, fontFamily: fonts.display, ...font.numeral }}>{thousands(hours)}</Text>
+            <Text style={{ color: P.onLight, fontFamily: fonts.display, fontSize: font.title.fontSize, marginRight: space.s }}>h</Text>
           </>
         ) : null}
-        <Text style={{ color: colors.ink, fontFamily: fonts.display, ...font.numeral }}>{minutes}</Text>
-        <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: font.title.fontSize }}>min</Text>
+        <Text style={{ color: P.onLight, fontFamily: fonts.display, ...font.numeral }}>{minutes}</Text>
+        <Text style={{ color: P.onLight, fontFamily: fonts.display, fontSize: font.title.fontSize }}>min</Text>
       </View>
-      <Text style={{ color: colors.ink, fontFamily: fonts.voice, fontSize: font.body.fontSize }}>{controlLike(seconds)}</Text>
+      <Text style={{ color: P.onLight, fontFamily: fonts.voice, fontSize: font.body.fontSize }}>{controlLike(seconds)}</Text>
       {kg > 0 ? (
-        <Text ui style={{ color: colors.ink, opacity: 0.8, fontSize: font.small.fontSize, marginTop: space.xs }}>
+        <Text ui style={{ color: P.onLightMuted, fontSize: font.small.fontSize, marginTop: space.xs }}>
           {`And ${thousands(kg)} kg moved along the way. ${liftedLike(kg)}`}
         </Text>
       ) : null}
-      <View style={{ height: 1, backgroundColor: colors.ink, opacity: 0.2, marginTop: space.l, marginBottom: space.l }} />
+      <View style={{ height: 1, backgroundColor: P.onLight, opacity: 0.12, marginTop: space.l, marginBottom: space.l }} />
       <View style={{ flexDirection: "row", gap: space.l }}>
         <Stat
           value={String(month.now)}
@@ -256,40 +257,69 @@ function Totals({ state }: { state: SessionState }) {
 }
 
 function Stat({ value, label, delta }: { value: string; label: string; delta: string | null }) {
+  const P = profileColors();
   return (
     <View style={{ flex: 1, gap: space.xxs }}>
-      <Text style={{ color: colors.ink, fontFamily: fonts.display, ...font.display }}>{value}</Text>
-      <Text ui style={{ color: colors.ink, fontSize: font.small.fontSize, fontWeight: "700", lineHeight: font.small.lineHeight }}>{label}</Text>
-      {delta ? <Text ui style={{ color: colors.ink, opacity: 0.8, ...font.caption }}>{delta}</Text> : null}
+      <Text style={{ color: P.onLight, fontFamily: fonts.display, ...font.display }}>{value}</Text>
+      <Text ui style={{ color: P.onLight, fontSize: font.small.fontSize, fontWeight: "700", lineHeight: font.small.lineHeight }}>{label}</Text>
+      {delta ? <Text ui style={{ color: P.onLightMuted, ...font.caption }}>{delta}</Text> : null}
     </View>
   );
 }
 
 // ---- the ways in ----
 
-/** A door to History, Plans or Settings: a lump of cream clay that gives when pressed. */
-/** One of the three ways on: a square of cream clay, its icon over its name. What it holds is said to a screen reader. */
-function Tile({ title, detail, icon, onPress }: { title: string; detail: string; icon: IconName; onPress: () => void }) {
+/**
+ * A way on, as a card of the bento: its icon, its name, and what it holds
+ * now. `big` is the tall one, Plans, with the plan's name large.
+ */
+function Tile({
+  title,
+  icon,
+  value,
+  detail,
+  label,
+  big = false,
+  onPress,
+}: {
+  title: string;
+  icon: IconName;
+  /** Big tiles only: what it holds, large — the plan's name. */
+  value?: string;
+  detail: string;
+  /** More for a screen reader than fits on the tile. */
+  label?: string;
+  big?: boolean;
+  onPress: () => void;
+}) {
+  const P = profileColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${detail}`}
+      accessibilityLabel={[title, value, detail, label].filter(Boolean).join(". ")}
       onPress={onPress}
       style={({ pressed }) => ({
         flex: 1,
-        minHeight: 88,
-        alignItems: "center",
-        justifyContent: "center",
-        gap: space.s,
-        paddingVertical: space.l,
+        minHeight: big ? 200 : 94,
+        justifyContent: "space-between",
+        gap: space.m,
+        padding: space.l,
         borderRadius: radii.card,
         borderCurve: "continuous",
-        backgroundColor: pressed ? colors.raised : CLAY_LOOK.well,
-        boxShadow: pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump,
+        backgroundColor: pressed ? P.pressed : P.card,
       })}
     >
-      <Icon name={icon} size={26} color={colors.text} />
-      <Text ui style={{ color: colors.text, ...font.body, fontWeight: "700" }}>{title}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Icon name={icon} size={big ? 28 : 22} color={P.text} />
+        <Icon name="open" size={14} color={P.muted} />
+      </View>
+      <View style={{ gap: space.xxs }}>
+        <Text ui style={{ color: big ? P.muted : P.text, ...(big ? font.small : font.body), fontWeight: "700" }}>{title}</Text>
+        {value ? (
+          <Text numberOfLines={2} style={{ color: P.text, fontFamily: fonts.display, ...font.title }}>{value}</Text>
+        ) : null}
+        <Text ui numberOfLines={2} style={{ color: P.muted, ...font.caption }}>{detail}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -298,6 +328,7 @@ function Tile({ title, detail, icon, onPress }: { title: string; detail: string;
 
 /** The lifts that went up, the records, the cardio: the best few of each, nothing else. */
 function News({ state }: { state: SessionState }) {
+  const P = profileColors();
   const gains = strengthGains(state).slice(0, SHOWN);
   const prs = records(state.log).slice(0, SHOWN);
   const cardio = cardioGains(state.log).slice(0, SHOWN);
@@ -306,7 +337,7 @@ function News({ state }: { state: SessionState }) {
   if (gains.length + prs.length + cardio.length + back.length === 0) {
     return (
         <Card title="Your results" icon="progress">
-        <Text style={{ color: colors.text, ...font.body }}>
+        <Text style={{ color: P.text, ...font.body }}>
           Early days. Once you add weight to a lift, it shows up here.
         </Text>
       </Card>
@@ -317,7 +348,7 @@ function News({ state }: { state: SessionState }) {
     <>
       {back.length > 0 ? (
         <Card title="Came back stronger" icon="progress">
-          <Text ui style={{ color: colors.muted, ...font.small, marginTop: -space.s }}>
+          <Text ui style={{ color: P.muted, ...font.small, marginTop: -space.s }}>
             Sets you stopped short when your form went, and what they turned into.
           </Text>
           <View>
@@ -326,17 +357,17 @@ function News({ state }: { state: SessionState }) {
                 key={c.exerciseId}
                 accessible
                 accessibilityLabel={`${c.name}: ${c.before.replaceAll(" · ", ", ")}, then ${c.after.replaceAll(" · ", ", ")}. ${c.note}.`}
-                style={{ flexDirection: "row", gap: space.m, paddingVertical: space.m, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: colors.line }}
+                style={{ flexDirection: "row", gap: space.m, paddingVertical: space.m, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: P.line }}
               >
                 <View style={{ width: 18, alignItems: "center", paddingTop: space.xxs }}>
-                  <Mark family={familyOf(byId(c.exerciseId))} size={16} />
+                  <Mark family={familyOf(byId(c.exerciseId))} size={16} color={P.text} />
                 </View>
                 <View style={{ flex: 1, gap: space.xxs }}>
-                  <Text style={{ color: colors.text, ...font.body }}>{c.name}</Text>
-                  <Text style={{ color: colors.text, fontFamily: fonts.displayBold, fontSize: font.body.fontSize, fontVariant: ["tabular-nums"] }}>
+                  <Text style={{ color: P.text, ...font.body }}>{c.name}</Text>
+                  <Text style={{ color: P.text, fontFamily: fonts.displayBold, fontSize: font.body.fontSize, fontVariant: ["tabular-nums"] }}>
                     {`${c.before}  →  ${c.after}`}
                   </Text>
-                  <Text ui style={{ color: colors.muted, fontSize: font.caption.fontSize }}>{c.note}</Text>
+                  <Text ui style={{ color: P.muted, fontSize: font.caption.fontSize }}>{c.note}</Text>
                 </View>
               </View>
             ))}
@@ -364,6 +395,7 @@ function News({ state }: { state: SessionState }) {
 
 /** A heading and what goes under it, on a card of cream clay. */
 function Card({ title, aside, icon, children }: { title: string; aside?: string; icon?: IconName; children: ReactNode }) {
+  const P = profileColors();
   return (
     <View
       style={{
@@ -373,16 +405,15 @@ function Card({ title, aside, icon, children }: { title: string; aside?: string;
         paddingBottom: space.xl,
         borderRadius: radii.card,
         borderCurve: "continuous",
-        backgroundColor: CLAY_LOOK.well,
-        boxShadow: CLAY_LOOK.bump,
+        backgroundColor: P.card,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
-        {icon ? <Icon name={icon} size={24} color={colors.text} /> : null}
-        <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontFamily: fonts.display, ...font.title }}>
+        {icon ? <Icon name={icon} size={24} color={P.text} /> : null}
+        <Text accessibilityRole="header" style={{ flex: 1, color: P.text, fontFamily: fonts.display, ...font.title }}>
           {title}
         </Text>
-        {aside ? <Text ui style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "700" }}>{aside}</Text> : null}
+        {aside ? <Text ui style={{ color: P.text, fontSize: font.small.fontSize, fontWeight: "700" }}>{aside}</Text> : null}
       </View>
       {children}
     </View>
@@ -393,6 +424,7 @@ type Item = { key: string; family: Family; name: string; value: string; note: st
 
 /** Each lift with its family's shape, as in a workout, and what it gained. */
 function Lines({ items }: { items: Item[] }) {
+  const P = profileColors();
   return (
     <View>
       {items.map((item, i) => {
@@ -409,16 +441,16 @@ function Lines({ items }: { items: Item[] }) {
             gap: space.m,
             paddingVertical: space.m,
             borderTopWidth: i === 0 ? 0 : 1,
-            borderTopColor: colors.line,
+            borderTopColor: P.line,
           }}
         >
           <View style={{ width: 18, alignItems: "center" }}>
-            <Mark family={item.family} size={16} />
+            <Mark family={item.family} size={16} color={P.text} />
           </View>
-          <Text style={{ flex: 1, color: colors.text, ...font.body }}>{item.name}</Text>
+          <Text style={{ flex: 1, color: P.text, ...font.body }}>{item.name}</Text>
           <View style={{ alignItems: "flex-end" }}>
-            <Text style={{ color: colors.text, fontFamily: fonts.displayBold, fontSize: font.body.fontSize }}>{value}</Text>
-            <Text ui style={{ color: colors.muted, fontSize: font.caption.fontSize }}>{note}</Text>
+            <Text style={{ color: P.text, fontFamily: fonts.displayBold, fontSize: font.body.fontSize }}>{value}</Text>
+            <Text ui style={{ color: P.muted, fontSize: font.caption.fontSize }}>{note}</Text>
           </View>
         </View>
         );

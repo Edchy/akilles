@@ -454,3 +454,35 @@ export function wearLook(look: Look): void {
   }
   Object.assign(corners, look === "calm" ? CALM.radii : CLAY.radii);
 }
+
+/**
+ * The Profile's own colours: dark cards with light words, on a page of
+ * colour in Clay (a plain page in Calm), and one light card — the time under
+ * control — that stands out among them. Read as it draws, so it follows the
+ * look.
+ */
+const PAGE_CLAY = "#C9B6FF";
+export function profileColors() {
+  const calm = lookNow() === "calm";
+  const card = calm ? "#1C1D26" : "#2B2D42";
+  const text = "#F7F8FC";
+  return {
+    page: calm ? colors.bg : PAGE_CLAY,
+    card,
+    pressed: mix(card, text, 0.12),
+    well: mix(card, text, 0.1),
+    text,
+    muted: mix(text, card, 0.28),
+    line: mix(card, text, 0.16),
+    /** The one light card. */
+    light: calm ? "#FFFFFF" : "#F8F9FC",
+    onLight: "#1C1D26",
+    onLightMuted: "#545868",
+  };
+}
+
+/**
+ * You, read top to bottom in one pass: your week, what the work adds up to,
+ * the two ways into your past, then the lifts that went up. Every block is
+ * a card of clay, as on Plan and Next up; Plans and Settings follow below.
+ */
