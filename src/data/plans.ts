@@ -27,11 +27,14 @@ export type PlanId = "ppl" | "pplppl" | "kettlebell_flow" | "glutes_home";
 export const PLAN_IDS: PlanId[] = ["ppl", "pplppl", "kettlebell_flow", "glutes_home"];
 
 export const PLAN_NAME: Record<PlanId, string> = {
-  ppl: "Push, pull, legs",
-  pplppl: "Push, pull, legs, advanced",
+  ppl: "PPL",
+  pplppl: "PPL advanced",
   kettlebell_flow: "Kettlebell Flow",
   glutes_home: "Glutes at home",
 };
+
+/** The two push-pull-legs plans' names before 9 December 2026, when they were cut short. Frozen. */
+export const OLD_PPL_NAMES: Partial<Record<PlanId, string>> = { ppl: "Push, pull, legs", pplppl: "Push, pull, legs, advanced" };
 
 /** The advanced plan's name before 23 November 2026. Frozen. */
 export const OLD_PPLPPL_NAME = "Push, pull, legs, twice over";

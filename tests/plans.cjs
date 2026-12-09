@@ -37,7 +37,7 @@ test("everyone starts on Push, pull, legs, with the advanced plan, Kettlebell Fl
   assert.equal(store.loopInUse(state), "ppl");
   assert.equal(ids(state.workouts), "push,pull,legs");
   const plans = store.loopsOf(state);
-  assert.equal(plans.map((p) => p.name).join("|"), "Push, pull, legs|Push, pull, legs, advanced|Kettlebell Flow|Glutes at home");
+  assert.equal(plans.map((p) => p.name).join("|"), "PPL|PPL advanced|Kettlebell Flow|Glutes at home");
   assert.equal(ids(plans[1].workouts), ids(PLANS.pplppl));
 });
 
@@ -94,7 +94,7 @@ test("a plan of your own: added empty, used, filled on Plan, and kept when you s
   assert.equal(store.upNext(state).id, "bw1");
   state = store.switchLoop(store.switchLoop(state, "pplppl"), "travel");
   assert.equal(ids(state.workouts), "bw1", "it comes back with its workout");
-  assert.equal(store.loopsOf(state).map((p) => p.name).join("|"), "Push, pull, legs|Push, pull, legs, advanced|Kettlebell Flow|Glutes at home|Travel");
+  assert.equal(store.loopsOf(state).map((p) => p.name).join("|"), "PPL|PPL advanced|Kettlebell Flow|Glutes at home|Travel");
 });
 
 test("plans can be renamed, and deleted when not in use; names stay unique", () => {
@@ -240,7 +240,7 @@ test("saves before version 26: the six PPLPPL days become three, on the same kin
   assert.equal(store.loopInUse(now), "pplppl");
   assert.equal(ids(now.workouts), "push_a,pull_a,legs_a,mine", "your own workout stays");
   assert.equal(now.nextWorkout, "legs_a", "after a Pull, Legs");
-  assert.equal(store.loopName(now, "pplppl"), "Push, pull, legs, advanced");
+  assert.equal(store.loopName(now, "pplppl"), "PPL advanced");
   assert.equal(JSON.stringify(now.choices), JSON.stringify({ "pull_a/Row": "kb_row" }), "swaps on the kept days stay");
   assert.equal(now.history["db_bench:6-10"].weight, 30);
   assert.ok(!now.hiddenConditioning.includes("animal"));
@@ -432,4 +432,14 @@ test("saves before version 33: the advanced Legs gains the pistol, its Push open
   check({ ...inUse, workouts: old }, "in use");
   const waiting = store.resetToDefault();
   check({ ...waiting, loops: waiting.loops.map((l) => (l.id === "pplppl" ? { ...l, body: { ...l.body, workouts: old } } : l)) }, "waiting");
+});
+
+test("saves before version 34: the push-pull-legs plans are called PPL and PPL advanced, unless you named them", () => {
+  const state = store.resetToDefault();
+  const named = (ppl, adv) => ({ ...state, loops: state.loops.map((l) => (l.id === "ppl" ? { ...l, name: ppl } : l.id === "pplppl" ? { ...l, name: adv } : l)) });
+  let now = storage.fromSaved(JSON.stringify({ version: 33, state: named("Push, pull, legs", "Push, pull, legs, advanced") }));
+  assert.equal(store.loopName(now, "ppl"), "PPL");
+  assert.equal(store.loopName(now, "pplppl"), "PPL advanced");
+  now = storage.fromSaved(JSON.stringify({ version: 33, state: named("Gym days", "Push, pull, legs, advanced") }));
+  assert.equal(store.loopName(now, "ppl"), "Gym days", "a name of your own stays");
 });

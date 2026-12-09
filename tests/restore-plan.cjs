@@ -53,7 +53,7 @@ test("restoring undoes renames, removed exercises and swaps, and keeps your weig
   assert.ok(store.restoreChanges(s, "ppl").some((c) => c.workout === "Push"));
   s = store.restoreLoop(s, "ppl");
   assert.equal(ids(s, "push"), before);
-  assert.equal(store.loopName(s, "ppl"), "Push, pull, legs");
+  assert.equal(store.loopName(s, "ppl"), "PPL");
   assert.equal(JSON.stringify(s.history), weights);
   assert.equal(store.canRestore(s, "ppl"), false);
 });
@@ -74,7 +74,7 @@ test("a waiting plan restores without touching the one in use", () => {
   s = store.renameLoop(s, "pplppl", "Heavy days");
   const inUse = JSON.stringify(s.workouts);
   s = store.restoreLoop(s, "pplppl");
-  assert.equal(store.loopName(s, "pplppl"), "Push, pull, legs, advanced");
+  assert.equal(store.loopName(s, "pplppl"), "PPL advanced");
   assert.equal(JSON.stringify(s.workouts), inUse);
   assert.equal(store.loopInUse(s), "ppl");
 });

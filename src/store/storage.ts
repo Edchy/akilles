@@ -51,7 +51,7 @@ import {
   type Scheme,
   type Workout,
 } from "@/data/split";
-import { OLD_PPLPPL_DAYS, OLD_PPLPPL_NAME, PLAN_NAME, PLANS, SIDE_OF_HIP } from "@/data/plans";
+import { OLD_PPL_NAMES, OLD_PPLPPL_DAYS, OLD_PPLPPL_NAME, PLAN_NAME, PLANS, SIDE_OF_HIP } from "@/data/plans";
 import { HOLD_MAX, schemeOf, type ExerciseState } from "@/lib/progression";
 import {
   CARDIO_SLOTS,
@@ -247,7 +247,9 @@ export const keepAside = async (state: SessionState): Promise<void> => {
 // 33: the pistol squat and its steps start in the library, and the advanced
 //     plan's Legs gains the pistol and its Push opens on lateral raises — see
 //     `toPistolAndRaises`.
-const VERSION = 33;
+// 34: the push-pull-legs plans are called PPL and PPL advanced, unless you
+//     named them yourself.
+const VERSION = 34;
 
 /**
  * Version 14: lifts for training away from a gym. They start in the library
@@ -825,6 +827,15 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
     if (saved.version < 33) {
       migrated.hidden = [...migrated.hidden, ...PISTOL_IDS.filter((id) => !migrated.hidden.includes(id))];
       migrated = toPistolAndRaises(migrated);
+    }
+    if (saved.version < 34 && migrated.loops) {
+      migrated = {
+        ...migrated,
+        loops: migrated.loops.map((l) => {
+          const id = l.id as keyof typeof OLD_PPL_NAMES;
+          return OLD_PPL_NAMES[id] && l.name === OLD_PPL_NAMES[id] ? { ...l, name: PLAN_NAME[id as "ppl" | "pplppl"] } : l;
+        }),
+      };
     }
     return correctTreadmillTarget(saved.version < 17 ? { ...migrated, treadmillTargetRevision: undefined } : migrated);
   } catch {
