@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/icon";
 import { COLUMN } from "@/components/screen";
-import { BAR, colors, fieldColors, fonts, radii, space } from "@/constants/theme";
+import { BAR, CLAY_TONE, colors, fieldColors, fonts, radii, space } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { isComplete, itemFamily, useSession } from "@/store/session";
 
@@ -148,6 +148,7 @@ export function Slot({
   fill,
   strong = false,
   dim = false,
+  live = false,
   children,
 }: {
   icon: IconName;
@@ -158,6 +159,8 @@ export function Slot({
   strong?: boolean;
   /** Under a pressing thumb: dimmed for a moment, never filled. */
   dim?: boolean;
+  /** Something under way: a small green dot before the label. */
+  live?: boolean;
   /** Drawn behind the glyph, inside the lozenge. */
   children?: ReactNode;
 }) {
@@ -176,7 +179,10 @@ export function Slot({
     >
       {children}
       <Icon name={icon} size={BAR.glyph} color={tint} />
-      <Text style={[barLabel, { color: tint }, strong ? { fontFamily: fonts.bold } : null]}>{label}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+        {live ? <View aria-hidden style={{ width: 8, height: 8, borderRadius: radii.pill, backgroundColor: CLAY_TONE.cardio.deep }} /> : null}
+        <Text style={[barLabel, { color: tint }, strong ? { fontFamily: fonts.bold } : null]}>{label}</Text>
+      </View>
     </View>
   );
 }
@@ -188,17 +194,20 @@ export function TabButton({
   label,
   onPress,
   active,
+  live = false,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   active: boolean;
+  /** Something under way here — a workout — marked with a small dot. */
+  live?: boolean;
 }) {
   const { ink, quiet } = useContext(InkContext);
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityLabel={label}
+      accessibilityLabel={live ? `${label}, workout under way` : label}
       aria-selected={active}
       onPress={onPress}
       style={{ flex: 1 }}
@@ -213,6 +222,7 @@ export function TabButton({
           tint={active ? ink : quiet}
           strong={active}
           dim={pressed}
+          live={live}
         />
       )}
     </Pressable>

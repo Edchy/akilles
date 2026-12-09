@@ -51,7 +51,7 @@ export default function SettingsScreen() {
         gap: space.xxl,
       }}
     >
-      <BackButton accessibilityLabel="Back to Profile" onPress={() => router.back()} />
+      <BackButton accessibilityLabel="Back to You" onPress={() => router.back()} />
 
       <Section label="About Klay">
         <OpenRow title="How Klay works" detail="A one-minute film" onPress={openIntro} />

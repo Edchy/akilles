@@ -51,7 +51,7 @@ export default function HistoryScreen() {
         gap: space.xl,
       }}
     >
-      <BackButton accessibilityLabel="Back to Profile" onPress={() => router.back()} />
+      <BackButton accessibilityLabel="Back to You" onPress={() => router.back()} />
       <Text
         accessibilityRole="header"
         style={{

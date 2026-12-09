@@ -94,9 +94,10 @@ function Shell() {
 
 /** Each page's name in the browser tab, history and a screen reader's first words. */
 const TITLES: Record<string, string> = {
-  "/": "Next up",
+  "/": "Today",
   "/plan": "Plan",
-  "/profile": "Profile",
+  "/profile": "You",
+  "/exercises": "Exercises",
   "/settings": "Settings",
   "/history": "History",
   "/about": "About Klay",

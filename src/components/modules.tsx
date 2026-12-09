@@ -394,7 +394,7 @@ const KIND_MARK: Record<WorkoutKind, Family | undefined> = {
  * doing, else the one up next — whichever day you get to it.
  */
 const nextWord = (state: SessionState): string =>
-  state.active ? "In progress" : "Next up";
+  state.active ? "In progress" : "Next";
 
 /**
  * One workout in the list, the way Today shows it: its shape, its name, what

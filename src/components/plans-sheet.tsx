@@ -351,10 +351,10 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
           <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: font.title.fontSize }}>{plan.name}</Text>
           <Text style={{ color: colors.text, ...font.lead }}>
             {plan.inUse
-              ? "The plan you are on. Its workouts are the ones on Next up and Plan."
+              ? "The plan you are on. Its workouts are the ones on Today and Plan."
               : plan.workouts.length === 0
                 ? "Nothing in it yet. Use it, then add its workouts on Plan."
-                : "Use it and its workouts take over on Next up and Plan, where it left off. The plan you are on waits exactly as it is. Your weights and history stay the same in every plan."}
+                : "Use it and its workouts take over on Today and Plan, where it left off. The plan you are on waits exactly as it is. Your weights and history stay the same in every plan."}
           </Text>
           {plan.inUse ? null : (
             <BigButton

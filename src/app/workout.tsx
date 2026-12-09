@@ -1885,7 +1885,7 @@ function StepBody() {
           <SwapBrowser
             exercises={swapAnywhere(state).filter((e) => e.id !== item.exerciseId)}
             inIt={currentTaken(state)}
-            note={atGym(state) ? undefined : "Only what you have where you train with this plan. To change that, go to Profile, then Settings, then Your plan."}
+            note={atGym(state) ? undefined : "Only what you have where you train with this plan. To change that, go to Plan and tap the plan's name."}
             onPick={(id) => {
               setSwapping(false);
               setAnywhere(false);

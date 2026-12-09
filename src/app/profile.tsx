@@ -1,12 +1,11 @@
 import { useRouter } from "expo-router";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBarSpace } from "@/components/bottom-bar";
 import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
-import { PlansSheet } from "@/components/plans-sheet";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
 import { fonts, profileColors, radii, font, space, screenEdge } from "@/constants/theme";
@@ -26,7 +25,7 @@ import {
   totalLifted,
   weekStreak,
 } from "@/lib/insights";
-import { loopInUse, loopName, upNext, useSession, type SessionState } from "@/store/session";
+import { useSession, type SessionState } from "@/store/session";
 
 /** How many of each kind of good news: the best few, the rest is in Lifts. */
 const SHOWN = 3;
@@ -36,12 +35,10 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const barSpace = useBarSpace();
   const { state } = useSession();
-  const [plansOpen, setPlansOpen] = useState(false);
   const P = profileColors();
   const { log } = state;
   const latest = log.at(-1);
   const liftCount = new Set(log.flatMap((s) => s.entries.flatMap((e) => (e.kind === "lift" ? [e.exerciseId] : [])))).size;
-  const next = upNext(state);
 
   return (
     <ScrollView
@@ -57,18 +54,19 @@ export default function ProfileScreen() {
       }}
     >
       {/* No title: the tab bar already says Profile. A bento of dark cards:
-          the week across the top, then the ways on — Plans the biggest, since
-          it is the one you come here to change — then the numbers. */}
+          the week across the top, then the ways on — Exercises the biggest,
+          every move there is to look up — then the numbers. Plans are changed
+          on Plan, nowhere else. */}
       <Week state={state} />
 
       <View style={{ flexDirection: "row", gap: space.m }}>
         <Tile
           big
-          title="Plans"
-          icon="plan"
-          value={loopName(state, loopInUse(state))}
-          detail={next ? `Next: ${next.name}` : "Change plan, or make one"}
-          onPress={() => setPlansOpen(true)}
+          title="Exercises"
+          icon="stretch"
+          value="Every move"
+          detail="Lifts and stretches, with videos"
+          onPress={() => router.push("/exercises")}
         />
         <View style={{ flex: 1, gap: space.m }}>
           <Tile
@@ -94,7 +92,6 @@ export default function ProfileScreen() {
       ) : (
         <News state={state} />
       )}
-      <PlansSheet visible={plansOpen} onClose={() => setPlansOpen(false)} />
     </ScrollView>
   );
 }
