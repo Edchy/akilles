@@ -34,7 +34,64 @@ const repPistol = { title: "REP Fitness · How to do a pistol squat", url: "http
 const caliverseRolling = { title: "Caliverse · Rolling pistol squat", url: "https://www.caliverse.app/exercises/rolling-pistol-squat-1056" };
 const aceBosu = { title: "ACE · 7 basic BOSU balance exercises", url: "https://www.acefitness.org/resources/pros/expert-articles/5819/7-basic-bosu-balance-exercises/" };
 
+/** As `reviewed`, for the L-sit, the bridge and their levels, checked on 2026-12-09. */
+const reviewedSkill = (steps: string[], avoid: string, sources: NonNullable<Guide["sources"]>, own: string, stepTitles: string[], hold?: string): Guide =>
+  ({ ...reviewed(steps, avoid, sources, own, stepTitles, hold), reviewedOn: "2026-12-09" });
+const lifeTimeLsit = { title: "Life Time · How to do the L-sit", url: "https://experiencelife.lifetime.life/article/how-to-do-the-l-sit/" };
+const sweatTabletop = { title: "Sweat · Reverse table top", url: "https://www.sweat.com/exercises/reverse-table-top" };
+const yogaIntlBlocks = { title: "Yoga International · Trouble pressing up into wheel pose? Try this variation", url: "https://yogainternational.com/article/view/wheel-pose-variation/" };
+const pelotonWheel = { title: "Peloton · How to practice wheel pose", url: "https://www.onepeloton.com/blog/wheel-pose" };
+
 export const REVIEWED_GUIDES: Record<string, Guide> = {
+  support_hold: reviewedSkill([
+    "Sit on the floor, legs out in front, with a yoga block or a sturdy chair either side of your hips. Put a hand flat on each.",
+    "Arms straight, press down hard through your hands until your hips lift off the floor. Push your shoulders down, away from your ears.",
+    "Hold, chest up and hips under your shoulders, breathing. Your heels may stay on the floor.",
+  ], "Letting the shoulders shrug up to the ears. Push the floor away until your neck looks long.",
+  [lifeTimeLsit],
+  "Push the floor away; neck long.", ["Hands beside your hips", "Press up", "Hold"]),
+  tuck_lsit: reviewedSkill([
+    "Set up as for the support hold: hands on two blocks or chairs beside your hips.",
+    "Press up through straight arms, shoulders down, and pull your knees in to your chest until both feet are off the floor.",
+    "Hold there, chest up, breathing. Lower your feet before your shoulders creep up.",
+  ], "Bending the elbows to get the feet up. Arms stay straight; tuck tighter instead.",
+  [lifeTimeLsit],
+  "Arms straight, knees to the chest.", ["Hands beside your hips", "Press up, knees in", "Hold"]),
+  one_leg_lsit: reviewedSkill([
+    "Press up into a tuck L-sit: straight arms, shoulders down, knees to your chest.",
+    "Straighten one leg out in front of you, toes pointed, as far as you can. Keep the other knee tucked.",
+    "Hold, then lower down. Next set, the other leg out.",
+  ], "Letting the hips sag behind the hands as the leg goes out. Keep your hips under your shoulders.",
+  [lifeTimeLsit],
+  "One leg out, toes pointed.", ["Tuck up", "One leg out", "Hold, then switch"]),
+  lsit: reviewedSkill([
+    "Sit with your hands on two blocks or chairs beside your hips, legs straight out in front.",
+    "Arms straight, press down to lift your hips, and lift both straight legs until they hover level with the floor, toes pointed.",
+    "Hold, chest up and shoulders down. Lower your legs with control.",
+  ], "Bending the knees as you tire, which turns it back into a tuck. When the knees bend, end the set.",
+  [lifeTimeLsit],
+  "Legs straight, toes pointed, shoulders down.", ["Hands beside your hips", "Lift both legs", "Hold"]),
+  reverse_tabletop: reviewedSkill([
+    "Sit on a mat, knees bent and feet flat. Put your hands on the floor behind your hips, a little wider than your shoulders.",
+    "Press through your hands and heels to lift your hips until your body is flat from your chest to your knees, like a table.",
+    "Shoulders over wrists, knees over ankles. Hold, bottom squeezed, then lower slowly.",
+  ], "Letting the hips sag. If they drop, lower down and go again.",
+  [sweatTabletop],
+  "Flat as a table; squeeze your bottom.", ["Hands behind you", "Hips up", "Hold"]),
+  block_bridge: reviewedSkill([
+    "Put two yoga blocks on their lowest side against a wall, a little wider than your shoulders. Lie on your back with your head near them, knees bent, feet flat.",
+    "Reach back and put your palms on the blocks, elbows drawn in. Breathing out, push your hands into the blocks and your feet into the floor to lift your hips.",
+    "Hold for a few breaths, the arch spread evenly. To come down, tuck your chin and lower slowly.",
+  ], "Pushing on through pain in the neck or lower back. Warm up first, and come down whenever it feels sharp.",
+  [yogaIntlBlocks, pelotonWheel],
+  "Push through hands and feet; tuck the chin to come down.", ["Blocks against the wall", "Push up", "Hold, then lower"]),
+  full_bridge: reviewedSkill([
+    "Lie on your back, knees bent, feet flat and hip width apart. Put your palms flat on the floor by your ears, fingers pointing to your feet.",
+    "Breathing out, push into your hands and feet and lift your hips, then your head, until your arms are straight.",
+    "Hold for a few breaths, neck relaxed and knees in line with your feet. Tuck your chin and lower slowly.",
+  ], "Locking the elbows or letting the knees fall out. Keep both soft and in line, and only go as high as your body lets you today.",
+  [pelotonWheel],
+  "Push into hands and feet; knees over feet.", ["Hands by your ears", "Push up", "Hold, then lower"]),
   assisted_pistol: reviewedPistol([
     "Stand on one leg beside something steady at about hip height: a rack, a post, a door frame or suspension straps. Hold it with one or both hands and lift the other leg out in front.",
     "Sit down on the standing leg, the knee over the toes and the heel flat, only as deep as feels good. Never into pain.",

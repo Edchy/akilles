@@ -177,3 +177,22 @@ test("a ladder on an exercise you already do places you by your history, and nev
   assert.equal(item.exerciseId, "dips");
   assert.equal(item.placing, undefined);
 });
+
+test("the L-sit and the bridge: skills with levels, each with a picture and a guide", () => {
+  const chains = load("@/data/chains");
+  const exercises = load("@/data/exercises");
+  const { REVIEWED_GUIDES } = load("@/data/reviewed-guides");
+  for (const [id, levels] of [["lsit", 4], ["full_bridge", 4]]) {
+    const chain = chains.chainFor(id);
+    assert.equal(chain.steps.length, levels);
+    assert.equal(chain.steps[chain.steps.length - 1].exerciseId, id);
+    for (const step of chain.steps) assert.ok(exercises.byId(step.exerciseId), step.exerciseId);
+  }
+  for (const id of exercises.SKILL_IDS) {
+    assert.ok(exercises.byId(id), id);
+    assert.ok(REVIEWED_GUIDES[id]?.sources?.length, `${id} has a sourced guide`);
+  }
+  // A fresh start finds them in the library, not in a workout.
+  const s = store.resetToDefault();
+  for (const id of exercises.SKILL_IDS) assert.ok(s.hidden.includes(id), id);
+});

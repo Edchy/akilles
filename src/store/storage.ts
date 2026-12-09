@@ -37,6 +37,7 @@ import {
   KB_FLOW_IDS,
   GLUTE_IDS,
   PISTOL_IDS,
+  SKILL_IDS,
   byId,
   leanHiddenExercises,
   setCustomExercises,
@@ -250,7 +251,8 @@ export const keepAside = async (state: SessionState): Promise<void> => {
 //     `toPistolAndRaises`.
 // 34: the push-pull-legs plans are called PPL and PPL advanced, unless you
 //     named them yourself.
-const VERSION = 34;
+// 35: the L-sit, the bridge and their levels start in the library — see `SKILL_IDS`.
+const VERSION = 35;
 
 /**
  * Version 14: lifts for training away from a gym. They start in the library
@@ -829,6 +831,9 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
     if (saved.version < 33) {
       migrated.hidden = [...migrated.hidden, ...PISTOL_IDS.filter((id) => !migrated.hidden.includes(id))];
       migrated = toPistolAndRaises(migrated);
+    }
+    if (saved.version < 35) {
+      migrated.hidden = [...migrated.hidden, ...SKILL_IDS.filter((id) => !migrated.hidden.includes(id))];
     }
     if (saved.version < 34 && migrated.loops) {
       migrated = {

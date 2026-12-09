@@ -252,4 +252,11 @@ export const CLAY: Record<string, ClayStretch> = {
   rolling_pistol: { frames: [require("../../assets/clay/rolling_pistol-0.webp"), require("../../assets/clay/rolling_pistol-1.webp"), require("../../assets/clay/rolling_pistol-2.webp")], breath: "steady", effort: "to1", playback: "forward" },
   balance_pistol: { frames: [require("../../assets/clay/balance_pistol-0.webp"), require("../../assets/clay/balance_pistol-1.webp")], breath: "steady", effort: "to0" },
   pistol_squat: { frames: [require("../../assets/clay/pistol_squat-0.webp"), require("../../assets/clay/pistol_squat-1.webp")], breath: "steady", effort: "to0" },
+  support_hold: { frames: [require("../../assets/clay/support_hold-0.webp")], breath: "steady" },
+  tuck_lsit: { frames: [require("../../assets/clay/tuck_lsit-0.webp")], breath: "steady" },
+  one_leg_lsit: { frames: [require("../../assets/clay/one_leg_lsit-0.webp")], breath: "steady" },
+  lsit: { frames: [require("../../assets/clay/lsit-0.webp")], breath: "steady" },
+  reverse_tabletop: { frames: [require("../../assets/clay/reverse_tabletop-0.webp")], breath: "steady" },
+  block_bridge: { frames: [require("../../assets/clay/block_bridge-0.webp")], breath: "steady" },
+  full_bridge: { frames: [require("../../assets/clay/full_bridge-0.webp")], breath: "steady" },
 };

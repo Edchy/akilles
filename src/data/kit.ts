@@ -176,6 +176,15 @@ const NEEDS: Record<string, Gear[]> = {
   rolling_pistol: [],
   balance_pistol: ["gym"],
   pistol_squat: [],
+  // Two yoga blocks or two sturdy chairs under the hands, or the floor: anywhere.
+  support_hold: [],
+  tuck_lsit: [],
+  one_leg_lsit: [],
+  lsit: [],
+  // A mat, two blocks and a wall: anywhere.
+  reverse_tabletop: [],
+  block_bridge: [],
+  full_bridge: [],
   cable_pull_through: ["cable"],
   single_leg_rdl: ["dumbbells"],
   // lunge / single leg — a chair stands in for the bench

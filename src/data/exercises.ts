@@ -228,6 +228,29 @@ export const EXERCISES: Exercise[] = [
   { id: "handstand", name: "Handstand", patterns: ["vertical_push"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
     seconds: { from: 5, to: 30, step: 5 }, cue: "Kick up, find the balance through your fingers. Come down any time.",
     aliases: ["freestanding handstand", "free handstand", "handstands"] },
+  // The L-sit and the bridge, each with its levels (see `chains.ts`): skills
+  // to learn rather than lifts to load (December 2026). All held for time.
+  { id: "support_hold", name: "Support hold", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 10, to: 30, step: 5 }, cue: "Arms straight, shoulders pushed down away from your ears.",
+    aliases: ["l-sit support hold", "parallette support", "dip support hold", "straight arm support"] },
+  { id: "tuck_lsit", name: "Tuck L-sit", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 5, to: 30, step: 5 }, cue: "Push the floor away and pull your knees to your chest.",
+    aliases: ["tuck l sit", "tucked l-sit", "l-sit tuck hold", "tuck sit"] },
+  { id: "one_leg_lsit", name: "One-leg L-sit", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 5, to: 20, step: 5 }, cue: "One leg straight out, toes pointed; switch legs each set.",
+    aliases: ["single leg l-sit", "one leg l sit", "l-sit with single-leg extension", "half l-sit"] },
+  { id: "lsit", name: "L-sit", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 5, to: 30, step: 5 }, cue: "Both legs straight out, level with the floor. Shoulders down.",
+    aliases: ["l sit", "l-sits", "lsit", "l-sit hold"] },
+  { id: "reverse_tabletop", name: "Reverse tabletop", patterns: ["hinge"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 15, to: 45, step: 5 }, cue: "Hands behind you, hips up until you are flat as a table.",
+    aliases: ["reverse table top", "table bridge", "tabletop bridge", "reverse tabletop pose"] },
+  { id: "block_bridge", name: "Bridge on blocks", patterns: ["hinge"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 5, to: 20, step: 5 }, cue: "Hands on blocks against the wall, push up through hands and feet.",
+    aliases: ["wheel with blocks", "supported wheel", "bridge with hands on blocks", "wall bridge"] },
+  { id: "full_bridge", name: "Full bridge", patterns: ["hinge"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 5, to: 30, step: 5 }, cue: "Hands by your ears, push up until your arms are straight.",
+    aliases: ["bridge", "back bridge", "wheel", "wheel pose", "urdhva dhanurasana", "chakrasana", "backbend"] },
   // ---------- vertical pull ----------
   { id: "pullup", name: "Pull-up", patterns: ["vertical_pull"], increment: 2.5, bodyweight: true, assistable: true, cue: "Chest to bar, full hang each rep.",
     aliases: ["pull up", "pull ups", "pull-ups", "pullups", "assisted pull-up", "assisted pull up"] },
@@ -594,6 +617,9 @@ export const PPLPPL_IDS = [
 
 /** Frozen batch: the handstand and its steps, new in save version 24. */
 export const HANDSTAND_IDS = ["tripod_knees_elbows", "tripod_headstand", "wall_walk", "wall_handstand", "handstand"];
+
+/** Frozen batch: the L-sit, the bridge and their levels, new in save version 35. */
+export const SKILL_IDS = ["support_hold", "tuck_lsit", "one_leg_lsit", "lsit", "reverse_tabletop", "block_bridge", "full_bridge"];
 
 /** Frozen batch: the pistol squat and its steps, new in save version 33. */
 export const PISTOL_IDS = ["assisted_pistol", "rolling_pistol", "balance_pistol", "pistol_squat"];

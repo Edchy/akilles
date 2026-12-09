@@ -223,6 +223,62 @@ const CHAINS: Chain[] = [
       ],
     },
   },
+  // Movement skills (December 2026): learnt for what your body can do, not
+  // for size. Each starts at its easiest level; the first time asks.
+  {
+    id: "lsit",
+    name: "L-sit",
+    start: 0,
+    steps: [
+      { exerciseId: "support_hold", why: "Arms straight, shoulders pushed down: you hold yourself up with your hips off the floor. Every L-sit starts here." },
+      { exerciseId: "tuck_lsit", why: "The same hold with your knees pulled to your chest and your feet off the floor." },
+      { exerciseId: "one_leg_lsit", why: "One leg straight out in front, the other still tucked. Switch legs each set." },
+      { exerciseId: "lsit", why: "Both legs straight out, level with the floor: the whole L-sit." },
+    ],
+    place: {
+      question: "Sitting with your hands on two blocks or chairs beside your hips, can you push up and hold your legs straight out in front, off the floor, for 10 seconds?",
+      answers: [
+        {
+          label: "No",
+          then: {
+            question: "Can you push up and hold your knees to your chest, feet off the floor, for 10 seconds?",
+            answers: [
+              { label: "Yes", step: 1 },
+              { label: "No", step: 0 },
+            ],
+          },
+        },
+        { label: "Yes", step: 3 },
+      ],
+    },
+  },
+  {
+    id: "full_bridge",
+    name: "Bridge",
+    start: 0,
+    steps: [
+      { exerciseId: "glute_bridge", why: "On your back, hips up: the push from your legs that every bridge is built on." },
+      { exerciseId: "reverse_tabletop", why: "Hands behind you, hips up until you are flat as a table: your shoulders open while your legs hold you up." },
+      { exerciseId: "block_bridge", why: "Hands on blocks against a wall: a full bridge with less of a bend asked of your shoulders and back." },
+      { exerciseId: "full_bridge", why: "Hands on the floor by your ears, arms straight: the whole bridge." },
+    ],
+    place: {
+      question: "Lying on your back, hands on the floor by your ears, can you push up into a bridge with your arms straight?",
+      answers: [
+        {
+          label: "No",
+          then: {
+            question: "Sitting with your hands behind you, can you lift your hips until you are flat as a table, and hold it for 20 seconds?",
+            answers: [
+              { label: "Yes", step: 2 },
+              { label: "No", step: 0 },
+            ],
+          },
+        },
+        { label: "Yes", step: 3 },
+      ],
+    },
+  },
 ];
 
 /**

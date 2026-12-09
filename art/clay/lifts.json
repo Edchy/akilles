@@ -2261,5 +2261,89 @@
   "effort": "to0",
   "common": 2,
   "cast": "kenji"
+ },
+ "support_hold": {
+  "what": "The support hold: sitting between two yoga blocks, pressing up on straight arms.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "single": 0,
+  "props": "two black clay yoga blocks, one either side of the hips, on the exercise mat from the equipment sheet",
+  "gear": 2,
+  "common": 2,
+  "cast": "kofi",
+  "frames": [
+   "sitting on the mat, legs straight out in front with the heels resting on the mat, one hand flat on each yoga block beside the hips; arms straight and locked, shoulders pushed down away from the ears, the bottom lifted just off the mat, chest up, looking ahead."
+  ]
+ },
+ "tuck_lsit": {
+  "what": "The tuck L-sit: held up on straight arms, knees pulled to the chest.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "single": 0,
+  "props": "two black clay yoga blocks, one either side of the hips, on the exercise mat from the equipment sheet",
+  "gear": 2,
+  "common": 2,
+  "cast": "kofi",
+  "frames": [
+   "held up off the mat on straight locked arms, one hand flat on each yoga block beside the hips, shoulders pushed down; both knees pulled in tight to the chest, both feet off the mat, the bottom just above the mat, chest up, looking ahead."
+  ]
+ },
+ "one_leg_lsit": {
+  "what": "The one-leg L-sit: held up on straight arms, one leg straight out, the other tucked.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "single": 0,
+  "props": "two black clay yoga blocks, one either side of the hips, on the exercise mat from the equipment sheet",
+  "gear": 2,
+  "common": 2,
+  "cast": "kofi",
+  "frames": [
+   "held up off the mat on straight locked arms, one hand flat on each yoga block beside the hips, shoulders pushed down; the near leg straight out in front level with the floor, toes pointed; the far knee pulled in to the chest, its foot off the mat; chest up, looking ahead."
+  ]
+ },
+ "lsit": {
+  "what": "The L-sit: held up on straight arms, both legs straight out level with the floor.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "single": 0,
+  "props": "two black clay yoga blocks, one either side of the hips, on the exercise mat from the equipment sheet",
+  "gear": 2,
+  "common": 2,
+  "cast": "kofi",
+  "frames": [
+   "held up off the mat on straight locked arms, one hand flat on each yoga block beside the hips, shoulders pushed down; both legs straight together, out in front, level with the floor, toes pointed, the body an L shape; chest up, looking ahead."
+  ]
+ },
+ "reverse_tabletop": {
+  "what": "The reverse tabletop: hands behind, hips lifted until flat as a table.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "single": 0,
+  "props": "the exercise mat from the equipment sheet",
+  "gear": 2,
+  "common": 2,
+  "cast": "noor",
+  "frames": [
+   "face up, hands flat on the mat behind the shoulders, fingers pointing toward the feet, arms straight; knees bent at a right angle with the feet flat on the mat, knees over the ankles; hips lifted so the chest, belly and thighs make one flat level line like a table top; the head in line, eyes up to the ceiling."
+  ]
+ },
+ "block_bridge": {
+  "what": "The bridge on blocks: a full bridge with the hands on yoga blocks angled against a wall.",
+  "view": "Seen exactly from the side, a plain wall standing upright at the LEFT side of the picture.",
+  "single": 0,
+  "props": "two black clay yoga blocks, angled against the bottom of the wall, on the exercise mat from the equipment sheet",
+  "gear": 2,
+  "common": 2,
+  "cast": "noor",
+  "frames": [
+   "a backbend (wheel) with the head toward the wall: both palms on the yoga blocks angled against the bottom of the wall, arms straight; feet flat on the mat further from the wall, knees bent over the feet; the hips pushed high, the body an even arch like an upside-down U, the head hanging relaxed between the arms."
+  ]
+ },
+ "full_bridge": {
+  "what": "The full bridge (wheel): an arch pushed up from the floor on straight arms.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "single": 0,
+  "props": "the exercise mat from the equipment sheet",
+  "gear": 2,
+  "common": 2,
+  "cast": "noor",
+  "frames": [
+   "a full backbend (wheel) on the mat: palms flat on the mat under the shoulders, fingers pointing toward the feet, arms straight; feet flat and hip width apart, knees bent over the feet; the hips pushed high, the body an even arch like an upside-down U, the head hanging relaxed between the arms, eyes on the floor."
+  ]
  }
 }
