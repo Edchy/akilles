@@ -73,7 +73,8 @@ export function BottomBar({ children }: PropsWithChildren) {
     width: "100%",
     maxWidth: COLUMN,
     height: BAR.height,
-    borderRadius: radii.button,
+    // The big shapes' one corner: the card's, which the big buttons share.
+    borderRadius: radii.hero,
     padding: BAR.padding,
     flexDirection: "row",
   };
@@ -165,7 +166,8 @@ export function Slot({
     <View
       style={{
         flex: 1,
-        borderRadius: radii.button,
+        // Inside the capsule, its curve less the inset: the two follow each other.
+        borderRadius: radii.hero - BAR.padding,
         alignItems: "center",
         justifyContent: "center",
         gap: space.xs,

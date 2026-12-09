@@ -265,12 +265,15 @@ export const radii = {
   row: 16,
   /** Buttons, chips and the bar. */
   button: 20,
-  /** Cards and the big rows of a list. */
-  card: 26,
-  /** A card that fills the screen: the workout's card, Today's card. */
-  hero: 30,
-  /** The big buttons you move on with: Start, Next, Done. */
-  action: 32,
+  /**
+   * Every big shape shares one corner, so the cards, the big buttons and the
+   * bar read as one family: cards and the big rows of a list,
+   */
+  card: 28,
+  /** a card that fills the screen — the workout's card, Today's card — */
+  hero: 28,
+  /** and the big buttons you move on with: Start, Next, Done. The bar wears it too. */
+  action: 28,
   /** Round ends, whatever the height. */
   pill: 999,
 } as const;
@@ -416,7 +419,7 @@ const CALM = {
     dent: "inset 0 0 0 1px rgba(0, 0, 0, 0.08)",
   },
   colors: { surface: "#E8E8EA", raised: "#DEDEE1", line: "#D9D9DC" },
-  radii: { small: 6, row: 8, button: 10, card: 12, hero: 14, action: 12 },
+  radii: { small: 6, row: 8, button: 10, card: 14, hero: 14, action: 14 },
 };
 
 // Clay as it is above, kept to come back to.

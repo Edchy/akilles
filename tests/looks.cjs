@@ -30,7 +30,7 @@ test("Fresh Clay: a cool putty page, puffy family colours, Rubik throughout", ()
   same(theme.cardOf("pull"), { bg: theme.CLAY_TONE.pull.card, ink: theme.CLAY_TONE.pull.ink });
   assert.equal(theme.fieldColors("legs").wash, theme.CLAY_TONE.legs.deep);
   assert.equal(theme.fieldColors("push").text, theme.CLAY_TONE.push.ink);
-  same({ card: theme.radii.card, button: theme.radii.button, action: theme.radii.action }, { card: 26, button: 20, action: 32 });
+  same({ card: theme.radii.card, button: theme.radii.button, action: theme.radii.action }, { card: 28, button: 20, action: 28 });
   for (const [role, face] of Object.entries(theme.fonts)) assert.match(face, /^Rubik_/, `${role} is ${face}`);
 });
 
