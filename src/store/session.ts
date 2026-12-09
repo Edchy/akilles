@@ -1184,6 +1184,20 @@ export const workoutById = (state: SessionState, id: string): Workout | undefine
 export type Level = { at: number; of: number; name: string };
 
 /**
+ * Where you are on a ladder: where you were placed, else — a ladder that
+ * came to an exercise you already do, like Dips — the highest of its levels
+ * you have ever done, so it never asks what your history already says.
+ * Undefined: never placed and never done, so the first time asks.
+ */
+export const placedOn = (state: SessionState, chain: Chain): number | undefined => {
+  const placed = state.steps?.[chain.id];
+  if (placed !== undefined) return placed;
+  const done = new Set(Object.values(state.history).filter((r) => r.lastPerformed).map((r) => r.exerciseId));
+  for (let at = chain.steps.length - 1; at >= 0; at--) if (done.has(chain.steps[at].exerciseId)) return at;
+  return undefined;
+};
+
+/**
  * Your level on a ladder a workout names — pull-up, push-up — counted from
  * the easiest, with the move that level is: "level 2 of 4, scapular
  * pull-up". Where you were placed, else where the ladder starts you. Not for
@@ -1192,7 +1206,7 @@ export type Level = { at: number; of: number; name: string };
 export const levelOf = (state: SessionState, exerciseId: string): Level | undefined => {
   const chain = chainFor(exerciseId);
   if (!chain) return undefined;
-  const at = Math.min(state.steps?.[chain.id] ?? chain.start, chain.steps.length - 1);
+  const at = Math.min(placedOn(state, chain) ?? chain.start, chain.steps.length - 1);
   return { at: at + 1, of: chain.steps.length, name: byId(chain.steps[at].exerciseId)?.name ?? "" };
 };
 
@@ -1998,7 +2012,7 @@ export const servedIn = (state: SessionState, workout: Workout): Set<string> =>
       const id = chosen(state, workout.id, e);
       const chain = chainFor(id);
       if (!chain) return [id];
-      const at = Math.min(state.steps?.[chain.id] ?? chain.start, chain.steps.length - 1);
+      const at = Math.min(placedOn(state, chain) ?? chain.start, chain.steps.length - 1);
       return [id, chain.steps[at].exerciseId];
     }),
   );
@@ -2270,7 +2284,7 @@ export const buildWorkout = (
         // 2026): the next step, said on the card, Easier one tap away.
         const stepOf = (named: string, scheme: Scheme) => {
           const chain = chainFor(named);
-          const placed = chain ? state.steps?.[chain.id] : undefined;
+          const placed = chain ? placedOn(state, chain) : undefined;
           const up = chain && placed !== undefined ? stepsUp(state, chain, placed, scheme) : false;
           const at = placed !== undefined && up ? placed + 1 : placed;
           if (chain && up && at !== undefined) moved[chain.id] = at;

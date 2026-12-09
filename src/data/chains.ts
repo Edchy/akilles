@@ -135,6 +135,94 @@ const CHAINS: Chain[] = [
       ],
     },
   },
+  // December 2026: ladders made only of exercises Klay already has, each
+  // level one you can do with what the top level needs, or less. They start
+  // on the top level, the exercise a plan names, so a plan reads as written;
+  // the first time asks, and moves you down only if you need it.
+  {
+    id: "dips",
+    name: "Dips",
+    start: 1,
+    steps: [
+      { exerciseId: "bench_dip", why: "Hands on a bench behind you, feet on the floor: your legs take some of your weight while your arms learn the move." },
+      { exerciseId: "dips", why: "The whole dip, between two bars: all of you on your arms. Use the assist machine or a band until you can do them on your own." },
+    ],
+    place: {
+      question: "On parallel bars, can you do 5 dips, down until your upper arms are level with the bars?",
+      answers: [
+        { label: "Yes", step: 1 },
+        { label: "No", step: 0 },
+      ],
+    },
+  },
+  {
+    id: "hanging_leg_raise",
+    name: "Hanging leg raise",
+    start: 2,
+    steps: [
+      { exerciseId: "dead_bug", why: "On your back, lower back pressed down while an arm and a leg reach away: the hold every leg raise is built on." },
+      { exerciseId: "lying_leg_raise", why: "Both legs at once, still on the floor: your back stays down as they lower." },
+      { exerciseId: "hanging_leg_raise", why: "The same raise hanging from a bar, without swinging: your grip and your whole front side." },
+    ],
+    place: {
+      question: "Hanging from a bar, can you raise your straight legs to hip height 8 times, without swinging?",
+      answers: [
+        {
+          label: "No",
+          then: {
+            question: "Lying on your back, can you lower both straight legs to just above the floor 10 times, lower back pressed down?",
+            answers: [
+              { label: "Yes", step: 1 },
+              { label: "No", step: 0 },
+            ],
+          },
+        },
+        { label: "Yes", step: 2 },
+      ],
+    },
+  },
+  {
+    id: "ab_wheel",
+    name: "Ab wheel",
+    start: 2,
+    steps: [
+      { exerciseId: "plank", why: "A straight line from head to heels, held: the line you keep when the wheel rolls out." },
+      { exerciseId: "hollow_hold", why: "Back pressed into the floor, arms and legs reaching away: the same line, harder." },
+      { exerciseId: "ab_wheel", why: "Roll out from your knees only as far as your back stays flat, and back." },
+    ],
+    place: {
+      question: "Can you roll an ab wheel out from your knees and back 8 times, without your lower back sagging?",
+      answers: [
+        {
+          label: "No",
+          then: {
+            question: "Lying on your back, can you hold a hollow hold for 30 seconds, lower back pressed into the floor?",
+            answers: [
+              { label: "Yes", step: 1 },
+              { label: "No", step: 0 },
+            ],
+          },
+        },
+        { label: "Yes", step: 2 },
+      ],
+    },
+  },
+  {
+    id: "bw_bulgarian",
+    name: "Bulgarian split squat",
+    start: 1,
+    steps: [
+      { exerciseId: "bw_split_squat", why: "Both feet on the floor, one in front of the other: down and up, your weight on the front leg." },
+      { exerciseId: "bw_bulgarian", why: "Back foot up on a bench: nearly all of you on the front leg, and further down." },
+    ],
+    place: {
+      question: "With your back foot up on a bench, can you do 10 slow split squats on each leg, back knee near the floor?",
+      answers: [
+        { label: "Yes", step: 1 },
+        { label: "No", step: 0 },
+      ],
+    },
+  },
 ];
 
 /**

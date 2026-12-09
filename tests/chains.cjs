@@ -153,3 +153,27 @@ test("a list says which exercises have levels, and which are a level of one", ()
   assert.equal(chains.levelsNote("scap_pullup"), "Level 2 of Pull-up");
   assert.equal(chains.levelsNote("db_row"), undefined);
 });
+
+test("the new ladders are made of exercises Klay has, and start on the top level", () => {
+  const chains = load("@/data/chains");
+  const exercises = load("@/data/exercises");
+  for (const id of ["dips", "hanging_leg_raise", "ab_wheel", "bw_bulgarian"]) {
+    const chain = chains.chainFor(id);
+    assert.ok(chain, id);
+    for (const step of chain.steps) assert.ok(exercises.byId(step.exerciseId), step.exerciseId);
+    assert.equal(chain.steps[chain.start].exerciseId, id);
+  }
+});
+
+test("a ladder on an exercise you already do places you by your history, and never asks", () => {
+  let s = store.resetToDefault();
+  const chain = load("@/data/chains").chainFor("dips");
+  assert.equal(store.placedOn(s, chain), undefined);
+  // Dips done before Dips had levels: placed on the top, no question.
+  s = { ...s, history: { "dips/x": { exerciseId: "dips", rung: 0, weight: 0, lastPerformed: { date: 1, weight: 0, reps: [6, 6, 6] } } } };
+  assert.equal(store.placedOn(s, chain), 1);
+  const built = store.buildWorkout(store.setNextWorkout(s, "push"));
+  const item = built.active.items.find((it) => it.chain === "dips");
+  assert.equal(item.exerciseId, "dips");
+  assert.equal(item.placing, undefined);
+});
