@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 
 import { KitChooser, kitName, WeightChips } from "@/components/place";
@@ -67,17 +68,21 @@ const countLine = (n: number) =>
 
 /**
  * Said first, plainly, whenever a workout is running: it is why switching
- * plan, or changing what the plan in use has, has to wait.
+ * plan, or changing what the plan in use has, has to wait — and the way back
+ * to it, since the tab it was started from is called Workout while it runs.
  */
-function InProgress({ what }: { what: string }) {
+function InProgress({ what, onGo }: { what: string; onGo: () => void }) {
   return (
-    <View style={{ gap: space.s, padding: space.l, borderRadius: radii.row, borderCurve: "continuous", backgroundColor: colors.surface }}>
-      <Text style={{ color: colors.text, ...font.body, fontWeight: "600" }}>
-        You have a workout in progress.
-      </Text>
-      <Text style={{ color: colors.text, ...font.body }}>
-        {`Finish it or end it on Next up first, then you can ${what}.`}
-      </Text>
+    <View style={{ gap: space.m, padding: space.l, borderRadius: radii.row, borderCurve: "continuous", backgroundColor: colors.surface }}>
+      <View style={{ gap: space.xs }}>
+        <Text style={{ color: colors.text, ...font.body, fontWeight: "600" }}>
+          A workout is under way.
+        </Text>
+        <Text style={{ color: colors.text, ...font.body }}>
+          {`Finish it, or end it, and then you can ${what}.`}
+        </Text>
+      </View>
+      <BigButton label="Go to the workout" onPress={onGo} />
     </View>
   );
 }
@@ -180,6 +185,11 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
     go({ at: "list" });
     onClose();
   };
+  const router = useRouter();
+  const toWorkout = () => {
+    close();
+    router.push("/workout");
+  };
 
   const body = (() => {
     if (step.at === "add" || step.at === "rename") {
@@ -234,7 +244,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
       };
       return (
         <View style={{ gap: space.xl, paddingTop: space.s }}>
-          {inUse && training ? <InProgress what="change what this plan has" /> : null}
+          {inUse && training ? <InProgress onGo={toWorkout} what="change what this plan has" /> : null}
           <Text style={{ color: colors.text, ...font.lead }}>
             What will you train with? Klay picks exercises you can do with it, and the Library shows only those.
           </Text>
@@ -255,7 +265,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
       const blocked = training && (step.use || plan.inUse);
       return (
         <View style={{ gap: space.xl, paddingTop: space.s }}>
-          {blocked ? <InProgress what={step.use ? "switch plan" : "change what this plan has"} /> : null}
+          {blocked ? <InProgress onGo={toWorkout} what={step.use ? "switch plan" : "change what this plan has"} /> : null}
           <Text style={{ color: colors.text, ...font.heading, fontWeight: "700" }}>
             Which kettlebells do you have?
           </Text>
@@ -300,7 +310,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
       const changes = restoreChanges(state, plan.id);
       return (
         <View style={{ gap: space.xl, paddingTop: space.s }}>
-          {blocked ? <InProgress what="restore this plan" /> : null}
+          {blocked ? <InProgress onGo={toWorkout} what="restore this plan" /> : null}
           <Text style={{ color: colors.text, ...font.heading, fontWeight: "700" }}>
             Restore {PLAN_NAME[plan.id as PlanId]} to how Klay made it?
           </Text>
@@ -337,7 +347,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
       if (!plan) return null;
       return (
         <View style={{ gap: space.xl, paddingTop: space.s }}>
-          {!plan.inUse && training ? <InProgress what="switch plan" /> : null}
+          {!plan.inUse && training ? <InProgress onGo={toWorkout} what="switch plan" /> : null}
           <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: font.title.fontSize }}>{plan.name}</Text>
           <Text style={{ color: colors.text, ...font.lead }}>
             {plan.inUse
@@ -418,7 +428,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
       `${isBuiltIn(p.id) && p.name === PLAN_NAME[p.id] ? PLAN_ABOUT[p.id] : `${countLine(p.workouts.length)}.`} ${equipmentLine(kitOfLoop(state, p.id), p.id)}.`;
     return (
       <View style={{ gap: space.m, paddingTop: space.s }}>
-        {training ? <InProgress what="switch plan" /> : null}
+        {training ? <InProgress onGo={toWorkout} what="switch plan" /> : null}
         {current ? (
           <>
             <SectionLabel>The plan you are on</SectionLabel>
