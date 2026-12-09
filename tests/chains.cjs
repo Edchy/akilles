@@ -146,3 +146,10 @@ test("a ladder made before making your own was retired still works", () => {
   // Removing its exercise removes the ladder.
   assert.equal(store.removeExercise(s, id).ladders.length, 0);
 });
+
+test("a list says which exercises have levels, and which are a level of one", () => {
+  const chains = load("@/data/chains");
+  assert.equal(chains.levelsNote("pullup"), "4 levels");
+  assert.equal(chains.levelsNote("scap_pullup"), "Level 2 of Pull-up");
+  assert.equal(chains.levelsNote("db_row"), undefined);
+});

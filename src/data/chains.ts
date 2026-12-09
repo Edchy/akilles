@@ -151,3 +151,18 @@ export const setCustomChains = (list: Chain[]) => {
 /** The chain an exercise names, if it is one: built in, or one you made. */
 export const chainFor = (exerciseId: string): Chain | undefined =>
   CHAINS.find((c) => c.id === exerciseId) ?? mine.find((c) => c.id === exerciseId);
+
+/**
+ * What a list says of an exercise that is part of a ladder: the ladder
+ * itself is "4 levels" (a workout serves your level of it); one of its
+ * levels, met on its own, is "Level 2 of Pull-up" (that move alone).
+ */
+export const levelsNote = (exerciseId: string): string | undefined => {
+  const own = chainFor(exerciseId);
+  if (own) return `${own.steps.length} levels`;
+  for (const chain of [...CHAINS, ...mine]) {
+    const at = chain.steps.findIndex((s) => s.exerciseId === exerciseId);
+    if (at >= 0) return `Level ${at + 1} of ${chain.name}`;
+  }
+  return undefined;
+};

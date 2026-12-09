@@ -11,6 +11,7 @@ import { CATEGORY_LABEL, categoriesOf, type Category, type Exercise, type Patter
 import { colourFamily, familyOf, type Family } from "@/data/families";
 import { newId, type EntryPart, type Workout } from "@/data/split";
 import { needsOf, type Gear } from "@/data/kit";
+import { levelsNote } from "@/data/chains";
 import { movementsOf, musclesOf, MOVEMENT_LABEL, MUSCLE_LABEL, bodyAreasOf, BODY_AREA_LABEL, BODY_AREA_MUSCLES, type BodyArea, type Muscle } from "@/data/exercise-tags";
 import { byMovement, filterExercises, GEAR_NAME, hasName } from "@/lib/find-exercise";
 import { fitsKind, kindOf, type WorkoutKind } from "@/data/kinds";
@@ -505,7 +506,8 @@ function Rows({
           key={e.id}
           family={familyOf(e)}
           label={e.name}
-          detail={[...(needsOf(e).length ? needsOf(e).map((g) => GEAR_NAME[g]) : ["No equipment"]), ...musclesOf(e).map((m) => MUSCLE_LABEL[m])].join(" · ")}
+          // An exercise with levels says so first: "4 levels", or "Level 2 of Pull-up".
+          detail={[...(levelsNote(e.id) ? [levelsNote(e.id)!] : []), ...(needsOf(e).length ? needsOf(e).map((g) => GEAR_NAME[g]) : ["No equipment"]), ...musclesOf(e).map((m) => MUSCLE_LABEL[m])].join(" · ")}
           taken={mode !== "edit" && inIt.has(e.id)}
           action={mode === "add" ? "plus" : mode === "swap" ? "swap" : "forward"}
           accessibilityLabel={mode !== "edit" && inIt.has(e.id) ? undefined : mode === "add" ? `Add ${e.name}` : mode === "swap" ? `Use ${e.name} instead` : e.name}
@@ -516,7 +518,6 @@ function Rows({
   );
 }
 
-/** Make your own: a dashed button, the same as the workout editor's + Add. */
 /**
  * Klay's exercises are its own — each with pictures, a guide and a video —
  * so you don't make new ones: you ask for what is missing, and it comes in
@@ -550,6 +551,7 @@ function AskForIt({ typed }: { typed: string }) {
   );
 }
 
+/** A dashed button, the same as the workout editor's + Add. */
 function CreateButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable
