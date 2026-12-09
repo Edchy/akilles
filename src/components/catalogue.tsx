@@ -101,7 +101,6 @@ export function Catalogue({ make = null, onMaking }: {
   const [editing, setEditing] = useState<string | null>(null);
   // Making your own: the name typed so far, or null while not.
   const [making, setMaking] = useState<string | null>(null);
-  const [makingFrom, setMakingFrom] = useState<Pattern | undefined>(undefined);
   // Every exercise the app knows, and any you made, that the plan in use
   // can do with its equipment: at a full gym, all of them. Which ones the
   // app picks for your workouts is separate.
@@ -135,10 +134,6 @@ export function Catalogue({ make = null, onMaking }: {
         ]}
         onBlock={(id) => setOpen(id as "cardio" | "mobility")}
         onPick={setEditing}
-        onCreate={(name, area) => {
-          setMakingFrom(area);
-          setMaking(name);
-        }}
       />
       <ExerciseSheet exercise={all.find((e) => e.id === editing)} onClose={() => setEditing(null)} />
       <CardioSheet visible={open === "cardio"} onClose={() => setOpen(null)} />
@@ -172,12 +167,11 @@ export function Catalogue({ make = null, onMaking }: {
         </View>
       </Sheet>
       <LadderMaker visible={ladder} onClose={() => setLadder(false)} />
-      <Sheet visible={making !== null} title="Create your own" onClose={() => setMaking(null)}>
+      <Sheet visible={making !== null} title="New exercise" onClose={() => setMaking(null)}>
         {making !== null ? (
           <Create
             initialName={making}
             workoutName="your library"
-            fallback={makingFrom}
             onCreate={(exercise) => {
               setState((s) => addExercise(s, exercise));
               setMaking(null);
@@ -203,10 +197,13 @@ function AddPanel({
   library,
   onTake,
   create,
+  newLabel,
 }: {
   library: { id: string; name: string }[];
   onTake: (id: string) => void;
   create: React.ReactNode;
+  /** "+ New routine": what making your own makes. */
+  newLabel: string;
 }) {
   const [creating, setCreating] = useState(library.length === 0);
 
@@ -234,7 +231,7 @@ function AddPanel({
           })}
         >
           <Text style={{ color: colors.muted, fontSize: font.caption.fontSize, fontWeight: "700" }}>
-            + Create your own
+            {`+ ${newLabel}`}
           </Text>
         </Pressable>
       )}
@@ -500,6 +497,7 @@ function CardioSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
 
       <Sheet visible={adding} title="Add to Cardio" onClose={() => setAdding(false)}>
         <AddPanel
+          newLabel="New machine or run"
           library={[]}
           onTake={(id) => {
             setState((s) => restoreConditioning(s, id));
@@ -729,6 +727,7 @@ function MobilitySheet({
 
       <Sheet visible={adding} title="New routine" onClose={() => setAdding(false)}>
         <AddPanel
+          newLabel="New routine"
           library={[]}
           onTake={(id) => {
             setState((s) => restoreConditioning(s, id));

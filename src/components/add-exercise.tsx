@@ -239,7 +239,7 @@ const suggestFor = (
  * six movement groups. Tap a group and you see only its exercises. Never one
  * long list to scroll. Only what a tap on an exercise does differs: `add`
  * puts it in the workout (a + says so), `edit` opens it to change it
- * everywhere (an arrow says so). Create your own is at the foot of both.
+ * everywhere (an arrow says so). New exercise is at the foot of both.
  */
 export function LibraryBrowser({
   mode,
@@ -385,7 +385,7 @@ export function LibraryBrowser({
           ) : <Rows list={list} mode={mode} inIt={inIt} onPick={onPick} />}
           {foundMoves.length ? <MoveRows list={foundMoves} onPick={onMove!} /> : null}
           {onCreate && (!typed || (list.length === 0 && foundMoves.length === 0 && !hasName(exercises, typed))) ? (
-            <CreateButton label={typed ? `Create “${typed}”` : "Create your own"} onPress={() => onCreate(typed, opened?.fallback)} />
+            <CreateButton label={typed ? `New exercise “${typed}”` : "New exercise"} onPress={() => onCreate(typed, opened?.fallback)} />
           ) : null}
         </>
       ) : (
@@ -410,7 +410,7 @@ export function LibraryBrowser({
                 action="forward" onPress={() => onBlock(b.id)} />)}
             </View>
           ) : null}
-          {onCreate ? <CreateButton label="Create your own" onPress={() => onCreate("")} /> : null}
+          {onCreate ? <CreateButton label="New exercise" onPress={() => onCreate("")} /> : null}
         </>
       )}
     </View>

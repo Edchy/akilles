@@ -320,6 +320,16 @@ export const NEW_SIZE = 60;
  * so it is in reach wherever the list is scrolled to.
  */
 export function NewWorkoutButton({ bottom }: { bottom: number }) {
+  return <AddButton bottom={bottom} label="New workout" onPress={() => router.push("/new-workout")} />;
+}
+
+/**
+ * A screen's one way to add — a workout to the plan, an exercise to
+ * Exercises: a round + over the corner, above the bar. Adding inside one
+ * part of a list (an exercise to a workout) is the dashed "+ Add" row at
+ * the foot of that part instead.
+ */
+export function AddButton({ bottom, label, onPress }: { bottom: number; label: string; onPress: () => void }) {
   const reduce = useReduceMotion();
   const scale = useSharedValue(1);
   const pressed = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -327,8 +337,8 @@ export function NewWorkoutButton({ bottom }: { bottom: number }) {
     <Animated.View style={[{ position: "absolute", right: 22, bottom }, pressed]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="New workout"
-        onPress={() => router.push("/new-workout")}
+        accessibilityLabel={label}
+        onPress={onPress}
         onPressIn={() => { if (!reduce) scale.value = withTiming(PRESS_SCALE, { duration: duration.press }); }}
         onPressOut={() => { scale.value = withSpring(1, spring.bouncy); }}
         style={{

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBarSpace } from "@/components/bottom-bar";
 import { BackButton } from "@/components/buttons";
-import { Button } from "@/components/buttons";
+import { AddButton, NEW_SIZE } from "@/components/modules";
 import { Catalogue, type NewKind } from "@/components/catalogue";
 import { OpenRow, SHEET_SWAP_MS, Sheet } from "@/components/sheet";
 import { COLUMN } from "@/components/screen";
@@ -31,6 +31,7 @@ export default function ExercisesScreen() {
   };
   const made = useCallback(() => setMake(null), []);
   return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
     <ScrollView
       keyboardShouldPersistTaps="handled"
       style={{ flex: 1, backgroundColor: colors.bg }}
@@ -40,14 +41,12 @@ export default function ExercisesScreen() {
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
-        paddingBottom: barSpace + screenEdge.bottom,
+        // Room for the round + above the bar.
+        paddingBottom: barSpace + NEW_SIZE + space.xl,
         gap: space.xl,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.m }}>
-        <BackButton accessibilityLabel="Back to You" onPress={() => (router.canGoBack() ? router.back() : router.replace("/profile"))} />
-        <Button label="New" icon="plus" kind="primary" accessibilityLabel="New exercise" onPress={() => setAsking(true)} />
-      </View>
+      <BackButton accessibilityLabel="Back to You" onPress={() => (router.canGoBack() ? router.back() : router.replace("/profile"))} />
       <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, ...font.hero }}>
         Exercises
       </Text>
@@ -56,14 +55,16 @@ export default function ExercisesScreen() {
       <Sheet visible={asking} title="New exercise" onClose={() => setAsking(false)}>
         <View style={{ gap: space.m, paddingTop: space.m }}>
           <Text style={{ color: colors.muted, ...font.body }}>What kind?</Text>
-          <OpenRow large title="One move" detail="A single exercise, done in sets. Like a cable fly your gym has." onPress={() => pick("one")} />
-          <OpenRow large title="A routine" detail="A few moves in a row, timed, one after another. Like your own warm-up." onPress={() => pick("routine")} />
-          <OpenRow large title="An exercise with levels" detail="Easier to harder versions of one move. Klay starts you on yours and moves you up." onPress={() => pick("ladder")} />
+          <OpenRow large title="One exercise" detail="Done in sets, like a machine your gym has." onPress={() => pick("one")} />
+          <OpenRow large title="A routine" detail="A few stretches or moves done one after another, each for a set time. Like a warm-up." onPress={() => pick("routine")} />
+          <OpenRow large title="An exercise with levels" detail="From easiest to hardest, like push-ups against a wall, then on the floor. You start on the one you can do, and go up a level when it gets easy." onPress={() => pick("ladder")} />
           <Text style={{ color: colors.muted, ...font.small }}>
-            Whatever you make is here with the rest, and Add on a workout puts it in.
+            What you make shows up here, and you can add it to any workout.
           </Text>
         </View>
       </Sheet>
     </ScrollView>
+    <AddButton bottom={barSpace + 4} label="New exercise" onPress={() => setAsking(true)} />
+    </View>
   );
 }
