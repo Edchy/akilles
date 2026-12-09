@@ -26,10 +26,10 @@ import { TabButtons } from "@/components/tab-bar";
 import { TestStrip } from "@/components/test-mode";
 import { Button } from "@/components/buttons";
 import { Text } from "@/components/text";
-import { colors, fonts, font, space } from "@/constants/theme";
+import { colors, fonts, font, space, wearLook } from "@/constants/theme";
 import { FROM_MAC } from "@/store/storage";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
-import { SessionContext } from "@/store/session";
+import { lookOf, SessionContext } from "@/store/session";
 import { TestModeContext, useTestMode, type TestModeValue } from "@/store/test-mode";
 import { useSaved } from "@/store/use-saved";
 import { setSoundLevel } from "@/lib/sound-level";
@@ -154,6 +154,10 @@ function Root() {
   // once, mid-line included (see `lib/chime.ts`).
   const sound = state.sound ?? "voice";
   useEffect(() => setSoundLevel(sound), [sound]);
+  // The look is put on before anything below draws, and a change of look
+  // draws everything again: the screens read the theme as they draw.
+  const look = lookOf(state);
+  wearLook(look);
   // The face ships inside the bundle, so this is as quick as the read below.
   // A font that fails to load falls back to the system face rather than
   // holding the app on a blank screen.
@@ -201,7 +205,7 @@ function Root() {
           {/* The intro, when it is wanted, covers everything — the bar too. */}
           <IntroProvider>
             <BarActionsProvider>
-              <Shell />
+              <Shell key={look} />
             </BarActionsProvider>
           </IntroProvider>
         </SessionContext.Provider>

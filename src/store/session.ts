@@ -474,6 +474,8 @@ export type SessionState = {
    * clock and the words get the room. Holding a card shows its picture.
    */
   pictures?: "hidden";
+  /** The app's look: Clay unless Calm is chosen in Settings (see `wearLook`). */
+  look?: "calm";
   /**
    * Test mode only: every workout runs just its first two exercises, so a
    * whole session can be tried in minutes. Switched from Progress › Test
@@ -4625,6 +4627,14 @@ export const picturesShown = (state: SessionState): boolean => state.pictures !=
 export const setPicturesShown = (state: SessionState, shown: boolean): SessionState => {
   const { pictures: _old, ...rest } = state;
   return shown ? rest : { ...rest, pictures: "hidden" };
+};
+
+/** The look chosen in Settings. */
+export const lookOf = (state: SessionState): "clay" | "calm" => state.look ?? "clay";
+
+export const setLook = (state: SessionState, look: "clay" | "calm"): SessionState => {
+  const { look: _old, ...rest } = state;
+  return look === "clay" ? rest : { ...rest, look };
 };
 
 /** Past this, a workout was left open, not trained for: its minutes are not said. */

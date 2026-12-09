@@ -391,3 +391,66 @@ export const BAR = {
   glyph: 24,
   label: 15,
 } as const;
+
+/**
+ * The two looks (9 December 2026). Clay is everything above: puffy coloured
+ * cards, round, lit. Calm is the same app, nothing moved, quieter: white
+ * cards in black ink, corners about half as round, shadows down to a
+ * hairline. Colour stays only where it says what something is — a family's
+ * mark, the workout's track.
+ *
+ * The values above are the ones every screen reads as it draws (no style is
+ * made ahead of time), so a look is put on by changing them in place and
+ * drawing the app again from its root (`app/_layout.tsx`).
+ */
+export type Look = "clay" | "calm";
+
+const CALM_INK = "#1C1D26";
+const CALM = {
+  tone: { card: "#FFFFFF", deep: CALM_INK, ink: CALM_INK },
+  look: {
+    page: "#F1F1F2",
+    well: "#F4F4F5",
+    puff: "0 1px 3px rgba(0, 0, 0, 0.08)",
+    bump: "0 1px 2px rgba(0, 0, 0, 0.06)",
+    dent: "inset 0 0 0 1px rgba(0, 0, 0, 0.08)",
+  },
+  colors: { surface: "#E8E8EA", raised: "#DEDEE1", line: "#D9D9DC" },
+  radii: { small: 6, row: 8, button: 10, card: 12, hero: 14, action: 12 },
+};
+
+// Clay as it is above, kept to come back to.
+const CLAY = {
+  tone: Object.fromEntries(Object.entries(CLAY_TONE).map(([f, t]) => [f, { ...t }])) as typeof CLAY_TONE,
+  look: { ...CLAY_LOOK },
+  colors: { ...colors },
+  radii: { ...radii },
+};
+
+let worn: Look = "clay";
+
+/** The look being worn. */
+export const lookNow = (): Look => worn;
+
+/** Puts a look on: every value a screen reads changes in place. Redraw after. */
+export function wearLook(look: Look): void {
+  if (look === worn) return;
+  worn = look;
+  const tone = CLAY_TONE as Record<Family, { card: string; deep: string; ink: string }>;
+  const looks = CLAY_LOOK as Record<string, string>;
+  const palette = colors as Record<string, string>;
+  const corners = radii as unknown as Record<string, number>;
+  for (const f of Object.keys(tone) as Family[]) tone[f] = look === "calm" ? { ...CALM.tone } : { ...CLAY.tone[f] };
+  Object.assign(looks, look === "calm" ? CALM.look : CLAY.look);
+  Object.assign(palette, CLAY.colors);
+  if (look === "calm") {
+    Object.assign(palette, CALM.colors, {
+      bg: CALM.look.page,
+      panel: CALM.look.well,
+      blank: CALM.look.well,
+      ground: CALM.look.page,
+      ink: CALM.look.well,
+    });
+  }
+  Object.assign(corners, look === "calm" ? CALM.radii : CLAY.radii);
+}

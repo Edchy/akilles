@@ -67,3 +67,16 @@ test("every font the app loads knows how tall a line it needs, so its tops are n
   const loaded = new Set(layout.match(/\b[A-Z][A-Za-z0-9]+_[0-9]{3}[A-Za-z_]*\b/g));
   for (const name of loaded) assert.match(lines, new RegExp(`^  ${name}: \\d`, "m"), `${name}: run art/font-lines.py`);
 });
+
+test("Calm: white cards in ink, half-round corners, flat; and back to Clay exactly as it was", () => {
+  const before = JSON.stringify([theme.colors, theme.CLAY_TONE, theme.CLAY_LOOK, theme.radii]);
+  theme.wearLook("calm");
+  assert.equal(theme.lookNow(), "calm");
+  same(theme.cardOf("push"), { bg: "#FFFFFF", ink: "#1C1D26" });
+  assert.ok(theme.radii.hero < 20 && theme.radii.card < 20);
+  assert.ok(!theme.CLAY_LOOK.puff.includes("inset"), "no light inside the cards");
+  // Colour stays on the marks.
+  assert.notEqual(theme.HUE.push, theme.HUE.pull);
+  theme.wearLook("clay");
+  assert.equal(JSON.stringify([theme.colors, theme.CLAY_TONE, theme.CLAY_LOOK, theme.radii]), before);
+});
