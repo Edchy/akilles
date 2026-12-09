@@ -63,20 +63,24 @@ export default function ProfileScreen() {
       {/* No title: the tab bar already says Profile. */}
       <Week state={state} />
 
+      {/* The three ways on, together and up top: no scrolling past the
+          numbers to reach Settings or a plan. */}
+      <View style={{ flexDirection: "row", gap: space.m }}>
+        <Tile
+          title="History"
+          icon="history"
+          detail={
+            latest
+              ? `Last workout ${shortDay(latest.startedAt)}${liftCount > 0 ? `, ${liftCount} ${liftCount === 1 ? "lift" : "lifts"} tracked` : ""}`
+              : "Every workout and every weight, once you've trained"
+          }
+          onPress={() => router.push("/history")}
+        />
+        <Tile title="Plans" icon="plan" detail={`In use: ${loopName(state, loopInUse(state))}`} onPress={() => setPlansOpen(true)} />
+        <Tile title="Settings" icon="settings" detail="Sound, look, help and backups" onPress={() => router.push("/settings")} />
+      </View>
+
       {log.length > 0 ? <Totals state={state} /> : null}
-
-      {/* One way into History; its own switch picks workouts or lifts. */}
-      <Door
-        title="History"
-        icon="history"
-        detail={
-          latest
-            ? `Last workout ${shortDay(latest.startedAt)}${liftCount > 0 ? ` · ${liftCount} ${liftCount === 1 ? "lift" : "lifts"} tracked` : ""}`
-            : "Every workout and every weight, once you've trained"
-        }
-        onPress={() => router.push("/history")}
-      />
-
 
       {log.length === 0 ? (
         <Card title="Your results" icon="progress">
@@ -88,19 +92,6 @@ export default function ProfileScreen() {
       ) : (
         <News state={state} />
       )}
-
-      <Door
-        title="Plans"
-        icon="plan"
-        detail={loopName(state, loopInUse(state))}
-        onPress={() => setPlansOpen(true)}
-      />
-      <Door
-        title="Settings"
-        icon="settings"
-        detail="Help and backups"
-        onPress={() => router.push("/settings")}
-      />
       <PlansSheet visible={plansOpen} onClose={() => setPlansOpen(false)} />
     </ScrollView>
   );
@@ -277,17 +268,19 @@ function Stat({ value, label, delta }: { value: string; label: string; delta: st
 // ---- the ways in ----
 
 /** A door to History, Plans or Settings: a lump of cream clay that gives when pressed. */
-function Door({ title, detail, icon, onPress }: { title: string; detail: string; icon?: IconName; onPress: () => void }) {
+/** One of the three ways on: a square of cream clay, its icon over its name. What it holds is said to a screen reader. */
+function Tile({ title, detail, icon, onPress }: { title: string; detail: string; icon: IconName; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${detail}`}
       onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: 96,
+        flex: 1,
+        minHeight: 88,
+        alignItems: "center",
         justifyContent: "center",
-        gap: space.xs,
-        paddingHorizontal: space.l,
+        gap: space.s,
         paddingVertical: space.l,
         borderRadius: radii.card,
         borderCurve: "continuous",
@@ -295,12 +288,8 @@ function Door({ title, detail, icon, onPress }: { title: string; detail: string;
         boxShadow: pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump,
       })}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
-        {icon ? <Icon name={icon} size={24} color={colors.text} /> : null}
-        <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.display, ...font.title }}>{title}</Text>
-        <Icon name="open" size={15} color={colors.text} />
-      </View>
-      <Text ui style={{ color: colors.muted, ...font.small }}>{detail}</Text>
+      <Icon name={icon} size={26} color={colors.text} />
+      <Text ui style={{ color: colors.text, ...font.body, fontWeight: "700" }}>{title}</Text>
     </Pressable>
   );
 }
