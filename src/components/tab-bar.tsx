@@ -3,7 +3,6 @@ import { View } from "react-native";
 
 import { TabButton } from "@/components/bottom-bar";
 import type { IconName } from "@/components/icon";
-import { useSession } from "@/store/session";
 
 type Tab = { href: string; label: string; icon: IconName };
 
@@ -17,10 +16,8 @@ const TABS: Tab[] = [
 export function TabButtons() {
   const router = useRouter();
   const pathname = usePathname();
-  // The tabs never rename. With a workout under way, Today carries a dot:
-  // the workout is today's, and running.
-  const { state } = useSession();
-  const going = !!state.active;
+  // The tabs never rename, and carry nothing else: a workout under way is
+  // Today's, and Today opens onto it.
 
   return (
     // One tab list, so a screen reader says "tab, 1 of 3".
@@ -30,7 +27,6 @@ export function TabButtons() {
           key={tab.href}
           icon={tab.icon}
           label={tab.label}
-          live={tab.href === "/" && going}
           // The workout's own screens — its Done among them — belong to Today;
           // Progress and Settings belong to Profile.
           active={

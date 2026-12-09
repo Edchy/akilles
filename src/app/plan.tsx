@@ -54,30 +54,36 @@ export default function PlanScreen() {
       }}
     >
       <View style={{ gap: space.l }}>
-        <View style={{ gap: space.xs }}>
+        {/* "Your plan" over its name, the name one line beside its chevron:
+            the whole of it is the button that changes plan. */}
+        <View style={{ gap: space.s }}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Your plan: ${loopName(state, loopInUse(state))}. Change plan`}
             onPress={() => setPlansOpen(true)}
             hitSlop={8}
-            style={({ pressed }) => ({
-              flexDirection: "row",
-              alignItems: "center",
-              alignSelf: "flex-start",
-              gap: space.s,
-              minHeight: 44,
-              opacity: pressed ? dimmed.pressedText : 1,
-            })}
+            style={({ pressed }) => ({ alignSelf: "flex-start", maxWidth: "100%", gap: space.xxs, opacity: pressed ? dimmed.pressedText : 1 })}
           >
-            <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, ...font.hero }}>
-              {loopName(state, loopInUse(state))}
-            </Text>
-            <Icon name="expand" size={22} color={colors.text} />
+            <Text style={{ color: colors.muted, ...font.small }}>Your plan</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, minHeight: 44 }}>
+              <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                style={{ flexShrink: 1, color: colors.text, fontFamily: fonts.display, ...font.title }}
+              >
+                {loopName(state, loopInUse(state))}
+              </Text>
+              <Icon name="expand" size={22} color={colors.text} />
+            </View>
           </Pressable>
           <Text style={{ color: colors.muted, ...font.body }}>
-            {count === 1
-              ? "Your plan: one workout, done whenever you train. Tap it to change its exercises."
-              : `Your plan: ${count === 0 ? "no" : count} workouts you do in turn, whenever you train. Tap one to change its exercises.`}
+            {count === 0
+              ? "No workouts yet. Add one with +."
+              : count === 1
+                ? "Each time you train, you do this workout."
+                : "Each time you train, you do the next workout on this list."}
           </Text>
         </View>
         <Modules onDragChange={setDragging} />
