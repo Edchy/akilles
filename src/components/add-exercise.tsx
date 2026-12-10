@@ -11,7 +11,7 @@ import { CATEGORY_LABEL, categoriesOf, type Category, type Exercise, type Patter
 import { colourFamily, familyOf, type Family } from "@/data/families";
 import { newId, type EntryPart, type Workout } from "@/data/split";
 import { needsOf, type Gear } from "@/data/kit";
-import { levelsNote } from "@/data/chains";
+import { chainFor, levelsNote } from "@/data/chains";
 import { movementsOf, musclesOf, MOVEMENT_LABEL, MUSCLE_LABEL, bodyAreasOf, BODY_AREA_LABEL, BODY_AREA_MUSCLES, type BodyArea, type Muscle } from "@/data/exercise-tags";
 import { byMovement, filterExercises, GEAR_NAME, hasName } from "@/lib/find-exercise";
 import { fitsKind, kindOf, type WorkoutKind } from "@/data/kinds";
@@ -249,11 +249,14 @@ export function LibraryBrowser({
   const [areas, setAreas] = useState<BodyArea[]>([]);
   const [muscles, setMuscles] = useState<Muscle[]>([]);
   const [equipment, setEquipment] = useState<(Gear | "none")[]>([]);
+  // Skills: every exercise with levels, gathered — the moves you learn.
+  const [skills, setSkills] = useState(false);
   const typed = query.trim();
   const opened = GROUPS.find((g) => g.id === category);
   const narrowed = areas.length > 0 || muscles.length > 0 || equipment.length > 0;
   const filterCount = Number(!!category) + Number(areas.length > 0) + Number(muscles.length > 0) + Number(equipment.length > 0);
-  const list = filterExercises(exercises, { category, areas, muscles, equipment }, typed);
+  const withLevels = exercises.filter((e) => chainFor(e.id));
+  const list = filterExercises(skills ? withLevels : exercises, { category, areas, muscles, equipment }, typed);
   const scope = exercises.filter((e) => !category || categoriesOf(e).includes(category));
   const availableAreas = new Set(scope.flatMap(bodyAreasOf));
   const availableMuscles = new Set(scope.flatMap(musclesOf));
@@ -262,7 +265,7 @@ export function LibraryBrowser({
     (!areas.length || areas.some((area) => BODY_AREA_MUSCLES[area].includes(m))));
   const availableGear = new Set(filterExercises(exercises, { category, areas, muscles }).flatMap((e) => needsOf(e).length ? needsOf(e) : ["none" as const]));
   const toggle = <T,>(values: T[], value: T): T[] => values.includes(value) ? values.filter((x) => x !== value) : [...values, value];
-  const clearFilters = () => { setCategory(undefined); setAreas([]); setMuscles([]); setEquipment([]); };
+  const clearFilters = () => { setCategory(undefined); setSkills(false); setAreas([]); setMuscles([]); setEquipment([]); };
   const changeAreas = (next: BodyArea[]) => {
     setAreas(next);
     setMuscles((selected) => selected.filter((m) => !next.length || next.some((area) => BODY_AREA_MUSCLES[area].includes(m))));
@@ -292,11 +295,19 @@ export function LibraryBrowser({
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   const foundMoves = typed && !category && !narrowed && onMove
     ? moves.filter((m) => words.every((w) => m.name.toLowerCase().includes(w))) : [];
-  const showingList = !!category || !!typed || narrowed;
+  const showingList = skills || !!category || !!typed || narrowed;
 
   return (
     <View style={{ gap: space.l, paddingTop: space.s }}>
-      {opened ? (
+      {skills ? (
+        <>
+          <BackRow label="All movements" onPress={() => setSkills(false)} />
+          <Text style={{ color: colors.text, ...font.title }}>Skills</Text>
+          <Text style={{ color: colors.muted, ...font.body }}>
+            Each has levels, from easiest to hardest. You start on the one you can do, and go up a level when it gets easy.
+          </Text>
+        </>
+      ) : opened ? (
         <>
           <BackRow label="All movements" onPress={() => setCategory(undefined)} />
           <Text style={{ color: colors.text, ...font.title }}>{CATEGORY_LABEL[opened.id]}</Text>
@@ -367,6 +378,14 @@ export function LibraryBrowser({
               <SectionLabel>{suggestedLabel ?? "Suggested"}</SectionLabel>
               <Rows list={suggested} mode={mode} inIt={inIt} onPick={onPick} />
             </View>
+          ) : null}
+          {withLevels.length > 0 ? (
+            <ChoiceRow
+              label="Skills"
+              detail={`${withLevels.length} exercises you learn level by level`}
+              action="forward"
+              onPress={() => setSkills(true)}
+            />
           ) : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.m }}>
             {GROUPS.map((g) => (
