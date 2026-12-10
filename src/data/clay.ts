@@ -259,4 +259,7 @@ export const CLAY: Record<string, ClayStretch> = {
   reverse_tabletop: { frames: [require("../../assets/clay/reverse_tabletop-0.webp")], breath: "steady" },
   block_bridge: { frames: [require("../../assets/clay/block_bridge-0.webp")], breath: "steady" },
   full_bridge: { frames: [require("../../assets/clay/full_bridge-0.webp")], breath: "steady" },
+  crow_prep: { frames: [require("../../assets/clay/crow_prep-0.webp")], breath: "steady" },
+  one_foot_crow: { frames: [require("../../assets/clay/one_foot_crow-0.webp")], breath: "steady" },
+  crow: { frames: [require("../../assets/clay/crow-0.webp")], breath: "steady" },
 };

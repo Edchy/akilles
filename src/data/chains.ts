@@ -279,6 +279,32 @@ const CHAINS: Chain[] = [
       ],
     },
   },
+  {
+    id: "crow",
+    name: "Crow",
+    start: 0,
+    steps: [
+      { exerciseId: "crow_prep", why: "Knees on the backs of your arms, you lean your weight onto your hands with your toes still down: the balance, learnt safely." },
+      { exerciseId: "one_foot_crow", why: "Lean a little further until one foot floats, then the other: half the crow, one side at a time." },
+      { exerciseId: "crow", why: "Both feet up, balanced on your hands: the whole crow, and the first step towards balancing on your hands at all." },
+    ],
+    place: {
+      question: "Squatting with your hands on the floor and your knees on the backs of your arms, can you lean forward and lift both feet, and hold it for 5 seconds?",
+      answers: [
+        {
+          label: "No",
+          then: {
+            question: "Can you lift one foot off the floor that way, and hold it for 3 seconds?",
+            answers: [
+              { label: "Yes", step: 1 },
+              { label: "No", step: 0 },
+            ],
+          },
+        },
+        { label: "Yes", step: 2 },
+      ],
+    },
+  },
 ];
 
 /**

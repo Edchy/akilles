@@ -242,6 +242,15 @@ export const EXERCISES: Exercise[] = [
   { id: "lsit", name: "L-sit", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
     seconds: { from: 5, to: 30, step: 5 }, cue: "Both legs straight out, level with the floor. Shoulders down.",
     aliases: ["l sit", "l-sits", "lsit", "l-sit hold"] },
+  { id: "crow_prep", name: "Crow prep", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 10, to: 30, step: 5 }, cue: "Knees high on the backs of your arms, lean forward, toes stay down.",
+    aliases: ["crow pose prep", "frog stand prep", "bakasana prep", "crow lean"] },
+  { id: "one_foot_crow", name: "One-foot crow", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 3, to: 15, step: 1 }, cue: "Lean until one foot floats, then the other; switch each time.",
+    aliases: ["one leg crow", "single foot crow", "crow pose one foot", "half crow"] },
+  { id: "crow", name: "Crow", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 3, to: 30, step: 1 }, cue: "Both feet up, knees squeezing your arms, eyes just ahead.",
+    aliases: ["crow pose", "bakasana", "kakasana", "crane", "frog stand"] },
   { id: "reverse_tabletop", name: "Reverse tabletop", patterns: ["hinge"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
     seconds: { from: 15, to: 45, step: 5 }, cue: "Hands behind you, hips up until you are flat as a table.",
     aliases: ["reverse table top", "table bridge", "tabletop bridge", "reverse tabletop pose"] },
@@ -619,7 +628,7 @@ export const PPLPPL_IDS = [
 export const HANDSTAND_IDS = ["tripod_knees_elbows", "tripod_headstand", "wall_walk", "wall_handstand", "handstand"];
 
 /** Frozen batch: the L-sit, the bridge and their levels, new in save version 35. */
-export const SKILL_IDS = ["support_hold", "tuck_lsit", "one_leg_lsit", "lsit", "reverse_tabletop", "block_bridge", "full_bridge"];
+export const SKILL_IDS = ["support_hold", "tuck_lsit", "one_leg_lsit", "lsit", "reverse_tabletop", "block_bridge", "full_bridge", "crow_prep", "one_foot_crow", "crow"];
 
 /** Frozen batch: the pistol squat and its steps, new in save version 33. */
 export const PISTOL_IDS = ["assisted_pistol", "rolling_pistol", "balance_pistol", "pistol_squat"];

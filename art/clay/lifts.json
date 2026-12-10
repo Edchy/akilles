@@ -2345,5 +2345,41 @@
   "frames": [
    "a full backbend (wheel) on the mat: palms flat on the mat under the shoulders, fingers pointing toward the feet, arms straight; feet flat and hip width apart, knees bent over the feet; the hips pushed high, the body an even arch like an upside-down U, the head hanging relaxed between the arms, eyes on the floor."
   ]
+ },
+ "crow_prep": {
+  "what": "Crow prep: squatting, knees on the backs of the arms, leaning onto the hands with the toes still down.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "single": 0,
+  "props": "the exercise mat from the equipment sheet, and a small folded grey clay blanket on the mat in front of the hands",
+  "gear": 2,
+  "common": 2,
+  "cast": "rosa",
+  "frames": [
+   "in a deep squat on the mat, feet close together, knees wide; both hands flat on the mat in front of the feet, shoulder-width apart, fingers spread, elbows bent; the knees resting high on the backs of the upper arms; leaning forward so the weight is over the hands, BOTH sets of toes still touching the mat, heels lifted; eyes on the mat just ahead of the hands."
+  ]
+ },
+ "one_foot_crow": {
+  "what": "One-foot crow: balanced on the hands, one foot lifted, the other toes still down.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "single": 0,
+  "props": "the exercise mat from the equipment sheet, and a small folded grey clay blanket on the mat in front of the hands",
+  "gear": 2,
+  "common": 2,
+  "cast": "rosa",
+  "frames": [
+   "balancing on both hands flat on the mat, elbows bent, the knees resting high on the backs of the upper arms; the NEAR foot lifted off the mat, its heel drawn towards the bottom; the FAR foot's toes still lightly touching the mat; leaning forward, back a little rounded, eyes on the mat just ahead of the hands."
+  ]
+ },
+ "crow": {
+  "what": "The crow: balanced on the hands, knees on the backs of the arms, both feet up.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "single": 0,
+  "props": "the exercise mat from the equipment sheet, and a small folded grey clay blanket on the mat in front of the hands",
+  "gear": 2,
+  "common": 2,
+  "cast": "rosa",
+  "frames": [
+   "balancing on both hands flat on the mat, elbows bent and over the wrists, the knees resting high on the backs of the upper arms; BOTH feet lifted off the mat together, heels drawn towards the bottom, toes pointed; the back a little rounded, eyes on the mat just ahead of the hands."
+  ]
  }
 }

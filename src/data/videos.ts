@@ -42,6 +42,7 @@ export const VIDEOS: Record<string, Video> = {
   cobra: { youtube: "YYudWYM5Q9g", channel: "PureGym", seconds: 42 }, // How To Do Cobra Pose
   concentration_curl: { youtube: "llD6MImgqe8", channel: "PureGym", seconds: 22 }, // How To Do Concentration Curls
   couch: { youtube: "yJqGtJscZBs", channel: "The Active Life", seconds: 17 }, // Couch Stretch
+  crow: { youtube: "TJOJH1PS7jw", channel: "Well+Good", seconds: 61 }, // Crow Pose For Beginners | The Right Way
   crunch: { youtube: "NnVhqMQRvmM", channel: "PureGym", seconds: 21 }, // AB EXERCISE - How to do an abdominal crunch (ab crunch)
   db_bench: { youtube: "AduT4Eq-iP0", channel: "PureGym", seconds: 16 }, // How To Do A Dumbbell Bench Press
   db_bent_over_row: { youtube: "6gvmcqr226U", channel: "PureGym", seconds: 16 }, // How To Do A Dumbbell Bent Over Row

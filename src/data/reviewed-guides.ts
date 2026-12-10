@@ -40,6 +40,8 @@ const reviewedSkill = (steps: string[], avoid: string, sources: NonNullable<Guid
 const lifeTimeLsit = { title: "Life Time · How to do the L-sit", url: "https://experiencelife.lifetime.life/article/how-to-do-the-l-sit/" };
 const sweatTabletop = { title: "Sweat · Reverse table top", url: "https://www.sweat.com/exercises/reverse-table-top" };
 const yogaIntlBlocks = { title: "Yoga International · Trouble pressing up into wheel pose? Try this variation", url: "https://yogainternational.com/article/view/wheel-pose-variation/" };
+const yogaIntlCrow = { title: "Yoga International · Crow pose step by step", url: "https://yogainternational.com/article/view/crow-pose-step-by-step" };
+const pelotonCrow = { title: "Peloton · How to do crow pose", url: "https://www.onepeloton.com/blog/crow-pose" };
 const pelotonWheel = { title: "Peloton · How to practice wheel pose", url: "https://www.onepeloton.com/blog/wheel-pose" };
 
 export const REVIEWED_GUIDES: Record<string, Guide> = {
@@ -71,6 +73,27 @@ export const REVIEWED_GUIDES: Record<string, Guide> = {
   ], "Bending the knees as you tire, which turns it back into a tuck. When the knees bend, end the set.",
   [lifeTimeLsit],
   "Legs straight, toes pointed, shoulders down.", ["Hands beside your hips", "Lift both legs", "Hold"]),
+  crow_prep: reviewedSkill([
+    "Put a cushion or folded blanket on the floor in front of you. Squat low, feet close together, knees wide.",
+    "Put your hands flat on the floor shoulder-width apart, fingers spread. Bend your elbows and work your knees high onto the backs of your upper arms.",
+    "Lean forward until your weight is on your hands, toes still on the floor. Hold, squeezing your knees into your arms, then lean back.",
+  ], "Looking down between your hands, which tips you forward. Keep your eyes on the floor just ahead.",
+  [pelotonCrow, yogaIntlCrow],
+  "Knees squeeze the arms; eyes just ahead.", ["Squat, cushion in front", "Knees on your arms", "Lean forward"]),
+  one_foot_crow: reviewedSkill([
+    "Set up as for crow prep: a cushion in front, hands down, knees high on the backs of your arms.",
+    "Lean forward until one foot feels light, then lift it, heel towards your bottom. Hold.",
+    "Put it down, then lift the other. Come down one foot at a time.",
+  ], "Jumping both feet up before you can hold one. Lean further instead; the foot comes up when your weight is over your hands.",
+  [pelotonCrow, yogaIntlCrow],
+  "Lean until a foot floats.", ["Set up", "Lift one foot", "Switch feet"]),
+  crow: reviewedSkill([
+    "Set up as for crow prep: a cushion in front, hands down, knees high on the backs of your arms.",
+    "Lean forward and lift one foot, then the other, heels drawn towards your bottom. Squeeze your knees into your arms and round your back a little.",
+    "Hold for a few breaths, eyes just ahead. Come down by shifting back and putting your feet down one at a time.",
+  ], "Letting the elbows splay out. Keep them in over your wrists, so your knees have a shelf to rest on.",
+  [pelotonCrow, yogaIntlCrow],
+  "Eyes just ahead; back a little round.", ["Set up", "Lift both feet", "Come down one foot at a time"]),
   reverse_tabletop: reviewedSkill([
     "Sit on a mat, knees bent and feet flat. Put your hands on the floor behind your hips, a little wider than your shoulders.",
     "Press through your hands and heels to lift your hips until your body is flat from your chest to your knees, like a table.",

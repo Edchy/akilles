@@ -181,6 +181,10 @@ const NEEDS: Record<string, Gear[]> = {
   tuck_lsit: [],
   one_leg_lsit: [],
   lsit: [],
+  // A mat, and a cushion in front in case you tip: anywhere.
+  crow_prep: [],
+  one_foot_crow: [],
+  crow: [],
   // A mat, two blocks and a wall: anywhere.
   reverse_tabletop: [],
   block_bridge: [],
