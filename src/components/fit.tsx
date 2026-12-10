@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { ScrollView, type StyleProp, type View, type ViewStyle } from "react-native";
+import { ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 
+import { EdgeFade, FADE } from "@/components/edge-fade";
 import { easeOut } from "@/constants/motion";
 
 /**
@@ -49,13 +50,30 @@ export function Fit({
   children,
   contentContainerStyle,
   keyboardShouldPersistTaps,
+  fade,
+  onOver,
 }: {
   children: ReactNode;
   contentContainerStyle?: StyleProp<ViewStyle>;
   keyboardShouldPersistTaps?: "always" | "never" | "handled";
+  /**
+   * The card's colour. When it has to scroll after all, what runs past the
+   * room fades into it at the edge (`EdgeFade`), rather than being cut by a
+   * hard line that looks like a mistake.
+   */
+  fade?: string;
+  /**
+   * How far what it holds runs past its room, 0 when it fits: so the content
+   * can count it against the room it measures for itself, which — inside
+   * here — grows with whatever it holds and so can never say it is short.
+   */
+  onOver?: (px: number) => void;
 }) {
   const [box, setBox] = useState(0);
   const [content, setContent] = useState(0);
+  // Scrolled from the top, and at the very end: which edges fade.
+  const [scrolled, setScrolled] = useState(false);
+  const [atEnd, setAtEnd] = useState(false);
   const over = box > 0 && content > box + 1;
   const ratio = over ? box / content : 1;
   const scrolls = ratio < LEAST;
@@ -78,6 +96,9 @@ export function Fit({
     [target],
   );
   useEffect(() => {
+    if (box > 0 && content > 0) onOver?.(Math.max(0, Math.round(content - box)));
+  }, [box, content, onOver]);
+  useEffect(() => {
     if (box <= 0 || content <= 0) return;
     tall.value = content;
     if (aim.current === null) {
@@ -97,22 +118,33 @@ export function Fit({
     transform: [{ translateY: (-tall.value * (1 - scale.value)) / 2 }, { scale: scale.value }],
   }));
   return (
-    <ScrollView
-      scrollEnabled={scrolls}
-      bounces={false}
-      overScrollMode="never"
-      showsVerticalScrollIndicator={scrolls}
-      keyboardShouldPersistTaps={keyboardShouldPersistTaps}
-      onLayout={(e) => setBox(e.nativeEvent.layout.height)}
-      contentContainerStyle={{ flexGrow: 1 }}
-    >
-      <Animated.View
-        ref={inside}
-        style={[{ flexGrow: 1 }, contentContainerStyle, scrolls ? null : shrunk]}
-        onLayout={(e) => setContent(e.nativeEvent.layout.height)}
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        scrollEnabled={scrolls}
+        bounces={false}
+        overScrollMode="never"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+        onLayout={(e) => setBox(e.nativeEvent.layout.height)}
+        onScroll={(e) => {
+          const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+          setScrolled(contentOffset.y > 2);
+          setAtEnd(contentOffset.y + layoutMeasurement.height >= contentSize.height - 4);
+        }}
+        scrollEventThrottle={32}
+        // Room under the last of it, so it can be scrolled clear of the fade.
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: scrolls && fade ? FADE / 2 : 0 }}
       >
-        <PlaceContext.Provider value={place}>{children}</PlaceContext.Provider>
-      </Animated.View>
-    </ScrollView>
+        <Animated.View
+          ref={inside}
+          style={[{ flexGrow: 1 }, contentContainerStyle, scrolls ? null : shrunk]}
+          onLayout={(e) => setContent(e.nativeEvent.layout.height)}
+        >
+          <PlaceContext.Provider value={place}>{children}</PlaceContext.Provider>
+        </Animated.View>
+      </ScrollView>
+      {scrolls && fade && scrolled ? <EdgeFade color={fade} edge="top" height={FADE / 2} /> : null}
+      {scrolls && fade && !atEnd ? <EdgeFade color={fade} /> : null}
+    </View>
   );
 }

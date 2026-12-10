@@ -151,6 +151,7 @@ test("Today continues a workout you stepped out of, and End commits it", () => {
     if (name === "@/components/mark") return { Mark: "Mark" };
     if (name === "@/components/card-clay") return { ClaySheen: "ClaySheen" };
     if (name === "@/components/place") return { PlaceLine: "PlaceLine" };
+    if (name === "@/components/edge-fade") return { EdgeFade: "EdgeFade", FADE: 64 };
     return load(name);
   };
   const module = { exports: {} };

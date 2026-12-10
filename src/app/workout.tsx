@@ -370,6 +370,8 @@ const SPREAD = { most: 120, weight: 0.3, sets: 0.3, clock: 0.15, under: 0.25 } a
  * give way: the same count is the same size on every card.
  */
 const SQUEEZE_LEAST = 0.55;
+/** How long a card's measurements must hold still before it is laid out by them. */
+const SETTLED_MS = 120;
 
 const LAYOUT = {
   solo: { weight: 52, number: 96, sets: 48, under: 84, underGap: 28 },
@@ -408,7 +410,7 @@ const CIRCLES = {
  * deck's width; let go past `away` of the way, or flicked faster than
  * `flick` points a second, and it goes — sooner, and it comes back.
  */
-const DECK = { side: 14, peek: 10, shrink: 0.045, corner: 14, travel: 0.8, away: 0.28, flick: 600, shade: 0.07 };
+const DECK = { side: 10, peek: 10, shrink: 0.045, corner: 14, travel: 0.8, away: 0.28, flick: 600, shade: 0.07 };
 /** How the deck comes to rest on a card: quick, and without a wobble. */
 const SETTLE = { damping: 26, stiffness: 260, mass: 1 };
 
@@ -1445,15 +1447,29 @@ function StepBody() {
   const root = useRef<View>(null);
   // The card's room and what its lift needs: when the lift outgrows the room,
   // the card draws it tight — and stays tight, so it never jumps back and forth.
-  const [room, setRoom] = useState(0);
+  const [measured, setRoom] = useState(0);
   const [fill, setFill] = useState(0);
+  // How far the card's content runs past the card (see `Fit`). The room is
+  // measured inside what it holds, so it grows with any space given out and
+  // alone would never say it is short: what runs over is taken off it.
+  const [over, setOver] = useState(0);
   const [tightened, setTightened] = useState(false);
   // Room to spare, given back as space between the weight, the circles, the
   // clock and the words under them, rather than left at the foot — up to
   // `SPREAD.most`. What the lift needs on its own is what was measured less
   // what was given, so giving never feeds back into the measuring.
   const [spread, setSpread] = useState(0);
-  const needs = fill - spread;
+  // The room and the need, taken together once the card has been still for
+  // a moment: each is read off a different layout, and one read a frame
+  // before the other — the need under the last spread, the room under the
+  // new one — makes the card change its mind back and forth, or draw tight
+  // for good over a size it never really had.
+  const [settled, setSettled] = useState({ room: 0, needs: 0 });
+  useEffect(() => {
+    const t = setTimeout(() => setSettled({ room: measured - over, needs: fill - spread }), SETTLED_MS);
+    return () => clearTimeout(t);
+  }, [measured, over, fill, spread]);
+  const { room, needs } = settled;
   // How much the gaps and the weight have given way, 1 for not at all.
   const [squeeze, setSqueeze] = useState(1);
   useEffect(() => {
@@ -1649,18 +1665,20 @@ function StepBody() {
           the same size, at the same edges, on every card. Only what is under
           them shrinks to fit. */}
       {item.placing && step ? null : (
-        <View style={{ paddingHorizontal: space.xl, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>
+        <View style={{ paddingHorizontal: space.l, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>
           <LiftTitle family={family} name={p.exercise.name} gear={gearOf(p.exercise) ?? "bodyweight"} onMore={openMenu} style={{ marginTop: TITLE_TOP }} />
         </View>
       )}
 
       <Fit
+        fade={colors.ground}
+        onOver={setOver}
         // On a card it never moves: a pull down opens the workout's track.
         // It fits instead — `LAYOUT.tight` first, then `Fit` draws it smaller.
         // With the number pad up, a tap on a circle or − and + still counts.
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingHorizontal: space.xl,
+          paddingHorizontal: space.l,
           paddingBottom: space.s,
           width: "100%",
           maxWidth: COLUMN,
@@ -2008,7 +2026,7 @@ function Header() {
   if (!active || onCard) return null;
 
   return (
-    <View style={{ paddingTop: insets.top + space.s, paddingHorizontal: space.xl }}>
+    <View style={{ paddingTop: insets.top + space.s, paddingHorizontal: space.l }}>
       <Column>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, height: 32 }}>
           <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
@@ -2629,7 +2647,7 @@ function Conditioning({ item }: { item: Item }) {
   return (
     <View ref={root} style={{ flex: 1, backgroundColor: colors.ground }}>
       <Header />
-      <View style={{ flex: 1, paddingHorizontal: space.xl, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>
+      <View style={{ flex: 1, paddingHorizontal: space.l, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>
         {/* Out of the scrolling area, so it sits where every card's title does. */}
         <LiftTitle family="cardio" name={cardio.name} gear="cardio" onMore={openMenu} style={{ marginTop: TITLE_TOP }}>
           {note ? <View style={{ paddingTop: space.s }}><NoteLine text={note} lines={1} center onPress={() => setNoting(true)} /></View> : null}
@@ -2672,7 +2690,7 @@ function Conditioning({ item }: { item: Item }) {
         </CardioKeyboardArea>
       </View>
 
-      <View style={{ paddingHorizontal: space.xl, paddingBottom: barSpace + space.l }}>
+      <View style={{ paddingHorizontal: space.l, paddingBottom: barSpace + space.l }}>
         {/* No Done: what you entered decides that it's done, and a swipe
             moves on. Once it's in, a quiet line says so — and works as a tap,
             for anyone who doesn't swipe. */}
@@ -2739,7 +2757,7 @@ function Mobility({ item }: { item: Item }) {
 
       {/* The same title row as every card, smaller and higher: the routine
           is the heading, the move on top is what you read, under it. */}
-      <View style={{ paddingHorizontal: space.xl }}>
+      <View style={{ paddingHorizontal: space.l }}>
         <Column>
           <LiftTitle family="mobility" name={routine.name} gear="stretch" size={font.title.fontSize} onMore={tools.length ? openMenu : undefined} style={{ marginTop: TITLE_TOP }}>
             {shown ? (
@@ -3424,7 +3442,7 @@ function MobilityDeck({
   // it says so — and offers another round.
   if ((finished || completed?.every(Boolean)) && !again && moves.length) {
     return (
-      <View style={{ flex: 1, paddingHorizontal: space.xl, paddingTop: space.s, paddingBottom: barSpace + space.l }}>
+      <View style={{ flex: 1, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: barSpace + space.l }}>
         <Column style={{ flex: 1, gap: space.l }}>
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: space.m }}>
             <Icon name="check" size={44} color={colors.text} />
@@ -3670,7 +3688,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
             {picture}
           </View>
 
-          <View style={{ alignItems: "center", gap: space.xxs, paddingHorizontal: space.xxl }}>
+          <View style={{ alignItems: "center", gap: space.xxs, paddingHorizontal: space.xl }}>
             {/* The move's name is up top, under the routine's: here, its side. */}
             {side ? (
               <Text style={{ color: colors.text, fontFamily: turned ? fonts.medium : fonts.italic, fontSize: font.body.fontSize, opacity: turned ? 1 : 0.75 }}>
@@ -3710,7 +3728,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
           <View
             accessible
             accessibilityLabel={`Move ${number} of ${count}${side ? `, ${side.toLowerCase()}` : ""}`}
-            style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.m, paddingHorizontal: space.xl }}
+            style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.m, paddingHorizontal: space.l }}
           >
             {side ? (
               <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.lead, opacity: turned ? 1 : 0.75 }}>
@@ -3752,7 +3770,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
       )}
       {/* Back and on, always at the foot, with where you are between: the
           clock still moves on by itself when a move is done. */}
-      <View style={{ marginTop: space.s, paddingHorizontal: space.xl, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+      <View style={{ marginTop: space.s, paddingHorizontal: space.l, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <MoveArrow icon="previous" label="Previous move" onPress={onBack} />
         <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.body, fontVariant: ["tabular-nums"] }}>
           {number} of {count}
@@ -5112,7 +5130,7 @@ function EndCard({ left, nothing, quip, facts, ups, onFinish }: {
   const items = state.active?.items ?? [];
   const headline = nothing ? "Nothing done yet" : left.length > 0 ? `${left.length} not done` : "Done";
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground, paddingHorizontal: space.xl, paddingTop: space.xxl, paddingBottom: space.xl }}>
+    <View style={{ flex: 1, backgroundColor: colors.ground, paddingHorizontal: space.l, paddingTop: space.xxl, paddingBottom: space.xl }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: space.xl, paddingBottom: space.m }} showsVerticalScrollIndicator={false}>
         <View style={{ gap: space.s }}>
           <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" }}>

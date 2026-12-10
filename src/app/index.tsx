@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { Button } from "@/components/buttons";
+import { EdgeFade, FADE } from "@/components/edge-fade";
 import { memo, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -17,7 +18,6 @@ import { Mark } from "@/components/mark";
 import { Column, COLUMN } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { CLAY_LOOK, CLAY_TONE, colors, fonts, mix, radii, font, space, stroke } from "@/constants/theme";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import type { Family } from "@/data/families";
 import type { Workout } from "@/data/split";
 import { TODAY_LINES, fillLine, pickLine, type TodayMood } from "@/data/voice";
@@ -488,36 +488,11 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         ) : null}
       </ScrollView>
       {/* More below: the list fades into the card's foot, rather than being cut by its edge. */}
-      {overflows && !atFoot ? <FootFade color={CLAY_TONE[family].card} /> : null}
+      {overflows && !atFoot ? <EdgeFade color={CLAY_TONE[family].card} /> : null}
       </View>
     </View>
   );
 });
-
-/**
- * How tall the fade at the foot of a long list is: the fade itself, then a
- * solid band, so the list ends with clear room above the card's round foot.
- */
-const FADE = 64;
-/** Where the fade turns solid: the last quarter is the card's own colour. */
-const FADE_SOLID = 0.75;
-
-/** A list's foot, fading out into the card's colour. Never takes a touch. */
-function FootFade({ color }: { color: string }) {
-  return (
-    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: FADE }}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id="foot-fade" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={color} stopOpacity={0} />
-            <Stop offset={FADE_SOLID} stopColor={color} stopOpacity={1} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#foot-fade)" />
-      </Svg>
-    </View>
-  );
-}
 
 /** Explain why exercises are left out with the equipment available. */
 function missingLine(slots: string[]): string {

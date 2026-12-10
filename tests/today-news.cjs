@@ -115,6 +115,7 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
     if (name === "@/components/mark") return { Mark: "Mark" };
     if (name === "@/components/icon") return { Icon: "Icon" };
     if (name === "@/components/card-clay") return { ClaySheen: "ClaySheen" };
+    if (name === "@/components/edge-fade") return { EdgeFade: "EdgeFade", FADE: 64 };
     if (name === "@/components/easy-week") return { EasyWeek: "EasyWeek", easyWeekShowing: () => false };
     if (name === "@/components/growth-offer") return { GrowthOffer: "GrowthOffer" };
     if (name === "@/lib/use-reduce-motion") return { useReduceMotion: () => true };
