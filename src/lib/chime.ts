@@ -63,7 +63,6 @@ const LENGTH: Record<Cue, number> = { start: 1800, end: 2200, finish: 3200, rest
 const QUIET_MS = 3000;
 
 const players: Record<string, AudioPlayer> = {};
-let ready = false;
 /** When the sound playing now has rung out, and the timer that lets go then. */
 let until = 0;
 let release: ReturnType<typeof setTimeout> | undefined;
@@ -140,6 +139,7 @@ let warmed = false;
 
 export function warm() {
   warmWanted = true;
+  audioMode();
   if (warmed) return;
   if (soundLevel() === "off") return logSound("warm: waiting", "sound is off; loads when it is turned on");
   warmed = true;
@@ -212,6 +212,22 @@ const LATE_MS = 1000;
 const pending = new Map<string, () => void>();
 
 /**
+ * Plays in silent mode and lowers other audio (Spotify) while a line plays.
+ * Set once, as a workout opens (`warm`), long before its first line: set by
+ * that first line itself, it could take too late, and the line went out
+ * under the music.
+ */
+let moding = false;
+function audioMode() {
+  if (moding) return;
+  moding = true;
+  logSound("audio mode", "plays in silent mode, lowers other audio");
+  setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers" }).catch((e) =>
+    logSound("audio mode: failed", String(e)),
+  );
+}
+
+/**
  * Each player leaves the audio to us (`keepAudioSessionActive`). Left to
  * itself, expo-audio turns the audio off a tenth of a second after any
  * player stops or finishes, unless something is already playing: the music
@@ -226,15 +242,9 @@ function playerFor(id: string, source: number): AudioPlayer {
 function play(id: string, source: number, ms: number) {
   if (soundLevel() === "off") return;
   try {
-    if (!ready) {
-      ready = true;
-      logSound("audio mode", "plays in silent mode, lowers other audio");
-      setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers" }).catch((e) =>
-        logSound("audio mode: failed", String(e)),
-      );
-    }
     const player = playerFor(id, source);
     pending.get(id)?.();
+    audioMode();
     if (player.isLoaded) return start(id, player, ms);
     // Not loaded yet: wait a moment for it, and only then lower the music.
     logSound("waiting to load", name(id));

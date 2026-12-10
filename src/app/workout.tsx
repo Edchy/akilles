@@ -346,6 +346,8 @@ function StepsSheet({ visible, chain, at, onClose, onStep }: {
  * in the middle of the card (18 November 2026, to try). `UNIT_ROOM` is the
  * height it adds under the number. `false` puts it back on the baseline.
  */
+/** How long after the last tap on a circle the form reminder waits. */
+const FORM_LINE_AFTER_MS = 1000;
 const UNIT_BELOW = true;
 const UNIT_ROOM = 40;
 
@@ -512,20 +514,24 @@ function Deck() {
   const target = lifting ? currentPrescription(state)?.reps : undefined;
   const cardDone = !!onCard && cardMark(state, top) === "done";
 
-  // Arriving on a lift, before its first set: one spoken reminder of how
-  // every rep goes, taking turns (data/spoken.ts). Once a card a session,
-  // only with the voice on, and never over a stretch's own voice.
+  // After a lift's first set: one spoken reminder of how every rep goes,
+  // taking turns (data/spoken.ts). Not on arriving: it came before you had
+  // started, over your music. A second after the last tap on a circle, so a
+  // number tapped down again first settles; each tap starts the second
+  // again. Once a card a session, only with the voice on, and never when
+  // that set was the last (the verdict on the lift speaks then).
   const spoken = useRef({ cards: new Set<string>(), next: 0 });
-  const fresh = titled && !onCard.logged.some((r) => r !== null);
+  const begun = titled && onCard.logged.some((r) => r !== null) && onCard.logged.some((r) => r === null);
+  const circles = titled ? onCard.logged.join() : "";
   useEffect(() => {
-    if (!fresh || !onCard || spoken.current.cards.has(onCard.id)) return;
+    if (!begun || !onCard || spoken.current.cards.has(onCard.id)) return;
     const timer = setTimeout(() => {
       spoken.current.cards.add(onCard.id);
       const line = FORM_LINES[spoken.current.next % FORM_LINES.length];
       if (say(line)) spoken.current.next += 1;
-    }, 700);
+    }, FORM_LINE_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [fresh, onCard]);
+  }, [begun, onCard, circles]);
 
   const tip = firstUnseen(state, [
     lifting && target !== undefined && onCard.logged.some((r) => r !== null && r < target) && "short",
