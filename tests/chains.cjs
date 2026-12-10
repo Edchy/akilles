@@ -178,11 +178,11 @@ test("a ladder on an exercise you already do places you by your history, and nev
   assert.equal(item.placing, undefined);
 });
 
-test("the L-sit, the bridge and the crow: skills with levels, each with a picture and a guide", () => {
+test("the L-sit, the bridge, the crow, the front lever and the muscle-up: skills with levels, each with a picture and a guide", () => {
   const chains = load("@/data/chains");
   const exercises = load("@/data/exercises");
   const { REVIEWED_GUIDES } = load("@/data/reviewed-guides");
-  for (const [id, levels] of [["lsit", 4], ["full_bridge", 4], ["crow", 3]]) {
+  for (const [id, levels] of [["lsit", 4], ["full_bridge", 4], ["crow", 3], ["front_lever", 4], ["muscle_up", 4]]) {
     const chain = chains.chainFor(id);
     assert.equal(chain.steps.length, levels);
     assert.equal(chain.steps[chain.steps.length - 1].exerciseId, id);

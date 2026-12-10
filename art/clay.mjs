@@ -261,6 +261,10 @@ if (breathArg) {
   // some moves are far easier to show than to say. Always the last image attached.
   const ref = spec.refs?.[n] ? join(dir, spec.refs[n]) : undefined;
   if (ref && !existsSync(ref)) throw new Error(`${id}: no reference at ${ref}`);
+  // A level of a skill drawn to match a sibling already made (spec.like, a lift id):
+  // the same person, props, camera and scale, so a ladder reads as one set.
+  const like = !edit && spec.like ? join(dir, castId ? `${spec.like}@${castId}-0.png` : `${spec.like}-0.png`) : undefined;
+  if (like && !existsSync(like)) throw new Error(`${id}: draw ${spec.like} first, it is the picture this one matches`);
   prompt = ask(
     `Generate one picture for an exercise app's ${lift ? "lifting" : "stretch"} guide.\n\n` +
       `THE CHARACTER\n${figure}\nThe first attached image is this character's sheet: draw exactly` +
@@ -281,6 +285,12 @@ if (breathArg) {
       (lift && !edit
         ? `The second attached image is the equipment sheet: any equipment in the` +
           " picture is copied exactly from it, its clay, colours, shape and size against the figure.\n"
+        : "") +
+      (like
+        ? `The ${ref ? "second-to-last" : "LAST"} attached image is another level of this same skill, already made` +
+          " with this same character. Match it exactly: the same person, face, hair, clothes, body proportions and" +
+          " clay; the same props in the same places; the same camera, framing, scale and light. Only the pose" +
+          " changes, to the one below.\n"
         : "") +
       (ref
         ? "The LAST attached image is a photo of a real person in this exact moment. Use it ONLY" +
@@ -303,7 +313,7 @@ if (breathArg) {
       `THE PICTURE\n${PICTURE}${spec.props && spec.props !== "none" ? ` The only props: ${spec.props}.` : ""}`,
   );
   // The second moment copies the first, equipment and all: a third picture only pulls it about.
-  images = [sheet, ...(edit ? [first] : lift ? [gear] : []), ...(ref ? [ref] : [])];
+  images = [sheet, ...(edit ? [first] : lift ? [gear] : []), ...(like ? [like] : []), ...(ref ? [ref] : [])];
   out = named(n);
 }
 

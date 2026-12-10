@@ -12,6 +12,7 @@
 export type Video = { youtube: string; channel: string; seconds: number };
 
 export const VIDEOS: Record<string, Video> = {
+  adv_tuck_front_lever: { youtube: "foJ5wVhF7hc", channel: "Calixpert", seconds: 37 }, // How To Do Advanced Tuck Front Lever
   arm_circles: { youtube: "9pEYwmufn48", channel: "Rehab My Patient", seconds: 44 }, // Pilates: Arm circles
   arnold_press: { youtube: "jeJttN2EWCo", channel: "PureGym", seconds: 24 }, // How To Do The Arnold Press
   back_ext: { youtube: "Fs0tvAX-wVY", channel: "The Active Life", seconds: 52 }, // Performance Care Movement Demo -  GHD Back Extension
@@ -35,6 +36,7 @@ export const VIDEOS: Record<string, Video> = {
   calf_wall: { youtube: "8PQleXdrnXg", channel: "Rehab My Patient", seconds: 39 }, // An amazing way to stretch your calf muscles
   cat_cow: { youtube: "CE_5RWjFA3Q", channel: "PureGym", seconds: 52 }, // How To Do Cat Cow Stretch
   chest_supported_row: { youtube: "F5a1-IlwJdE", channel: "The Active Life", seconds: 22 }, // Chest Supported Dumbbell Row
+  chest_to_bar: { youtube: "tITm7RLfQUY", channel: "TrainFTW", seconds: 64 }, // Chest to Bar Pull Up Progression (5 Step)
   childs_pose: { youtube: "zauSHHqcfGM", channel: "The Active Life", seconds: 23 }, // Childs Pose
   chinup: { youtube: "w-jVwUyIZqM", channel: "The Active Life", seconds: 20 }, // Toe Assisted Chin Up
   close_grip_bench: { youtube: "DzA2xZhDGeo", channel: "PureGym", seconds: 16 }, // How To Do A Close Grip Barbell Bench Press
@@ -100,8 +102,11 @@ export const VIDEOS: Record<string, Video> = {
   machine_chest: { youtube: "sqNwDkUU_Ps", channel: "PureGym", seconds: 61 }, // How To Use The Chest Press Machine
   machine_row: { youtube: "TeFo51Q_Nsc", channel: "PureGym", seconds: 61 }, // How To Use The Seated Row Machine
   machine_shoulder: { youtube: "TnhIyp4kmO8", channel: "PureGym", seconds: 55 }, // How To Use The Shoulder Press Machine
+  muscle_up: { youtube: "lbEl3yg4YWA", channel: "Pierre Dalati", seconds: 40 }, // How To Do A Muscle Up
+  negative_muscle_up: { youtube: "WKf1PfMqfmU", channel: "Tom Morrison", seconds: 32 }, // Muscle Up Progression 5: The negative muscle up
   nordic_curl: { youtube: "Wo746janD2E", channel: "PureGym", seconds: 11 }, // How To Do Nordic Curls
   ohp: { youtube: "-5MmFTKLC-0", channel: "PureGym", seconds: 44 }, // How To Perfect The Overhead Press
+  one_leg_front_lever: { youtube: "I3VzDLjDU5U", channel: "calisthenicsCOM", seconds: 12 }, // One Leg Front Lever
   one_leg_lsit: { youtube: "Cfb5JgiMiwg", channel: "Calixpert", seconds: 71 }, // How To Do One Leg L-sit Hold
   overhead_ext: { youtube: "9wxRhONFsRA", channel: "PureGym", seconds: 21 }, // How To Do An Overhead Tricep Extension
   pallof_press: { youtube: "HXrLaqNIkTs", channel: "PureGym", seconds: 11 }, // How To Do A Pallof Press
@@ -131,10 +136,12 @@ export const VIDEOS: Record<string, Video> = {
   split_squat: { youtube: "rlvpaDkc76g", channel: "PureGym", seconds: 26 }, // How To Do A Split Squat
   step_up: { youtube: "DxUNi119Qzs", channel: "PureGym", seconds: 16 }, // How To Do A Dumbbell Step Up
   straight_arm_pulldown: { youtube: "ey9Fv3FGrRg", channel: "PureGym", seconds: 11 }, // How To Do Straight Arm Lat Pulldowns
+  straight_bar_dip: { youtube: "gTyaLS1Xwh4", channel: "Testosterone Nation", seconds: 16 }, // Straight Bar Dips
   sumo_deadlift: { youtube: "JbY72Him34Q", channel: "PureGym", seconds: 60 }, // How To Correctly Perform A Sumo Deadlift
   support_hold: { youtube: "vVybJ3hTpFw", channel: "Calixpert", seconds: 52 }, // How To Do L sit Support Hold
   tbar_row: { youtube: "hYo72r8Ivso", channel: "PureGym", seconds: 11 }, // How To Do T Bar Rows (Landmine Rows)
   thread_needle: { youtube: "Inlria8Vi8k", channel: "Rehab My Patient", seconds: 58 }, // Thread the Needle Exercise
+  tuck_front_lever: { youtube: "BQXsRxfYOUQ", channel: "Chalk Fitness", seconds: 29 }, // How to Perform the Tuck Front Lever Hold
   tuck_lsit: { youtube: "fEQg1Tr6LN4", channel: "Calixpert", seconds: 55 }, // How To Do Tuck L sit Hold
   upright_row: { youtube: "PrAgNTAWGPY", channel: "The Active Life", seconds: 33 }, // Performance Care - Upright Row - Movement Demo
   walking_lunge: { youtube: "mAgbXQdd4LM", channel: "PureGym", seconds: 15 }, // How To Do Walking Lunges

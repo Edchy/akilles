@@ -232,7 +232,7 @@ const CHAINS: Chain[] = [
     steps: [
       { exerciseId: "support_hold", why: "Arms straight, shoulders pushed down: you hold yourself up with your hips off the floor. Every L-sit starts here." },
       { exerciseId: "tuck_lsit", why: "The same hold with your knees pulled to your chest and your feet off the floor." },
-      { exerciseId: "one_leg_lsit", why: "One leg straight out in front, the other still tucked. Switch legs each set." },
+      { exerciseId: "one_leg_lsit", why: "One leg straight out in front, the other foot resting on the floor: half the L-sit. Switch legs each set." },
       { exerciseId: "lsit", why: "Both legs straight out, level with the floor: the whole L-sit." },
     ],
     place: {
@@ -302,6 +302,69 @@ const CHAINS: Chain[] = [
           },
         },
         { label: "Yes", step: 2 },
+      ],
+    },
+  },
+  {
+    id: "front_lever",
+    name: "Front lever",
+    start: 0,
+    steps: [
+      { exerciseId: "tuck_front_lever", why: "Hanging with straight arms, knees pulled to your chest, back level with the floor: the lever, made small." },
+      { exerciseId: "adv_tuck_front_lever", why: "The same, with your back flat and your thighs pushed out: much longer, much harder." },
+      { exerciseId: "one_leg_front_lever", why: "One leg straight out in line with your back, the other still tucked: half the lever." },
+      { exerciseId: "front_lever", why: "Your whole body straight and level under the bar. This one takes months; every level counts." },
+    ],
+    place: {
+      question: "Hanging from a bar with straight arms, can you pull your knees to your chest and tip back until your back is level with the floor, and hold it for 10 seconds?",
+      answers: [
+        { label: "No", step: 0 },
+        {
+          label: "Yes",
+          then: {
+            question: "Can you hold it with your back flat, not rounded, for 10 seconds?",
+            answers: [
+              { label: "No", step: 0 },
+              { label: "Yes", step: 1 },
+            ],
+          },
+        },
+      ],
+    },
+  },
+  {
+    id: "muscle_up",
+    name: "Muscle-up",
+    start: 0,
+    steps: [
+      { exerciseId: "chest_to_bar", why: "Pulling until your chest touches the bar: the height a muscle-up needs to get over it." },
+      { exerciseId: "straight_bar_dip", why: "Dips on top of a single bar: the second half of the muscle-up, on its own." },
+      { exerciseId: "negative_muscle_up", why: "Lowering slowly from on top of the bar to a hang: the whole path, the easy way round." },
+      { exerciseId: "muscle_up", why: "From a hang to on top of the bar in one move." },
+    ],
+    place: {
+      question: "Can you do 5 pull-ups where your chest touches the bar?",
+      answers: [
+        { label: "No", step: 0 },
+        {
+          label: "Yes",
+          then: {
+            question: "On top of a single bar with straight arms, can you do 5 dips?",
+            answers: [
+              { label: "No", step: 1 },
+              {
+                label: "Yes",
+                then: {
+                  question: "Can you do a muscle-up, from a hang to on top of the bar?",
+                  answers: [
+                    { label: "No", step: 2 },
+                    { label: "Yes", step: 3 },
+                  ],
+                },
+              },
+            ],
+          },
+        },
       ],
     },
   },

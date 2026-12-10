@@ -42,6 +42,9 @@ const sweatTabletop = { title: "Sweat · Reverse table top", url: "https://www.s
 const yogaIntlBlocks = { title: "Yoga International · Trouble pressing up into wheel pose? Try this variation", url: "https://yogainternational.com/article/view/wheel-pose-variation/" };
 const yogaIntlCrow = { title: "Yoga International · Crow pose step by step", url: "https://yogainternational.com/article/view/crow-pose-step-by-step" };
 const pelotonCrow = { title: "Peloton · How to do crow pose", url: "https://www.onepeloton.com/blog/crow-pose" };
+const breakingLever = { title: "Breaking Muscle · How to build up to the front lever", url: "https://breakingmuscle.com/fitness/how-to-build-up-to-the-front-lever" };
+const antranikHolds = { title: "Antranik · Progression exercises for static holds", url: "https://antranik.org/progression-exercises-for-static-holds/" };
+const gymsharkMuscleUp = { title: "Gymshark · How to do a muscle-up", url: "https://www.gymshark.com/blog/article/how-to-do-a-muscle-up" };
 const pelotonWheel = { title: "Peloton · How to practice wheel pose", url: "https://www.onepeloton.com/blog/wheel-pose" };
 
 export const REVIEWED_GUIDES: Record<string, Guide> = {
@@ -60,12 +63,12 @@ export const REVIEWED_GUIDES: Record<string, Guide> = {
   [lifeTimeLsit],
   "Arms straight, knees to the chest.", ["Hands beside your hips", "Press up, knees in", "Hold"]),
   one_leg_lsit: reviewedSkill([
-    "Press up into a tuck L-sit: straight arms, shoulders down, knees to your chest.",
-    "Straighten one leg out in front of you, toes pointed, as far as you can. Keep the other knee tucked.",
+    "Set up as for the support hold: hands on two blocks or chairs beside your hips.",
+    "Press up through straight arms, shoulders down. Lift one leg straight out in front, toes pointed; let the other knee bend and rest that foot lightly on the floor.",
     "Hold, then lower down. Next set, the other leg out.",
-  ], "Letting the hips sag behind the hands as the leg goes out. Keep your hips under your shoulders.",
+  ], "Leaning back to get the leg up. Keep your hips under your shoulders and the resting foot light.",
   [lifeTimeLsit],
-  "One leg out, toes pointed.", ["Tuck up", "One leg out", "Hold, then switch"]),
+  "One leg out, the other foot resting.", ["Hands beside your hips", "One leg out", "Hold, then switch"]),
   lsit: reviewedSkill([
     "Sit with your hands on two blocks or chairs beside your hips, legs straight out in front.",
     "Arms straight, press down to lift your hips, and lift both straight legs until they hover level with the floor, toes pointed.",
@@ -73,6 +76,62 @@ export const REVIEWED_GUIDES: Record<string, Guide> = {
   ], "Bending the knees as you tire, which turns it back into a tuck. When the knees bend, end the set.",
   [lifeTimeLsit],
   "Legs straight, toes pointed, shoulders down.", ["Hands beside your hips", "Lift both legs", "Hold"]),
+  tuck_front_lever: reviewedSkill([
+    "Hang from a secure bar with an overhand grip about shoulder width, arms straight.",
+    "Pull your shoulder blades down, then pull your knees to your chest and tip back, rounding into a ball, until your back is level with the floor.",
+    "Hold, arms straight, pushing the bar down towards your hips. Lower your feet to come out.",
+  ], "Bending the arms to help. They stay straight; the pull comes from pressing the bar down.",
+  [breakingLever, antranikHolds],
+  "Arms straight; press the bar down.", ["Hang", "Knees in, tip back", "Hold"]),
+  adv_tuck_front_lever: reviewedSkill([
+    "Get into the tuck front lever.",
+    "Flatten your back and squeeze your shoulder blades back, then push your knees away until your thighs are at a right angle to your back.",
+    "Hold with your back level and flat, then tuck in again to come out.",
+  ], "Letting the back round again as you tire. When it rounds, the hold is over.",
+  [breakingLever, antranikHolds],
+  "Back flat and level.", ["Tuck", "Flatten your back", "Hold"]),
+  one_leg_front_lever: reviewedSkill([
+    "Get into the advanced tuck front lever.",
+    "Straighten one leg until it is in line with your back and hips; keep the other tucked.",
+    "Hold, then tuck in to come out. Use the other leg next set.",
+  ], "Letting the hips drop below the line. Shoulders, hips and the straight leg stay in one line.",
+  [breakingLever, antranikHolds],
+  "One line, shoulders to foot.", ["Advanced tuck", "One leg out", "Hold, switch legs"]),
+  front_lever: reviewedSkill([
+    "Get into the one-leg front lever.",
+    "Straighten the other leg to meet it, so your body is straight from shoulders to feet and level with the floor.",
+    "Hold, pulling the bar down hard with straight arms. Tuck your knees in to come out.",
+  ], "Bending at the hips to make it easier. If the hips bend, go back to one leg.",
+  [breakingLever, antranikHolds],
+  "Pull the bar down; whole body level.", ["One leg", "Both legs out", "Hold"]),
+  chest_to_bar: reviewedSkill([
+    "Hang from the bar with an overhand grip a little wider than your shoulders.",
+    "Pull your shoulder blades down first, then drive your elbows down and back until your chest touches the bar.",
+    "Lower under control all the way to a straight-arm hang, then repeat.",
+  ], "Stopping when your chin clears the bar. Keep pulling until your chest gets there.",
+  [gymsharkMuscleUp],
+  "Elbows down and back.", ["Hang", "Pull to your chest", "Lower to a full hang"]),
+  straight_bar_dip: reviewedSkill([
+    "Get on top of the bar with straight arms, hands about shoulder width, the bar at your hips. Use a step or a low bar.",
+    "Lean a little forward and bend your elbows, lowering your chest towards the bar, only as low as you can control.",
+    "Press back up until your arms are straight, then repeat.",
+  ], "Letting the elbows flare out wide. Keep them pointing back.",
+  [gymsharkMuscleUp],
+  "Lean forward a little; elbows back.", ["On top of the bar", "Dip", "Press up"]),
+  negative_muscle_up: reviewedSkill([
+    "Use a step or a jump to get on top of the bar with straight arms, the bar at your hips.",
+    "Lower slowly, taking three to five seconds: bend into a dip, then let your chest pass back below the bar.",
+    "Keep lowering under control until you hang with straight arms. Step back up and repeat.",
+  ], "Dropping through the moment your chest goes under the bar. Slow down there most.",
+  [gymsharkMuscleUp],
+  "Three to five seconds, all the way down.", ["On top of the bar", "Dip and lower", "To a full hang"]),
+  muscle_up: reviewedSkill([
+    "Hang from the bar with an overhand grip, about shoulder width.",
+    "Pull hard towards your hips, not straight up, and as your chest reaches the bar, lean over it and bring your elbows round on top.",
+    "Press up until your arms are straight. Lower under control to a hang.",
+  ], "Pulling straight up and getting stuck under the bar. Pull towards your hips and around it.",
+  [gymsharkMuscleUp],
+  "Pull around the bar, not up it.", ["Hang", "Pull and lean over", "Press out"]),
   crow_prep: reviewedSkill([
     "Put a cushion or folded blanket on the floor in front of you. Squat low, feet close together, knees wide.",
     "Put your hands flat on the floor shoulder-width apart, fingers spread. Bend your elbows and work your knees high onto the backs of your upper arms.",

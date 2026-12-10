@@ -2272,6 +2272,9 @@
   "cast": "kofi",
   "frames": [
    "sitting on the mat, legs straight out in front with the heels resting on the mat, one hand flat on each yoga block beside the hips; arms straight and locked, shoulders pushed down away from the ears, the bottom lifted just off the mat, chest up, looking ahead."
+  ],
+  "refs": [
+   "refs/skills/support_hold.jpg"
   ]
  },
  "tuck_lsit": {
@@ -2283,11 +2286,15 @@
   "common": 2,
   "cast": "kofi",
   "frames": [
-   "held up off the mat on straight locked arms, one hand flat on each yoga block beside the hips, shoulders pushed down; both knees pulled in tight to the chest, both feet off the mat, the bottom just above the mat, chest up, looking ahead."
-  ]
+   "held up off the mat on straight locked arms, one hand flat on each yoga block beside the hips, shoulders pushed down; both knees pulled up high towards the chest, thighs pointing up and forward, shins hanging roughly straight down, both feet clearly off the mat; the bottom just above the mat between the blocks, chest up, looking ahead."
+  ],
+  "refs": [
+   "refs/skills/tuck_lsit.jpg"
+  ],
+  "like": "support_hold"
  },
  "one_leg_lsit": {
-  "what": "The one-leg L-sit: held up on straight arms, one leg straight out, the other tucked.",
+  "what": "The one-leg L-sit: held up on straight arms, one leg straight out, the other foot resting on the mat.",
   "view": "Seen exactly from the side, the figure facing right.",
   "single": 0,
   "props": "two black clay yoga blocks, one either side of the hips, on the exercise mat from the equipment sheet",
@@ -2295,8 +2302,12 @@
   "common": 2,
   "cast": "kofi",
   "frames": [
-   "held up off the mat on straight locked arms, one hand flat on each yoga block beside the hips, shoulders pushed down; the near leg straight out in front level with the floor, toes pointed; the far knee pulled in to the chest, its foot off the mat; chest up, looking ahead."
-  ]
+   "held up on straight locked arms, one hand flat on each yoga block beside the hips, shoulders pushed down, the bottom just above the mat; the NEAR leg straight out in front, level with the floor, toes pointed; the FAR leg relaxed with the knee bent and its foot resting lightly on the mat, taking a little of the weight; chest up, looking ahead."
+  ],
+  "refs": [
+   "refs/skills/one_leg_lsit.jpg"
+  ],
+  "like": "support_hold"
  },
  "lsit": {
   "what": "The L-sit: held up on straight arms, both legs straight out level with the floor.",
@@ -2308,7 +2319,11 @@
   "cast": "kofi",
   "frames": [
    "held up off the mat on straight locked arms, one hand flat on each yoga block beside the hips, shoulders pushed down; both legs straight together, out in front, level with the floor, toes pointed, the body an L shape; chest up, looking ahead."
-  ]
+  ],
+  "refs": [
+   "refs/skills/West_Point_male_gymnast_L-sit.jpg"
+  ],
+  "like": "support_hold"
  },
  "reverse_tabletop": {
   "what": "The reverse tabletop: hands behind, hips lifted until flat as a table.",
@@ -2320,7 +2335,11 @@
   "cast": "noor",
   "frames": [
    "face up, hands flat on the mat behind the shoulders, fingers pointing toward the feet, arms straight; knees bent at a right angle with the feet flat on the mat, knees over the ankles; hips lifted so the chest, belly and thighs make one flat level line like a table top; the head in line, eyes up to the ceiling."
-  ]
+  ],
+  "refs": [
+   "refs/skills/tabletop.jpg"
+  ],
+  "like": "full_bridge"
  },
  "block_bridge": {
   "what": "The bridge on blocks: a full bridge with the hands on yoga blocks angled against a wall.",
@@ -2331,8 +2350,12 @@
   "common": 2,
   "cast": "noor",
   "frames": [
-   "a backbend (wheel) with the head toward the wall: both palms on the yoga blocks angled against the bottom of the wall, arms straight; feet flat on the mat further from the wall, knees bent over the feet; the hips pushed high, the body an even arch like an upside-down U, the head hanging relaxed between the arms."
-  ]
+   "the same backbend (wheel), the BELLY FACING THE CEILING, but with the hands on the two yoga blocks angled against the bottom of the wall at the left, so the hands are higher and the arch is gentler; arms straight; feet flat on the mat, knees bent over the feet; the body the same size and proportions as in the matched picture, NOT stretched longer; the head hangs down between the arms, UPSIDE DOWN, the face towards the hands looking at the floor just past the fingertips; the ponytail hangs straight down towards the floor. "
+  ],
+  "refs": [
+   "refs/skills/wheel.jpg"
+  ],
+  "like": "full_bridge"
  },
  "full_bridge": {
   "what": "The full bridge (wheel): an arch pushed up from the floor on straight arms.",
@@ -2343,7 +2366,10 @@
   "common": 2,
   "cast": "noor",
   "frames": [
-   "a full backbend (wheel) on the mat: palms flat on the mat under the shoulders, fingers pointing toward the feet, arms straight; feet flat and hip width apart, knees bent over the feet; the hips pushed high, the body an even arch like an upside-down U, the head hanging relaxed between the arms, eyes on the floor."
+   "a full backbend (wheel) on the mat, the BELLY FACING THE CEILING: palms flat on the mat beside the head, fingers pointing toward the feet, arms straight; feet flat and hip width apart, knees bent over the feet; the hips pushed highest, the body one even arch like an upside-down U, normal body proportions; the head hangs down between the arms, UPSIDE DOWN, the face towards the hands looking at the floor just past the fingertips; the ponytail hangs straight down towards the floor. "
+  ],
+  "refs": [
+   "refs/skills/wheel.jpg"
   ]
  },
  "crow_prep": {
@@ -2380,6 +2406,122 @@
   "cast": "rosa",
   "frames": [
    "balancing on both hands flat on the mat, elbows bent and over the wrists, the knees resting high on the backs of the upper arms; BOTH feet lifted off the mat together, heels drawn towards the bottom, toes pointed; the back a little rounded, eyes on the mat just ahead of the hands."
+  ]
+ },
+ "tuck_front_lever": {
+  "what": "The tuck front lever: hanging with straight arms, tucked into a ball, back level with the floor.",
+  "view": "The camera of the reference photo: from the side and a little in front, the pull-up station seen at an angle.",
+  "single": 0,
+  "props": "the pull-up station from the equipment sheet",
+  "gear": 2,
+  "common": 1,
+  "cast": "kenji",
+  "frames": [
+   "hanging from the bar with both hands, ARMS STRAIGHT, the body BELOW the bar and tipped back, face up, the shoulders under the hands; the back rounded and level with the floor; BOTH knees pulled tight in to the chest, heels to the bottom, a compact ball under the bar."
+  ],
+  "refs": [
+   "refs/skills/adv_tuck_lever.jpg"
+  ],
+  "like": "one_leg_front_lever"
+ },
+ "adv_tuck_front_lever": {
+  "what": "The advanced tuck front lever: straight arms, back flat and level, knees bent.",
+  "view": "The camera of the reference photo: from the side and a little in front, the pull-up station seen at an angle.",
+  "single": 0,
+  "props": "the pull-up station from the equipment sheet",
+  "gear": 2,
+  "common": 1,
+  "cast": "kenji",
+  "frames": [
+   "hanging from the bar with both hands, ARMS STRAIGHT, the body BELOW the bar and tipped back, face up, the shoulders under the hands; the back FLAT and level with the floor; BOTH knees bent, the thighs pointing UP towards the bar at a right angle to the back, the shins level."
+  ],
+  "refs": [
+   "refs/skills/adv_tuck_lever.jpg"
+  ],
+  "like": "one_leg_front_lever"
+ },
+ "one_leg_front_lever": {
+  "what": "The one-leg front lever: straight arms, body level, one leg straight, the other tucked.",
+  "view": "The camera of the reference photo: from the side and a little in front, the pull-up station seen at an angle.",
+  "single": 0,
+  "props": "the pull-up station from the equipment sheet",
+  "gear": 2,
+  "common": 1,
+  "cast": "kenji",
+  "frames": [
+   "exactly the pose of the reference photo: hanging from the bar with both hands, ARMS STRAIGHT, the body hanging BELOW the bar and tipped back until the torso is level with the floor, face up, the shoulders directly under the hands; one leg straight, continuing the line of the body; the other knee bent and tucked in under the hips."
+  ],
+  "refs": [
+   "refs/skills/one_leg_lever.jpg"
+  ],
+  "refCamera": true
+ },
+ "front_lever": {
+  "what": "The front lever: hanging from straight arms, the whole body straight and level with the floor.",
+  "view": "The camera of the reference photo: from the side and a little in front, the pull-up station seen at an angle.",
+  "single": 0,
+  "props": "the pull-up station from the equipment sheet",
+  "gear": 2,
+  "common": 1,
+  "cast": "kenji",
+  "frames": [
+   "hanging from the bar with both hands, ARMS STRAIGHT, the body BELOW the bar and tipped back, face up, the shoulders under the hands; the WHOLE body straight from shoulders to toes and level with the floor, BOTH legs straight and together, toes pointed."
+  ],
+  "refs": [
+   "refs/skills/one_leg_lever.jpg"
+  ],
+  "like": "one_leg_front_lever"
+ },
+ "chest_to_bar": {
+  "what": "The chest-to-bar pull-up.",
+  "view": "Seen from the side at a slight angle from in front, the figure and the bar in frame.",
+  "props": "the pull-up station from the equipment sheet",
+  "gear": 2,
+  "effort": "to0",
+  "common": 1,
+  "cast": "dele",
+  "frames": [
+   "hanging from the bar with straight arms, overhand grip a little wider than the shoulders, legs together, feet off the floor.",
+   "pulled up so high that the upper chest touches the bar, elbows driven down and back to the sides, the chin well above the bar, legs together."
+  ]
+ },
+ "straight_bar_dip": {
+  "what": "The straight-bar dip: dipping on top of a single bar.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "props": "the pull-up station from the equipment sheet",
+  "gear": 2,
+  "effort": "to0",
+  "common": 1,
+  "cast": "dele",
+  "frames": [
+   "supported ON TOP of the single pull-up bar, both hands on the bar about shoulder width, arms straight, the bar touching the front of the hips, body leaning very slightly forward, legs together hanging below, feet off the floor.",
+   "dipped down on top of the single bar: elbows bent and pointing back, the chest lowered and leaning forward just over the bar, the hands still on the bar, legs hanging below, feet off the floor."
+  ]
+ },
+ "negative_muscle_up": {
+  "what": "The slow-lowering muscle-up: from on top of the bar slowly down to a hang.",
+  "view": "Seen exactly from the side, the figure facing right.",
+  "props": "the pull-up station from the equipment sheet",
+  "gear": 2,
+  "effort": "to0",
+  "common": 1,
+  "cast": "dele",
+  "frames": [
+   "supported ON TOP of the single pull-up bar with straight arms, the bar at the front of the hips, legs together hanging below, feet off the floor.",
+   "lowered halfway: the chest just below the bar, elbows bent and pointing back, the hands still holding the bar, leaning back slightly, legs together below, feet off the floor."
+  ]
+ },
+ "muscle_up": {
+  "what": "The bar muscle-up: from a hang to on top of the bar.",
+  "view": "Seen from the side at a slight angle from in front, the figure and the bar in frame.",
+  "props": "the pull-up station from the equipment sheet",
+  "gear": 2,
+  "effort": "to0",
+  "common": 1,
+  "cast": "dele",
+  "frames": [
+   "hanging from the bar with straight arms, overhand grip about shoulder width, the head below the bar between the arms, body straight, legs together, feet off the floor.",
+   "on top of the bar with arms locked straight, pressed out, the bar at the front of the hips, the chest and head above the bar, legs together hanging below, feet off the floor."
   ]
  }
 }

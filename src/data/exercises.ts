@@ -237,7 +237,7 @@ export const EXERCISES: Exercise[] = [
     seconds: { from: 5, to: 30, step: 5 }, cue: "Push the floor away and pull your knees to your chest.",
     aliases: ["tuck l sit", "tucked l-sit", "l-sit tuck hold", "tuck sit"] },
   { id: "one_leg_lsit", name: "One-leg L-sit", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
-    seconds: { from: 5, to: 20, step: 5 }, cue: "One leg straight out, toes pointed; switch legs each set.",
+    seconds: { from: 5, to: 20, step: 5 }, cue: "One leg straight out, the other foot resting on the floor; switch each set.",
     aliases: ["single leg l-sit", "one leg l sit", "l-sit with single-leg extension", "half l-sit"] },
   { id: "lsit", name: "L-sit", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
     seconds: { from: 5, to: 30, step: 5 }, cue: "Both legs straight out, level with the floor. Shoulders down.",
@@ -271,6 +271,32 @@ export const EXERCISES: Exercise[] = [
   { id: "pullup_negative", name: "Slow-lowering pull-up", patterns: ["vertical_pull"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
     cue: "Start with your chin over the bar. Take five seconds to lower.",
     aliases: ["negative pull up", "pull up negatives", "eccentric pull up", "pull-up negative"] },
+  // Two skills on the bar (see `chains.ts`): the front lever, held, and the
+  // muscle-up, by reps. Never picked on their own for a slot.
+  { id: "tuck_front_lever", name: "Tuck front lever", patterns: ["vertical_pull"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 5, to: 20, step: 5 }, cue: "Arms straight, knees to your chest, back level with the floor.",
+    aliases: ["tuck lever", "tucked front lever", "front lever tuck"] },
+  { id: "adv_tuck_front_lever", name: "Advanced tuck front lever", patterns: ["vertical_pull"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 5, to: 20, step: 5 }, cue: "Flat back, thighs at a right angle to it, arms straight.",
+    aliases: ["advanced tuck lever", "adv tuck front lever", "flat back tuck lever"] },
+  { id: "one_leg_front_lever", name: "One-leg front lever", patterns: ["vertical_pull"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 3, to: 15, step: 1 }, cue: "One leg straight in line with your back, the other tucked; switch each set.",
+    aliases: ["single leg front lever", "one legged front lever", "half lever"] },
+  { id: "front_lever", name: "Front lever", patterns: ["vertical_pull"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+    seconds: { from: 3, to: 15, step: 1 }, cue: "Straight from shoulders to feet, level with the floor; pull the bar down.",
+    aliases: ["full front lever", "front lever hold", "lever"] },
+  { id: "chest_to_bar", name: "Chest-to-bar pull-up", patterns: ["vertical_pull"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+    cue: "Shoulders down first, then pull until your chest touches the bar.",
+    aliases: ["chest to bar", "c2b", "chest to bar pull up", "high pull-up"] },
+  { id: "straight_bar_dip", name: "Straight-bar dip", patterns: ["vertical_pull", "triceps"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+    cue: "On top of the bar, lean a little forward and dip only as low as you control.",
+    aliases: ["straight bar dips", "bar dip", "dip on the bar"] },
+  { id: "negative_muscle_up", name: "Slow-lowering muscle-up", patterns: ["vertical_pull"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+    cue: "Start on top of the bar. Take three to five seconds to lower to a hang.",
+    aliases: ["negative muscle up", "muscle up negatives", "eccentric muscle up"] },
+  { id: "muscle_up", name: "Muscle-up", patterns: ["vertical_pull"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+    cue: "Pull towards your hips and around the bar, not straight up; lock out on top.",
+    aliases: ["muscle up", "muscle ups", "bar muscle up", "bar muscle-up", "strict muscle up"] },
   { id: "lat_pulldown", name: "Lat pulldown", patterns: ["vertical_pull"], increment: 5,
     aliases: ["lat pull down", "lat pull-down", "pulldown", "wide grip pulldown", "lat machine"] },
   { id: "chinup", name: "Chin-up", patterns: ["vertical_pull", "biceps"], increment: 2.5, bodyweight: true, assistable: true,
@@ -628,7 +654,9 @@ export const PPLPPL_IDS = [
 export const HANDSTAND_IDS = ["tripod_knees_elbows", "tripod_headstand", "wall_walk", "wall_handstand", "handstand"];
 
 /** Frozen batch: the L-sit, the bridge and their levels, new in save version 35. */
-export const SKILL_IDS = ["support_hold", "tuck_lsit", "one_leg_lsit", "lsit", "reverse_tabletop", "block_bridge", "full_bridge", "crow_prep", "one_foot_crow", "crow"];
+export const SKILL_IDS = ["support_hold", "tuck_lsit", "one_leg_lsit", "lsit", "reverse_tabletop", "block_bridge", "full_bridge", "crow_prep", "one_foot_crow", "crow",
+  "tuck_front_lever", "adv_tuck_front_lever", "one_leg_front_lever", "front_lever",
+  "chest_to_bar", "straight_bar_dip", "negative_muscle_up", "muscle_up"];
 
 /** Frozen batch: the pistol squat and its steps, new in save version 33. */
 export const PISTOL_IDS = ["assisted_pistol", "rolling_pistol", "balance_pistol", "pistol_squat"];

@@ -262,4 +262,8 @@ export const CLAY: Record<string, ClayStretch> = {
   crow_prep: { frames: [require("../../assets/clay/crow_prep-0.webp")], breath: "steady" },
   one_foot_crow: { frames: [require("../../assets/clay/one_foot_crow-0.webp")], breath: "steady" },
   crow: { frames: [require("../../assets/clay/crow-0.webp")], breath: "steady" },
+  tuck_front_lever: { frames: [require("../../assets/clay/tuck_front_lever-0.webp")], breath: "steady" },
+  adv_tuck_front_lever: { frames: [require("../../assets/clay/adv_tuck_front_lever-0.webp")], breath: "steady" },
+  one_leg_front_lever: { frames: [require("../../assets/clay/one_leg_front_lever-0.webp")], breath: "steady" },
+  front_lever: { frames: [require("../../assets/clay/front_lever-0.webp")], breath: "steady" },
 };
