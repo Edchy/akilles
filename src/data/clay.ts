@@ -266,4 +266,8 @@ export const CLAY: Record<string, ClayStretch> = {
   adv_tuck_front_lever: { frames: [require("../../assets/clay/adv_tuck_front_lever-0.webp")], breath: "steady" },
   one_leg_front_lever: { frames: [require("../../assets/clay/one_leg_front_lever-0.webp")], breath: "steady" },
   front_lever: { frames: [require("../../assets/clay/front_lever-0.webp")], breath: "steady" },
+  chest_to_bar: { frames: [require("../../assets/clay/chest_to_bar-0.webp"), require("../../assets/clay/chest_to_bar-1.webp")], breath: "steady", effort: "to0" },
+  straight_bar_dip: { frames: [require("../../assets/clay/straight_bar_dip-0.webp"), require("../../assets/clay/straight_bar_dip-1.webp")], breath: "steady", effort: "to0" },
+  negative_muscle_up: { frames: [require("../../assets/clay/negative_muscle_up-0.webp"), require("../../assets/clay/negative_muscle_up-1.webp")], breath: "steady", effort: "to0" },
+  muscle_up: { frames: [require("../../assets/clay/muscle_up-0.webp"), require("../../assets/clay/muscle_up-1.webp")], breath: "steady", effort: "to0" },
 };

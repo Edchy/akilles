@@ -36,7 +36,6 @@ export const VIDEOS: Record<string, Video> = {
   calf_wall: { youtube: "8PQleXdrnXg", channel: "Rehab My Patient", seconds: 39 }, // An amazing way to stretch your calf muscles
   cat_cow: { youtube: "CE_5RWjFA3Q", channel: "PureGym", seconds: 52 }, // How To Do Cat Cow Stretch
   chest_supported_row: { youtube: "F5a1-IlwJdE", channel: "The Active Life", seconds: 22 }, // Chest Supported Dumbbell Row
-  chest_to_bar: { youtube: "tITm7RLfQUY", channel: "TrainFTW", seconds: 64 }, // Chest to Bar Pull Up Progression (5 Step)
   childs_pose: { youtube: "zauSHHqcfGM", channel: "The Active Life", seconds: 23 }, // Childs Pose
   chinup: { youtube: "w-jVwUyIZqM", channel: "The Active Life", seconds: 20 }, // Toe Assisted Chin Up
   close_grip_bench: { youtube: "DzA2xZhDGeo", channel: "PureGym", seconds: 16 }, // How To Do A Close Grip Barbell Bench Press

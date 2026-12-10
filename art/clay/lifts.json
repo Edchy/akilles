@@ -2474,54 +2474,72 @@
  },
  "chest_to_bar": {
   "what": "The chest-to-bar pull-up.",
-  "view": "Seen from the side at a slight angle from in front, the figure and the bar in frame.",
+  "view": "Seen from the side and a little in front, the pull-up station seen at an angle. FRAMED WIDE for a move that goes over the bar: the whole pull-up station is small in the picture, its bar about 45% of the way down from the top edge, with empty space above the bar tall enough for the figure's head and chest when on top of it. The station never changes size or place between moments; the figure moves.",
   "props": "the pull-up station from the equipment sheet",
   "gear": 2,
   "effort": "to0",
   "common": 1,
-  "cast": "dele",
+  "cast": "noor",
   "frames": [
-   "hanging from the bar with straight arms, overhand grip a little wider than the shoulders, legs together, feet off the floor.",
-   "pulled up so high that the upper chest touches the bar, elbows driven down and back to the sides, the chin well above the bar, legs together."
+   "hanging from the bar with both hands, overhand grip a little wider than the shoulders, ARMS STRAIGHT, body straight and still, legs together, feet well off the floor.",
+   "pulled up high: the upper chest touching the bar, elbows bent and driven down and back beside the ribs, chin and head well above the bar, body straight, legs together, feet off the floor."
+  ],
+  "like": "muscle_up",
+  "refs": [
+   "refs/skills/c2b_hang.jpg",
+   "refs/skills/c2b_top.jpg"
   ]
  },
  "straight_bar_dip": {
   "what": "The straight-bar dip: dipping on top of a single bar.",
-  "view": "Seen exactly from the side, the figure facing right.",
+  "view": "Seen from the side and a little in front, the pull-up station seen at an angle. FRAMED WIDE for a move that goes over the bar: the whole pull-up station is small in the picture, its bar about 45% of the way down from the top edge, with empty space above the bar tall enough for the figure's head and chest when on top of it. The station never changes size or place between moments; the figure moves.",
   "props": "the pull-up station from the equipment sheet",
   "gear": 2,
   "effort": "to0",
   "common": 1,
-  "cast": "dele",
+  "cast": "noor",
   "frames": [
-   "supported ON TOP of the single pull-up bar, both hands on the bar about shoulder width, arms straight, the bar touching the front of the hips, body leaning very slightly forward, legs together hanging below, feet off the floor.",
-   "dipped down on top of the single bar: elbows bent and pointing back, the chest lowered and leaning forward just over the bar, the hands still on the bar, legs hanging below, feet off the floor."
+   "ON TOP of the bar: both hands on the bar, ARMS LOCKED STRAIGHT, the bar touching the front of the hips, chest and head well above the bar, body leaning very slightly forward, legs together hanging below, feet off the floor.",
+   "dipped down on top of the bar: elbows bent and pointing straight back, the chest lowered and leaning forward to just over the bar, the bar now at the belly, both hands still on the bar beside the hips, legs together hanging below and slightly behind, feet off the floor."
+  ],
+  "like": "muscle_up",
+  "refs": [
+   "refs/skills/mu_top.jpg",
+   "refs/skills/dip_bottom.jpg"
   ]
  },
  "negative_muscle_up": {
   "what": "The slow-lowering muscle-up: from on top of the bar slowly down to a hang.",
-  "view": "Seen exactly from the side, the figure facing right.",
+  "view": "Seen from the side and a little in front, the pull-up station seen at an angle. FRAMED WIDE for a move that goes over the bar: the whole pull-up station is small in the picture, its bar about 45% of the way down from the top edge, with empty space above the bar tall enough for the figure's head and chest when on top of it. The station never changes size or place between moments; the figure moves.",
   "props": "the pull-up station from the equipment sheet",
   "gear": 2,
   "effort": "to0",
   "common": 1,
-  "cast": "dele",
+  "cast": "noor",
   "frames": [
-   "supported ON TOP of the single pull-up bar with straight arms, the bar at the front of the hips, legs together hanging below, feet off the floor.",
-   "lowered halfway: the chest just below the bar, elbows bent and pointing back, the hands still holding the bar, leaning back slightly, legs together below, feet off the floor."
+   "ON TOP of the bar: both hands on the bar, ARMS LOCKED STRAIGHT, the bar touching the front of the hips, chest and head well above the bar, body leaning very slightly forward, legs together hanging below, feet off the floor.",
+   "halfway down from on top of the bar: elbows bent sharply and pointing back, the chest just level with the bar and the bar at the chest, leaning a little back, both hands still on the bar, legs together hanging below, feet off the floor."
+  ],
+  "like": "muscle_up",
+  "refs": [
+   "refs/skills/mu_top.jpg"
   ]
  },
  "muscle_up": {
   "what": "The bar muscle-up: from a hang to on top of the bar.",
-  "view": "Seen from the side at a slight angle from in front, the figure and the bar in frame.",
+  "view": "Seen from the side and a little in front, the pull-up station seen at an angle. FRAMED WIDE for a move that goes over the bar: the whole pull-up station is small in the picture, its bar about 45% of the way down from the top edge, with empty space above the bar tall enough for the figure's head and chest when on top of it. The station never changes size or place between moments; the figure moves.",
   "props": "the pull-up station from the equipment sheet",
   "gear": 2,
   "effort": "to0",
   "common": 1,
-  "cast": "dele",
+  "cast": "noor",
   "frames": [
-   "hanging from the bar with straight arms, overhand grip about shoulder width, the head below the bar between the arms, body straight, legs together, feet off the floor.",
-   "on top of the bar with arms locked straight, pressed out, the bar at the front of the hips, the chest and head above the bar, legs together hanging below, feet off the floor."
+   "hanging from the bar with both hands, overhand grip a little wider than the shoulders, ARMS STRAIGHT, body straight and still, legs together, feet well off the floor.",
+   "ON TOP of the bar: both hands on the bar, ARMS LOCKED STRAIGHT, the bar touching the front of the hips, chest and head well above the bar, body leaning very slightly forward, legs together hanging below, feet off the floor."
+  ],
+  "refs": [
+   "refs/skills/c2b_hang.jpg",
+   "refs/skills/mu_top.jpg"
   ]
  }
 }
