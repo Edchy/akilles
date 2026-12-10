@@ -4,7 +4,9 @@
  * the videos look alike: PureGym's "How To Do" series for lifts, The Active
  * Life's movement demos for stretches, a physio library where neither has
  * one. Picked 8 December 2026 by searching each channel for the exact name,
- * none over 75 seconds; change a pick by changing its line. A movement with
+ * none over 75 seconds; change a pick by changing its line. The L-sit and
+ * bridge levels (10 December 2026) come from Calixpert's calisthenics
+ * series and yoga teachers' short wheel pose demos. A movement with
  * no line has no video.
  */
 export type Video = { youtube: string; channel: string; seconds: number };
@@ -18,6 +20,7 @@ export const VIDEOS: Record<string, Video> = {
   band_external_rotation: { youtube: "ybNV36DoRfY", channel: "Rehab My Patient", seconds: 40 }, // Banded Shoulder External Rotation | Band | Strength and Conditioning Exercises
   band_pull_apart: { youtube: "pct3bP74WSw", channel: "The Active Life", seconds: 23 }, // Band Pull Apart
   bird_dog: { youtube: "QVRtIHp9h-M", channel: "The Active Life", seconds: 25 }, // Alternating Bird Dog
+  block_bridge: { youtube: "iLvAI2MZZ2Q", channel: "Daily Yoga App", seconds: 35 }, // Modify Wheel Pose With Blocks - Yoga for Beginners
   bodyweight_squat: { youtube: "l83R5PblSMA", channel: "PureGym", seconds: 17 }, // Leg exercise - How to bodyweight squat
   box_jump: { youtube: "k7dmYdknbac", channel: "PureGym", seconds: 10 }, // How To Do Box Jumps
   broad_jump: { youtube: "uhz-ia-2UcM", channel: "PureGym", seconds: 8 }, // How To Do Broad Jumps
@@ -61,6 +64,7 @@ export const VIDEOS: Record<string, Video> = {
   frog: { youtube: "HGxv4JuJFlc", channel: "The Active Life", seconds: 19 }, // Frog Stretch
   front_raise: { youtube: "zkP0MsTcIVU", channel: "PureGym", seconds: 16 }, // How To Do A Dumbbell Front Raise
   front_squat: { youtube: "Q1Ypb8ZNzI4", channel: "PureGym", seconds: 14 }, // How To Do A Barbell front squat
+  full_bridge: { youtube: "UzMtEA7nXqY", channel: "Dr. Zio - Yoga Teacher", seconds: 63 }, // How To Do:  Wheel Pose (Chakrasana) Yoga
   glute_bridge: { youtube: "tqp5XQPpTxY", channel: "PureGym", seconds: 21 }, // How To Do A Glute Bridge
   goblet_hold: { youtube: "4HirA8i5cOs", channel: "The Active Life", seconds: 15 }, // Goblet Squat Hold
   goblet_squat: { youtube: "axpwWUh3G-k", channel: "The Active Life", seconds: 41 }, // Performance Care - Movement Demo - Goblet Squat
@@ -97,6 +101,7 @@ export const VIDEOS: Record<string, Video> = {
   machine_shoulder: { youtube: "TnhIyp4kmO8", channel: "PureGym", seconds: 55 }, // How To Use The Shoulder Press Machine
   nordic_curl: { youtube: "Wo746janD2E", channel: "PureGym", seconds: 11 }, // How To Do Nordic Curls
   ohp: { youtube: "-5MmFTKLC-0", channel: "PureGym", seconds: 44 }, // How To Perfect The Overhead Press
+  one_leg_lsit: { youtube: "Cfb5JgiMiwg", channel: "Calixpert", seconds: 71 }, // How To Do One Leg L-sit Hold
   overhead_ext: { youtube: "9wxRhONFsRA", channel: "PureGym", seconds: 21 }, // How To Do An Overhead Tricep Extension
   pallof_press: { youtube: "HXrLaqNIkTs", channel: "PureGym", seconds: 11 }, // How To Do A Pallof Press
   pigeon: { youtube: "SCDOe_Exfvc", channel: "The Active Life", seconds: 26 }, // Dynamic Pigeon Stretches
@@ -110,6 +115,7 @@ export const VIDEOS: Record<string, Video> = {
   rear_delt_fly: { youtube: "nlkF7_2O_Lw", channel: "PureGym", seconds: 16 }, // How To Do A Rear Delt Fly
   reverse_curl: { youtube: "X5df_LHBVKQ", channel: "PureGym", seconds: 10 }, // How To Do Reverse Curls (Pronated Bicep Curl)
   reverse_lunge: { youtube: "xrPteyQLGAo", channel: "PureGym", seconds: 15 }, // How To Reverse Lunge
+  reverse_tabletop: { youtube: "TwR1zPKGsAQ", channel: "Ashleigh Elizabeth Fitness", seconds: 33 }, // How to: Reverse Plank Table Top
   russian_twist: { youtube: "99T1EfpMwPA", channel: "PureGym", seconds: 20 }, // How To Do A Russian Twist
   seated_calf: { youtube: "3ZRe_QpvRPg", channel: "PureGym", seconds: 16 }, // How To Do A Seated Calf Raise
   seated_twist: { youtube: "Pjq54qOuE_A", channel: "Rehab My Patient", seconds: 55 }, // How to stretch your glutes part 7 - Seated Spinal Twist
@@ -125,8 +131,10 @@ export const VIDEOS: Record<string, Video> = {
   step_up: { youtube: "DxUNi119Qzs", channel: "PureGym", seconds: 16 }, // How To Do A Dumbbell Step Up
   straight_arm_pulldown: { youtube: "ey9Fv3FGrRg", channel: "PureGym", seconds: 11 }, // How To Do Straight Arm Lat Pulldowns
   sumo_deadlift: { youtube: "JbY72Him34Q", channel: "PureGym", seconds: 60 }, // How To Correctly Perform A Sumo Deadlift
+  support_hold: { youtube: "vVybJ3hTpFw", channel: "Calixpert", seconds: 52 }, // How To Do L sit Support Hold
   tbar_row: { youtube: "hYo72r8Ivso", channel: "PureGym", seconds: 11 }, // How To Do T Bar Rows (Landmine Rows)
   thread_needle: { youtube: "Inlria8Vi8k", channel: "Rehab My Patient", seconds: 58 }, // Thread the Needle Exercise
+  tuck_lsit: { youtube: "fEQg1Tr6LN4", channel: "Calixpert", seconds: 55 }, // How To Do Tuck L sit Hold
   upright_row: { youtube: "PrAgNTAWGPY", channel: "The Active Life", seconds: 33 }, // Performance Care - Upright Row - Movement Demo
   walking_lunge: { youtube: "mAgbXQdd4LM", channel: "PureGym", seconds: 15 }, // How To Do Walking Lunges
   wall_slide: { youtube: "WIdjSjzNS2A", channel: "The Active Life", seconds: 36 }, // Serratus Wall Slides
