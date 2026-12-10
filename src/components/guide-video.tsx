@@ -1,5 +1,5 @@
 import { createElement, useState } from "react";
-import { Image, Platform, Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { WebView } from "react-native-webview";
 
 import { Icon } from "@/components/icon";
@@ -29,8 +29,8 @@ referrerpolicy="strict-origin-when-cross-origin"></iframe></body></html>`;
 
 /**
  * A short video of the movement, in the guide, under the picture. Until it
- * is tapped only YouTube's still of it loads, not the player; then YouTube's
- * own player plays it right here.
+ * is tapped it is a plain card (nothing of YouTube's loads, not even its
+ * cover); then YouTube's own player plays it right here.
  * Nothing at all for a movement without one (`data/videos.ts`).
  */
 export function GuideVideo({ id }: { id: string }) {
@@ -64,28 +64,28 @@ export function GuideVideo({ id }: { id: string }) {
           )}
         </View>
       ) : (
+        // A calm card, not YouTube's busy cover: the picture above already
+        // shows the move. Tapped, the player opens right here.
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Play a ${clock(video.seconds)} video of it, from ${video.channel}`}
           onPress={() => setPlaying(true)}
-          style={({ pressed }) => ({ ...box, opacity: pressed ? dimmed.pressed : 1 })}
+          style={({ pressed }) => ({
+            minHeight: 72, flexDirection: "row", alignItems: "center", gap: space.l,
+            paddingHorizontal: space.l, paddingVertical: space.m,
+            borderRadius: radii.card, borderCurve: "continuous", backgroundColor: colors.surface,
+            opacity: pressed ? dimmed.pressed : 1,
+          })}
         >
-          <Image
-            source={{ uri: `https://i.ytimg.com/vi/${video.youtube}/hqdefault.jpg` }}
-            resizeMode="cover"
-            style={{ width: "100%", height: "100%" }}
-            accessibilityIgnoresInvertColors
-          />
-          <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, alignItems: "center", justifyContent: "center" }}>
-            <View style={{ width: 64, height: 64, borderRadius: radii.pill, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" }}>
-              <Icon name="play" size={28} color={colors.text} />
-            </View>
+          <View style={{ width: 48, height: 48, borderRadius: radii.pill, backgroundColor: colors.text, alignItems: "center", justifyContent: "center" }}>
+            <Icon name="play" size={22} color={colors.bg} />
+          </View>
+          <View style={{ flex: 1, gap: space.xxs }}>
+            <Text variant="body" style={{ color: colors.text, fontWeight: "600" }}>Watch the demo</Text>
+            <Text ui style={{ color: colors.muted, ...font.caption }}>{`${clock(video.seconds)} · ${video.channel} · YouTube`}</Text>
           </View>
         </Pressable>
       )}
-      <Text ui style={{ color: colors.muted, ...font.caption }}>
-        {`Video · ${video.channel} · ${clock(video.seconds)} · YouTube`}
-      </Text>
     </View>
   );
 }
