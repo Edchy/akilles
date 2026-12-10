@@ -1107,7 +1107,6 @@ export function SlotSheet({
             exercises={everyExercise(state).filter((e) => e.id !== exerciseId)}
             inIt={taken}
             onPick={pick}
-            onBack={() => setAnywhere(false)}
           />
         </Sheet>
       );

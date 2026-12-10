@@ -1898,7 +1898,14 @@ function StepBody() {
           }}
         />
       ) : null}
-      <Sheet visible={swapping} title="Swap for today" onClose={() => { setSwapping(false); setAnywhere(false); }}>
+      <Sheet
+        visible={swapping}
+        title={anywhere ? "Any exercise" : "Swap for today"}
+        // From "Any exercise", the one way back to the similar ones: the header's.
+        onBack={anywhere ? () => setAnywhere(false) : undefined}
+        scrollKey={anywhere ? "anywhere" : "similar"}
+        onClose={() => { setSwapping(false); setAnywhere(false); }}
+      >
         {setsIn > 0 ? (
           // On the sheet's white, so the app's own navy, not this field's.
           <Text style={{ color: paper.text, ...font.body, paddingBottom: space.l }}>
@@ -1915,7 +1922,6 @@ function StepBody() {
               setAnywhere(false);
               setState((s) => swapForSession(s, id));
             }}
-            onBack={() => setAnywhere(false)}
           />
         ) : (
           <View style={{ gap: space.m }}>
