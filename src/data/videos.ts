@@ -45,6 +45,7 @@ export const VIDEOS: Record<string, Video> = {
   concentration_curl: { youtube: "llD6MImgqe8", channel: "PureGym", seconds: 22 }, // How To Do Concentration Curls
   couch: { youtube: "yJqGtJscZBs", channel: "The Active Life", seconds: 17 }, // Couch Stretch
   crow: { youtube: "TJOJH1PS7jw", channel: "Well+Good", seconds: 61 }, // Crow Pose For Beginners | The Right Way
+  crow_prep: { youtube: "8_1u2_25W1E", channel: "shyam ahir physioyogi", seconds: 61 }, // How to do bakasana step by step: the setup, toes still down
   crunch: { youtube: "NnVhqMQRvmM", channel: "PureGym", seconds: 21 }, // AB EXERCISE - How to do an abdominal crunch (ab crunch)
   db_bench: { youtube: "AduT4Eq-iP0", channel: "PureGym", seconds: 16 }, // How To Do A Dumbbell Bench Press
   db_bent_over_row: { youtube: "6gvmcqr226U", channel: "PureGym", seconds: 16 }, // How To Do A Dumbbell Bent Over Row
@@ -108,6 +109,7 @@ export const VIDEOS: Record<string, Video> = {
   negative_muscle_up: { youtube: "WKf1PfMqfmU", channel: "Tom Morrison", seconds: 32 }, // Muscle Up Progression 5: The negative muscle up
   nordic_curl: { youtube: "Wo746janD2E", channel: "PureGym", seconds: 11 }, // How To Do Nordic Curls
   ohp: { youtube: "-5MmFTKLC-0", channel: "PureGym", seconds: 44 }, // How To Perfect The Overhead Press
+  one_foot_crow: { youtube: "pslrrADfVkM", channel: "Yoga with Shvasa", seconds: 42 }, // How to Practice Crow Pose: the lean, then the feet lift
   one_leg_front_lever: { youtube: "I3VzDLjDU5U", channel: "calisthenicsCOM", seconds: 12 }, // One Leg Front Lever
   one_leg_lsit: { youtube: "Cfb5JgiMiwg", channel: "Calixpert", seconds: 71 }, // How To Do One Leg L-sit Hold
   overhead_ext: { youtube: "9wxRhONFsRA", channel: "PureGym", seconds: 21 }, // How To Do An Overhead Tricep Extension
