@@ -2481,10 +2481,10 @@
   "common": 1,
   "cast": "noor",
   "frames": [
-   "hanging from the bar with both hands, overhand grip a little wider than the shoulders, ARMS STRAIGHT, body straight and still, legs together, feet well off the floor.",
+   "hanging from the bar with both hands, overhand grip a little wider than the shoulders, ARMS STRAIGHT, body straight and still, legs together, feet well off the floor. Noor is EXACTLY the same size as in the matched picture (same head size, same body length); hanging at full length, her feet come down to just above the station's base.",
    "pulled up high: the upper chest touching the bar, elbows bent and driven down and back beside the ribs, chin and head well above the bar, body straight, legs together, feet off the floor."
   ],
-  "like": "muscle_up",
+  "like": "negative_muscle_up",
   "refs": [
    "refs/skills/c2b_hang.jpg",
    "refs/skills/c2b_top.jpg"
