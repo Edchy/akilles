@@ -36,6 +36,7 @@ export const VIDEOS: Record<string, Video> = {
   calf_wall: { youtube: "8PQleXdrnXg", channel: "Rehab My Patient", seconds: 39 }, // An amazing way to stretch your calf muscles
   cat_cow: { youtube: "CE_5RWjFA3Q", channel: "PureGym", seconds: 52 }, // How To Do Cat Cow Stretch
   chest_supported_row: { youtube: "F5a1-IlwJdE", channel: "The Active Life", seconds: 22 }, // Chest Supported Dumbbell Row
+  chest_to_bar: { youtube: "xf69XHAs5w8", channel: "CrossFit", seconds: 48 }, // The Strict Chest-to-Bar Pull-Up
   childs_pose: { youtube: "zauSHHqcfGM", channel: "The Active Life", seconds: 23 }, // Childs Pose
   chinup: { youtube: "w-jVwUyIZqM", channel: "The Active Life", seconds: 20 }, // Toe Assisted Chin Up
   close_grip_bench: { youtube: "DzA2xZhDGeo", channel: "PureGym", seconds: 16 }, // How To Do A Close Grip Barbell Bench Press
@@ -64,6 +65,7 @@ export const VIDEOS: Record<string, Video> = {
   figure_four: { youtube: "37rXwaFvFoM", channel: "The Active Life", seconds: 19 }, // Figure Four Hip Stretch
   forward_fold: { youtube: "K-4wSniPxFI", channel: "The Active Life", seconds: 15 }, // Standing Forward Fold
   frog: { youtube: "HGxv4JuJFlc", channel: "The Active Life", seconds: 19 }, // Frog Stretch
+  front_lever: { youtube: "ErmDE9DNI3c", channel: "Calixpert", seconds: 50 }, // How To Do Assisted Front Lever: the full lever's shape, held with a band
   front_raise: { youtube: "zkP0MsTcIVU", channel: "PureGym", seconds: 16 }, // How To Do A Dumbbell Front Raise
   front_squat: { youtube: "Q1Ypb8ZNzI4", channel: "PureGym", seconds: 14 }, // How To Do A Barbell front squat
   full_bridge: { youtube: "UzMtEA7nXqY", channel: "Dr. Zio - Yoga Teacher", seconds: 63 }, // How To Do:  Wheel Pose (Chakrasana) Yoga
@@ -97,6 +99,7 @@ export const VIDEOS: Record<string, Video> = {
   leg_press_calf: { youtube: "dhRz1Ns60Zg", channel: "PureGym", seconds: 14 }, // How To Do Calf Raises On The Leg Press
   leg_swing: { youtube: "UezSaXf9mtI", channel: "The Active Life", seconds: 13 }, // Front Leg Swing
   low_lunge: { youtube: "OBf9PWJGAnU", channel: "Rehab My Patient", seconds: 41 }, // How to do a Low Lunge
+  lsit: { youtube: "SSObIetKzoE", channel: "Live Lean TV Daily Exercises", seconds: 56 }, // How To Do A L-SIT ON THE PARALLETTES
   lying_leg_raise: { youtube: "DA4FVJH2PnU", channel: "The Active Life", seconds: 24 }, // Side Lying Leg Raises
   machine_chest: { youtube: "sqNwDkUU_Ps", channel: "PureGym", seconds: 61 }, // How To Use The Chest Press Machine
   machine_row: { youtube: "TeFo51Q_Nsc", channel: "PureGym", seconds: 61 }, // How To Use The Seated Row Machine

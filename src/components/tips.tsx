@@ -31,7 +31,6 @@ const TIPS = {
 
 /** The Plan tip, one point at a time. */
 const PLAN_STEPS = [
-  "Your workouts take turns, top to bottom.",
   "Tap a workout to change it. Only that workout changes.",
   "Hold and drag to move one up or down.",
   "Swipe left on one to pause or delete it.",

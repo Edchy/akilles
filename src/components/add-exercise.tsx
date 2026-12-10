@@ -312,10 +312,6 @@ export function LibraryBrowser({
           <BackRow label="All movements" onPress={() => setCategory(undefined)} />
           <Text style={{ color: colors.text, ...font.title }}>{CATEGORY_LABEL[opened.id]}</Text>
         </>
-      ) : mode === "edit" ? (
-        <Text style={{ color: colors.muted, ...font.small }}>
-          Edit an exercise’s name, current weight, weight increment or saved note. Changes apply in every workout.
-        </Text>
       ) : null}
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 54,
