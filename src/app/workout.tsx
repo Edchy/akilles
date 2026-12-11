@@ -1459,25 +1459,44 @@ function StepBody() {
   // `SPREAD.most`. What the lift needs on its own is what was measured less
   // what was given, so giving never feeds back into the measuring.
   const [spread, setSpread] = useState(0);
-  // The room and the need, taken together once the card has been still for
-  // a moment: each is read off a different layout, and one read a frame
-  // before the other — the need under the last spread, the room under the
-  // new one — makes the card change its mind back and forth, or draw tight
-  // for good over a size it never really had.
-  const [settled, setSettled] = useState({ room: 0, needs: 0 });
-  useEffect(() => {
-    const t = setTimeout(() => setSettled({ room: measured - over, needs: fill - spread }), SETTLED_MS);
-    return () => clearTimeout(t);
-  }, [measured, over, fill, spread]);
-  const { room, needs } = settled;
   // How much the gaps and the weight have given way, 1 for not at all.
   const [squeeze, setSqueeze] = useState(1);
+  // What the parts that give way — the gaps and the weight — came to on the
+  // last draw, and what they come to at full size (set further down, once
+  // the layout is known).
+  const drawn = useRef<{ given: number; all: number; solo: boolean } | null>(null);
+  // One reading of the card, taken once it has held still for a moment: the
+  // room, and what the lift needs less everything that gives way — the
+  // circles and the words, which keep their size whatever is decided. Each
+  // part is read off its own layout, a frame apart; read as they came, the
+  // card would decide on a mix of two draws and change its mind back and
+  // forth.
+  const [settled, setSettled] = useState({ room: 0, rest: 0 });
   useEffect(() => {
-    if (room <= 0 || fill <= 0) return;
-    if (needs > room + 1) setTightened(true);
-    const want = Math.max(0, Math.min(SPREAD.most, room - needs));
-    if (Math.abs(want - spread) > 2) setSpread(want);
-  }, [room, fill, needs, spread]);
+    const t = setTimeout(() => {
+      if (drawn.current) setSettled({ room: measured - over, rest: fill - spread - drawn.current.given });
+    }, SETTLED_MS);
+    return () => clearTimeout(t);
+  }, [measured, over, fill, spread, squeeze, tightened]);
+  const { room, rest } = settled;
+  // From that one reading, everything at once: tight if the roomy layout's
+  // full size does not fit (and tight for good, so it never jumps back);
+  // the gaps and the weight squeezed by just enough when even tight does
+  // not; any room still to spare given out as space. What the reading
+  // measures is the same whatever is decided here, so deciding never feeds
+  // back into it: one step, and the card is still.
+  useEffect(() => {
+    const at = drawn.current;
+    if (!at || room <= 0 || rest <= 0) return;
+    if (!tightened && rest + at.all > room + 1) {
+      setTightened(true);
+      return;
+    }
+    const want = at.solo ? 1 : Math.min(1, Math.max(SQUEEZE_LEAST, (room - rest) / at.all));
+    if (Math.abs(want - squeeze) > 0.01) setSqueeze(want);
+    const extra = Math.max(0, Math.min(SPREAD.most, room - rest - at.all));
+    if (Math.abs(extra - spread) > 2) setSpread(extra);
+  });
   // The weight, while it is being changed, closes on a tap anywhere else.
   const tapAway = useRef<TapAway>({ close: null, inside: false });
   // The exercise whose note is open — this lift's, or its superset partner's.
@@ -1496,18 +1515,6 @@ function StepBody() {
   const { cheer } = useCheer(state);
   useSpokenVerdict(state);
   const still = useReduceMotion();
-
-  // What the gaps and the weight came to on this draw (set further down,
-  // once the card's layout is known) — read once it is on screen.
-  const squeezing = useRef<{ given: number; all: number; solo: boolean } | null>(null);
-  squeezing.current = null;
-  useEffect(() => {
-    const at = squeezing.current;
-    if (!at || room <= 0 || fill <= 0) return;
-    const rest = needs - at.given;
-    const want = at.solo ? 1 : Math.min(1, Math.max(SQUEEZE_LEAST, (room - rest) / at.all));
-    if (Math.abs(want - squeeze) > 0.01) setSqueeze(want);
-  });
 
   // Past the last card there is nothing to draw here: the row's end card is its own.
   if (done) return null;
@@ -1639,7 +1646,7 @@ function StepBody() {
   const numberSize = Math.round(gives.number * squeeze);
   const given =
     gives.weight * squeeze + numberSize + (UNIT_BELOW ? UNIT_ROOM : 0) * squeeze + (gives.sets + gives.clock + gives.under) * squeeze;
-  squeezing.current = { given, all: givesAll, solo: L === LAYOUT.solo };
+  drawn.current = { given, all: givesAll, solo: L === LAYOUT.solo };
 
   return (
     <OnField family={family}>
