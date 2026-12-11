@@ -26,7 +26,6 @@ import {
   useWindowDimensions,
   View,
   type TextInput as NativeTextInput,
-  type TextStyle,
   type ViewStyle,
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -371,14 +370,6 @@ const SPREAD = { most: 120, weight: 0.3, sets: 0.3, clock: 0.15, under: 0.25 } a
  * give way: the same count is the same size on every card.
  */
 const SQUEEZE_LEAST = 0.55;
-/**
- * The set ladder's measures. `chrome` is everything on screen that is not
- * the card's body (status bar, the workout's track, the card's name row,
- * the way on); `roomy` is the body height above which the weight is drawn
- * large; `foot` the room kept for the cue and next time; `gaps` the space
- * between the weight, the ladder and the foot.
- */
-const LADDER = { chrome: 320, roomy: 450, smallNumber: 64, foot: 84, gaps: 2 * space.l + space.m + space.s, mostRow: 60, leastRow: 46 } as const;
 /** How long a card's measurements must hold still before it is laid out by them. */
 const SETTLED_MS = 120;
 
@@ -1446,8 +1437,6 @@ function WorkoutCard({
 function StepBody() {
   const { state, setState } = useSession();
   const barSpace = useBarSpace();
-  // The ladder's sizes come from the phone, never from measuring the card.
-  const { height: screenHeight } = useWindowDimensions();
   const [swapping, setSwapping] = useState(false);
   const [anywhere, setAnywhere] = useState(false);
   const [guiding, setGuiding] = useState(false);
@@ -1564,9 +1553,6 @@ function StepBody() {
   const partner = item.supersetWith ? byId(item.supersetWith) : undefined;
   // The partner keeps its own scheme, set count and set log when folded in.
   const partnerP = partnerPrescription(state);
-  // A lift on its own, counted in reps, is laid out as a ladder of sets (see
-  // `SetLadder`); a hold or a superset keeps the row of circles for now.
-  const ladder = !partner && !p.exercise.timed;
   // A lift that will ask how it felt is drawn tight from its first set, so the
   // question arriving changes nothing else on the card.
   const L = partner ? LAYOUT.paired : willAskFeel(state) || tightened ? LAYOUT.tight : LAYOUT.solo;
@@ -1595,7 +1581,7 @@ function StepBody() {
   // The ramp up to the working weight: a reminder under the name, its
   // numbers a tap away (see `WarmupSheet`), so the card stays clear. Gone
   // once the first working set is in: it has done its job.
-  const rampLine = !ladder && warmup.length > 0 && !item.logged.some((r) => r !== null) ? "Warm up first" : "";
+  const rampLine = warmup.length > 0 && !item.logged.some((r) => r !== null) ? "Warm up first" : "";
 
   // Moving on is always your call — a swipe — so filling the last circle
   // changes nothing but the line at the foot of the card, and a rep or a
@@ -1660,45 +1646,7 @@ function StepBody() {
   const numberSize = Math.round(gives.number * squeeze);
   const given =
     gives.weight * squeeze + numberSize + (UNIT_BELOW ? UNIT_ROOM : 0) * squeeze + (gives.sets + gives.clock + gives.under) * squeeze;
-  drawn.current = ladder ? null : { given, all: givesAll, solo: L === LAYOUT.solo };
-
-  // The weight: edited with − and + or typed, shown alone when derived,
-  // or a line when there is none. The same in both layouts.
-  const weightView = (size: number) => (p.exercise.unloaded ? (
-            <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.regular, fontSize: font.heading.fontSize }}>
-              No weight — just the reps
-            </Text>
-          ) : item.derive ? (
-            // Taken from the heavy day's weight, so there is nothing to edit.
-            <View style={{ alignItems: "center" }}>
-              <Weight weight={p.weight} unit={unitFor(p.exercise, p.weight)} size={size} />
-            </View>
-          ) : (
-            <WeightControl
-              key={item.slot}
-              weight={p.weight}
-              bodyweight={p.exercise.bodyweight}
-              assistable={p.exercise.assistable}
-              holds={p.exercise.holds}
-              perHand={p.exercise.perHand}
-              size={size}
-              tapAway={tapAway}
-              onNudge={(d) => setState((s) => nudgeWeight(s, d))}
-              onSet={(w) => setState((s) => editWeight(s, w))}
-            />
-          ));
-
-  // The ladder's measures, from the phone's height alone: the weight, each
-  // row, and the room kept at the foot for the cue, the feel question and
-  // next time — the largest of them, so none arriving moves anything.
-  const ladderRows = item.logged.length + (warmup.length > 0 ? 1 : 0);
-  const ladderRoom = screenHeight - LADDER.chrome;
-  const ladderNumber = ladderRoom > LADDER.roomy ? LAYOUT.tight.number : LADDER.smallNumber;
-  const ladderFoot = willAskFeel(state) ? FEEL_ROOM : LADDER.foot;
-  const ladderRow = Math.max(
-    LADDER.leastRow,
-    Math.min(LADDER.mostRow, Math.floor((ladderRoom - ladderNumber - UNIT_ROOM - ladderFoot - LADDER.gaps) / Math.max(1, ladderRows)) - space.s),
-  );
+  drawn.current = { given, all: givesAll, solo: L === LAYOUT.solo };
 
   return (
     <OnField family={family}>
@@ -1806,39 +1754,6 @@ function StepBody() {
             </View>
           ) : null}
 
-        {ladder ? (
-          // Top down, every part a fixed height: a press fills a row in and
-          // moves nothing. The foot is last, so even it growing moves nothing.
-          <View style={{ paddingTop: space.m, gap: space.l }}>
-            <View style={{ height: ladderNumber + UNIT_ROOM, justifyContent: "center" }}>{weightView(ladderNumber)}</View>
-            <SetLadder
-              logged={item.logged}
-              target={p.reps}
-              last={p.last && p.last.reps.length ? p.last.reps : null}
-              lastNote={p.last && p.last.weight !== p.weight ? ` at ${weightLabel(p.exercise, p.last.weight)}` : ""}
-              warmup={warmup.length > 0 ? { onHow: () => setWarming(true) } : null}
-              restSince={state.active?.lastSetAt}
-              row={ladderRow}
-              cheer={motion?.id ?? null}
-              onTap={(i) => setState((s) => tapSet(s, i))}
-              onReset={(i) => setState((s) => skipSet(s, i))}
-            />
-            {/* A fixed height, and what it says is held to it: the card's
-                height never changes, so nothing on it is redrawn smaller. */}
-            <View style={{ height: ladderFoot, overflow: "hidden" }}>
-              <Why
-                prescription={p}
-                result={logged ? result : null}
-                feel={asking ? { said: item.feel, onSay: (f) => setState((s) => setFeel(s, f)) } : null}
-                // Last time is on the rows, so the foot starts with the cue.
-                started={item.logged.some((r) => r !== null) || !!p.last}
-                compact={false}
-                tight
-                glow={motion?.big ? motion.id : null}
-              />
-            </View>
-          </View>
-        ) : (<>
         {/* The lift itself — weight, sets, what they mean — sits in the
             middle of what the card has left, rather than hanging off the name. */}
         <View
@@ -1854,7 +1769,29 @@ function StepBody() {
             justifyContent: "center",
           }}
         >
-          {weightView(numberSize)}
+          {p.exercise.unloaded ? (
+            <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.regular, fontSize: font.heading.fontSize }}>
+              No weight — just the reps
+            </Text>
+          ) : item.derive ? (
+            // Taken from the heavy day's weight, so there is nothing to edit.
+            <View style={{ alignItems: "center" }}>
+              <Weight weight={p.weight} unit={unitFor(p.exercise, p.weight)} size={numberSize} />
+            </View>
+          ) : (
+            <WeightControl
+              key={item.slot}
+              weight={p.weight}
+              bodyweight={p.exercise.bodyweight}
+              assistable={p.exercise.assistable}
+              holds={p.exercise.holds}
+              perHand={p.exercise.perHand}
+              size={numberSize}
+              tapAway={tapAway}
+              onNudge={(d) => setState((s) => nudgeWeight(s, d))}
+              onSet={(w) => setState((s) => editWeight(s, w))}
+            />
+          )}
         </View>
 
         <View style={{ marginTop: gives.sets * squeeze + spread * SPREAD.sets }}>
@@ -1932,7 +1869,6 @@ function StepBody() {
         ) : null}
           </View>
         </View>
-        </>)}
         </>
         )}
       </Fit>
@@ -4228,198 +4164,6 @@ function Sets({
 }
 
 /**
- * The set ladder: every set a row that is there from the start — and a
- * warm-up row before them when the lift has one. Nothing on it arrives or
- * leaves: a press fills a row in, the next row is outlined, and the rest
- * clock runs inside it. Each row: what it is, what it asks (or what you
- * did), what you did last time, and the set's own clay circle at the right
- * end — the same circle, pressed and filled, as anywhere else.
- */
-function SetLadder({
-  logged,
-  target,
-  last,
-  lastNote,
-  warmup,
-  restSince,
-  row,
-  cheer = null,
-  onTap,
-  onReset,
-}: {
-  logged: (number | null)[];
-  target: number;
-  /** Last time's reps, set by set, where there was a last time. */
-  last: number[] | null;
-  /** Said after last time's reps when it was another weight: "at 12.5 kg". */
-  lastNote: string;
-  /** The warm-up's row: there for the session's first heavy lift. */
-  warmup: { onHow: () => void } | null;
-  /** When the last set went in: the next row's rest clock counts from it. */
-  restSince: number | undefined;
-  /** Each row's height: set per phone and per lift, never by measuring. */
-  row: number;
-  cheer?: number | null;
-  onTap: (index: number) => void;
-  onReset: (index: number) => void;
-}) {
-  const colors = useColors();
-  // As `Sets`: what a tap has made a set, shown at once; the session follows.
-  const [pending, setPending] = useState<Record<number, number | null>>({});
-  useEffect(() => setPending({}), [logged]);
-  const tap = (i: number) => {
-    const now = i in pending ? pending[i] : logged[i];
-    const next = now === null ? target : now === 0 ? null : Math.max(0, now - 1);
-    setPending((p) => ({ ...p, [i]: next }));
-    startTransition(() => onTap(i));
-  };
-  // Done well: a ring runs down the ladder, circle by circle.
-  const wave = useMemo(() => new Animated.Value(cheer === null ? 1 : 0), [cheer]);
-  useEffect(() => {
-    if (cheer === null) return;
-    Animated.timing(wave, { toValue: 1, duration: RIPPLE_MS, easing: Easing.linear, useNativeDriver: true }).start();
-  }, [cheer, wave]);
-
-  const reps = logged.map((saved, i) => (i in pending ? pending[i] : saved));
-  const started = reps.some((r) => r !== null);
-  const next = reps.findIndex((r) => r === null);
-  const circle = row - space.s * 1.5;
-  const stagger = logged.length > 1 ? Math.min(0.14, 0.4 / (logged.length - 1)) : 0;
-  // Wide enough for "Warm-up" on one line, so every row's middle starts at one edge.
-  const label = { width: 84, color: colors.text, fontFamily: fonts.semibold, fontSize: font.body.fontSize } as const;
-  const main: TextStyle = { color: colors.text, fontFamily: fonts.medium, fontSize: font.body.fontSize, fontVariant: ["tabular-nums"] };
-  const sub = { color: colors.text, opacity: 0.72, fontFamily: fonts.regular, fontSize: font.caption.fontSize } as const;
-  const shell = (key: string, outlined: boolean, children: ReactNode, quiet = false) => (
-    <View
-      key={key}
-      style={{
-        height: row,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.m,
-        paddingLeft: space.l,
-        paddingRight: space.s,
-        borderRadius: radii.row,
-        borderCurve: "continuous",
-        backgroundColor: colors.surface,
-        // The next set: a full outline in the ink, the same width always,
-        // so the row it moves to changes colour, never size.
-        borderWidth: 2,
-        borderColor: outlined ? colors.text : "transparent",
-        opacity: quiet ? 0.6 : 1,
-      }}
-    >
-      {children}
-    </View>
-  );
-
-  return (
-    <View style={{ gap: space.s }}>
-      {warmup
-        ? shell(
-            "warmup",
-            false,
-            <>
-              <Text numberOfLines={1} style={label}>Warm-up</Text>
-              <View style={{ flex: 1, gap: space.xxs }}>
-                <Text numberOfLines={1} style={main}>Lighter rounds</Text>
-                <Text numberOfLines={1} style={sub}>{started ? "Done before set 1" : "Before set 1"}</Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="How to warm up"
-                hitSlop={6}
-                onPress={warmup.onHow}
-                style={({ pressed }) => ({ minWidth: circle, minHeight: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
-              >
-                <Text style={{ color: colors.text, fontFamily: fonts.semibold, fontSize: font.small.fontSize, textDecorationLine: "underline" }}>How?</Text>
-              </Pressable>
-            </>,
-            started,
-          )
-        : null}
-      {logged.map((_, i) => {
-        const r = reps[i];
-        const filled = r !== null;
-        const zero = filled && r === 0;
-        const resting = i === next && i > 0 && restSince !== undefined;
-        const at = i * stagger;
-        const ring = wave.interpolate({ inputRange: [at, at + 0.55], outputRange: [1, 1.55], extrapolate: "clamp" });
-        const ringFade = wave.interpolate({ inputRange: [at, at + 0.04, at + 0.55], outputRange: [0, 0.7, 0], extrapolate: "clamp" });
-        const was = last?.[i];
-        return shell(
-          `set-${i}`,
-          i === next,
-          <>
-            <Text numberOfLines={1} style={label}>{`Set ${i + 1}`}</Text>
-            <View style={{ flex: 1, gap: space.xxs }}>
-              {/* One line tall whatever it says, the rest clock included. */}
-              <View style={{ height: Math.round(font.body.fontSize * 1.45), justifyContent: "center", alignItems: "flex-start" }}>
-                {resting ? (
-                  <View style={{ height: REST_CLOCK_HEIGHT, justifyContent: "center", transform: [{ scale: 0.8 }], transformOrigin: "left center" }}>
-                    <RestClock since={restSince} />
-                  </View>
-                ) : (
-                  <Text numberOfLines={1} style={main}>
-                    {zero ? "Not done" : filled ? (r < target ? `${r} of ${target} reps` : `${r} reps`) : `${target} reps`}
-                  </Text>
-                )}
-              </View>
-              <Text numberOfLines={1} style={sub}>
-                {was !== undefined ? `Last time ${was}${lastNote}` : " "}
-              </Text>
-            </View>
-            <View>
-              <SetCircle
-                size={circle}
-                filled={filled}
-                zero={zero}
-                wash={colors.wash}
-                card={colors.bg}
-                blank={colors.blank}
-                label={`Set ${i + 1}${zero ? ", not done" : filled ? `, ${r} reps${r < target ? ` of ${target}` : ""}` : `, target ${target}, not logged`}`}
-                hint="Tap to log or count down. Press and hold if you didn't do it."
-                onTap={() => tap(i)}
-                onReset={() => onReset(i)}
-              >
-                <Roll value={filled ? r : target} distance={circle * 0.34}>
-                  <Text
-                    style={{
-                      marginTop: -Math.round(circle * 0.04),
-                      color: filled ? colors.ink : colors.text,
-                      fontFamily: fonts.semibold,
-                      fontSize: Math.round(circle * 0.46),
-                      fontVariant: ["lining-nums", "tabular-nums"],
-                    }}
-                  >
-                    {filled ? r : target}
-                  </Text>
-                </Roll>
-              </SetCircle>
-              <Animated.View
-                style={{
-                  position: "absolute",
-                  left: 0,
-                  top: 0,
-                  width: circle,
-                  height: circle,
-                  borderRadius: radii.pill,
-                  borderWidth: 2,
-                  borderColor: colors.text,
-                  opacity: ringFade,
-                  transform: [{ scale: ring }],
-                  pointerEvents: "none",
-                }}
-              />
-            </View>
-          </>,
-        );
-      })}
-    </View>
-  );
-}
-
-/**
  * A running hold's ring: a faint track, and the time held as an arc from
  * the top, growing clockwise until it closes at the target.
  */
@@ -5049,7 +4793,6 @@ function Why({
   started,
   compact,
   glow = null,
-  tight = false,
 }: {
   prescription: ReturnType<typeof currentPrescription>;
   /** Every set is in: what it means for next time, shown in the hint's place. */
@@ -5065,11 +4808,6 @@ function Why({
   compact?: boolean;
   /** The heavier weight earned, just now: its line lights up for a moment. */
   glow?: number | null;
-  /**
-   * In the ladder's foot, which has a fixed height: no rhythm line, and every
-   * line held to its count, so nothing it says can make the card taller.
-   */
-  tight?: boolean;
 }) {
   const colors = useColors();
   if (!prescription) return null;
@@ -5132,7 +4870,7 @@ function Why({
             {result.quip}
           </FitText>
         ) : (
-          <Text numberOfLines={tight ? 2 : undefined} style={remark}>
+          <Text style={remark}>
             {result.quip}
           </Text>
         )}
@@ -5162,8 +4900,8 @@ function Why({
       <View style={{ alignItems: "center", gap: space.s }}>
         {/* Every rep's rhythm, while the sets are going (data/form.ts). A hold
             is its own clock, so it has none. */}
-        {exercise.timed || compact || tight ? null : <Tempo exercise={exercise} />}
-        <Text numberOfLines={tight ? 3 : undefined} style={line}>
+        {exercise.timed || compact ? null : <Tempo exercise={exercise} />}
+        <Text style={line}>
           <Text style={{ fontFamily: fonts.bold }}>Own it: </Text>
           {cue.charAt(0).toLowerCase() + cue.slice(1)}
         </Text>
@@ -5195,7 +4933,7 @@ function Why({
 
   if (text !== null || !last) {
     return (
-      <Text numberOfLines={tight ? 3 : undefined} style={line}>
+      <Text style={line}>
         {text}
       </Text>
     );
