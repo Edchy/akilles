@@ -51,7 +51,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { CardioKeyboardArea } from "@/components/cardio-keyboard";
+import { CardioKeyboardArea, useCardioEditing } from "@/components/cardio-keyboard";
 import { CardioClock } from "@/components/cardio-clock";
 import { CardioResult } from "@/components/cardio-result";
 import { CardioChoices } from "@/components/cardio-target";
@@ -2665,7 +2665,7 @@ function Conditioning({ item }: { item: Item }) {
         <LiftTitle family="cardio" name={cardio.name} gear="cardio" onMore={openMenu} style={{ marginTop: TITLE_TOP }}>
           {note ? <View style={{ paddingTop: space.s }}><NoteLine text={note} lines={1} center onPress={() => setNoting(true)} /></View> : null}
         </LiftTitle>
-        <CardioKeyboardArea>
+        <CardioKeyboardArea fade={colors.ground}>
 
           {clockOnly ? (
             // No machine to read a number off: just the minutes, counting
@@ -2685,6 +2685,7 @@ function Conditioning({ item }: { item: Item }) {
               {/* What to do, as one thing to read: the amount set large in ink,
                   its unit under it, like the weight's on a lift, and how hard,
                   in a line. No shape: no other card has one here. */}
+              <CardioTarget>
               <View accessible accessibilityLabel={`Target: ${target}. ${effort}`} style={{ alignItems: "center", gap: space.s, paddingHorizontal: space.s }}>
                 <View style={{ alignItems: "center" }}>
                   <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.numeral, fontVariant: ["lining-nums"] }}>
@@ -2695,6 +2696,7 @@ function Conditioning({ item }: { item: Item }) {
                 </View>
                 <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.italic, ...font.body }}>{effort}</Text>
               </View>
+              </CardioTarget>
 
               <CardioResult key={`${cardio.id}:${item.course !== undefined ? "distance" : "time"}:${item.course ?? item.minutes}`}
                 cardio={cardio} item={item} record={cardioRecord(state, item)} onSet={(v) => setState((s) => setScore(s, v))} />
@@ -2730,6 +2732,11 @@ function Conditioning({ item }: { item: Item }) {
       <NoteSheet visible={noting} id={cardio.id} kind="cardio" name={cardio.name} onClose={() => setNoting(false)} />
     </View>
   );
+}
+
+/** The cardio target, folded away while the result is being written in: see `useCardioEditing`. */
+function CardioTarget({ children }: PropsWithChildren) {
+  return useCardioEditing() ? null : <>{children}</>;
 }
 
 /**

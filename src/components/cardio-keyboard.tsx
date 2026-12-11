@@ -3,6 +3,17 @@ import { InputAccessoryView, Keyboard, Platform, Pressable, ScrollView, View, ty
 import { Text, TextInput } from "@/components/text";
 import { colors, font, space, dimmed } from "@/constants/theme";
 
+import { EdgeFade, FADE } from "@/components/edge-fade";
+
+/** Whether a field in the cardio card is being written in, the keyboard up. */
+const Editing = createContext(false);
+/**
+ * True while the keyboard is up: what is only there to read — the target and
+ * how hard — folds away, so the field sits under the name and nothing is left
+ * cut in half at the top.
+ */
+export const useCardioEditing = () => useContext(Editing);
+
 type Focus = { focus: (input: NativeTextInput) => void; blur: (input: NativeTextInput) => void; touchedInput: () => void };
 const InputFocus = createContext<Focus | null>(null);
 
@@ -35,7 +46,10 @@ export function CardioInput({ onFocus, onBlur, onSubmitEditing, onTouchEnd, ...p
 }
 
 /** Fixed at rest; only an open keyboard allows scrolling to the focused field. */
-export function CardioKeyboardArea({ children }: PropsWithChildren) {
+export function CardioKeyboardArea({ fade, children }: PropsWithChildren<{
+  /** The card's colour: anything scrolled up past the top fades into it. */
+  fade?: string;
+}>) {
   const scroll = useRef<ScrollView>(null);
   const focused = useRef<NativeTextInput | null>(null);
   const keyboardTop = useRef<number | null>(null);
@@ -45,6 +59,7 @@ export function CardioKeyboardArea({ children }: PropsWithChildren) {
   const [editing, setEditing] = useState(false);
   const [height, setHeight] = useState(0);
   const [inset, setInset] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
   const frame = useRef<ReturnType<typeof requestAnimationFrame> | null>(null);
 
   const reveal = () => {
@@ -69,6 +84,7 @@ export function CardioKeyboardArea({ children }: PropsWithChildren) {
     setInset(0);
     scroll.current?.scrollTo({ y: 0, animated: false });
     offset.current = 0;
+    setScrolled(false);
   };
   useEffect(() => {
     const show = (event: { endCoordinates: { screenY: number } }) => { keyboardTop.current = event.endCoordinates.screenY; if (focused.current) { setEditing(true); reveal(); } };
@@ -85,18 +101,22 @@ export function CardioKeyboardArea({ children }: PropsWithChildren) {
       blur: (input) => { if (focused.current === input) { focused.current = null; reset(); } },
       touchedInput: () => { inputTouched.current = true; },
     }}>
+      <View style={{ flex: 1 }}>
       <ScrollView ref={scroll} style={{ flex: 1 }} scrollEnabled={editing} bounces={false} overScrollMode="never"
         keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" scrollEventThrottle={16}
         onTouchStart={() => { inputTouched.current = false; dragging.current = false; }}
         onTouchMove={() => { dragging.current = true; }}
         onTouchEnd={() => { if (!inputTouched.current && !dragging.current) Keyboard.dismiss(); }}
-        onScroll={(event) => { offset.current = event.nativeEvent.contentOffset.y; }}
+        onScroll={(event) => { offset.current = event.nativeEvent.contentOffset.y; setScrolled(offset.current > 2); }}
         onLayout={(event) => { setHeight(event.nativeEvent.layout.height); if (focused.current) reveal(); }}
         contentContainerStyle={{ flexGrow: 1, paddingBottom: inset }}>
-        <View style={{ minHeight: height, justifyContent: "space-evenly", paddingTop: space.m, paddingBottom: space.l, gap: space.m }}>
-          {children}
+        {/* At rest, spread down the card; while writing, from the top, under the name. */}
+        <View style={{ minHeight: height, justifyContent: editing ? "flex-start" : "space-evenly", paddingTop: space.m, paddingBottom: space.l, gap: space.m }}>
+          <Editing.Provider value={editing}>{children}</Editing.Provider>
         </View>
       </ScrollView>
+      {fade && fade !== "transparent" && scrolled ? <EdgeFade color={fade} edge="top" height={FADE / 2} /> : null}
+      </View>
     </InputFocus.Provider>
   );
 }

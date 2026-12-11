@@ -7,6 +7,12 @@ import { fonts, radii, font, space } from "@/constants/theme";
 import { distanceLabel, parseTime, timeLabel, type CardioExercise } from "@/data/conditioning";
 import { cardioRecord, isTimed, scoreOf, type Item } from "@/store/session";
 
+/** The result's figures: full size up to this many characters, then smaller. */
+const FIGURES_FIT = 7;
+const FIGURE_SIZE = 64;
+const figureSize = (text: string) =>
+  text.length <= FIGURES_FIT ? FIGURE_SIZE : Math.max(32, Math.floor((FIGURE_SIZE * FIGURES_FIT) / text.length));
+
 /** One result field: 5:30 and 530 both mean five minutes, thirty seconds. */
 export function CardioResult({ cardio, item, record, onSet }: {
   cardio: CardioExercise;
@@ -33,16 +39,17 @@ export function CardioResult({ cardio, item, record, onSet }: {
         {/* The unit in the label, where it is read before writing: not left beside the number. */}
         {timed ? "Your time" : counted ? "Reps completed" : `Your distance (${cardio.metric.unit})`}
       </Text>
-      <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: space.m }}>
-        <CardioInput value={draft} placeholder={timed ? "0:00" : counted || cardio.metric.decimals === 0 ? "0" : "0.00"}
-          placeholderTextColor={colors.dim} selectTextOnFocus keyboardType={timed ? "numbers-and-punctuation" : counted ? "number-pad" : "decimal-pad"}
-          returnKeyType="done" submitBehavior="blurAndSubmit" accessibilityLabel={timed ? "Your time, minutes and seconds" : `Result in ${cardio.metric.unit}`}
-          onChangeText={(text) => { setDraft(text); onSet(parse(text)); }}
-          onBlur={() => { const value = parse(draft); if (value !== null) setDraft(timed ? timeLabel(value) : value.toFixed(cardio.metric.decimals)); }}
-          // Tall enough for the whole of the figures at this size: shorter,
-          // and iOS cuts their foot off.
-          style={{ width: timed ? 220 : 170, height: 96, paddingVertical: 0, paddingHorizontal: space.xs, color: colors.text, fontFamily: fonts.medium, fontSize: 64, fontVariant: ["lining-nums", "tabular-nums"], textAlign: "center" }} />
-      </View>
+      <CardioInput value={draft} placeholder={timed ? "0:00" : counted || cardio.metric.decimals === 0 ? "0" : "0.00"}
+        placeholderTextColor={colors.dim} selectTextOnFocus keyboardType={timed ? "numbers-and-punctuation" : counted ? "number-pad" : "decimal-pad"}
+        returnKeyType="done" submitBehavior="blurAndSubmit" accessibilityLabel={timed ? "Your time, minutes and seconds" : `Result in ${cardio.metric.unit}`}
+        onChangeText={(text) => { setDraft(text); onSet(parse(text)); }}
+        onBlur={() => { const value = parse(draft); if (value !== null) setDraft(timed ? timeLabel(value) : value.toFixed(cardio.metric.decimals)); }}
+        // The panel's whole width, so 1020 or 20.00 is seen whole: in a
+        // narrower box iOS scrolls the figures and shows only some of them.
+        // Past what fits at full size, they come down rather than be cut.
+        // Tall enough for the whole of the figures: shorter, and iOS cuts
+        // their foot off.
+        style={{ alignSelf: "stretch", height: 96, paddingVertical: 0, paddingHorizontal: space.xs, color: colors.text, fontFamily: fonts.medium, fontSize: figureSize(draft), fontVariant: ["lining-nums", "tabular-nums"], textAlign: "center" }} />
       {invalid ? <Text style={{ color: colors.text, fontSize: font.small.fontSize, textAlign: "center" }}>
         {timed ? "Enter a valid time." : "Enter a result greater than zero."}
       </Text> : null}

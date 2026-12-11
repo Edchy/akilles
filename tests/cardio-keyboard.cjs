@@ -20,6 +20,7 @@ function load(name) {
   if (name === "react") return react;
   if (name === "react-native") return native;
   if (name === "@/components/text") return { Text: "Text", TextInput: "TextInput" };
+  if (name === "@/components/edge-fade") return { EdgeFade: "EdgeFade", FADE: 64 };
   if (!name.startsWith("@/")) return require(name);
   const base = path.resolve(__dirname, "../src", name.slice(2));
   const file = fs.existsSync(base + ".ts") ? base + ".ts" : base + ".tsx";
