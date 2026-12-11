@@ -1,5 +1,5 @@
 import type { PropsWithChildren, ReactNode } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
   SafeAreaProvider,
@@ -124,7 +124,11 @@ export function Sheet({
       animationType={reduce ? "fade" : "slide"}
       presentationStyle={full ? "fullScreen" : "pageSheet"}
       allowSwipeDismissal={swipeToDismiss && !full}
-      onRequestClose={onBack ?? onClose}
+      // On iOS this is the swipe down, and the sheet is gone whatever we do:
+      // so it closes. Were it to step back, the app would still think the
+      // sheet open, and an unseen one would lie over the card and take every
+      // tap. Android's back button (and Escape on the web) step back.
+      onRequestClose={Platform.OS === "ios" ? onClose : onBack ?? onClose}
       aria-label={title}
     >
       <Plain>
