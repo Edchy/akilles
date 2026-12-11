@@ -15,6 +15,8 @@ const LONGEST_REST = 10 * 60;
 /** The clock's height, kept whether it shows or not, so it arriving moves nothing. */
 export const REST_CLOCK_HEIGHT = 32;
 const HEIGHT = REST_CLOCK_HEIGHT;
+const BIG_HEIGHT = 56;
+const BIG_DIGITS = 44;
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
@@ -25,7 +27,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
  * too. (Until 23 November 2026 it counted against a rest for the lift —
  * 2:30, 1:30 or 1:00 — and chimed when it was up; see `restSeconds`.)
  */
-export function RestClock({ since }: { since: number | undefined }) {
+export function RestClock({ since, big = false }: { since: number | undefined; /** Drawn large, as the one thing in the lift card's tray. */ big?: boolean }) {
   const colors = useColors();
   const [now, setNow] = useState(Date.now);
 
@@ -66,14 +68,14 @@ export function RestClock({ since }: { since: number | undefined }) {
           ? "More than ten minutes since your last set"
           : `${Math.floor(elapsed / 60)} minutes ${elapsed % 60} seconds since your last set`
       }
-      style={{ height: HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s }}
+      style={{ height: big ? BIG_HEIGHT : HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s }}
     >
-      <Icon name="timer" size={22} color={colors.text} />
+      <Icon name="timer" size={big ? 28 : 22} color={colors.text} />
       <Text
         style={{
           color: colors.text,
           fontFamily: long ? fonts.medium : fonts.bold,
-          fontSize: long ? font.body.fontSize : font.heading.fontSize,
+          fontSize: long ? font.body.fontSize : big ? BIG_DIGITS : font.heading.fontSize,
           fontVariant: ["tabular-nums"],
         }}
       >

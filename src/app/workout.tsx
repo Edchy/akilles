@@ -12,6 +12,8 @@ import {
   useState,
   useSyncExternalStore,
   type PropsWithChildren,
+  createContext,
+  useContext,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -67,7 +69,7 @@ import { Mark } from "@/components/mark";
 import { NoteLine, NoteSheet } from "@/components/note";
 import { GuideButton, GuideSheet } from "@/components/guide";
 import { CardActiveContext, useCardActive, CardContext, useOnCard } from "@/components/card-context";
-import { FloatingTip, HINT_LABELS, firstUnseen, isHint, playedHint, type HintId } from "@/components/tips";
+import { FloatingTip, HINT_LABELS, firstUnseen, isHint, playedHint, tipText, useTipExpiry, type HintId } from "@/components/tips";
 import { GestureHint } from "@/components/hint";
 import { ClayStretch, hasClay, inHalves } from "@/components/clay";
 import { Sheet } from "@/components/sheet";
@@ -403,6 +405,29 @@ const CIRCLES = {
   partner: { full: 52, gap: space.m, font: 28 },
 } as const;
 
+/** The first-time tip a tray card shows in its tray, rather than floating over it. */
+type TrayTipId = "short" | "warmup" | "begin";
+const TrayTip = createContext<TrayTipId | undefined>(undefined);
+
+/**
+ * The tray card's measures. `chrome` is everything on screen besides the
+ * card's body (the status bar, the workout's track, the name row, the way
+ * on); the body's height then picks one of `sizes`, the largest whose
+ * weight and circles fit above the tray — fixed per phone and per lift, so
+ * nothing is ever worked out again on a press. `tray` is tall enough for
+ * the biggest thing it holds, the feel question.
+ */
+const TRAY = {
+  chrome: 320,
+  tray: FEEL_ROOM + 2 * space.m,
+  most: 260,
+  sizes: [
+    { number: 96, circle: 104, gap: space.xl },
+    { number: 84, circle: 86, gap: space.l },
+    { number: 64, circle: 72, gap: space.m },
+  ],
+} as const;
+
 /**
  * The deck: the margin either side of a card, how far each card under the
  * top one shows below it, how much smaller each is, and how round the
@@ -681,6 +706,10 @@ function Deck() {
   // The tip showing now, if any: none while the list or a ⋯ menu is open, or typing.
   const menuOpen = useMenuOpen();
   const showing = tip && tip !== dismissed && !open && !menuOpen && !keyboardOpen && shut > 0 ? tip : undefined;
+  // A tip in words: over the foot of the card, or on a lift on its own, in
+  // the card's tray, where it covers nothing.
+  const worded = showing === "short" || showing === "warmup" || showing === "begin" ? showing : undefined;
+  const trayCard = lifting && !onCard.supersetWith;
   // A finger hint moves the real deck a little as it goes: a swipe turns it a
   // touch toward the next card, a pull lowers it a touch. `hintDrive` is how
   // far the finger is through its motion; `hintKind` which thing it moves.
@@ -743,6 +772,7 @@ function Deck() {
       style={{ flex: 1, overflow: "hidden", backgroundColor: colors.surface, paddingTop: insets.top + space.xs }}
     >
       <StatusBar style="dark" />
+      <TrayTip.Provider value={trayCard ? worded : undefined}>
       <GestureDetector gesture={Gesture.Race(pan, pull)}>
         <View
           ref={stageRef}
@@ -809,7 +839,7 @@ function Deck() {
               }}
             />
           ) : null}
-          <FloatingTip id={showing === "short" || showing === "warmup" || showing === "begin" ? showing : undefined} foot={deckTop + cardHeight} side={DECK.side} />
+          <FloatingTip id={trayCard ? undefined : worded} foot={deckTop + cardHeight} side={DECK.side} />
 
           {open ? (
             // The strip of the deck at the foot: a tap brings it back up.
@@ -822,6 +852,7 @@ function Deck() {
           ) : null}
         </View>
       </GestureDetector>
+      </TrayTip.Provider>
     </View>
   );
 }
@@ -1437,6 +1468,10 @@ function WorkoutCard({
 function StepBody() {
   const { state, setState } = useSession();
   const barSpace = useBarSpace();
+  // The tray card's sizes come from the phone, never from measuring the card.
+  const { height: screenHeight } = useWindowDimensions();
+  const trayTip = useContext(TrayTip);
+  const onTop = useCardActive();
   const [swapping, setSwapping] = useState(false);
   const [anywhere, setAnywhere] = useState(false);
   const [guiding, setGuiding] = useState(false);
@@ -1553,6 +1588,10 @@ function StepBody() {
   const partner = item.supersetWith ? byId(item.supersetWith) : undefined;
   // The partner keeps its own scheme, set count and set log when folded in.
   const partnerP = partnerPrescription(state);
+  // A lift on its own: name, weight and circles fixed at the top, and a tray
+  // at the foot for everything that changes (see `Tray`). A superset keeps
+  // the earlier layout for now.
+  const tray = !partner;
   // A lift that will ask how it felt is drawn tight from its first set, so the
   // question arriving changes nothing else on the card.
   const L = partner ? LAYOUT.paired : willAskFeel(state) || tightened ? LAYOUT.tight : LAYOUT.solo;
@@ -1581,7 +1620,7 @@ function StepBody() {
   // The ramp up to the working weight: a reminder under the name, its
   // numbers a tap away (see `WarmupSheet`), so the card stays clear. Gone
   // once the first working set is in: it has done its job.
-  const rampLine = warmup.length > 0 && !item.logged.some((r) => r !== null) ? "Warm up first" : "";
+  const rampLine = !tray && warmup.length > 0 && !item.logged.some((r) => r !== null) ? "Warm up first" : "";
 
   // Moving on is always your call — a swipe — so filling the last circle
   // changes nothing but the line at the foot of the card, and a rep or a
@@ -1646,7 +1685,42 @@ function StepBody() {
   const numberSize = Math.round(gives.number * squeeze);
   const given =
     gives.weight * squeeze + numberSize + (UNIT_BELOW ? UNIT_ROOM : 0) * squeeze + (gives.sets + gives.clock + gives.under) * squeeze;
-  drawn.current = { given, all: givesAll, solo: L === LAYOUT.solo };
+  drawn.current = tray ? null : { given, all: givesAll, solo: L === LAYOUT.solo };
+
+  // The weight: changed with − and +, or typed; shown alone when derived; a
+  // line when there is none. The same in both layouts.
+  const weightView = (size: number) => (p.exercise.unloaded ? (
+            <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.regular, fontSize: font.heading.fontSize }}>
+              No weight — just the reps
+            </Text>
+          ) : item.derive ? (
+            // Taken from the heavy day's weight, so there is nothing to edit.
+            <View style={{ alignItems: "center" }}>
+              <Weight weight={p.weight} unit={unitFor(p.exercise, p.weight)} size={size} />
+            </View>
+          ) : (
+            <WeightControl
+              key={item.slot}
+              weight={p.weight}
+              bodyweight={p.exercise.bodyweight}
+              assistable={p.exercise.assistable}
+              holds={p.exercise.holds}
+              perHand={p.exercise.perHand}
+              size={size}
+              tapAway={tapAway}
+              onNudge={(d) => setState((s) => nudgeWeight(s, d))}
+              onSet={(w) => setState((s) => editWeight(s, w))}
+            />
+          ));
+
+  // The tray card's measures: the largest weight and circles that fit above
+  // the tray on this phone, with what sits under the name allowed for.
+  const trayBody = screenHeight - TRAY.chrome - under;
+  const traySize =
+    TRAY.sizes.find((z) => z.number + UNIT_ROOM + z.circle + 2 * z.gap + space.m <= trayBody - TRAY.tray) ?? TRAY.sizes[TRAY.sizes.length - 1];
+  const holding = !!state.active?.hold;
+  const begun = item.logged.some((r) => r !== null);
+  const next = item.logged.findIndex((r) => r === null);
 
   return (
     <OnField family={family}>
@@ -1754,6 +1828,76 @@ function StepBody() {
             </View>
           ) : null}
 
+        {tray ? (
+          // From the top down, each a fixed size: the weight, then the
+          // circles — still from the first tap to the last. The tray sits at
+          // the foot and keeps its height whatever it holds.
+          <View style={{ flexGrow: 1 }}>
+            <View style={{ paddingTop: space.m, gap: traySize.gap }}>
+              <View style={{ height: traySize.number + UNIT_ROOM, justifyContent: "center" }}>{weightView(traySize.number)}</View>
+              {p.exercise.timed ? (
+                <HoldSets
+                  logged={item.logged}
+                  target={p.reps}
+                  role="solo"
+                  size={traySize.circle}
+                  cheer={motion?.id ?? null}
+                  burst={motion?.big ? family : null}
+                  hold={holdOn(state, "main")}
+                  onStart={(i) => setState((s) => startHold(s, "main", i, Date.now()))}
+                  onStop={() => setState((s) => stopHold(s, Date.now()))}
+                  onCancel={() => setState((s) => cancelHold(s))}
+                  onTap={(i) => setState((s) => tapSet(s, i))}
+                  onReset={(i) => setState((s) => skipSet(s, i))}
+                />
+              ) : (
+                <Sets
+                  logged={item.logged}
+                  target={p.reps}
+                  role="solo"
+                  size={traySize.circle}
+                  cheer={motion?.id ?? null}
+                  burst={motion?.big ? family : null}
+                  onTap={(i) => setState((s) => tapSet(s, i))}
+                  onReset={(i) => setState((s) => skipSet(s, i))}
+                />
+              )}
+            </View>
+            <View style={{ height: traySize.gap }} />
+            <Tray
+              tip={onTop ? trayTip : undefined}
+              says={
+                logged
+                  ? asking
+                    ? "feel"
+                    : "result"
+                  : begun
+                    ? holding
+                      ? "holding"
+                      : "rest"
+                    : warmup.length > 0
+                      ? "warmup"
+                      : "start"
+              }
+              setsDone={item.logged.filter((r) => r !== null).length}
+              next={next}
+              last={p.last && p.last.weight === p.weight ? p.last.reps : null}
+              restSince={state.active?.lastSetAt}
+              cue={ownCue(p.exercise.id, p.exercise.holds ? p.weight : 0)}
+              onHowWarm={() => setWarming(true)}
+            >
+              <Why
+                prescription={p}
+                result={logged ? result : null}
+                feel={asking ? { said: item.feel, onSay: (f) => setState((s) => setFeel(s, f)) } : null}
+                started={false}
+                compact={false}
+                tight
+                glow={motion?.big ? motion.id : null}
+              />
+            </Tray>
+          </View>
+        ) : (<>
         {/* The lift itself — weight, sets, what they mean — sits in the
             middle of what the card has left, rather than hanging off the name. */}
         <View
@@ -1769,29 +1913,7 @@ function StepBody() {
             justifyContent: "center",
           }}
         >
-          {p.exercise.unloaded ? (
-            <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.regular, fontSize: font.heading.fontSize }}>
-              No weight — just the reps
-            </Text>
-          ) : item.derive ? (
-            // Taken from the heavy day's weight, so there is nothing to edit.
-            <View style={{ alignItems: "center" }}>
-              <Weight weight={p.weight} unit={unitFor(p.exercise, p.weight)} size={numberSize} />
-            </View>
-          ) : (
-            <WeightControl
-              key={item.slot}
-              weight={p.weight}
-              bodyweight={p.exercise.bodyweight}
-              assistable={p.exercise.assistable}
-              holds={p.exercise.holds}
-              perHand={p.exercise.perHand}
-              size={numberSize}
-              tapAway={tapAway}
-              onNudge={(d) => setState((s) => nudgeWeight(s, d))}
-              onSet={(w) => setState((s) => editWeight(s, w))}
-            />
-          )}
+          {weightView(numberSize)}
         </View>
 
         <View style={{ marginTop: gives.sets * squeeze + spread * SPREAD.sets }}>
@@ -1869,6 +1991,7 @@ function StepBody() {
         ) : null}
           </View>
         </View>
+        </>)}
         </>
         )}
       </Fit>
@@ -2871,6 +2994,7 @@ function HoldSets({
   target,
   hold,
   role,
+  size,
   cheer = null,
   burst = null,
   onStart,
@@ -2884,6 +3008,8 @@ function HoldSets({
   /** The clock running on these circles, if any — see `HoldClock`. */
   hold: { set: number; startAt: number } | null;
   role?: keyof typeof CIRCLES;
+  /** See `Sets`. */
+  size?: number;
   cheer?: number | null;
   burst?: Family | null;
   onStart: (index: number) => void;
@@ -2928,6 +3054,7 @@ function HoldSets({
   return (
     <View>
       <Sets
+        size={size}
         logged={logged}
         target={target}
         role={role}
@@ -3968,6 +4095,7 @@ function Sets({
   seconds = false,
   clocked = false,
   clock = null,
+  size: given,
 }: {
   logged: (number | null)[];
   target: number;
@@ -3986,6 +4114,8 @@ function Sets({
   clocked?: boolean;
   /** The hold whose clock is running: seconds counted, below zero while getting ready. */
   clock?: { index: number; at: number } | null;
+  /** A circle's full size, where the card sets it (the tray card does, from the phone). */
+  size?: number;
 }) {
   const colors = useColors();
   // On target: a ripple runs through the circles, left to right, each one
@@ -4007,7 +4137,10 @@ function Sets({
   // when there are too many to fit across do they get smaller, and past
   // five they wrap.
   const [width, setWidth] = useState(0);
-  const { full, gap, font } = CIRCLES[role];
+  const base = CIRCLES[role];
+  const full = given ?? base.full;
+  const { gap } = base;
+  const font = Math.round((base.font * full) / base.full);
   // What a tap here has just made each set, shown at once; the session — and
   // the rest of the card with it — follows a moment later, as a transition,
   // so a count never waits on the whole card being drawn again. Cleared as
@@ -4786,6 +4919,125 @@ function Tempo({ exercise }: { exercise: Exercise }) {
   );
 }
 
+/**
+ * The tray at the foot of a lift card: pressed into the clay, always the
+ * same height, the one place on the card where anything changes. It holds
+ * one thing at a time — a first-time tip; else the warm-up, or where the
+ * numbers came from, before the first set; the rest clock between sets;
+ * how it felt, or next time, at the end — and passes from one to the next
+ * with a cross-fade, never a change of size.
+ */
+type TraySays = "tip" | "warmup" | "start" | "rest" | "holding" | "feel" | "result";
+function Tray({
+  tip,
+  says,
+  setsDone,
+  next,
+  last,
+  restSince,
+  cue,
+  onHowWarm,
+  children,
+}: {
+  tip: TrayTipId | undefined;
+  says: Exclude<TraySays, "tip">;
+  setsDone: number;
+  /** The next set to do, from 0; -1 once all are in. */
+  next: number;
+  /** Last time's reps, when it was this same weight. */
+  last: number[] | null;
+  restSince: number | undefined;
+  cue: string;
+  onHowWarm: () => void;
+  /** Where the numbers came from, how it felt and next time: `Why`, held to the tray. */
+  children: ReactNode;
+}) {
+  const colors = useColors();
+  useTipExpiry(tip);
+  // The warm-up's tip is what the tray says before set 1 anyway: it shows
+  // that, with its How?, rather than covering it with the tip.
+  const now: TraySays = tip && tip !== "warmup" ? "tip" : says;
+  const small = { textAlign: "center", color: colors.text, fontFamily: fonts.regular, ...font.body } as const;
+
+  const content = (() => {
+    switch (now) {
+      case "tip":
+        return (
+          // A long tip is set smaller, never cut.
+          <Text style={{ ...small, fontFamily: fonts.medium, ...(tipText(tip!).length > 110 ? font.small : null) }}>
+            {tipText(tip!)}
+          </Text>
+        );
+      case "warmup":
+        return (
+          <View style={{ alignItems: "center", gap: space.s }}>
+            <Text style={{ color: colors.text, fontFamily: fonts.bold, ...font.lead }}>Warm up first</Text>
+            <Text numberOfLines={1} style={small}>A few lighter rounds before set 1.</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="How to warm up"
+              hitSlop={8}
+              onPress={onHowWarm}
+              style={({ pressed }) => ({ minHeight: 32, justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
+            >
+              <Text style={{ color: colors.text, fontFamily: fonts.semibold, fontSize: font.body.fontSize, textDecorationLine: "underline" }}>How?</Text>
+            </Pressable>
+          </View>
+        );
+      case "rest":
+        return (
+          <View style={{ alignItems: "center", gap: space.xs }}>
+            <Text numberOfLines={1} style={{ ...small, fontFamily: fonts.medium }}>
+              {next >= 0 ? `Set ${next + 1} next${last && last[next] !== undefined ? ` · last time ${last[next]}` : ""}` : `${setsDone} done`}
+            </Text>
+            <RestClock since={restSince} big />
+            <Text numberOfLines={2} style={{ ...small, opacity: 0.8, ...font.small }}>
+              {cue}
+            </Text>
+          </View>
+        );
+      case "holding":
+        return (
+          <Text numberOfLines={3} style={small}>
+            <Text style={{ fontFamily: fonts.bold }}>Own it: </Text>
+            {cue.charAt(0).toLowerCase() + cue.slice(1)}
+          </Text>
+        );
+      default:
+        return children;
+    }
+  })();
+
+  return (
+    <View
+      style={{
+        // What the card has left, within limits: a fixed height for the
+        // card, since the card itself never changes size while it is open.
+        flex: 1,
+        minHeight: TRAY.tray,
+        maxHeight: TRAY.most,
+        marginBottom: space.s,
+        overflow: "hidden",
+        borderRadius: radii.card,
+        borderCurve: "continuous",
+        backgroundColor: colors.surface,
+        boxShadow: CLAY_LOOK.dent,
+      }}
+    >
+      {/* One thing at a time, on top of each other: the next fades in as
+          the last fades out, so the tray never changes size. */}
+      <Reanimated.View
+        key={now === "tip" ? `tip-${tip}` : now}
+        entering={FadeIn.duration(220)}
+        exiting={FadeOut.duration(160)}
+        style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: space.l, paddingVertical: space.m }}
+      >
+        {content}
+      </Reanimated.View>
+    </View>
+  );
+}
+
 function Why({
   prescription,
   result,
@@ -4793,6 +5045,7 @@ function Why({
   started,
   compact,
   glow = null,
+  tight = false,
 }: {
   prescription: ReturnType<typeof currentPrescription>;
   /** Every set is in: what it means for next time, shown in the hint's place. */
@@ -4808,6 +5061,8 @@ function Why({
   compact?: boolean;
   /** The heavier weight earned, just now: its line lights up for a moment. */
   glow?: number | null;
+  /** In the tray, which never grows: every line held to its count. */
+  tight?: boolean;
 }) {
   const colors = useColors();
   if (!prescription) return null;
@@ -4870,7 +5125,7 @@ function Why({
             {result.quip}
           </FitText>
         ) : (
-          <Text style={remark}>
+          <Text numberOfLines={tight ? 2 : undefined} style={remark}>
             {result.quip}
           </Text>
         )}
@@ -4933,7 +5188,7 @@ function Why({
 
   if (text !== null || !last) {
     return (
-      <Text style={line}>
+      <Text numberOfLines={tight ? 3 : undefined} style={line}>
         {text}
       </Text>
     );

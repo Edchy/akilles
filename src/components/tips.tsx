@@ -25,7 +25,7 @@ const TIPS = {
   // The first set logged: which reps count (data/form.ts).
   clean: FORM.clean,
   short: "Fewer than the number is fine. A few short, and you try the same again next time; well short, and it gets easier. Did none? Press and hold the circle.",
-  warmup: "Your first lift starts with a few lighter rounds. Tap “Warm up first” to see them.",
+  warmup: "Your first lift starts with a few lighter rounds. Tap “How?” to see them.",
   library: "Every exercise Klay knows is here, grouped by movement. Search or filter by muscle and equipment.",
 } as const;
 
@@ -74,14 +74,22 @@ export const playedHint = (state: SessionState, id: HintId): SessionState =>
  * bottom edge: below the name, the ⋯, the weight and the circles, so it
  * never hides what it talks about. Placed once its own height is known.
  */
-export function FloatingTip({ id, foot, side }: { id: keyof typeof TIPS | undefined; foot: number; side: number }) {
+/** A tip's words: for a card that shows the tip in its own place (the lift card's tray). */
+export const tipText = (id: keyof typeof TIPS): string => TIPS[id];
+
+/** A tip in a workout goes by itself after a while, and counts as seen then. */
+export function useTipExpiry(id: keyof typeof TIPS | undefined) {
   const { setState } = useSession();
-  const [height, setHeight] = useState(0);
   useEffect(() => {
     if (!id) return;
     const timer = setTimeout(() => setState((s) => seeTip(s, id)), FLOAT_MS);
     return () => clearTimeout(timer);
   }, [id, setState]);
+}
+
+export function FloatingTip({ id, foot, side }: { id: keyof typeof TIPS | undefined; foot: number; side: number }) {
+  const [height, setHeight] = useState(0);
+  useTipExpiry(id);
   if (!id) return null;
   return (
     <View
