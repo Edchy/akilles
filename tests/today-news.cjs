@@ -163,13 +163,15 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
   const afterText = nodes.filter((n) => n.type === "Text").map((n) => n.props.children).join(" ");
   assert.match(afterText, /Push/);
   assert.doesNotMatch(afterText, /Done for today|Go home|Trained already|Recovery is where/);
-  // On the card itself: the one on top is next time, and today's is in.
-  assert.match(afterText, /Next time · ,?Legs,? done/);
+  // Said once, above the button: today's is in, and which is next.
+  assert.match(afterText, /Legs done today\. Push is next/);
+  assert.doesNotMatch(afterText, /Next time/);
   const button = (label) => nodes.find((n) => n.type === "Button" && n.props.label === label);
-  assert.ok(button("Start anyway"));
+  assert.ok(button("Start Push"));
+  assert.ok(!button("Start anyway"));
   // No Skip: swiping the deck to another workout is the way to do something else.
   assert.ok(!button("Skip"));
-  button("Start anyway").props.onPress();
+  button("Start Push").props.onPress();
   assert.equal(state.active.workoutId, "push");
   nodes.length = 0;
   walk(module.exports.default());

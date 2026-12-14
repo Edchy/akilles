@@ -177,15 +177,19 @@ function Deck() {
         days: idleDays ?? undefined,
       })
     : null;
-  // Trained already today: the next workout's card says it is next time,
-  // not something to do now, on the card itself. It can still be started.
+  // Trained already today: said once, plainly, above the button, and the
+  // button steps back to a quiet "Start Pull" — it can be started, but it
+  // isn't what today asks. The cards stay as they always are (14 Dec 2026:
+  // "Next time · Push done" on the card, then "Start anyway", confused).
   const doneToday = trainedToday(state);
   const nextUp = round[0];
   // Where you are, or what comes next — said plainly.
   const fact = inProgress
     ? // Counted as the workout card counts: a card is done or it is not.
       `In progress: ${state.active!.items.filter((_, i) => cardMark(state, i) === "done").length} of ${state.active!.items.length} done.`
-    : null;
+    : doneToday
+      ? `${doneToday.name || "Today's workout"} done today. ${nextUp?.name || "The next one"} is next, whenever you're ready.`
+      : null;
   const line = fact ?? remark;
 
   return (
@@ -254,7 +258,6 @@ function Deck() {
                     state={state}
                     workout={w}
                     inProgress={inProgress}
-                    doneToday={doneToday && w.id === nextUp?.id ? doneToday.name || "Untitled" : undefined}
                   />
                 </DeckSlot>
               ))}
@@ -308,7 +311,11 @@ function Deck() {
           ) : null}
           <View style={{ flexDirection: "row", gap: space.m }}>
             {inProgress ? <BigButton label="End" onPress={() => setEnding(true)} /> : null}
-            <BigButton label={inProgress ? "Continue" : doneToday ? "Start anyway" : "Start"} primary={family} onPress={start} />
+            {doneToday && !inProgress ? (
+              <BigButton label={`Start ${workout.name || "Untitled"}`} onPress={start} />
+            ) : (
+              <BigButton label={inProgress ? "Continue" : "Start"} primary={family} onPress={start} />
+            )}
           </View>
         </Column>
       </View>
@@ -406,15 +413,10 @@ function DeckSlot({
 }
 
 // Drawn again only when what it shows changes, so turning the deck redraws nothing.
-export const DayCard = memo(function DayCard({ state, workout, inProgress = false, doneToday }: {
+export const DayCard = memo(function DayCard({ state, workout, inProgress = false }: {
   state: SessionState;
   workout: Workout;
   inProgress?: boolean;
-  /**
-   * The workout already done today, when this one is next after it: said
-   * small above the name, so the card reads as next time, not now.
-   */
-  doneToday?: string;
 }) {
   const family = workoutFamily(state, workout);
   const card = cardInk(family);
@@ -441,18 +443,6 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
       }}
     >
       <View style={{ paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.l }}>
-        {doneToday ? (
-          <View
-            accessible
-            accessibilityLabel={`Next time. ${doneToday} done today.`}
-            style={{ flexDirection: "row", alignItems: "center", gap: space.xs, marginBottom: space.xxs }}
-          >
-            <Text ui numberOfLines={1} style={{ flexShrink: 1, color: card.ink, opacity: 0.8, fontSize: font.caption.fontSize, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" }}>
-              Next time · {doneToday} done
-            </Text>
-            <Icon name="check" size={14} color={card.ink} />
-          </View>
-        ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: GAP }}>
           <Text
             accessibilityRole="header"
@@ -508,12 +498,12 @@ const cardInk = (family: Family): CardInk => {
 };
 
 /**
- * A shape in a list: solid, in the card's own ink, on every card alike. The
- * card's colour already says what kind of day it is; shapes in their own
- * colours showed on a dark card and vanished on a light one, so one rule.
+ * A shape in a list, in its own family's colour (14 Dec 2026: one ink for all
+ * hid what each row is), edged in the card's ink so it shows on any card,
+ * its own family's too: a push triangle on Push's orange.
  */
 function RowMark({ family, size, ink }: { family: Family; size: number; ink: CardInk }) {
-  return <Mark family={family} size={size} color={ink.ink} plain />;
+  return <Mark family={family} size={size} color={ink.ink} />;
 }
 
 /** The left column every shape sits in, and the edge every word starts on. */
