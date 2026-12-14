@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Chip, ConfirmRemove, LinkButton } from "@/components/buttons";
+import { Chip, ChoiceRow, ConfirmRemove, LinkButton } from "@/components/buttons";
 import { Image, Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 
@@ -9,7 +9,7 @@ import { NoteField, NoteLine } from "@/components/note";
 import { RoutineEditor } from "@/components/routine";
 import { OpenRow, SHEET_SWAP_MS, SectionLabel, Sheet } from "@/components/sheet";
 import { WeightField } from "@/components/weight-field";
-import { FAMILY, PICTURE_WHITE, colors, radii, font, space, touch, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, PICTURE_WHITE, colors, inkOver, radii, font, space, stroke, touch, dimmed } from "@/constants/theme";
 import { Mark } from "@/components/mark";
 import { kitSummary } from "@/components/place";
 import { CLAY } from "@/data/clay";
@@ -78,17 +78,14 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  */
 export function Catalogue() {
   const { state } = useSession();
-  const [open, setOpen] = useState<"cardio" | "mobility" | null>(null);
+  // "All moves" open, and the stretch it opens on, if any.
+  const [moves, setMoves] = useState<{ start: string | null } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   // Every exercise the app knows, and any you made, that the plan in use
   // can do with its equipment: at a full gym, all of them. Which ones the
   // app picks for your workouts is separate.
   const gym = atGym(state);
   const all = doableHere(state, [...catalogue(state), ...hiddenExercises(state)]);
-  // A stretch found by the search opens in Mobility.
-  const [stretch, setStretch] = useState<string | null>(null);
-  const cardio = cardioPool();
-  const mobility = mobilityPool(state.hiddenConditioning);
 
   // The same library as adding to a workout, so it looks and works the same;
   // here a tap opens a thing to change it everywhere.
@@ -103,27 +100,16 @@ export function Catalogue() {
         mode="edit"
         exercises={all}
         moves={STRETCHES}
-        onMove={(id) => {
-          setStretch(id);
-          setOpen("mobility");
-        }}
+        // A stretch found by the search opens in All moves.
+        onMove={(id) => setMoves({ start: id })}
         blocks={[
-          { id: "cardio", label: "Cardio", detail: plural(cardio.length, "machine or run", "machines and runs"), family: "cardio" },
-          { id: "mobility", label: "Mobility", detail: plural(mobility.length, "routine", "routines"), family: "mobility" },
+          { id: "cardio", label: "Cardio", family: "cardio", list: <CardioList /> },
+          { id: "mobility", label: "Mobility", family: "mobility", list: <MobilityList onAllMoves={() => setMoves({ start: null })} /> },
         ]}
-        onBlock={(id) => setOpen(id as "cardio" | "mobility")}
         onPick={setEditing}
       />
       <ExerciseSheet exercise={all.find((e) => e.id === editing)} onClose={() => setEditing(null)} />
-      <CardioSheet visible={open === "cardio"} onClose={() => setOpen(null)} />
-      <MobilitySheet
-        visible={open === "mobility"}
-        start={stretch}
-        onClose={() => {
-          setStretch(null);
-          setOpen(null);
-        }}
-      />
+      <MovesSheet visible={!!moves} start={moves?.start ?? null} onClose={() => setMoves(null)} />
     </View>
   );
 }
@@ -402,25 +388,21 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
 
 
 /** The full cardio library, including built-ins hidden by older versions. */
-function CardioSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { state, setState } = useSession();
+/** The Library's Cardio tab: every machine and run; tap one to see its target and notes. */
+function CardioList() {
+  const { state } = useSession();
   const [editing, setEditing] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
   const machines = cardioPool();
 
-  const close = () => {
-    setEditing(null);
-    setAdding(false);
-    onClose();
-  };
-
   return (
-    <Sheet visible={visible} title="Cardio" closeLabel="Done" onClose={close}>
-      <View style={{ gap: space.m, paddingTop: space.m }}>
+    <>
+      <View style={{ gap: space.s }}>
         {machines.map((c) => (
-          <OpenRow
+          <ChoiceRow
             key={c.id}
-            title={c.name}
+            family="cardio"
+            action="forward"
+            label={c.name}
             detail={cardioTarget(state, c.id).course !== undefined
               ? `${courseLabel(c, cardioTarget(state, c.id).course!)} · log your time`
               : `${cardioTarget(state, c.id).minutes} min · ${onTheClock(c) ? "just a timer" : "log your distance"}`}
@@ -437,8 +419,7 @@ function CardioSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
       >
         {editing ? <MachineEditor id={editing} onRemoved={() => setEditing(null)} /> : null}
       </Sheet>
-
-    </Sheet>
+    </>
   );
 }
 
@@ -480,55 +461,149 @@ function MachineEditor({ id, onRemoved }: { id: string; onRemoved: () => void })
  * A routine is best before lifting or after; it says so, and the workout's
  * Add offers the fitting ones first, but any routine goes either end.
  */
-function MobilitySheet({
-  visible,
-  start,
-  edit,
-  onClose,
-}: {
-  visible: boolean;
-  /** A move to open straight away, from the Library's search. */
-  start?: string | null;
-  /** A routine to open straight away: one just made, to choose its moves. */
-  edit?: string | null;
-  onClose: () => void;
-}) {
+function MobilityList({ onAllMoves }: { onAllMoves: () => void }) {
   const { state, setState } = useSession();
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [dragging, setDragging] = useState(false);
-  // "All moves" opened, and one move in it.
-  const [browsing, setBrowsing] = useState(false);
-  const [move, setMove] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  useEffect(() => {
-    if (visible && start) {
-      setBrowsing(true);
-      setMove(start);
-    }
-  }, [visible, start]);
-  useEffect(() => {
-    if (visible && edit) setEditing(edit);
-  }, [visible, edit]);
   const routines = mobilityPool(state.hiddenConditioning);
   const routine = routines.find((m) => m.id === editing);
 
+  return (
+    <>
+        <View style={{ gap: space.xxl }}>
+        <Text style={{ color: colors.muted, ...font.small }}>
+          A routine is a few stretches and mobility moves, done one after
+          another. A workout can start with one to warm you up, and end with
+          one to cool you down. You choose which in the workout, under
+          Workouts. Change a routine here and it changes in every workout
+          that uses it.
+        </Text>
+        <View style={{ gap: space.m }}>
+          <SectionLabel>Routines</SectionLabel>
+          {routines.map((m) => (
+            <RoutineCard
+              key={m.id}
+              routine={m}
+              usedIn={workoutsUsing(state, m.id).map((w) => w.name || "Untitled")}
+              onPress={() => setEditing(m.id)}
+            />
+          ))}
+          <AddLink label="New routine" onPress={() => setAdding(true)} />
+        </View>
+        <View style={{ gap: space.m }}>
+          <SectionLabel>Moves</SectionLabel>
+          <Text style={{ color: colors.muted, ...font.small }}>
+            Every move on its own: how to do it, and which routines it is in.
+          </Text>
+          <OpenRow
+            large
+            title="All moves"
+            detail={`${STRETCHES.length} stretches and mobility moves`}
+            onPress={onAllMoves}
+          />
+        </View>
+        <RemovedList kind="mobility" />
+      </View>
+
+      <Sheet
+      visible={!!routine}
+      full
+      title="Routine"
+      closeLabel="Done"
+      scrollEnabled={!dragging}
+      onClose={() => setEditing(null)}
+    >
+      {routine ? (
+        <View style={{ gap: space.xxxl, paddingTop: space.m }}>
+          <View style={{ gap: space.s }}>
+            <TextInput
+              value={routine.name}
+              onChangeText={(name) => setState((s) => editRoutine(s, routine.id, { name }))}
+              placeholder="Name"
+              placeholderTextColor={colors.faint}
+              returnKeyType="done"
+              style={{
+                minHeight: 64,
+                paddingHorizontal: space.l,
+                borderRadius: radii.row,
+                backgroundColor: colors.surface,
+                color: colors.text,
+                fontSize: font.title.fontSize,
+                fontWeight: "700",
+              }}
+            />
+            <Text ui style={{ color: colors.muted, ...font.caption }}>
+              {usedBy(workoutsUsing(state, routine.id).map((w) => w.name || "Untitled"))}
+            </Text>
+          </View>
+          <View style={{ gap: space.m }}>
+            <SectionLabel>Moves</SectionLabel>
+            <RoutineEditor routineId={routine.id} onDragChange={setDragging} />
+          </View>
+          <RemoveConditioning
+            id={routine.id}
+            name={routine.name}
+            onRemoved={() => setEditing(null)}
+          />
+        </View>
+      ) : null}
+    </Sheet>
+
+    <Sheet visible={adding} title="New routine" onClose={() => setAdding(false)}>
+      <AddPanel
+        newLabel="New routine"
+        library={[]}
+        onTake={(id) => {
+          setState((s) => restoreConditioning(s, id));
+          setAdding(false);
+        }}
+        create={
+          <AddMobility
+            onAdd={(name) => {
+              const id = newId("m");
+              setAdding(false);
+              setState((s) => createRoutine(s, id, name));
+              setEditing(id);
+            }}
+          />
+        }
+      />
+    </Sheet>
+    </>
+  );
+}
+
+/**
+ * Every stretch and mobility move one by one, searchable: how it's done, how
+ * long, and which routines it is in. Opened from Mobility's "All moves", or
+ * straight on a move the Library's search found.
+ */
+function MovesSheet({ visible, start, onClose }: {
+  visible: boolean;
+  /** A move to open straight away. */
+  start: string | null;
+  onClose: () => void;
+}) {
+  const { state } = useSession();
+  const [move, setMove] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (visible) setMove(start);
+  }, [visible, start]);
+  const routines = mobilityPool(state.hiddenConditioning);
   const close = () => {
-    setEditing(null);
-    setAdding(false);
-    setBrowsing(false);
     setMove(null);
     setQuery("");
     onClose();
   };
-
   const shown = move ? stretchById(move) : undefined;
   const typed = query.trim().toLowerCase();
   const moves = STRETCHES.filter((m) => !typed || m.name.toLowerCase().includes(typed));
   const inRoutines = (id: string) => routines.filter((r) => r.moves.some((m) => m.stretch === id));
 
   return (
-    <Sheet visible={visible} title="Mobility" closeLabel="Done" onClose={close}>
+    <Sheet visible={visible} title="All moves" closeLabel="Done" onClose={close}>
       {shown ? (
         <View style={{ gap: space.xl, paddingTop: space.s }}>
           <LinkButton kind="back" label="All moves" onPress={() => setMove(null)} />
@@ -549,9 +624,8 @@ function MobilitySheet({
               : "Not in any routine yet. Open a routine to add it."}
           </Text>
         </View>
-      ) : browsing ? (
+      ) : (
         <View style={{ gap: space.l, paddingTop: space.s }}>
-          <LinkButton kind="back" label="Routines" onPress={() => { setBrowsing(false); setQuery(""); }} />
           <TextInput
             ui
             value={query}
@@ -569,107 +643,7 @@ function MobilitySheet({
             ))}
           </View>
         </View>
-      ) : (
-        <View style={{ gap: space.xxl, paddingTop: space.m }}>
-          <Text style={{ color: colors.muted, ...font.small }}>
-            A routine is a few stretches and mobility moves, done one after
-            another. A workout can start with one to warm you up, and end with
-            one to cool you down. You choose which in the workout, under
-            Workouts. Change a routine here and it changes in every workout
-            that uses it.
-          </Text>
-          <View style={{ gap: space.m }}>
-            <SectionLabel>Routines</SectionLabel>
-            {routines.map((m) => (
-              <RoutineCard
-                key={m.id}
-                routine={m}
-                usedIn={workoutsUsing(state, m.id).map((w) => w.name || "Untitled")}
-                onPress={() => setEditing(m.id)}
-              />
-            ))}
-            <AddLink label="New routine" onPress={() => setAdding(true)} />
-          </View>
-          <View style={{ gap: space.m }}>
-            <SectionLabel>Moves</SectionLabel>
-            <Text style={{ color: colors.muted, ...font.small }}>
-              Every move on its own: how to do it, and which routines it is in.
-            </Text>
-            <OpenRow
-              large
-              title="All moves"
-              detail={`${STRETCHES.length} stretches and mobility moves`}
-              onPress={() => setBrowsing(true)}
-            />
-          </View>
-          <RemovedList kind="mobility" />
-        </View>
       )}
-
-      <Sheet
-        visible={!!routine}
-        full
-        title="Routine"
-        closeLabel="Done"
-        scrollEnabled={!dragging}
-        onClose={() => setEditing(null)}
-      >
-        {routine ? (
-          <View style={{ gap: space.xxxl, paddingTop: space.m }}>
-            <View style={{ gap: space.s }}>
-              <TextInput
-                value={routine.name}
-                onChangeText={(name) => setState((s) => editRoutine(s, routine.id, { name }))}
-                placeholder="Name"
-                placeholderTextColor={colors.faint}
-                returnKeyType="done"
-                style={{
-                  minHeight: 64,
-                  paddingHorizontal: space.l,
-                  borderRadius: radii.row,
-                  backgroundColor: colors.surface,
-                  color: colors.text,
-                  fontSize: font.title.fontSize,
-                  fontWeight: "700",
-                }}
-              />
-              <Text ui style={{ color: colors.muted, ...font.caption }}>
-                {usedBy(workoutsUsing(state, routine.id).map((w) => w.name || "Untitled"))}
-              </Text>
-            </View>
-            <View style={{ gap: space.m }}>
-              <SectionLabel>Moves</SectionLabel>
-              <RoutineEditor routineId={routine.id} onDragChange={setDragging} />
-            </View>
-            <RemoveConditioning
-              id={routine.id}
-              name={routine.name}
-              onRemoved={() => setEditing(null)}
-            />
-          </View>
-        ) : null}
-      </Sheet>
-
-      <Sheet visible={adding} title="New routine" onClose={() => setAdding(false)}>
-        <AddPanel
-          newLabel="New routine"
-          library={[]}
-          onTake={(id) => {
-            setState((s) => restoreConditioning(s, id));
-            setAdding(false);
-          }}
-          create={
-            <AddMobility
-              onAdd={(name) => {
-                const id = newId("m");
-                setAdding(false);
-                setState((s) => createRoutine(s, id, name));
-                setEditing(id);
-              }}
-            />
-          }
-        />
-      </Sheet>
     </Sheet>
   );
 }
@@ -707,14 +681,17 @@ function RoutineCard({
         padding: space.l,
         borderRadius: radii.card,
         borderCurve: "continuous",
-        backgroundColor: `${FAMILY.mobility.field}2E`,
-        opacity: pressed ? dimmed.pressed : 1,
+        // Mobility's purple, the way cardio's machines are green.
+        backgroundColor: CLAY_TONE.mobility.card,
+        borderWidth: stroke.ink,
+        borderColor: CLAY_LOOK.ink,
+        boxShadow: inkOver(false, pressed),
       })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
-        <Mark family="mobility" size={18} />
-        <Text style={{ flex: 1, color: colors.text, fontSize: font.heading.fontSize, fontWeight: "600" }}>{routine.name}</Text>
-        <Icon name="open" size={14} color={colors.muted} />
+        <Mark family="mobility" size={18} color={CLAY_TONE.mobility.ink} />
+        <Text style={{ flex: 1, color: CLAY_TONE.mobility.ink, fontSize: font.heading.fontSize, fontWeight: "600" }}>{routine.name}</Text>
+        <Icon name="forward" size={18} color={CLAY_TONE.mobility.ink} />
       </View>
       {pictures.length > 0 ? (
         <View style={{ flexDirection: "row", gap: space.s }}>
@@ -723,11 +700,11 @@ function RoutineCard({
           ))}
         </View>
       ) : null}
-      <Text ui style={{ color: colors.text, fontSize: font.small.fontSize }}>
+      <Text ui style={{ color: CLAY_TONE.mobility.ink, fontSize: font.small.fontSize }}>
         {`${plural(routine.moves.length, "move", "moves")} · about ${routineMinutes(routine)} min · ${routineUse(routine) === "warmup" ? "best before lifting" : "best after lifting"}`}
       </Text>
       {usedIn.length > 0 ? (
-        <Text ui style={{ color: colors.muted, fontSize: font.caption.fontSize }}>{`In ${usedIn.join(", ")}`}</Text>
+        <Text ui style={{ color: CLAY_TONE.mobility.ink, opacity: 0.8, fontSize: font.caption.fontSize }}>{`In ${usedIn.join(", ")}`}</Text>
       ) : null}
     </Pressable>
   );

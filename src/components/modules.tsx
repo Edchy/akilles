@@ -684,11 +684,11 @@ export function WorkoutSheet({
       choose: (done) => (
         <View style={{ gap: space.s }}>
           {routinesFor(state, name === "start" ? "warmup" : "end").map((m) => (
-            <Choice
+            <ChoiceRow
               key={m.id}
+              family="mobility"
               label={m.name}
               detail={`${routineMinutes(m)} min`}
-              active={false}
               onPress={() => {
                 setState((s) => addExtra(s, workout.id, name, { routine: m.id }));
                 done();

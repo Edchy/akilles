@@ -1,6 +1,6 @@
 import { ExercisePreview } from "@/components/exercise-preview";
 import { useState, type ReactNode } from "react";
-import { Button, ChoiceRow, LinkButton } from "@/components/buttons";
+import { Button, ChoiceRow } from "@/components/buttons";
 import { Pressable, View } from "react-native";
 
 import { Icon } from "@/components/icon";
@@ -62,10 +62,7 @@ export function AddExerciseSheet({
 }) {
   const { state, setState } = useSession();
   // A block opened from the top — choosing a cardio machine, say.
-  const [block, setBlock] = useState<string | null>(null);
-
   const close = () => {
-    setBlock(null);
     setPeek(null);
     onClose();
   };
@@ -77,8 +74,6 @@ export function AddExerciseSheet({
   const kind = kindOf(workout);
   // A few to start from: what this kind of workout doesn't train yet. The
   // warm-up and cool-down take anything, so they get none.
-
-  const chosenBlock = blocks.find((b) => b.id === block);
 
   // An exercise looked at before it is added: see `ExercisePreview`.
   const [peek, setPeek] = useState<string | null>(null);
@@ -96,24 +91,17 @@ export function AddExerciseSheet({
       background={peek ? PICTURE_WHITE : pictureList()}
       over={peek ? <ExercisePreview id={peek} verb="Add this" taken={inIt.has(peek)} onBack={() => setPeek(null)} onPick={() => add(peek)} /> : undefined}
     >
-      {chosenBlock ? (
-        <View style={{ gap: space.l, paddingTop: space.s }}>
-          <BackRow label="Everything" onPress={() => setBlock(null)} />
-          <Text style={{ color: colors.text, fontSize: font.title.fontSize, fontWeight: "700" }}>{chosenBlock.label}</Text>
-          {chosenBlock.choose(close)}
-        </View>
-      ) : (
-        <LibraryBrowser
-          key={visible ? "open" : "shut"}
-          mode="add"
-          exercises={all}
-          blocks={blocks}
-          onBlock={setBlock}
-          start={tabForKind(kind)}
-          inIt={inIt}
-          onPick={setPeek}
-        />
-      )}
+      <LibraryBrowser
+        key={visible ? "open" : "shut"}
+        mode="add"
+        exercises={all}
+        // Cardio and mobility are tabs like the others: their list is what
+        // you pick from, and a pick adds it and closes the sheet.
+        blocks={blocks.map((b) => ({ id: b.id, label: b.label, family: b.family, list: b.choose(close) }))}
+        start={tabForKind(kind)}
+        inIt={inIt}
+        onPick={setPeek}
+      />
     </Sheet>
   );
 }
@@ -177,7 +165,7 @@ export function SwapBrowser({
   return (
     <View style={{ gap: space.m, paddingTop: space.s }}>
       {note ? <Text style={{ color: colors.muted, ...font.small }}>{note}</Text> : null}
-      <LibraryBrowser mode="swap" exercises={exercises} blocks={[]} onBlock={() => {}} start={start} inIt={inIt} onPick={onPick} />
+      <LibraryBrowser mode="swap" exercises={exercises} start={start} inIt={inIt} onPick={onPick} />
     </View>
   );
 }
@@ -212,16 +200,15 @@ const tabForKind = (kind: WorkoutKind): LibraryTab | undefined =>
  * names, muscles, equipment — and under it four tabs, Push, Pull, Legs and
  * Core, opening on the workout's own kind; then one list, with pictures. A
  * ladder shows once, as its goal ("4 steps"), never its steps one by one.
- * Cardio and stretching are two buttons at the top, "ask for it" a quiet row
- * at the end. Only what
+ * Cardio and Mobility are tabs too, listing machines and routines; "ask for
+ * it" is a quiet row at the end. Only what
  * a tap on an exercise does differs: `add` puts it in the workout, `swap`
  * swaps it in, `edit` opens it to change it.
  */
 export function LibraryBrowser({
   mode,
   exercises,
-  blocks,
-  onBlock,
+  blocks = [],
   start,
   inIt = new Set<string>(),
   onPick,
@@ -230,10 +217,10 @@ export function LibraryBrowser({
 }: {
   mode: Mode;
   exercises: Exercise[];
-  blocks: { id: string; label: string; detail: string; family: Family }[];
-  onBlock: (id: string) => void;
-  /** The tab it opens on. */
-  start?: LibraryTab;
+  /** Tabs after the four, each with its own list: cardio, mobility. */
+  blocks?: { id: string; label: string; family: Family; list: ReactNode }[];
+  /** The tab it opens on: one of the four, or a block's id. */
+  start?: LibraryTab | string;
   inIt?: Set<string>;
   onPick: (id: string) => void;
   /** Stretches and mobility moves, found by the same search; a tap opens one. */
@@ -241,12 +228,13 @@ export function LibraryBrowser({
   onMove?: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<LibraryTab>(start ?? "push");
+  const [tab, setTab] = useState<string>(start ?? "push");
   const typed = query.trim();
   // Where you pick, a ladder is offered as its goal only; the Library tab,
   // where you look things up, has every step too.
   const offered = mode === "edit" ? exercises : exercises.filter((e) => !onlyAStep(e.id));
-  const holds = TABS.find((t) => t.value === tab)!.holds;
+  const block = typed ? undefined : blocks.find((b) => b.id === tab);
+  const holds = TABS.find((t) => t.value === tab)?.holds ?? [];
   const list = typed
     ? filterExercises(offered, {}, typed)
     : filterExercises(offered.filter((e) => categoriesOf(e).some((c) => holds.includes(c))), {});
@@ -266,8 +254,8 @@ export function LibraryBrowser({
           style={{ flex: 1, minHeight: 54, color: colors.text, ...font.body }} />
       </View>
 
-      {/* Six equal buttons, each with its shape: the four tabs, then cardio
-          and stretching, which open their own chooser. The tab in use is
+      {/* Six equal buttons, each with its shape: Push, Pull, Legs, Core,
+          then Cardio and Mobility, each a tab with its own list. The tab in use is
           filled with its family's colour; while a search is typed none is,
           since the search looks through them all. */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
@@ -275,7 +263,10 @@ export function LibraryBrowser({
           <FamilyButton key={t.value} label={t.label} family={t.value} role="tab" on={!typed && t.value === tab}
             onPress={() => { setQuery(""); setTab(t.value); }} />
         ))}
-        {blocks.map((b) => <FamilyButton key={b.id} label={b.label} family={b.family} onPress={() => onBlock(b.id)} />)}
+        {blocks.map((b) => (
+          <FamilyButton key={b.id} label={b.label} family={b.family} role="tab" on={!typed && b.id === tab}
+            onPress={() => { setQuery(""); setTab(b.id); }} />
+        ))}
       </View>
       {typed ? (
         <Text style={{ color: colors.muted, ...font.small }}>
@@ -283,14 +274,14 @@ export function LibraryBrowser({
         </Text>
       ) : null}
 
-      {list.length === 0 && foundMoves.length === 0 ? (
+      {block ? block.list : list.length === 0 && foundMoves.length === 0 ? (
         <Text style={{ color: colors.muted, ...font.body }}>{`Nothing called “${typed}”.`}</Text>
       ) : (
         <Rows list={list} mode={mode} inIt={inIt} onPick={onPick} />
       )}
       {foundMoves.length ? <MoveRows list={foundMoves} onPick={onMove!} /> : null}
 
-      {!typed || (list.length === 0 && foundMoves.length === 0 && !hasName(exercises, typed)) ? <AskForIt typed={typed} /> : null}
+      {block ? null : !typed || (list.length === 0 && foundMoves.length === 0 && !hasName(exercises, typed)) ? <AskForIt typed={typed} /> : null}
     </View>
   );
 }
@@ -372,11 +363,6 @@ function MoveRows({ list, onPick }: { list: { id: string; name: string }[]; onPi
       ))}
     </View>
   );
-}
-
-/** Back out of an area or a block, to where you were. */
-function BackRow({ label, onPress }: { label: string; onPress: () => void }) {
-  return <LinkButton kind="back" label={label} accessibilityLabel={`Back to ${label.toLowerCase()}`} onPress={onPress} />;
 }
 
 /**

@@ -28,7 +28,7 @@ const TIPS = {
   // The first lift done one side at a time: what one circle is.
   sides: "Each circle is one set, both sides. Tap it once both are done. One side came up short? Count that side.",
   warmup: "Your first lift starts with a few lighter rounds. Tap “How?” to see them.",
-  library: "Every exercise Klay knows is here, grouped by movement. Search or filter by muscle and equipment.",
+  library: "Every exercise Klay knows is here, grouped by movement. Search by name, muscle or equipment.",
 } as const;
 
 /** The Plan tip, one point at a time. */
