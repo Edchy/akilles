@@ -1923,7 +1923,6 @@ function StepBody() {
                       ? "warmup"
                       : "start"
               }
-              setsDone={item.logged.filter((r) => r !== null).length}
               next={next}
               last={p.last && p.last.weight === p.weight ? p.last.reps : null}
               restSince={state.active?.lastSetAt}
@@ -5096,7 +5095,6 @@ function Tray({
   hold = false,
   tip,
   says,
-  setsDone,
   next,
   last,
   restSince,
@@ -5108,7 +5106,6 @@ function Tray({
   hold?: boolean;
   tip: TrayTipId | undefined;
   says: Exclude<TraySays, "tip">;
-  setsDone: number;
   /** The next set to do, from 0; -1 once all are in. */
   next: number;
   /** Last time's reps, when it was this same weight. */
@@ -5163,9 +5160,11 @@ function Tray({
       case "rest":
         return (
           <View style={{ alignItems: "center", gap: space.xs }}>
-            <Text style={{ ...small, fontFamily: fonts.medium }}>
-              {next >= 0 ? `Set ${next + 1} next${last && last[next] !== undefined ? ` · last time ${last[next]}` : ""}` : `${setsDone} done`}
-            </Text>
+            {/* Which set is next, the circles already show (its dashed ring):
+                only what they can't — last time's count for it. */}
+            {next >= 0 && last && last[next] !== undefined ? (
+              <Text style={{ ...small, fontFamily: fonts.medium }}>Last time {last[next]}</Text>
+            ) : null}
             <RestClock since={restSince} big />
             <Text style={{ ...small, opacity: 0.8, ...font.small }}>
               {cue}
