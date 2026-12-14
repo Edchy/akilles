@@ -140,9 +140,11 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
   };
   walk(module.exports.default());
   const text = nodes.filter((n) => n.type === "Text").map((n) => n.props.children).join(" ");
-  assert.match(text, /Heavier/);
-  assert.doesNotMatch(text, /Heavier this time|Build back up|previously/);
-  assert.match(text, /Lighter/);
+  // One line a lift (14 Dec 2026): the change is not a second line of words
+  // under the weight. The number is in full ink, and the reason is spoken.
+  assert.doesNotMatch(text, /Heavier|Lighter|Build back up|previously/);
+  assert.ok(nodes.some((n) => n.props?.accessibilityLabel?.includes("Lighter this time")));
+  assert.match(text, /Goblet squat 20 kg/);
   assert.doesNotMatch(text, /Weights adjusted|weeks away|since your last workout/);
   assert.ok(nodes.some((n) => n.props?.accessibilityLabel?.includes("Goblet squat. 20 kg. Heavier this time")));
   const before = JSON.stringify(state.history);
@@ -163,15 +165,14 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
   const afterText = nodes.filter((n) => n.type === "Text").map((n) => n.props.children).join(" ");
   assert.match(afterText, /Push/);
   assert.doesNotMatch(afterText, /Done for today|Go home|Trained already|Recovery is where/);
-  // Said once, above the button: today's is in, and which is next.
-  assert.match(afterText, /Legs done today\. Push is next/);
-  assert.doesNotMatch(afterText, /Next time/);
+  // Nothing is said about today's being in: the next card and Start, as any day.
+  assert.doesNotMatch(afterText, /done today|is next|Next time/);
   const button = (label) => nodes.find((n) => n.type === "Button" && n.props.label === label);
-  assert.ok(button("Start Push"));
+  assert.ok(button("Start"));
   assert.ok(!button("Start anyway"));
   // No Skip: swiping the deck to another workout is the way to do something else.
   assert.ok(!button("Skip"));
-  button("Start Push").props.onPress();
+  button("Start").props.onPress();
   assert.equal(state.active.workoutId, "push");
   nodes.length = 0;
   walk(module.exports.default());

@@ -19,14 +19,12 @@ import { Sheet } from "@/components/sheet";
 import { CLAY_LOOK, CLAY_TONE, colors, fonts, mix, radii, font, space, stroke } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import type { Workout } from "@/data/split";
-import { TODAY_LINES, fillLine, pickLine, type TodayMood } from "@/data/voice";
 import type { PreviewRow, SessionState } from "@/store/session";
 import {
   buildWorkout,
   cardMark,
   cardName,
   currentWorkout,
-  daysSinceTrained,
   didTrain,
   finishWorkout,
   loopInUse,
@@ -39,7 +37,6 @@ import {
   workoutFamily,
   workoutPreview,
   type Level as LevelOf,
-  trainedToday,
 } from "@/store/session";
 import { selectedButton } from "@/lib/a11y";
 
@@ -92,8 +89,6 @@ function Deck() {
   // There is always one: Today shows the deck only with a workout to show.
   const workout = (round[at] ?? upNext(state))!;
   const [ending, setEnding] = useState(false);
-
-  const idleDays = daysSinceTrained(state);
 
   const start = () => {
     const id = workout.id;
@@ -163,34 +158,11 @@ function Deck() {
       });
     });
 
-  // Today always points to the next workout, including after training today.
-  // Only first-use guidance and returning need a remark.
-  // Seeded by the day and workout so it holds still while you look at it.
-  const seed = `${new Date().toDateString()}:${workout.id}`;
-  const mood: TodayMood | null = idleDays === null
-    ? "first"
-    : idleDays >= 7
-      ? "back"
-      : null;
-  const remark = mood
-    ? fillLine(pickLine(TODAY_LINES[mood], seed), {
-        days: idleDays ?? undefined,
-      })
-    : null;
-  // Trained already today: said once, plainly, above the button, and the
-  // button steps back to a quiet "Start Pull" — it can be started, but it
-  // isn't what today asks. The cards stay as they always are (14 Dec 2026:
-  // "Next time · Push done" on the card, then "Start anyway", confused).
-  const doneToday = trainedToday(state);
-  const nextUp = round[0];
-  // Where you are, or what comes next — said plainly.
-  const fact = inProgress
-    ? // Counted as the workout card counts: a card is done or it is not.
-      `In progress: ${state.active!.items.filter((_, i) => cardMark(state, i) === "done").length} of ${state.active!.items.length} done.`
-    : doneToday
-      ? `${doneToday.name || "Today's workout"} done today. ${nextUp?.name || "The next one"} is next, whenever you're ready.`
-      : null;
-  const line = fact ?? remark;
+  // Today always points to the next workout, including after training
+  // today, and says nothing over the button: the card and Start are the
+  // screen. Until 14 December 2026 a line sat here: a day-one remark, a
+  // count of a workout under way, "Legs done today. Push is next.", and
+  // Klay's word after a week away.
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -212,7 +184,7 @@ function Deck() {
             room the screen has, so turning it moves only the card in your
             hand. The next two show their edges under it, in their colours;
             a long list scrolls inside its card. */}
-        <View style={{ flex: 1, marginBottom: 8 * behind.length }}>
+        <View style={{ flex: 1, marginBottom: EDGE.down * behind.length }}>
           {behind.map((w, k) => {
             const depth = behind.length - k;
             return (
@@ -222,30 +194,16 @@ function Deck() {
                 style={{
                   position: "absolute",
                   top: 0,
-                  bottom: -8 * depth,
-                  left: 10 * depth,
-                  right: 10 * depth,
+                  bottom: -EDGE.down * depth,
+                  left: EDGE.in * depth,
+                  right: EDGE.in * depth,
                   borderRadius: radii.hero,
                   borderCurve: "continuous",
                   boxShadow: CLAY_LOOK.puff,
+                  // Its own clay, flat: a shade over it made a muddy band under the card.
                   backgroundColor: CLAY_TONE[workoutFamily(state, w)].card,
                 }}
-              >
-                {/* Deeper in the deck, deeper in its shade. */}
-                <View
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    borderRadius: radii.hero,
-                    borderCurve: "continuous",
-                    backgroundColor: colors.shade,
-                    opacity: SHADE * (depth + 1),
-                  }}
-                />
-              </View>
+              />
             );
           })}
           {/* Every card of the round, each always itself: the deck only
@@ -282,9 +240,10 @@ function Deck() {
                   {...selectedButton(lit)}
                   hitSlop={6}
                   onPress={() => goTo(round.findIndex((r) => r.id === w.id))}
-                  style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center", opacity: lit ? 1 : 0.4 }}
+                  style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
                 >
-                  <Mark family={workoutFamily(state, w)} size={lit ? 20 : 14} />
+                  {/* Size alone says which: faded, the others read as switched off. */}
+                  <Mark family={workoutFamily(state, w)} size={lit ? 22 : 12} />
                 </Pressable>
               );
             })}
@@ -293,29 +252,11 @@ function Deck() {
       </View>
 
       {/* Always a clear gap between the card and the buttons. */}
-      <View style={{ paddingHorizontal: space.xl, paddingTop: space.l, paddingBottom: barSpace + space.l }}>
-        <Column style={{ gap: space.l }}>
-          {/* Klay's word, kept apart from the day it comments on: under
-              the list, just before you start. */}
-          {line ? (
-            <Text
-              style={{
-                color: colors.text,
-                ...font.lead,
-                // Klay's remark in italics; a plain fact in roman.
-                fontStyle: fact ? "normal" : "italic",
-              }}
-            >
-              {line}
-            </Text>
-          ) : null}
+      <View style={{ paddingHorizontal: space.xl, paddingTop: space.m, paddingBottom: barSpace + space.l }}>
+        <Column style={{ gap: space.m }}>
           <View style={{ flexDirection: "row", gap: space.m }}>
             {inProgress ? <BigButton label="End" onPress={() => setEnding(true)} /> : null}
-            {doneToday && !inProgress ? (
-              <BigButton label={`Start ${workout.name || "Untitled"}`} onPress={start} />
-            ) : (
-              <BigButton label={inProgress ? "Continue" : "Start"} primary={family} onPress={start} />
-            )}
+            <BigButton label={inProgress ? "Continue" : "Start"} primary={family} onPress={start} />
           </View>
         </Column>
       </View>
@@ -346,6 +287,9 @@ function Deck() {
  * a rightward finger in over the top; the one after, still, under the top;
  * the rest out of sight.
  */
+/** How far each card under the top one shows: down past it, and in from its sides. */
+const EDGE = { down: 10, in: 12 } as const;
+
 /** How dark the card under the top one is, at most. */
 const SHADE = 0.08;
 
@@ -429,7 +373,7 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
   const [atFoot, setAtFoot] = useState(false);
   const overflows = box > 0 && content > box + 1;
   // The list sits straight on the day's clay, in its ink, shapes and all.
-  const body: CardInk = { ...card, line: `${CLAY_TONE[family].ink}1A` };
+  const body: CardInk = { ...card, line: `${CLAY_TONE[family].ink}26` };
   return (
     <View
       style={{
@@ -437,27 +381,20 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         borderRadius: radii.hero,
         borderCurve: "continuous",
         backgroundColor: CLAY_TONE[family].card,
-        // Flat on the page, a line of ink round it.
-        boxShadow: CLAY_LOOK.puff,
         overflow: "hidden",
       }}
     >
-      <View style={{ paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.l }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: GAP }}>
-          <Text
-            accessibilityRole="header"
-            numberOfLines={2}
-            style={{ flex: 1, color: card.ink, fontFamily: fonts.display, ...font.display }}
-          >
-            {workout.name || "Untitled"}
-          </Text>
-        </View>
+      <View style={{ paddingHorizontal: space.xl, paddingTop: space.l, paddingBottom: space.m }}>
+        <Text
+          accessibilityRole="header"
+          style={{ color: card.ink, fontFamily: fonts.display, ...font.display }}
+        >
+          {workout.name || "Untitled"}
+        </Text>
         {workout.subtitle ? (
-          <Text style={{ color: card.soft, fontSize: font.lead.fontSize, fontStyle: "italic" }}>{workout.subtitle}</Text>
+          <Text style={{ color: card.soft, ...font.lead }}>{workout.subtitle}</Text>
         ) : null}
       </View>
-      {/* A fine line between the day and its list. */}
-      <View style={{ marginHorizontal: space.l, height: 2, borderRadius: radii.pill, backgroundColor: CLAY_TONE[family].deep }} />
       <View style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1 }}
@@ -466,11 +403,11 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         onScroll={(e) => setAtFoot(e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height >= e.nativeEvent.contentSize.height - 4)}
         scrollEventThrottle={32}
         // Room under the last row, so it can be scrolled clear of the fade.
-        contentContainerStyle={{ paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: overflows ? FADE : space.l, gap: space.m }}
+        contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: overflows ? FADE : space.m, gap: space.m }}
       >
         {inProgress ? <Progress ink={body} /> : <Preview rows={rows} ink={body} />}
         {missing.length > 0 ? (
-          <Text style={{ marginLeft: INDENT, color: body.soft, ...font.small }}>
+          <Text style={{ color: body.soft, ...font.small }}>
             {missingLine(missing.map((e) => e.slot))}
           </Text>
         ) : null}
@@ -478,6 +415,13 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
       {/* More below: the list fades into the card's foot, rather than being cut by its edge. */}
       {overflows && !atFoot ? <EdgeFade color={CLAY_TONE[family].card} /> : null}
       </View>
+      {/* The line of ink round the card, drawn last, over everything in it:
+          under the list, the fade at the foot painted over it and the card's
+          edge came and went (14 Dec 2026). */}
+      <View
+        pointerEvents="none"
+        style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, borderRadius: radii.hero, borderCurve: "continuous", boxShadow: CLAY_LOOK.puff }}
+      />
     </View>
   );
 });
@@ -506,88 +450,106 @@ function RowMark({ family, size, ink }: { family: Family; size: number; ink: Car
   return <Mark family={family} size={size} color={ink.ink} />;
 }
 
-/** The left column every shape sits in, and the edge every word starts on. */
-const MARKS = 30;
+/** The left column every shape sits in, and the gap before the words. */
+const MARKS = 22;
 const GAP = 14;
-const INDENT = MARKS + GAP;
 
-/** Today's rows: roomy when there is space, never under the tightest that still reads. */
-const ROWS = { most: 44, least: 36 } as const;
+/** Every row on Today is this tall, in one size of words, on one line. */
+const ROW = 42;
 
-/** The next workout, with short change labels tucked beneath the figures. */
-function Preview({ rows, rowHeight = ROWS.most, ink }: { rows: PreviewRow[]; rowHeight?: number; ink: CardInk }) {
+const isTimed = (r: PreviewRow): boolean => r.family === "cardio" || r.family === "mobility";
+
+/** One line of Today's list: a lift, or what opens or closes the workout. */
+type Line = { id: string; family: Family; name: string; figure?: string; changed?: boolean; lift: boolean; level?: LevelOf; label: string };
+
+/**
+ * Today's list is the lifts. What comes before them is one line, Warm-up,
+ * and what comes after is one line too, however many parts each has: listed
+ * one by one, with a weight and a note on every lift, the card was crowded
+ * and its rows broke over two lines (14 Dec 2026). The parts are all there
+ * once you start.
+ */
+const toLines = (rows: PreviewRow[]): Line[] => {
+  const first = rows.findIndex((r) => !isTimed(r));
+  const last = rows.findLastIndex((r) => !isTimed(r));
+  const one = (r: PreviewRow): Line => {
+    const timed = isTimed(r);
+    // Short enough for one line: the time of a routine, the weight of a lift without "per hand".
+    const figure = timed
+      ? r.amount.split(" · ").at(-1)
+      : r.guess
+        ? undefined
+        : (r.weight?.replace(/ per \w+$/, "") ?? r.amount);
+    return {
+      id: r.id,
+      family: r.family,
+      name: r.name,
+      figure,
+      changed: !!r.adjustmentLabel,
+      lift: !timed,
+      level: r.level,
+      label: [r.name, r.level ? `level ${r.level.at} of ${r.level.of}, ${r.level.name}` : undefined, timed ? r.amount : (r.weight ?? r.amount), r.adjustment].filter(Boolean).join(". "),
+    };
+  };
+  const together = (name: string, run: PreviewRow[]): Line[] =>
+    run.length < 2
+      ? run.map(one)
+      : [{ id: `${name}-${run[0].id}`, family: run[0].family, name, figure: `${run.length} parts`, lift: false, label: `${name}: ${run.map((r) => r.name).join(", ")}` }];
+  if (first < 0) return rows.map(one);
+  return [...together("Warm-up", rows.slice(0, first)), ...rows.slice(first, last + 1).map(one), ...together("To finish", rows.slice(last + 1))];
+};
+
+/** The next workout: every line the same height and size, the lifts in a heavier hand. */
+function Preview({ rows, ink }: { rows: PreviewRow[]; ink: CardInk }) {
   return (
-    <View accessibilityRole="list">
-      {rows.map((r, i) => {
-        const timed = r.family === "cardio" || r.family === "mobility";
-        const strong = !!r.adjustmentLabel;
-        const figure = timed ? r.amount : r.guess ? undefined : (r.weight ?? r.amount);
-        return (
-          <View
-            key={r.id}
-            accessible
-            role="listitem"
-            accessibilityLabel={[r.name, r.level ? `level ${r.level.at} of ${r.level.of}, ${r.level.name}` : undefined, figure, r.adjustment].filter(Boolean).join(". ")}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: GAP,
-              minHeight: rowHeight,
-              paddingVertical: rowHeight >= ROWS.most ? space.s : space.xs,
-              // A hairline between rows, faint, in the card's ink.
-              ...(i > 0 && ink.line ? { borderTopWidth: 1, borderTopColor: ink.line } : {}),
-            }}
-          >
-            <View style={{ width: MARKS, alignItems: "center" }}>
-              <RowMark family={r.family} size={22} ink={ink} />
-            </View>
-            <View style={{ flex: 1, gap: space.xxs }}>
-              <Text style={{ color: ink.ink, fontFamily: fonts.regular, ...font.body }}>
-                {r.name}
-              </Text>
-              {/* A ladder's step says which level it is: one exercise, easier and harder. */}
-              {r.level ? <Level level={r.level} ink={ink} /> : null}
-            </View>
-            {figure ? (
-              <View style={{ alignItems: "flex-end", flexShrink: 0 }}>
-                <Text
-                  style={{
-                    color: strong ? ink.ink : ink.soft,
-                    fontFamily: strong ? fonts.medium : fonts.regular,
-                    ...font.small,
-                    textAlign: "right",
-                    fontVariant: ["lining-nums", "tabular-nums"],
-                  }}
-                >
-                  {figure}
-                </Text>
-                {r.adjustmentLabel ? (
-                  <Text style={{ color: ink.soft, fontFamily: fonts.italic, ...font.caption, textAlign: "right" }}>
-                    {r.adjustmentLabel}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
+    <View accessibilityRole="list" style={{ borderTopWidth: stroke.hair, borderTopColor: ink.line, paddingTop: space.xs }}>
+      {toLines(rows).map((l) => (
+        <View
+          key={l.id}
+          accessible
+          role="listitem"
+          accessibilityLabel={l.label}
+          style={{ flexDirection: "row", alignItems: "center", gap: GAP, minHeight: ROW }}
+        >
+          <View style={{ width: MARKS, alignItems: "center" }}>
+            <RowMark family={l.family} size={18} ink={ink} />
           </View>
-        );
-      })}
+          <Text style={{ flex: 1, color: ink.ink, fontFamily: l.lift ? fonts.medium : fonts.regular, ...font.body }}>
+            {l.name}
+          </Text>
+          {/* A ladder's step, as its pips: which level it is, beside the name. */}
+          {l.level ? <Level level={l.level} ink={ink} /> : null}
+          {l.figure ? (
+            <Text
+              style={{
+                flexShrink: 0,
+                // A number that changed since last time is in full ink; the rest sit back.
+                color: l.changed ? ink.ink : ink.soft,
+                fontFamily: l.changed ? fonts.medium : fonts.regular,
+                ...font.small,
+                textAlign: "right",
+                fontVariant: ["lining-nums", "tabular-nums"],
+              }}
+            >
+              {l.figure}
+            </Text>
+          ) : null}
+        </View>
+      ))}
     </View>
   );
 }
 
-/** "Level 2 of 4" and a pip for each level, the ones reached filled. */
+/** A pip for each level of a ladder, the ones reached filled. */
 function Level({ level, ink }: { level: LevelOf; ink: CardInk }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-      <Text style={{ color: ink.soft, ...font.caption }}>{`Level ${level.at} of ${level.of}`}</Text>
-      <View aria-hidden style={{ flexDirection: "row", gap: space.xs }}>
-        {Array.from({ length: level.of }, (_, i) => (
-          <View
-            key={i}
-            style={{ width: 7, height: 7, borderRadius: radii.pill, borderWidth: stroke.hair, borderColor: ink.ink, backgroundColor: i < level.at ? ink.ink : "transparent" }}
-          />
-        ))}
-      </View>
+    <View aria-hidden style={{ flexDirection: "row", gap: space.xs }}>
+      {Array.from({ length: level.of }, (_, i) => (
+        <View
+          key={i}
+          style={{ width: 7, height: 7, borderRadius: radii.pill, borderWidth: stroke.hair, borderColor: ink.ink, backgroundColor: i < level.at ? ink.ink : "transparent" }}
+        />
+      ))}
     </View>
   );
 }
