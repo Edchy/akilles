@@ -3,46 +3,47 @@ import { View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   cancelAnimation,
+  Easing,
   runOnJS,
   useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
+  withRepeat,
   withSequence,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle, ClipPath, Defs, G, Path } from "react-native-svg";
 
 import { easeOut } from "@/constants/motion";
-import { CLAY_LOOK } from "@/constants/theme";
+import { CLAY_LOOK, stroke } from "@/constants/theme";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 
 /**
- * One set's circle: a soft cream bump of clay on its ledge, and once the set
- * is done, solid with the card's deeper clay — whatever its reps: the number
- * says how many.
+ * One set's circle, drawn in ink: a flat disc with an ink line round it, and
+ * once the set is done, solid ink — whatever its reps: the number says how
+ * many. Nothing floats and nothing moves: a press darkens it where it is.
  *
- * The finger landing sinks it onto its ledge at once, on the UI thread,
- * before any of the app's own work. Lifting logs the set: a firm haptic, the
- * colour rising from the bottom in a blink, and a ring of it squeezing out.
- * Each tap after counts a rep down — a light tick, and the number rolls (see
- * `Roll` in the workout). Past 0 it is not logged again. Everything moves or
- * fades; nothing is scaled but the ring's border, so edges and figures stay
- * sharp.
+ * Lifting logs the set: a firm haptic, the ink rising from the bottom in a
+ * blink, and a ring of it squeezing out. Each tap after counts a rep down —
+ * a light tick, and the number rolls (see `Roll` in the workout). Past 0 it
+ * is not logged again.
+ *
+ * The workout leads the way: the set to do next has a dashed ring turning
+ * slowly round it (`active`), and a set just tapped has a ring that runs
+ * down (`settling`) — while it runs, another tap takes a rep off; once it
+ * has gone, the next set's ring comes on.
  */
 const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-/** A clay set: lit from above, a little shadow in its foot. */
-const CLAY_SET = "inset 0 3px 0 rgba(255, 255, 255, 0.9), inset 0 -6px 10px rgba(80, 40, 10, 0.18)";
-/** A set not done: pressed into the card, not standing on it. */
-const HOLLOW = "inset 0 4px 9px rgba(80, 40, 10, 0.32)";
-/** How far it stands off the card, on its ledge — and how far a press takes it down. */
-const LEDGE = 4;
-/** A set logged: how long the colour takes to rise and fill it. Quick: it is there as the finger lifts. */
+/** A set logged: how long the ink takes to rise and fill it. Quick: it is there as the finger lifts. */
 const FILL_MS = 140;
-/** Let go: back up off the ledge, with a small bounce. */
-const UP = { damping: 13, stiffness: 520, mass: 0.6 };
+/** How far outside the circle its rings run. */
+const RING_OUT = 9;
+/** The lead ring: one turn every so many ms, and its dashes. */
+const TURN_MS = 6000;
+const DASH = "7 7";
 
 export function SetCircle({
   size,
@@ -51,6 +52,10 @@ export function SetCircle({
   wash,
   card,
   blank = CLAY_LOOK.well,
+  line,
+  active = false,
+  settling = null,
+  settleMs = 0,
   label,
   hint,
   onTap,
@@ -61,21 +66,29 @@ export function SetCircle({
   size: number;
   /** Logged. */
   filled: boolean;
-  /** Logged as 0, a set not done: no wash, just the 0. */
+  /** Logged as 0, a set not done: no fill, a dashed line, just the 0. */
   zero?: boolean;
-  /** What a done set fills with: the deep clay, on target or short of it alike. */
+  /** What a done set fills with: the ink, on target or short of it alike. */
   wash: string;
-  /** The card's own colour: a set not done (0) is a hollow pressed into it. */
+  /** The card's own colour: a set not done (0) is open to it. */
   card: string;
-  /** A set not yet done: a lump a step off the card. Cream unless the card is dark. */
+  /** A set not yet done: the near-white, or a step off a dark card. */
   blank?: string;
+  /** The ink line round it, and its rings. */
+  line: string;
+  /** The set to do next: a dashed ring turns round it. */
+  active?: boolean;
+  /** Changes each time a tap here starts its settling ring; null when none runs. */
+  settling?: number | null;
+  /** How long the settling ring takes to run down. */
+  settleMs?: number;
   label: string;
   hint: string;
   onTap: () => void;
   /** Hold: a set not done, 0, in one go. */
   onReset: () => void;
   /**
-   * Whether a tap fills it — the wash thrown at once, before the set is in.
+   * Whether a tap fills it — the ink thrown at once, before the set is in.
    * False for a hold's empty circle, where a tap starts its clock instead.
    */
   fillsOnTap?: boolean;
@@ -83,12 +96,11 @@ export function SetCircle({
   children: ReactNode;
 }) {
   const reduce = useReduceMotion();
-  // 1 while the finger is down: the circle sinks onto its ledge.
+  // 1 while the finger is down: the circle darkens where it is.
   const press = useSharedValue(0);
-  // The ring of colour squeezed out when a set lands (1 = just landed).
+  // The ring of ink squeezed out when a set lands (1 = just landed).
   const splash = useSharedValue(0);
-  // How much of the circle the colour fills: 0 empty, 1 done. A done set
-  // is solid whatever its reps — the number says how many.
+  // How much of the circle the ink fills: 0 empty, 1 done.
   const done = filled && !zero ? 1 : 0;
   const lv = useSharedValue(done);
   // Whether it is logged, as the UI thread knows it: a second tap can land
@@ -106,17 +118,39 @@ export function SetCircle({
     lv.value = reduce ? done : withTiming(done, { duration: FILL_MS, easing: easeOut });
   }, [done, reduce, lv, landed]);
 
-  // Anything that changes the set besides a tap here — a reset, a new
-  // exercise — is what a tap here counts from next.
   useEffect(() => {
     on.value = filled;
   }, [filled, on]);
 
+  // The lead ring: in and out by fading, and turning while it shows. Still
+  // when the phone asks for less movement — a dashed ring says it alone.
+  const lead = useSharedValue(active ? 1 : 0);
+  const turn = useSharedValue(0);
+  useEffect(() => {
+    lead.value = reduce ? (active ? 1 : 0) : withTiming(active ? 1 : 0, { duration: active ? 320 : 160, easing: easeOut });
+    if (active && !reduce) {
+      turn.value = 0;
+      turn.value = withRepeat(withTiming(360, { duration: TURN_MS, easing: Easing.linear }), -1, false);
+    } else {
+      cancelAnimation(turn);
+    }
+  }, [active, reduce, lead, turn]);
+
+  // The settling ring: whole as the tap lands, running down to nothing.
+  const left = useSharedValue(0);
+  useEffect(() => {
+    cancelAnimation(left);
+    if (settling === null) {
+      left.value = withTiming(0, { duration: 120 });
+      return;
+    }
+    left.value = 1;
+    left.value = withTiming(0, { duration: settleMs, easing: Easing.linear });
+  }, [settling, settleMs, left]);
+
   const land = (wasFilled: boolean) => {
     "worklet";
     if (wasFilled || reduce) return;
-    // Logged: the colour rises from the bottom at once — before the app has
-    // drawn anything — and a ring of it squeezes out round the circle.
     cancelAnimation(lv);
     landed.value = true;
     lv.value = withTiming(1, { duration: FILL_MS, easing: easeOut });
@@ -127,7 +161,7 @@ export function SetCircle({
     const tap = Gesture.Tap()
       .maxDuration(380)
       .onBegin(() => {
-        press.value = reduce ? 1 : withTiming(1, { duration: 60, easing: easeOut });
+        press.value = withTiming(1, { duration: 60, easing: easeOut });
       })
       .onEnd((_e, success) => {
         if (!success) return;
@@ -142,7 +176,7 @@ export function SetCircle({
         runOnJS(onTap)();
       })
       .onFinalize(() => {
-        press.value = reduce ? 0 : withSpring(0, UP);
+        press.value = withTiming(0, { duration: 180, easing: easeOut });
       });
     const hold = Gesture.LongPress()
       .minDuration(420)
@@ -152,18 +186,15 @@ export function SetCircle({
         runOnJS(onReset)();
       })
       .onFinalize(() => {
-        press.value = reduce ? 0 : withSpring(0, UP);
+        press.value = withTiming(0, { duration: 180, easing: easeOut });
       });
     return Gesture.Exclusive(hold, tap);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduce, onTap, onReset, fillsOnTap, size]);
 
-  // Pressed, the circle goes down onto the ledge under it, like a key —
-  // moved, never scaled: iOS draws a scaled view as a stretched picture of
-  // itself, so the number and the edge went rough until it settled.
-  const cap = useAnimatedStyle(() => ({ transform: [{ translateY: press.value * LEDGE }] }));
-  // The colour, rising from the bottom: drawn as a shape and cut to the
-  // circle, so its edge is sharp the whole way.
+  const shade = useAnimatedStyle(() => ({ opacity: press.value * 0.14 }));
+  // The ink, rising from the bottom: drawn as a shape and cut to the circle,
+  // so its edge is sharp the whole way.
   const water = useAnimatedProps(() => {
     const level = Math.max(0, lv.value);
     if (level <= 0.002) return { d: "M0,0Z" };
@@ -172,10 +203,13 @@ export function SetCircle({
   });
   const squeeze = useAnimatedStyle(() => ({
     opacity: splash.value * 0.7,
-    // A ring, only its border drawn, which stays sharp moving out.
     transform: [{ scale: 1 + (1 - splash.value) * 0.36 }],
   }));
-  // Each circle's own name for its cut.
+  const ring = size + 2 * RING_OUT;
+  const r = ring / 2 - stroke.ink;
+  const round = 2 * Math.PI * r;
+  const leading = useAnimatedStyle(() => ({ opacity: lead.value, transform: [{ rotate: `${turn.value}deg` }] }));
+  const running = useAnimatedProps(() => ({ strokeDashoffset: round * (1 - left.value), opacity: left.value > 0.001 ? 1 : 0 }));
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   return (
     <GestureDetector gesture={gesture}>
@@ -188,29 +222,49 @@ export function SetCircle({
         onAccessibilityAction={(e) => (e.nativeEvent.actionName === "longpress" ? onReset() : onTap())}
         style={{ width: size, height: size }}
       >
-        {/* The ledge it sits on: the clay's own shadow, which a press goes down onto. */}
+        {/* The lead ring, dashed, turning: do this one next. */}
+        <Animated.View
+          pointerEvents="none"
+          style={[{ position: "absolute", left: -RING_OUT, top: -RING_OUT, width: ring, height: ring }, leading]}
+        >
+          <Svg width={ring} height={ring}>
+            <Circle cx={ring / 2} cy={ring / 2} r={r} fill="none" stroke={line} strokeWidth={stroke.ink} strokeDasharray={DASH} />
+          </Svg>
+        </Animated.View>
+        {/* The settling ring, running down from the top. */}
+        <Svg
+          pointerEvents="none"
+          width={ring}
+          height={ring}
+          style={{ position: "absolute", left: -RING_OUT, top: -RING_OUT, transform: [{ rotate: "-90deg" }] }}
+        >
+          <AnimatedCircle
+            cx={ring / 2}
+            cy={ring / 2}
+            r={r}
+            fill="none"
+            stroke={line}
+            strokeWidth={stroke.ink}
+            strokeLinecap="round"
+            strokeDasharray={`${round} ${round}`}
+            animatedProps={running}
+          />
+        </Svg>
         <View
           pointerEvents="none"
-          style={{ position: "absolute", left: 0, top: LEDGE, width: size, height: size, borderRadius: size / 2, backgroundColor: "rgba(80, 40, 10, 0.26)", opacity: zero ? 0 : 1 }}
-        />
-        <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: size, height: size }, cap]}>
-          {/* A soft cream bump of clay, lit from above: not yet done. Done,
-              its own clay is the set's colour too, so no cream shows round
-              the colour's edge. Not done (0): a hollow pressed into the card. */}
-          <View
-            style={{
-              position: "absolute",
-              inset: 0,
-              borderRadius: size / 2,
-              backgroundColor: zero ? card : filled ? wash : blank,
-              boxShadow: zero ? HOLLOW : CLAY_SET,
-            }}
-          />
-          <Animated.View
-            style={[{ position: "absolute", inset: 0, borderRadius: size / 2, borderWidth: 2, borderColor: wash }, squeeze]}
-          />
-          {/* Done: the card's deeper clay, solid. */}
-          <Svg width={size} height={size} style={{ position: "absolute" }}>
+          style={{
+            position: "absolute",
+            inset: 0,
+            borderRadius: size / 2,
+            backgroundColor: zero ? card : blank,
+            borderWidth: stroke.ink,
+            borderColor: line,
+            borderStyle: zero ? "dashed" : "solid",
+            overflow: "hidden",
+          }}
+        >
+          {/* Done: solid ink. */}
+          <Svg width={size} height={size} style={{ position: "absolute", left: -stroke.ink, top: -stroke.ink }}>
             <Defs>
               <ClipPath id={`cut${id}`}>
                 <Circle cx={size / 2} cy={size / 2} r={size / 2} />
@@ -220,8 +274,14 @@ export function SetCircle({
               <AnimatedPath animatedProps={water} fill={wash} />
             </G>
           </Svg>
-          <View style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" }}>{children}</View>
-        </Animated.View>
+          {/* Pressed: a shade of ink over it, where it is. */}
+          <Animated.View style={[{ position: "absolute", inset: 0, backgroundColor: line }, shade]} />
+        </View>
+        <Animated.View
+          pointerEvents="none"
+          style={[{ position: "absolute", inset: 0, borderRadius: size / 2, borderWidth: 2, borderColor: line }, squeeze]}
+        />
+        <View pointerEvents="none" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" }}>{children}</View>
       </View>
     </GestureDetector>
   );

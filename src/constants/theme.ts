@@ -369,8 +369,8 @@ export const dimmed = {
   unlit: 0.8,
 } as const;
 
-/** Line widths: a hairline, an outline (the remove button, a picked chip). */
-export const stroke = { hair: 1, outline: 2 } as const;
+/** Line widths: a hairline, an outline (the remove button, a picked chip), and the ink line the workout card is drawn in. */
+export const stroke = { hair: 1, outline: 2, ink: 2.5 } as const;
 
 /**
  * The bottom bar: a floating white capsule, the same shape whether it
