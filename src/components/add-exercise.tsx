@@ -5,10 +5,9 @@ import { Pressable, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
-import { Segments } from "@/components/segments";
 import { Sheet } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed, inkOver, stroke, touch } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed, inkOver, stroke } from "@/constants/theme";
 import { categoriesOf, type Category, type Exercise } from "@/data/exercises";
 import { familyOf, type Family } from "@/data/families";
 import { newId, type EntryPart, type Workout } from "@/data/split";
@@ -206,9 +205,6 @@ export const tabOf = (e: Exercise | undefined): LibraryTab | undefined => {
 const tabForKind = (kind: WorkoutKind): LibraryTab | undefined =>
   kind === "push" || kind === "pull" || kind === "legs" ? kind : undefined;
 
-/** The tabs' room, kept while a search shows instead, so the list never jumps. */
-const TAB_ROW = 52;
-
 /**
  * The library, the same wherever you meet it — adding to a workout, swapping,
  * or the Library tab (14 December 2026: four filter chips, movement tiles,
@@ -270,25 +266,22 @@ export function LibraryBrowser({
           style={{ flex: 1, minHeight: 54, color: colors.text, ...font.body }} />
       </View>
 
-      {/* Cardio and stretching, side by side at the top: one tap, never a
-          scroll past every exercise to find them. */}
-      {blocks.length > 0 ? (
-        <View style={{ flexDirection: "row", gap: space.s }}>
-          {blocks.map((b) => <BlockButton key={b.id} label={b.label} family={b.family} onPress={() => onBlock(b.id)} />)}
-        </View>
-      ) : null}
-
-      {/* The tabs; while a search is typed, it looks through every tab, and
-          says so in their place. */}
-      <View style={{ minHeight: TAB_ROW, justifyContent: "center" }}>
-        {typed ? (
-          <Text style={{ color: colors.muted, ...font.small }}>
-            {`${list.length + foundMoves.length} found in all exercises`}
-          </Text>
-        ) : (
-          <Segments options={TABS.map(({ value, label }) => ({ value, label }))} value={tab} onChange={setTab} />
-        )}
+      {/* Six equal buttons, each with its shape: the four tabs, then cardio
+          and stretching, which open their own chooser. The tab in use is
+          filled with its family's colour; while a search is typed none is,
+          since the search looks through them all. */}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
+        {TABS.map((t) => (
+          <FamilyButton key={t.value} label={t.label} family={t.value} role="tab" on={!typed && t.value === tab}
+            onPress={() => { setQuery(""); setTab(t.value); }} />
+        ))}
+        {blocks.map((b) => <FamilyButton key={b.id} label={b.label} family={b.family} onPress={() => onBlock(b.id)} />)}
       </View>
+      {typed ? (
+        <Text style={{ color: colors.muted, ...font.small }}>
+          {`${list.length + foundMoves.length} found in all exercises`}
+        </Text>
+      ) : null}
 
       {list.length === 0 && foundMoves.length === 0 ? (
         <Text style={{ color: colors.muted, ...font.body }}>{`Nothing called “${typed}”.`}</Text>
@@ -302,35 +295,48 @@ export function LibraryBrowser({
   );
 }
 
-/** Cardio or mobility at the top of the library: its colour, its mark, its name, an arrow. */
-function BlockButton({ label, family, onPress }: { label: string; family: Family; onPress: () => void }) {
+/**
+ * One of the library's six buttons, all one size: its family's shape and its
+ * name. A tab in use is filled with the family's colour; the rest are plain.
+ */
+function FamilyButton({ label, family, on = false, role = "button", onPress }: {
+  label: string;
+  family: Family;
+  on?: boolean;
+  role?: "tab" | "button";
+  onPress: () => void;
+}) {
   const tone = CLAY_TONE[family];
+  const ink = on ? tone.ink : colors.text;
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={role}
       accessibilityLabel={label}
-      onPress={onPress}
+      aria-selected={role === "tab" ? on : undefined}
+      onPress={() => { if (!on) onPress(); }}
       style={({ pressed }) => ({
-        flex: 1,
+        flexBasis: "30%",
+        flexGrow: 1,
         flexDirection: "row",
         alignItems: "center",
+        justifyContent: "center",
         gap: space.s,
-        minHeight: touch.button,
-        paddingHorizontal: space.l,
+        minHeight: FAMILY_BUTTON,
+        paddingHorizontal: space.s,
         borderRadius: radii.button,
         borderCurve: "continuous",
-        backgroundColor: tone.card,
+        backgroundColor: on ? tone.card : colors.bg,
         borderWidth: stroke.ink,
         borderColor: CLAY_LOOK.ink,
-        boxShadow: inkOver(false, pressed),
+        boxShadow: inkOver(false, pressed && !on),
       })}
     >
-      <Mark family={family} size={16} color={tone.ink} />
-      <Text style={{ flex: 1, color: tone.ink, fontSize: font.body.fontSize, fontWeight: "700" }}>{label}</Text>
-      <Icon name="forward" size={16} color={tone.ink} />
+      <Mark family={family} size={16} color={ink} />
+      <Text style={{ color: ink, fontSize: font.small.fontSize, fontWeight: on ? "700" : "600" }}>{label}</Text>
     </Pressable>
   );
 }
+const FAMILY_BUTTON = 48;
 
 /** Stretches and mobility moves found by a search: in the stretch's pink, the name, an arrow. */
 function MoveRows({ list, onPick }: { list: { id: string; name: string }[]; onPick: (id: string) => void }) {
