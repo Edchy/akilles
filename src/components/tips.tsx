@@ -25,6 +25,8 @@ const TIPS = {
   // The first set logged: which reps count (data/form.ts).
   clean: FORM.clean,
   short: "Fewer than the number is fine. A few short, and you try the same again next time; well short, and it gets easier. Did none? Press and hold the circle.",
+  // The first lift done one side at a time: what one circle is.
+  sides: "Each circle is one set, both sides. Tap it once both are done. One side came up short? Count that side.",
   warmup: "Your first lift starts with a few lighter rounds. Tap “How?” to see them.",
   library: "Every exercise Klay knows is here, grouped by movement. Search or filter by muscle and equipment.",
 } as const;

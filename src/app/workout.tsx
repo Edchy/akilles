@@ -408,7 +408,7 @@ const CIRCLES = {
 } as const;
 
 /** The first-time tip a tray card shows in its tray, rather than floating over it. */
-type TrayTipId = "short" | "warmup" | "begin";
+type TrayTipId = "short" | "warmup" | "begin" | "sides";
 const TrayTip = createContext<TrayTipId | undefined>(undefined);
 
 /**
@@ -543,6 +543,7 @@ function Deck() {
   // ⋯ and no "Warm up first" on it yet, so their tips wait (see `PlaceOnChain`).
   const titled = lifting && !onCard.placing;
   const target = lifting ? currentPrescription(state)?.reps : undefined;
+  const sided = lifting ? currentPrescription(state)?.exercise : undefined;
   const cardDone = !!onCard && cardMark(state, top) === "done";
 
   // After a lift's first set: one spoken reminder of how every rep goes,
@@ -571,6 +572,9 @@ function Deck() {
     // The very first card says in words what a card is for: do it, fill it
     // in, swipe on — and that the same swipe skips it.
     top === 0 && !!onCard && !cardDone && "begin",
+    // The first lift done one side at a time, before its first set: a
+    // circle is both sides. A hold's clock says its sides itself.
+    titled && !!sided?.sides && !sided.timed && !onCard.logged.some((r) => r !== null) && "sides",
     titled && currentWarmup(state).length > 0 && !onCard.logged.some((r) => r !== null) && "warmup",
     // The finger shows the swipe once a card is done, when moving on is
     // what comes next — never first thing, where it reads as "throw this away".
@@ -712,7 +716,7 @@ function Deck() {
   const showing = tip && tip !== dismissed && !open && !menuOpen && !keyboardOpen && shut > 0 ? tip : undefined;
   // A tip in words: over the foot of the card, or on a lift on its own, in
   // the card's tray, where it covers nothing.
-  const worded = showing === "short" || showing === "warmup" || showing === "begin" ? showing : undefined;
+  const worded = showing === "short" || showing === "warmup" || showing === "begin" || showing === "sides" ? showing : undefined;
   const trayCard = lifting;
   // A finger hint moves the real deck a little as it goes: a swipe turns it a
   // touch toward the next card, a pull lowers it a touch. `hintDrive` is how
