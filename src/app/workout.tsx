@@ -4291,6 +4291,10 @@ function Sets({
         const shown = running ? (ready ? Math.ceil(-clock.at) : Math.floor(clock.at)) : filled ? reps : target;
         // One side at a time: the circle says each side, or which side its clock is on.
         const captioned = sides && (running || !filled);
+        const shrink = captioned ? 0.8 : 1;
+        const big = Math.round(fontSize * (seconds ? 0.92 : 1) * shrink);
+        const unit = Math.round(fontSize * 0.4 * shrink);
+        const note = Math.round(Math.min(13, Math.max(size * 0.15, 10)));
         const at = i * stagger;
         const ring = wave.interpolate({
           inputRange: [at, at + 0.55],
@@ -4358,14 +4362,14 @@ function Sets({
                   color: filled && !zero ? colors.bg : colors.text,
                   fontFamily: fonts.semibold,
                   // Made room for under it when the circle says each side.
-                  fontSize: Math.round(fontSize * (seconds ? 0.92 : 1) * (captioned ? 0.8 : 1)),
+                  fontSize: big,
                   fontVariant: ["lining-nums", "tabular-nums"],
                 }}
               >
                 {shown}
                 {/* Just the reps: a short set looks as done as any, and the number says it. */}
                 {seconds && !ready ? (
-                  <Text style={{ fontFamily: fonts.semibold, fontSize: Math.round(fontSize * 0.4 * (captioned ? 0.8 : 1)) }}>
+                  <Text style={{ fontFamily: fonts.semibold, fontSize: unit }}>
                     {" s"}
                   </Text>
                 ) : null}
@@ -4380,7 +4384,7 @@ function Sets({
                     bottom: Math.round(size * 0.15),
                     color: colors.text,
                     fontFamily: fonts.semibold,
-                    fontSize: Math.round(Math.min(13, Math.max(size * 0.15, 10))),
+                    fontSize: note,
                   }}
                 >
                   {running ? (clock.side === "switch" ? "Switch" : clock.side === "second" ? "Side 2" : "Side 1") : "each side"}
