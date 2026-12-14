@@ -7,9 +7,10 @@ import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { duration, SINK, spring } from "@/constants/motion";
 import { useColors } from "@/components/field";
-import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, radii, space, stroke, touch, type Palette } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, PICTURE_WHITE, radii, space, stroke, touch, type Palette } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { selectedButton } from "@/lib/a11y";
+import { Illustration } from "@/components/illustration";
 
 /**
  * Every button in the app, by what it does — so the same kind of action
@@ -382,6 +383,9 @@ export function UndoLine({ text, onUndo }: { text: string; onUndo: () => void })
  * that can't be picked (already in this workout) is faded, with a tick and
  * "Already in". Otherwise the end says what a tap does: + adds, ⇄ swaps.
  */
+/** The picture at the start of an exercise's row: about the row's own height. */
+const ROW_PICTURE = 48;
+
 export function ChoiceRow({
   label,
   detail,
@@ -392,10 +396,13 @@ export function ChoiceRow({
   taken,
   action,
   accessibilityLabel,
+  picture,
   onPress,
 }: {
   label: string;
   detail?: string;
+  /** An exercise's id: its clay picture, still, at the start of the row, so it is known by sight as well as by name. */
+  picture?: string;
   /** Drawn in this family's clay; the page's surface without one. */
   family?: Family;
   /** The one in use now: outlined, "Now". */
@@ -438,6 +445,11 @@ export function ChoiceRow({
         opacity: blocked ? dimmed.disabled : pressed && !family ? dimmed.pressed : 1,
       })}
     >
+      {picture ? (
+        <View aria-hidden style={{ width: ROW_PICTURE, height: ROW_PICTURE, borderRadius: radii.small, borderCurve: "continuous", overflow: "hidden", backgroundColor: PICTURE_WHITE }}>
+          <Illustration id={picture} compact style={{ width: ROW_PICTURE, height: ROW_PICTURE }} />
+        </View>
+      ) : null}
       <View style={{ flex: 1, gap: space.xxs }}>
         <Text variant="body" style={{ color: tone.ink, fontWeight: picked ? "800" : "600" }}>
           {label}

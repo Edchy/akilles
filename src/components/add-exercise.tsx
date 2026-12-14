@@ -1,3 +1,4 @@
+import { ExercisePreview } from "@/components/exercise-preview";
 import { useState, type ReactNode } from "react";
 import { Button, ChoiceRow, LinkButton } from "@/components/buttons";
 import { Pressable, View } from "react-native";
@@ -68,6 +69,7 @@ export function AddExerciseSheet({
 
   const close = () => {
     setBlock(null);
+    setPeek(null);
     onClose();
   };
 
@@ -82,13 +84,21 @@ export function AddExerciseSheet({
 
   const chosenBlock = blocks.find((b) => b.id === block);
 
+  // An exercise looked at before it is added: see `ExercisePreview`.
+  const [peek, setPeek] = useState<string | null>(null);
   const add = (id: string) => {
     setState((s) => addExerciseToWorkout(s, workout.id, id, undefined, part));
+    setPeek(null);
     close();
   };
 
   return (
-    <Sheet visible={visible} title={part === "start" ? "Add to Start" : part === "finish" ? "Add to Finish" : `Add to ${name}`} onClose={close}>
+    <Sheet
+      visible={visible}
+      title={part === "start" ? "Add to Start" : part === "finish" ? "Add to Finish" : `Add to ${name}`}
+      onClose={close}
+      over={peek ? <ExercisePreview id={peek} verb="Add this" taken={inIt.has(peek)} onBack={() => setPeek(null)} onPick={() => add(peek)} /> : undefined}
+    >
       {chosenBlock ? (
         <View style={{ gap: space.l, paddingTop: space.s }}>
           <BackRow label="Everything" onPress={() => setBlock(null)} />
@@ -105,7 +115,7 @@ export function AddExerciseSheet({
           suggested={suggested}
           suggestedLabel={`Suggested for ${name}`}
           inIt={inIt}
-          onPick={add}
+          onPick={setPeek}
         />
       )}
     </Sheet>
@@ -595,8 +605,10 @@ function Rows({
           // An exercise with levels says so first: "4 levels", or "Level 2 of Pull-up".
           detail={[...(levelsNote(e.id) ? [levelsNote(e.id)!] : []), ...(needsOf(e).length ? needsOf(e).map((g) => GEAR_NAME[g]) : ["No equipment"]), ...musclesOf(e).map((m) => MUSCLE_LABEL[m])].join(" · ")}
           taken={mode !== "edit" && inIt.has(e.id)}
-          action={mode === "add" ? "plus" : mode === "swap" ? "swap" : "forward"}
-          accessibilityLabel={mode !== "edit" && inIt.has(e.id) ? undefined : mode === "add" ? `Add ${e.name}` : mode === "swap" ? `Use ${e.name} instead` : e.name}
+          picture={e.id}
+          // Adding and swapping both open the exercise to look at first.
+          action="forward"
+          accessibilityLabel={mode !== "edit" && inIt.has(e.id) ? undefined : e.name}
           onPress={() => onPick(e.id)}
         />
       ))}

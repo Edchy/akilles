@@ -35,6 +35,7 @@ export function Sheet({
   swipeToDismiss = true,
   full = false,
   background = colors.bg,
+  over,
   children,
 }: PropsWithChildren<{
   visible: boolean;
@@ -61,6 +62,12 @@ export function Sheet({
   full?: boolean;
   /** The sheet's ground, when not the page's sand: the how-to's is the pictures' own white. */
   background?: string;
+  /**
+   * A page laid over the sheet — an exercise looked at before it is picked —
+   * with the sheet kept as it was underneath: back from it, the list is
+   * where you left it, search and scroll and all.
+   */
+  over?: ReactNode;
 }>) {
   const reduce = useReduceMotion();
   const scroll = (
@@ -76,8 +83,8 @@ export function Sheet({
           <Column>{children}</Column>
         </ScrollView>
   );
-  const content = page ?? (
-    <View style={{ flex: 1, backgroundColor: background }}>
+  const body = page ?? (
+    <View style={{ flex: 1, backgroundColor: background, display: over ? "none" : "flex" }}>
         <Column
           style={{
             flexDirection: onBack ? "column" : "row",
@@ -115,6 +122,14 @@ export function Sheet({
           </Pressable>}
         </Column>
         {scroll}
+    </View>
+  );
+  // Always the same shape, so the sheet underneath stays mounted as a page
+  // comes over it and goes.
+  const content = (
+    <View style={{ flex: 1 }}>
+      {body}
+      {over ? <View style={{ flex: 1, backgroundColor: background }}>{over}</View> : null}
     </View>
   );
   if (embedded) return content;

@@ -78,6 +78,7 @@ import { GearIcon, gearOf, type Pictured } from "@/components/gear-icon";
 import { fullName } from "@/lib/exercise-name";
 import { ClayGround } from "@/components/clay-ground";
 import { EdgeFade } from "@/components/edge-fade";
+import { ExercisePreview } from "@/components/exercise-preview";
 import { Fit, useFitPlace } from "@/components/fit";
 import { FitText, WholeText } from "@/components/fit-text";
 import { byId, inSentence, type Exercise } from "@/data/exercises";
@@ -1483,6 +1484,8 @@ function StepBody() {
   const onTop = useCardActive();
   const [swapping, setSwapping] = useState(false);
   const [anywhere, setAnywhere] = useState(false);
+  // An exercise looked at in the swap sheet before it is swapped in.
+  const [peek, setPeek] = useState<string | null>(null);
   const [guiding, setGuiding] = useState(false);
   // How to warm up, opened from the line under the name.
   const [warming, setWarming] = useState(false);
@@ -2073,7 +2076,22 @@ function StepBody() {
         // From "Any exercise", the one way back to the similar ones: the header's.
         onBack={anywhere ? () => setAnywhere(false) : undefined}
         scrollKey={anywhere ? "anywhere" : "similar"}
-        onClose={() => { setSwapping(false); setAnywhere(false); }}
+        onClose={() => { setSwapping(false); setAnywhere(false); setPeek(null); }}
+        over={peek ? (
+          <ExercisePreview
+            id={peek}
+            verb="Swap to this"
+            taken={peek === item.exerciseId || currentTaken(state).has(peek)}
+            onBack={() => setPeek(null)}
+            onPick={() => {
+              const id = peek;
+              setSwapping(false);
+              setAnywhere(false);
+              setPeek(null);
+              setState((s) => swapForSession(s, id));
+            }}
+          />
+        ) : undefined}
       >
         {setsIn > 0 ? (
           // On the sheet's white, so the app's own navy, not this field's.
@@ -2086,11 +2104,7 @@ function StepBody() {
             exercises={swapAnywhere(state).filter((e) => e.id !== item.exerciseId)}
             inIt={currentTaken(state)}
             note={atGym(state) ? undefined : "Only what you have where you train with this plan. To change that, go to Plan and tap the plan's name."}
-            onPick={(id) => {
-              setSwapping(false);
-              setAnywhere(false);
-              setState((s) => swapForSession(s, id));
-            }}
+            onPick={setPeek}
           />
         ) : (
           <View style={{ gap: space.m }}>
@@ -2098,10 +2112,7 @@ function StepBody() {
               options={pool}
               taken={currentTaken(state)}
               current={item.exerciseId}
-              onPick={(id) => {
-                setSwapping(false);
-                setState((s) => swapForSession(s, id));
-              }}
+              onPick={setPeek}
             />
             <AnyExerciseRow onPress={() => setAnywhere(true)} />
           </View>
@@ -4095,9 +4106,11 @@ function SwapList({
           key={id}
           family={familyOf(byId(id))}
           label={byId(id)!.name}
+          picture={id}
           current={id === current}
           taken={taken.has(id)}
-          action="swap"
+          // A tap opens it to look at first, with "Swap to this" there.
+          action="forward"
           onPress={() => onPick(id)}
         />
       )}

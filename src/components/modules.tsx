@@ -1,3 +1,4 @@
+import { ExercisePreview } from "@/components/exercise-preview";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, ChoiceRow, ConfirmRemove, UndoLine } from "@/components/buttons";
 import { Pressable, View } from "react-native";
@@ -1061,10 +1062,13 @@ export function SlotSheet({
   const [choosing, setChoosing] = useState(false);
   // "Any exercise": the whole library, not only this kind.
   const [anywhere, setAnywhere] = useState(false);
+  // A replacement looked at before it is picked: see `ExercisePreview`.
+  const [peek, setPeek] = useState<string | null>(null);
 
   const close = () => {
     setChoosing(false);
     setAnywhere(false);
+    setPeek(null);
     onClose();
   };
 
@@ -1093,6 +1097,7 @@ export function SlotSheet({
   if (choosing || replacements) {
     const cancel = () => {
       setAnywhere(false);
+      setPeek(null);
       if (replacements) onClose();
       else setChoosing(false);
     };
@@ -1100,19 +1105,22 @@ export function SlotSheet({
       setState((s) => swapInPlan(s, workoutId, entry.id, id));
       cancel();
     };
+    const looking = peek ? (
+      <ExercisePreview id={peek} verb="Swap to this" taken={taken.has(peek)} onBack={() => setPeek(null)} onPick={() => pick(peek)} />
+    ) : undefined;
     if (anywhere) {
       return (
-        <Sheet embedded={embedded} visible onBack={() => setAnywhere(false)} scrollKey="anywhere" title={`Replace ${exercise?.name ?? "exercise"}`} onClose={cancel}>
+        <Sheet embedded={embedded} visible onBack={() => setAnywhere(false)} scrollKey="anywhere" title={`Replace ${exercise?.name ?? "exercise"}`} onClose={cancel} over={looking}>
           <SwapBrowser
             exercises={everyExercise(state).filter((e) => e.id !== exerciseId)}
             inIt={taken}
-            onPick={pick}
+            onPick={setPeek}
           />
         </Sheet>
       );
     }
     return (
-      <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title={`Replace ${exercise?.name ?? "exercise"}`} onClose={cancel}>
+      <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title={`Replace ${exercise?.name ?? "exercise"}`} onClose={cancel} over={looking}>
         <View style={{ gap: space.s, paddingTop: space.m }}>
           <Text style={{ color: colors.muted, ...font.small, marginBottom: space.m }}>
             Choose a replacement for future sessions of this workout.
@@ -1123,10 +1131,10 @@ export function SlotSheet({
               <Choice
                 key={id}
                 label={byId(id)!.name}
+                picture={id}
                 active={false}
                 used={taken.has(id)}
-                onPress={() => pick(id)}
-                onPreview={() => preview(id)}
+                onPress={() => setPeek(id)}
               />
             )}
           />
@@ -1263,11 +1271,14 @@ function Choice({
   detail,
   active,
   used = false,
+  picture,
   onPress,
   onPreview,
 }: {
   label: string;
   detail?: string;
+  /** An exercise's id, for its picture at the start of the row. */
+  picture?: string;
   active: boolean;
   /** Taken by another slot in the same workout, so not offered. */
   used?: boolean;
@@ -1280,6 +1291,8 @@ function Choice({
       <ChoiceRow
         label={label}
         detail={detail}
+        picture={picture}
+        action={picture ? "forward" : undefined}
         current={active}
         taken={used}
         onPress={() => {
