@@ -1489,6 +1489,9 @@ function StepBody() {
   const [guiding, setGuiding] = useState(false);
   // How to warm up, opened from the line under the name.
   const [warming, setWarming] = useState(false);
+  // A set just tapped is still settling: the tray keeps what it says until
+  // the count is final, so tapping a number down never flickers its words.
+  const [adjusting, setAdjusting] = useState(false);
   // The ⋯ menu, open under the button it came from.
   const [menu, setMenu] = useState<Anchor | null>(null);
   const root = useRef<View>(null);
@@ -1872,6 +1875,7 @@ function StepBody() {
                   sides={!!p.exercise.sides}
                   size={traySize.circle}
                   leading={onTop}
+                  onSettling={setAdjusting}
                   cheer={motion?.id ?? null}
                   burst={motion?.big ? family : null}
                   onTap={(i) => setState((s) => tapSet(s, i))}
@@ -1904,6 +1908,7 @@ function StepBody() {
             ) : null}
             <View style={{ height: traySize.gap }} />
             <Tray
+              hold={adjusting}
               tip={onTop ? trayTip : undefined}
               says={
                 logged
@@ -4187,6 +4192,7 @@ function Sets({
   size: given,
   leading = true,
   sides = false,
+  onSettling,
 }: {
   logged: (number | null)[];
   target: number;
@@ -4211,6 +4217,8 @@ function Sets({
   leading?: boolean;
   /** Done one side at a time: the target is for each side, and the circle says so. */
   sides?: boolean;
+  /** Told when a tapped set starts and stops settling, so the card's words can wait for it. */
+  onSettling?: (on: boolean) => void;
 }) {
   const colors = useColors();
   // On target: a ripple runs through the circles, left to right, each one
@@ -4251,6 +4259,12 @@ function Sets({
   useEffect(() => () => {
     if (settleTimer.current) clearTimeout(settleTimer.current);
   }, []);
+  // The card's words wait while a count is being set, and are let go if
+  // the circles leave mid-settle.
+  const told = useRef(onSettling);
+  told.current = onSettling;
+  useEffect(() => told.current?.(settling !== null), [settling]);
+  useEffect(() => () => told.current?.(false), []);
   const settle = (i: number) => {
     if (!counts) return;
     if (settleTimer.current) clearTimeout(settleTimer.current);
@@ -5079,6 +5093,7 @@ function Tempo({ exercise }: { exercise: Exercise }) {
  */
 type TraySays = "tip" | "warmup" | "start" | "rest" | "holding" | "feel" | "result";
 function Tray({
+  hold = false,
   tip,
   says,
   setsDone,
@@ -5089,6 +5104,8 @@ function Tray({
   onHowWarm,
   children,
 }: {
+  /** A set is still settling: keep saying what was said, and change once it is final. */
+  hold?: boolean;
   tip: TrayTipId | undefined;
   says: Exclude<TraySays, "tip">;
   setsDone: number;
@@ -5166,6 +5183,11 @@ function Tray({
         return children;
     }
   })();
+  // While a set settles, what shows stays as it was; the words change once,
+  // when the ring has run down and the next set lights up.
+  const key = now === "tip" ? `tip-${tip}` : now;
+  const shown = useRef<{ key: string; content: ReactNode } | null>(null);
+  if (!hold || !shown.current) shown.current = { key, content };
 
   return (
     <View
@@ -5182,7 +5204,7 @@ function Tray({
       {/* One thing at a time, on top of each other: the next fades in as
           the last fades out, so the tray never changes size. */}
       <Reanimated.View
-        key={now === "tip" ? `tip-${tip}` : now}
+        key={shown.current.key}
         entering={FadeIn.duration(220)}
         exiting={FadeOut.duration(160)}
         style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
@@ -5206,7 +5228,7 @@ function Tray({
           }}
           contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "flex-start", paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.l }}
         >
-          {content}
+          {shown.current.content}
         </ScrollView>
       </Reanimated.View>
       {edges.top ? <EdgeFade color={colors.bg} edge="top" height={28} /> : null}
