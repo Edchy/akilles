@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Asset } from "expo-asset";
+import { useRouter } from "expo-router";
 import {
   Animated,
   Easing,
@@ -14,17 +15,19 @@ import { Button } from "@/components/buttons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/icon";
-import { ClayPicture, IntroFilm, MainButton, READY } from "@/components/intro";
+import { IntroFilm, MainButton } from "@/components/intro";
 import { Option } from "@/components/place";
 import { COLUMN } from "@/components/screen";
-import { SectionLabel } from "@/components/sheet";
-import { Text, TextInput } from "@/components/text";
+import { Text } from "@/components/text";
 import { CLAY_LOOK, CLAY_TONE, colors, fonts, radii, font, space, dimmed } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { Mark } from "@/components/mark";
-import { FORM } from "@/data/form";
+import { byId } from "@/data/exercises";
+import { kindOf } from "@/data/kinds";
+import type { Workout } from "@/data/split";
+import { fullName } from "@/lib/exercise-name";
 import { SOUND_CHOICES } from "@/data/sound";
-import { BODYWEIGHT_RANGE, type Experience, type Lifter, type PushUps, type Sex } from "@/lib/start-weight";
+import type { Experience } from "@/lib/start-weight";
 import { address, where, type Where } from "@/lib/home-screen";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import {
@@ -48,24 +51,23 @@ import { haptic } from "@/lib/haptics";
  *   Put Klay on your Home Screen   only in a browser tab: how to open it full
  *                                  screen (see `lib/home-screen.ts`) — before
  *                                  any answers, so none are left behind
- *   Have you lifted weights?       new, a little, for a while — or not sure
- *   A little about you             weight and sex — or rather not say
- *   Push-ups                       how many in a row, or not sure
  *   Should Klay talk to you?       the voice, chimes only, or silent
- *   You're ready.                  the whole app in a sentence, the one rule
- *                                  every rep keeps, then Start
+ *   Here is your plan.             Push, Pull, Legs: each day and its
+ *                                  exercises, why three, then Start
+ *   Make it yours.                 only from "I already train": heavier
+ *                                  first weights, and on to Plan to change it
  *
  * Written for someone a bit scared of the gym, whom nobody ever showed what
- * to do: there are no wrong answers, and nothing promises results.
+ * to do: nothing promises results.
  *
  * Klay is opinionated so nobody has to set anything up: everyone starts on
  * Push, Pull, Legs at a gym, small — three lifts a day, every day — and the
  * plan grows as you keep coming (see `data/growth.ts`). Changing it is Plan's
- * job: a workout of another kind, or a loop of its own for away. The only
- * questions are for the first weights: how much you have lifted, your
- * weight, your sex and your push-ups — each one you can decline, and said to
- * be used for nothing else and kept on the phone. No question about days a
- * week: the loop doesn't care.
+ * job. Nothing is asked about you (it was, until 14 December 2026: lifting
+ * before, weight, sex, push-ups, all for the first weights). The weights
+ * start light instead, each lift asks how its first time felt, and a weight
+ * typed on a card is the one Klay goes on from. The one question left is
+ * the sound.
  *
  * One look all the way through — a line of progress at the top, each page
  * sliding in from the side it comes from — so it reads as one thing, not a
@@ -73,67 +75,49 @@ import { haptic } from "@/lib/haptics";
  */
 export function Onboarding() {
   const { state, setState } = useSession();
+  const router = useRouter();
   if (!wantsOnboarding(state)) return null;
   return (
     <Steps
-      onDone={(answers, sound) =>
+      plan={applyPlan(state, answersFor("new")).workouts}
+      onDone={(experience, sound, toPlan) => {
         setState((s) => {
-          const planned = seeIntro(applyPlan(s, answers));
+          const planned = seeIntro(applyPlan(s, answersFor(experience)));
           return sound ? setSoundTo(planned, sound) : planned;
-        })
-      }
+        });
+        if (toPlan) router.push("/plan");
+      }}
     />
   );
 }
 
-type Step = "welcome" | "film" | "home" | "lifted" | "body" | "pushups" | "sound" | "ready";
+type Step = "welcome" | "film" | "home" | "sound" | "plan" | "trained";
 
 /** The steps the progress line counts. */
-const ALONG: Step[] = ["lifted", "body", "pushups", "sound", "ready"];
-const EXPERIENCE_LABEL: Record<Experience, string> = {
-  new: "No, I'm new to this",
-  some: "A little",
-  lots: "Yes, for a while",
-};
+const ALONG: Step[] = ["sound", "plan"];
 
-/** "Unsaid" is a fine answer, said with a smile. */
-const SEX_LABEL: Record<Sex | "unsaid", string> = {
-  man: "Male",
-  woman: "Female",
-  unsaid: "I'd rather not say",
-};
+/**
+ * The plan is not a question: Push, Pull, Legs at a gym. Nor are the first
+ * weights. They start light, lighter still for someone new, and a weight
+ * typed on a card and trained is the one Klay goes on from.
+ */
+const answersFor = (experience: Experience): Answers => ({ home: null, time: "long", easy: [], lifter: { experience } });
 
-const PUSH_UPS_LABEL: Record<PushUps | "unsure", string> = {
-  none: "None yet",
-  few: "1 to 10",
-  some: "11 to 25",
-  many: "More than 25",
-  unsure: "Not sure",
-};
-
-/** A typed body weight, or undefined when it isn't one Klay will take. */
-const readWeight = (text: string): number | undefined => {
-  const kg = Number(text.replace(",", "."));
-  return Number.isFinite(kg) && kg >= BODYWEIGHT_RANGE.min && kg <= BODYWEIGHT_RANGE.max
-    ? Math.round(kg)
-    : undefined;
-};
 const placeOnLine = (step: Step): number => ALONG.indexOf(step);
 
 const tap = () => haptic.tick();
 
-function Steps({ onDone }: { onDone: (answers: Answers, sound?: Sound) => void }) {
+function Steps({
+  plan,
+  onDone,
+}: {
+  /** The workouts everyone starts on, to show before the first one. */
+  plan: Workout[];
+  onDone: (experience: Experience, sound?: Sound, toPlan?: boolean) => void;
+}) {
   const insets = useSafeAreaInsets();
   const [trail, setTrail] = useState<Step[]>(["welcome"]);
   const [forward, setForward] = useState(true);
-  const [experience, setExperience] = useState<Experience | null>(null);
-  const [weightText, setWeightText] = useState("");
-  // Each answered, or declined with "I'd rather not say".
-  const [weightUnsaid, setWeightUnsaid] = useState(false);
-  // Out of range is said once you have finished typing — not at the "8" of 80.
-  const [weightTyped, setWeightTyped] = useState(false);
-  const [sex, setSex] = useState<Sex | "unsaid" | undefined>(undefined);
-  const [pushUps, setPushUps] = useState<PushUps | "unsure" | undefined>(undefined);
   const [sound, setSound] = useState<Sound | undefined>(undefined);
   const [place] = useState(where);
 
@@ -146,18 +130,8 @@ function Steps({ onDone }: { onDone: (answers: Answers, sound?: Sound) => void }
     setForward(false);
     setTrail((t) => (t.length > 1 ? t.slice(0, -1) : t));
   };
-  const bodyweight = weightUnsaid ? undefined : readWeight(weightText);
-  const lifter: Lifter = {
-    experience: experience ?? "some",
-    ...(bodyweight !== undefined ? { bodyweight } : {}),
-    ...(sex && sex !== "unsaid" ? { sex } : {}),
-    ...(pushUps && pushUps !== "unsure" ? { pushUps } : {}),
-  };
-  // The plan itself is not a question: Push, Pull, Legs at a gym.
-  const answers: Answers = { home: null, time: "long", easy: [], lifter };
-  const finish = () => onDone(answers, sound);
-  // From the film to the questions (by way of the Home Screen, in a browser).
-  const afterFilm = () => go(place === "app" ? "lifted" : "home");
+  // From the film to the one question (by way of the Home Screen, in a browser).
+  const afterFilm = () => go(place === "app" ? "sound" : "home");
 
   const page = (() => {
     switch (step) {
@@ -174,118 +148,7 @@ function Steps({ onDone }: { onDone: (answers: Answers, sound?: Sound) => void }
           </View>
         );
       case "home":
-        return <HomeScreen place={place} onNext={() => go("lifted")} />;
-      case "lifted":
-        return (
-          <Page
-            title="Have you lifted weights before?"
-            body="A few quick questions, so your first day feels easy. There are no wrong answers."
-          >
-            {(Object.keys(EXPERIENCE_LABEL) as Experience[]).map((e) => (
-              <Option
-                key={e}
-                label={EXPERIENCE_LABEL[e]}
-                on={experience === e}
-                onPress={() => {
-                  tap();
-                  setExperience(e);
-                  go("body");
-                }}
-              />
-            ))}
-          </Page>
-        );
-      case "body": {
-        const typed = weightText.trim().length > 0;
-        const unreadable = weightTyped && !weightUnsaid && typed && readWeight(weightText) === undefined;
-        // Both answered — a number or rather not, and one of the three.
-        const answered = (weightUnsaid || readWeight(weightText) !== undefined) && sex !== undefined;
-        return (
-          <Page
-            title="A little about you."
-            body="This helps Klay pick weights that feel light to start with. It stays on your phone and is used for nothing else. Skip anything you like."
-            action={{ label: "Next", disabled: !answered, onPress: () => go("pushups") }}
-          >
-            <SectionLabel>Your weight</SectionLabel>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: space.m,
-                minHeight: 60,
-                paddingHorizontal: space.l,
-                borderRadius: radii.row,
-                borderCurve: "continuous",
-                backgroundColor: colors.surface,
-                opacity: weightUnsaid ? 0.4 : 1,
-              }}
-            >
-              <TextInput
-                accessibilityLabel="Your weight in kilograms"
-                value={weightText}
-                onChangeText={(text) => {
-                  setWeightText(text);
-                  setWeightUnsaid(false);
-                  setWeightTyped(false);
-                }}
-                onEndEditing={() => setWeightTyped(true)}
-                keyboardType="decimal-pad"
-                returnKeyType="done"
-                maxLength={5}
-                style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, fontSize: font.heading.fontSize, paddingVertical: space.m }}
-              />
-              <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: font.lead.fontSize }}>kg</Text>
-            </View>
-            {unreadable ? (
-              <Text style={{ color: colors.text, fontFamily: fonts.italic, fontSize: font.body.fontSize }}>
-                A weight between {BODYWEIGHT_RANGE.min} and {BODYWEIGHT_RANGE.max} kg.
-              </Text>
-            ) : null}
-            <Option
-              label="I'd rather not say"
-              on={weightUnsaid}
-              onPress={() => {
-                tap();
-                setWeightUnsaid((now) => !now);
-                setWeightText("");
-              }}
-            />
-            <View style={{ height: 8 }} />
-            <SectionLabel>Sex</SectionLabel>
-            {(Object.keys(SEX_LABEL) as (Sex | "unsaid")[]).map((x) => (
-              <Option
-                key={x}
-                label={SEX_LABEL[x]}
-                on={sex === x}
-                onPress={() => {
-                  tap();
-                  setSex(x);
-                }}
-              />
-            ))}
-          </Page>
-        );
-      }
-      case "pushups":
-        return (
-          <Page
-            title="How many push-ups can you do?"
-            body="In a row, the way you can do them today. Not sure? That's fine, Klay will find out with you."
-          >
-            {(Object.keys(PUSH_UPS_LABEL) as (PushUps | "unsure")[]).map((x) => (
-              <Option
-                key={x}
-                label={PUSH_UPS_LABEL[x]}
-                on={pushUps === x}
-                onPress={() => {
-                  tap();
-                  setPushUps(x);
-                  go("sound");
-                }}
-              />
-            ))}
-          </Page>
-        );
+        return <HomeScreen place={place} onNext={() => go("sound")} />;
       case "sound":
         // Asked, not assumed: a phone that starts talking in a quiet gym is
         // the wrong surprise. Mute is at the top of every workout, too.
@@ -302,24 +165,41 @@ function Steps({ onDone }: { onDone: (answers: Answers, sound?: Sound) => void }
                 onPress={() => {
                   tap();
                   setSound(c.sound);
-                  go("ready");
+                  go("plan");
                 }}
               />
             ))}
           </Page>
         );
-      case "ready":
-        // The whole app in a sentence, then the one rule every rep keeps.
+      case "plan":
+        // The plan, whole, before the first workout: what each day holds and
+        // why there are three. Start is the way on; the link is for someone
+        // who already trains and wants it their way.
         return (
           <Page
-            art={<Ready />}
-            title="You're ready."
+            title="Here is your plan."
+            body="One day you push, the next you pull, the third is for your legs. Each part rests while you train the others, so you can come every day. Do the next one whenever you come."
+            action={{ label: "Start", onPress: () => onDone("new", sound) }}
+            after={<Link label="I already train" onPress={() => go("trained")} />}
+          >
+            {plan.map((w) => (
+              <Day key={w.id} workout={w} />
+            ))}
+            <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.body, marginTop: space.m }}>
+              It starts small, about forty minutes with the warm-up and the stretch, and adds more as you keep coming. The weights start light. If one is too light, type your own on the card.
+            </Text>
+          </Page>
+        );
+      case "trained":
+        return (
+          <Page
+            title="Make it yours."
             body={
-              "Tap Start, do what the card says, and tap a circle after each set.\n\n" +
-              `Every rep: ${FORM.rule.charAt(0).toLowerCase()}${FORM.rule.slice(1)}\n\n` +
-              FORM.ego
+              "You start on the same plan, with heavier first weights.\n\n" +
+              "Change it on Plan: tap a workout to swap, add or remove exercises, add a workout of your own with +, or tap the plan's name to pick another plan."
             }
-            action={{ label: "Start", onPress: finish }}
+            action={{ label: "Change my plan", onPress: () => onDone("lots", sound, true) }}
+            after={<Link label="Start training" onPress={() => onDone("lots", sound)} />}
           />
         );
     }
@@ -568,22 +448,6 @@ function HomeScreen({ place, onNext }: { place: Where; onNext: () => void }) {
   );
 }
 
-// ---- pictures ----
-
-/** The clay fellow in the gym, phone in hand, relieved: the film's turn, as the way in. */
-function Ready() {
-  const { width, height } = useWindowDimensions();
-  const side = Math.min(Math.min(width, COLUMN) - 44, height * 0.5, 420);
-  return (
-    <View
-      aria-hidden
-      style={{ alignItems: "center", paddingTop: space.s, paddingBottom: space.l }}
-    >
-      <ClayPicture source={READY} width={side} />
-    </View>
-  );
-}
-
 // ---- welcome ----
 
 /**
@@ -706,6 +570,54 @@ function Tile({ family, big, line }: { family: Family; big: string; line: string
       </View>
       <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.title }}>{big}</Text>
       <Text style={{ color: tone.ink, fontFamily: fonts.medium, ...font.small, marginTop: space.xxs }}>{line}</Text>
+    </View>
+  );
+}
+
+/** A quiet way on, under the page's button. */
+function Link({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      hitSlop={4}
+      style={({ pressed }) => ({ minHeight: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
+    >
+      <Text style={{ color: colors.muted, fontFamily: fonts.medium, ...font.body }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** One day of the plan in its family's clay: its name, its shape, and its exercises by name. */
+function Day({ workout }: { workout: Workout }) {
+  const family = kindOf(workout) as Family;
+  const tone = CLAY_TONE[family] ?? CLAY_TONE.push;
+  const lifts = workout.exercises.flatMap((e) => {
+    const ex = byId(e.options[0]);
+    return ex ? [fullName(ex.name)] : [];
+  });
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${workout.name}: ${lifts.join(", ")}`}
+      style={{
+        padding: space.l,
+        gap: space.xxs,
+        borderRadius: radii.card,
+        borderCurve: "continuous",
+        backgroundColor: tone.card,
+        boxShadow: CLAY_LOOK.bump,
+      }}
+    >
+      <View aria-hidden style={{ position: "absolute", top: space.l, right: space.l }}>
+        <Mark family={family} size={14} color={tone.ink} plain />
+      </View>
+      <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.title, marginBottom: space.xs }}>{workout.name}</Text>
+      {lifts.map((name) => (
+        <Text key={name} style={{ color: tone.ink, fontFamily: fonts.medium, ...font.body }}>
+          {name}
+        </Text>
+      ))}
     </View>
   );
 }
