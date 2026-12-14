@@ -7,7 +7,7 @@ import { GuideVideo } from "@/components/guide-video";
 import { Icon } from "@/components/icon";
 import { hasIllustration, Illustration } from "@/components/illustration";
 import { Sheet } from "@/components/sheet";
-import { colors, fonts, PICTURE_WHITE, radii, font, space, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, colors, fonts, PICTURE_WHITE, radii, font, space, dimmed } from "@/constants/theme";
 import { guideFor } from "@/data/guides";
 import { fullName } from "@/lib/exercise-name";
 
@@ -51,8 +51,8 @@ export function GuideButton({
           // On a field, a tint of it; on white, a step darker than the grey
           // panels it usually sits in (a sheet's list), or it disappears.
           backgroundColor: onPicture ? colors.bg : field === colors ? colors.raised : field.surface,
-          // Over a photo, a white circle can vanish into a white wall: lift it.
-          boxShadow: onPicture ? "0 1px 6px rgba(8, 28, 60, 0.22)" : undefined,
+          // Over a photo, a white circle can vanish into a white wall: ink it.
+          boxShadow: onPicture ? CLAY_LOOK.bump : undefined,
           opacity: pressed ? dimmed.pressed : 1,
         })}
       >

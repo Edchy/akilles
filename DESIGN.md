@@ -1,6 +1,6 @@
 ---
 name: "Klay"
-description: "A strength-training app made of modelling clay. Soft, rounded cards in bright plasticine, one colour per kind of exercise, on a cool putty page, in one dark ink."
+description: "A strength-training app drawn in ink on clay colours. Flat, rounded cards in bright plasticine, one colour per kind of exercise, each with a line of dark ink round it, on a cool putty page."
 colors:
   bg: "#EEF0F4"
   surface: "#E4E7EE"
@@ -179,7 +179,7 @@ components:
 
 ## Overview
 
-Klay is made of clay. Everything you touch is a soft, rounded lump, lit from above and sitting on a cool shadow. It lies on a cool putty page and is written in one dark ink. Each kind of exercise has its own bright plasticine card, so you can tell a push day from a leg day before you read a word. **Colour lives only on the cards**: the page, the bar and the buttons on the page stay putty and ink. (This is Fresh Clay, the default since 30 November 2026; it replaced the sand, salmon and Bebas look.)
+Klay is drawn in ink on clay colours. Everything you touch is a flat, rounded shape with a line of dark ink round it, lying flat on a cool putty page: nothing floats, nothing is lit, nothing moves when pressed. (This is Ink, since 14 December 2026; it keeps Fresh Clay's colours, type and corners and replaces its puffy light and shadows.) Each kind of exercise has its own bright plasticine card, so you can tell a push day from a leg day before you read a word. **Colour lives only on the cards**: the page, the bar and the buttons on the page stay putty and ink. (Fresh Clay, 30 November 2026, replaced the sand, salmon and Bebas look.)
 
 The design system is **strict**. The same thing looks the same everywhere. A delete button in the Library is the delete button in Plan. A sheet in Settings opens, reads and closes like a sheet in the workout. The rules live in code, not just in this document:
 
@@ -313,7 +313,7 @@ The weight and the set numbers on a lift card are drawn to fit their card (`fit-
 The bottom bar (`BAR`) is 80 tall with thumb-sized slots, about twice the platform minimum, because it is used mid-set.
 
 ### Press states (`dimmed`)
-- Pressed clay (a `Button`, a `ChoiceRow`, a set circle): it **sinks** `SINK` (3 pt) and its raised `bump` turns to a `dent`, like a thumb in clay, then springs back. Moved, never scaled, never faded.
+- Pressed inked thing (a `Button`, a `ChoiceRow`, a Plan row, a set circle): a **shade of ink** lies over it (`CLAY_LOOK.dent`, or `inkOver(…, pressed)` on a row with its own border). An ink-filled one, where a shade can't show, fades to `dimmed.pressed`. Never moved, never scaled.
 - Pressed flat thing (an outlined button, a plain row): `dimmed.pressed` (0.7).
 - Pressed word with no box (a link, Back, Done): `dimmed.pressedText` (0.5).
 - Can't be pressed: `dimmed.disabled` (0.35), **with a line saying why** next to it.
@@ -321,13 +321,13 @@ The bottom bar (`BAR`) is 80 tall with thumb-sized slots, about twice the platfo
 
 ## Elevation & Depth
 
-### Clay depth (`CLAY_LOOK`)
-Three lights, and nothing else:
-- **`puff`** is a card: lit from above, a little shadow at its foot, and a cool shadow underneath.
-- **`bump`** is the same, smaller: a button or a row standing up from a card.
-- **`dent`** is pressed in: a well inside a card.
+### Ink (`CLAY_LOOK`)
+There is no depth: everything lies flat and is told apart by a line of ink (`CLAY_LOOK.ink`, `stroke.ink` = 2.5 pt) round it. The line is drawn inside the edge, so it takes no room and nothing shifts when it comes or goes.
+- **`puff`** is a card, **`bump`** a button or a row, **`float`** a menu or tip laid over the screen for a moment: each is the same ink line.
+- **`dent`** is pressed: the line, and a shade of ink over the whole thing.
+- A row or button with a border of its own makes that border the ink line, and takes `inkOver(on, pressed)`: a second line inside it when it is picked or up next, the shade when pressed.
 
-Shadows are a cool blue-grey (`rgba(40, 30, 80, …)`), never warm brown. A plain dark shadow (`colors.shade`) is only for something floating over everything, like a popover.
+No drop shadows, no sheen, no light from above. The one exception is a card being dragged off the deck, which casts a shadow while it is in the air. (The Calm look, in Settings, keeps its own hairline shadows.)
 
 ## Shapes
 
@@ -346,7 +346,7 @@ Shadows are a cool blue-grey (`rgba(40, 30, 80, …)`), never warm brown. A plai
 Always pair a corner with `borderCurve: "continuous"` so it rounds like iOS does.
 
 ### Lines (`stroke`)
-`hair` (1) for dividers and `outline` (2) for the remove button and a picked chip.
+`hair` (1) for dividers, `outline` (2) for the remove button and a picked chip, and `ink` (2.5) for the line round every card, button and row.
 
 ## Components
 
@@ -396,7 +396,7 @@ Top left, a chevron and the word **Back**. It is the same on every screen (Setti
 
 ### Rows and lists
 - **`OpenRow`** is a row that opens something: a name, one line of detail, a chevron. It is `touch.row` tall on a `surface`, with a `row` corner. Use `large` for the big rows of Plan.
-- **`ChoiceRow`** is one choice in a list you pick from: Swap for today, Choose cardio, Add exercise, a slot's options. A lump of the family's clay (or the surface), the name, an optional detail line. The current one is outlined and says **Now**; one already in the workout is faded with **✓ Already in** and can't be picked; the rest end in what a tap does (+, ⇄, ›).
+- **`ChoiceRow`** is one choice in a list you pick from: Swap for today, Choose cardio, Add exercise, a slot's options. The family's clay (or the surface) with an ink line, the name, an optional detail line. The current one has a double line and says **Now**; one already in the workout is faded with **✓ Already in** and can't be picked; the rest end in what a tap does (+, ⇄, ›).
 - **`SectionLabel`** goes over a group: `caption`, muted, weight 600, sentence case.
 - Rows in a group sit `space.m` apart. Groups sit `space.xxl` apart.
 - **Swipe a row left** to see its actions. A destructive action is red, and Undo follows.
@@ -413,9 +413,9 @@ Top left, a chevron and the word **Back**. It is the same on every screen (Setti
   - hold lifts a row to move it
 
 ### Cards
-- A workout card is the family's clay (`CLAY_TONE`) with the `puff` light and a `hero` corner. It **always fits**: wrap the body in `Fit`, and it never scrolls or clips.
+- A workout card is the family's clay (`CLAY_TONE`) with the ink line and a `hero` corner. It **always fits**: wrap the body in `Fit`, and it never scrolls or clips.
 - The title row is the gear icon, the name centred in Rubik 800, and a round ⋯ button (44 pt). The ⋯ is the only way into the card's menu.
-- Sets are cream lumps (`setBlank`). A done set is pressed a shade deeper (`deep`).
+- Sets are flat cream discs with an ink line (`setBlank`). A done set fills with ink; the next one to do has a slow dashed ring.
 - The little exercise shapes on a card are always in the card's own ink, on every card alike. The card's colour already says the kind of day.
 
 ### Text input
@@ -432,7 +432,7 @@ From `motion.ts` and `haptics.ts`. Don't use inline numbers.
 - **Ease-out** (`easeOut`) for things that appear or fade: `quick` 160 ms, `base` 240 ms. A press goes down in `press`, 85 ms.
 - Nothing you wait on runs past 300 ms.
 - Never animate a scale on a parent of text or circles. Change their size through layout.
-- Respect Reduce Motion (`useReduceMotion`): fades instead of slides, and no sink on press.
+- Respect Reduce Motion (`useReduceMotion`): fades instead of slides.
 - **Haptics** mean one thing each:
   - `tick` for a selection,
   - `set` for logging a set,
@@ -503,5 +503,6 @@ Never say "lift less" to anyone. It sounds like training fewer days. Only the we
 - Don't type a number for a size, corner, gap or colour in a screen. The guard test will fail.
 - Don't hand-build a button, a back arrow, a close or a delete flow that a component already draws.
 - Don't use red for anything but removing.
+- Don't lift, light or sink anything: no drop shadow, no sheen, no press that moves. Draw it with the ink line.
 - Don't use a third typeface, italics, all-caps sentences, or text below 13 pt.
 - Don't add a setting where a default would do, or a screen where a line would do.

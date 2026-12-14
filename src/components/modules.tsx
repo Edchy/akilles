@@ -2,8 +2,7 @@ import { ExercisePreview } from "@/components/exercise-preview";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, ChoiceRow, ConfirmRemove, UndoLine } from "@/components/buttons";
 import { Pressable, View } from "react-native";
-import Animated, { useAnimatedProps, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
-import { duration, PRESS_SCALE, spring } from "@/constants/motion";
+import Animated, { useAnimatedProps, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { Text, TextInput } from "@/components/text";
@@ -15,7 +14,6 @@ import { ShortList } from "@/components/short-list";
 import { Count, Setting, Step } from "@/components/controls";
 import { DragList, type Drag } from "@/components/drag-list";
 import { useDraft } from "@/components/draft-scope";
-import { ClaySheen } from "@/components/card-clay";
 import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { WholeText } from "@/components/fit-text";
@@ -31,7 +29,7 @@ import {
 } from "@/components/sheet";
 import { NoteField } from "@/components/note";
 import { WeightField } from "@/components/weight-field";
-import { CLAY_LOOK, cardOf, clayCardOf, colors, fonts, lookNow, radii, font, space, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, cardOf, clayCardOf, colors, fonts, inkOver, lookNow, radii, font, space, dimmed, stroke } from "@/constants/theme";
 import {
   cardioPool,
   mobilityPool,
@@ -331,33 +329,25 @@ export function NewWorkoutButton({ bottom }: { bottom: number }) {
  * the foot of that part instead.
  */
 export function AddButton({ bottom, label, onPress }: { bottom: number; label: string; onPress: () => void }) {
-  const reduce = useReduceMotion();
-  const scale = useSharedValue(1);
-  const pressed = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
-    <Animated.View style={[{ position: "absolute", right: 22, bottom }, pressed]}>
+    <View style={{ position: "absolute", right: 22, bottom }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={onPress}
-        onPressIn={() => { if (!reduce) scale.value = withTiming(PRESS_SCALE, { duration: duration.press }); }}
-        onPressOut={() => { scale.value = withSpring(1, spring.bouncy); }}
-        style={{
+        style={({ pressed }) => ({
           width: NEW_SIZE,
           height: NEW_SIZE,
           borderRadius: NEW_SIZE / 2,
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: colors.text,
-          shadowColor: colors.shade,
-          shadowOpacity: 0.18,
-          shadowRadius: 10,
-          shadowOffset: { width: 0, height: 4 },
-        }}
+          opacity: pressed ? dimmed.pressed : 1,
+        })}
       >
         <Icon name="plus" size={24} color={colors.white} />
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -481,15 +471,23 @@ function WorkoutRow({
           borderRadius: radii.card,
           borderCurve: "continuous",
           backgroundColor: paused ? colors.surface : fill.bg,
-          borderWidth: now && !calm ? 3 : 1.5,
-          borderColor: drag.active || (now && !calm) ? colors.text : "transparent",
-          // A soft lump of clay.
-          boxShadow: paused ? undefined : CLAY_LOOK.bump,
+          // Flat, a line of ink round it; up next, or being moved, a second
+          // line inside it. Calm keeps its hairline and soft shadow.
+          ...(calm
+            ? {
+                borderWidth: 1.5,
+                borderColor: drag.active ? colors.text : "transparent",
+                boxShadow: paused ? undefined : CLAY_LOOK.bump,
+                opacity: pressed && !drag.active ? dimmed.pressed : 1,
+              }
+            : {
+                borderWidth: stroke.ink,
+                borderColor: CLAY_LOOK.ink,
+                boxShadow: inkOver(now || drag.active, pressed && !drag.active),
+              }),
           overflow: "hidden",
-          opacity: pressed && !drag.active ? dimmed.pressed : 1,
         })}
       >
-        <ClaySheen id={`plan-${workout.id}`} />
         {/* Paused: the shape goes grey and the words step back, so it reads
             as out of the loop at a glance; "Paused" says it in words too, and
             it comes back with a swipe left, Resume. */}
@@ -857,11 +855,10 @@ function Row({
           borderRadius: radii.card,
           borderCurve: "continuous",
           backgroundColor: fill.bg,
-          borderWidth: 1.5,
-          borderColor: lifted ? colors.text : "transparent",
-          boxShadow: CLAY_LOOK.bump,
+          ...(lookNow() === "calm"
+            ? { borderWidth: 1.5, borderColor: lifted ? colors.text : "transparent", boxShadow: CLAY_LOOK.bump, opacity: pressed && !lifted ? dimmed.pressedText : 1 }
+            : { borderWidth: stroke.ink, borderColor: CLAY_LOOK.ink, boxShadow: inkOver(lifted, pressed && !lifted) }),
           overflow: "hidden",
-          opacity: pressed && !lifted ? dimmed.pressedText : 1,
         })}
       >
         {drag ? <Icon name="grip" size={16} color={ink} /> : null}

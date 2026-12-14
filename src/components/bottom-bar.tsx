@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/icon";
 import { COLUMN } from "@/components/screen";
-import { BAR, colors, fieldColors, fonts, radii, space } from "@/constants/theme";
+import { CLAY_LOOK, BAR, colors, fieldColors, fonts, radii, space } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { isComplete, itemFamily, useSession } from "@/store/session";
 
@@ -111,9 +111,7 @@ export function BottomBar({ children }: PropsWithChildren) {
               capsule,
               {
                 backgroundColor: colors.white,
-                borderWidth: 1,
-                borderColor: "rgba(19, 50, 91, 0.08)",
-                boxShadow: "0 12px 28px rgba(8, 28, 60, 0.16), 0 2px 6px rgba(8, 28, 60, 0.06)",
+                boxShadow: CLAY_LOOK.float,
               },
             ]}
           >

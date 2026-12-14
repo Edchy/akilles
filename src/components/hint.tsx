@@ -17,7 +17,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import Svg, { Path, Rect } from "react-native-svg";
 
 import { Text } from "@/components/text";
-import { colors, font, space, radii, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, colors, font, space, radii, dimmed } from "@/constants/theme";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 
 /**
@@ -51,10 +51,6 @@ function Fingertip() {
         height: TIP.height,
         transform: [{ rotate: "-14deg" }],
         transformOrigin: [TIP.x, TIP.y, 0],
-        shadowColor: colors.shade,
-        shadowOpacity: 0.28,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 6 },
       }}
     >
       <Svg width={TIP.width} height={TIP.height} viewBox="0 0 26 64">
@@ -209,10 +205,7 @@ export function GestureHint({
             justifyContent: "center",
             borderRadius: radii.pill,
             backgroundColor: colors.bg,
-            shadowColor: colors.shade,
-            shadowOpacity: 0.2,
-            shadowRadius: 8,
-            shadowOffset: { width: 0, height: 3 },
+            boxShadow: CLAY_LOOK.float,
             transform: [{ translateX: labelAt.x }],
           }}
         >
@@ -257,10 +250,7 @@ export function Callout({
           paddingLeft: space.l,
           paddingRight: onClose ? space.xxxl : space.l,
           paddingVertical: space.m,
-          shadowColor: colors.shade,
-          shadowOpacity: 0.22,
-          shadowRadius: 14,
-          shadowOffset: { width: 0, height: 8 },
+          boxShadow: CLAY_LOOK.float,
         }}
       >
         {point !== "none" ? (

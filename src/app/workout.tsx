@@ -2587,7 +2587,7 @@ function ToolsMenu({
           borderRadius: radii.button,
           borderCurve: "continuous",
           backgroundColor: colors.bg,
-          boxShadow: "0 10px 30px rgba(8, 28, 60, 0.28)",
+          boxShadow: CLAY_LOOK.float,
           opacity: shown,
           transformOrigin: "top right",
           transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
@@ -3175,7 +3175,7 @@ function HoldSets({
       {/* Said where you tapped, laid over what's below so nothing moves. */}
       {busy ? (
         <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: "100%", alignItems: "center", paddingTop: space.s }}>
-          <View style={{ backgroundColor: paper.bg, borderRadius: radii.row, borderCurve: "continuous", paddingHorizontal: space.l, paddingVertical: space.m, shadowColor: colors.shade, shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }}>
+          <View style={{ backgroundColor: paper.bg, borderRadius: radii.row, borderCurve: "continuous", paddingHorizontal: space.l, paddingVertical: space.m, boxShadow: CLAY_LOOK.float }}>
             <Text accessibilityLiveRegion="polite" style={{ color: paper.text, fontFamily: fonts.medium, fontSize: font.body.fontSize }}>
               Stop the hold that's running first.
             </Text>

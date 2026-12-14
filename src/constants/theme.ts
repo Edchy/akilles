@@ -83,13 +83,27 @@ export const CLAY_LOOK = {
   /** The near-white pressed into a card: a list, a number. */
   well: "#F8F9FC",
   ink: "#1C1D26",
-  /** Lit from above, a little shadow in its foot, and a cool shadow under it. */
-  puff: "inset 0 3px 2px rgba(255, 255, 255, 0.55), inset 0 -8px 14px rgba(0, 0, 0, 0.12), 0 14px 28px -8px rgba(40, 30, 80, 0.28), 0 3px 6px rgba(40, 30, 80, 0.1)",
-  /** The same, smaller: a button, a row. */
-  bump: "inset 0 2px 1px rgba(255, 255, 255, 0.7), inset 0 -4px 8px rgba(0, 0, 0, 0.08), 0 6px 12px -4px rgba(40, 30, 80, 0.22)",
-  /** Pressed in: a well in the card. */
-  dent: "inset 0 4px 8px rgba(0, 0, 0, 0.14), inset 0 -2px 2px rgba(255, 255, 255, 0.5)",
+  // Ink (14 December 2026): everything flat on the page, drawn with a line
+  // of ink round it, nothing floating or lit. The line is drawn inside the
+  // edge, so it takes no room and nothing moves when it comes or goes.
+  /** A card: a line of ink round it. */
+  puff: "inset 0 0 0 2.5px #1C1D26",
+  /** A button, a row: the same line. */
+  bump: "inset 0 0 0 2.5px #1C1D26",
+  /** Pressed: the line, and a shade of ink over it — never moved. */
+  dent: "inset 0 0 0 2.5px #1C1D26, inset 0 0 0 999px rgba(28, 29, 38, 0.14)",
+  /** What lies over the screen for a moment — a menu, a tip: the same line. */
+  float: "inset 0 0 0 2.5px #1C1D26",
 };
+
+/**
+ * For a row with a border of its own, in Ink: the border is the line (in
+ * `CLAY_LOOK.ink`, `stroke.ink` wide), and over it, drawn inside so nothing
+ * moves, a second line when it is the one picked or up next, and the ink
+ * shade of a press.
+ */
+export const inkOver = (on: boolean, pressed: boolean): string | undefined =>
+  [on && "inset 0 0 0 2px #1C1D26", pressed && "inset 0 0 0 999px rgba(28, 29, 38, 0.14)"].filter(Boolean).join(", ") || undefined;
 
 /** The page and what sits on it, in sand and the warm ink. */
 export const colors = {
@@ -417,6 +431,7 @@ const CALM = {
     puff: "0 1px 3px rgba(0, 0, 0, 0.08)",
     bump: "0 1px 2px rgba(0, 0, 0, 0.06)",
     dent: "inset 0 0 0 1px rgba(0, 0, 0, 0.08)",
+    float: "0 10px 30px rgba(0, 0, 0, 0.16)",
   },
   colors: { surface: "#E8E8EA", raised: "#DEDEE1", line: "#D9D9DC" },
   radii: { small: 6, row: 8, button: 10, card: 14, hero: 14, action: 14 },

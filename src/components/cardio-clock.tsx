@@ -6,7 +6,6 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { fonts, radii, font, space, dimmed } from "@/constants/theme";
 import { cue } from "@/lib/chime";
-import { PRESS_SCALE } from "@/constants/motion";
 import { haptic } from "@/lib/haptics";
 
 const clockLabel = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -125,7 +124,6 @@ export function CardioClock({
           borderCurve: "continuous",
           backgroundColor: colors.surface,
           opacity: pressed ? dimmed.pressed : 1,
-          transform: [{ scale: pressed ? PRESS_SCALE : 1 }],
         })}
       >
         <Icon name={done ? "check" : running ? "pause" : "play"} size={22} color={colors.text} />

@@ -36,7 +36,6 @@ import {
   wantsOnboarding,
   type Answers,
 } from "@/store/session";
-import { PRESS_SCALE } from "@/constants/motion";
 import { haptic } from "@/lib/haptics";
 
 /**
@@ -557,7 +556,6 @@ function HomeScreen({ place, onNext }: { place: Where; onNext: () => void }) {
             borderCurve: "continuous",
             backgroundColor: copied ? colors.riseWash : colors.surface,
             opacity: pressed ? dimmed.pressed : 1,
-            transform: [{ scale: pressed ? PRESS_SCALE : 1 }],
           })}
         >
           <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>{link}</Text>

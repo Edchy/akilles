@@ -13,7 +13,6 @@ import { useBarSpace } from "@/components/bottom-bar";
 import { EasyWeek, easyWeekShowing } from "@/components/easy-week";
 import { GrowthOffer } from "@/components/growth-offer";
 import { Icon } from "@/components/icon";
-import { ClaySheen } from "@/components/card-clay";
 import { Mark } from "@/components/mark";
 import { Column, COLUMN } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
@@ -224,7 +223,7 @@ function Deck() {
                   right: 10 * depth,
                   borderRadius: radii.hero,
                   borderCurve: "continuous",
-                  boxShadow: "inset 0 -6px 12px rgba(0, 0, 0, 0.12), 0 8px 14px -8px rgba(80, 50, 20, 0.4)",
+                  boxShadow: CLAY_LOOK.puff,
                   backgroundColor: CLAY_TONE[workoutFamily(state, w)].card,
                 }}
               >
@@ -436,12 +435,11 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         borderRadius: radii.hero,
         borderCurve: "continuous",
         backgroundColor: CLAY_TONE[family].card,
-        // A puffy lump of clay.
+        // Flat on the page, a line of ink round it.
         boxShadow: CLAY_LOOK.puff,
         overflow: "hidden",
       }}
     >
-      <ClaySheen id={`today-${workout.id}`} />
       <View style={{ paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.l }}>
         {doneToday ? (
           <View
@@ -468,8 +466,8 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
           <Text style={{ color: card.soft, fontSize: font.lead.fontSize, fontStyle: "italic" }}>{workout.subtitle}</Text>
         ) : null}
       </View>
-      {/* A fine line pressed into the clay between the day and its list. */}
-      <View style={{ marginHorizontal: space.l, height: 2, borderRadius: radii.pill, backgroundColor: CLAY_TONE[family].deep, boxShadow: "0 1px 0 rgba(255, 255, 255, 0.35)" }} />
+      {/* A fine line between the day and its list. */}
+      <View style={{ marginHorizontal: space.l, height: 2, borderRadius: radii.pill, backgroundColor: CLAY_TONE[family].deep }} />
       <View style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1 }}

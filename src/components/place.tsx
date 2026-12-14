@@ -10,7 +10,6 @@ import { parseWeight } from "@/components/weight-field";
 import { colors, font, space, radii, dimmed } from "@/constants/theme";
 import type { Gear, Kit, Load } from "@/data/kit";
 import { DECORATIVE } from "@/lib/decorative";
-import { PRESS_SCALE } from "@/constants/motion";
 
 /**
  * What a plan is trained with: a full gym, some equipment — a pair of
@@ -270,7 +269,6 @@ export function Option({
         borderCurve: "continuous",
         backgroundColor: on ? colors.riseWash : colors.surface,
         opacity: pressed ? dimmed.pressed : 1,
-        transform: [{ scale: pressed ? PRESS_SCALE : 1 }],
       })}
     >
       {icon}

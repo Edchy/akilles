@@ -1,13 +1,11 @@
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
-import { useReduceMotion } from "@/lib/use-reduce-motion";
+import Animated from "react-native-reanimated";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { duration, SINK, spring } from "@/constants/motion";
 import { useColors } from "@/components/field";
-import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, PICTURE_WHITE, radii, space, stroke, touch, type Palette } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, inkOver, lookNow, PICTURE_WHITE, radii, space, stroke, touch, type Palette } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { selectedButton } from "@/lib/a11y";
 import { Illustration } from "@/components/illustration";
@@ -91,29 +89,18 @@ export function Button({
   accessibilityLabel?: string;
   onPress: () => void;
 }) {
-  const reduce = useReduceMotion();
   const palette = useColors();
   const LOOK = lookOf(palette);
   const large = size === "large";
-  // A clay button stands a little off the page and a press pushes it in:
-  // down a few points, its raised edge turned to a dent — the set circles'
-  // press, the same everywhere. Moved, never scaled. An outlined one (remove)
-  // is drawn, not modelled, so it fades instead.
+  // Drawn in ink: a line round it, and a press lays a shade of ink over it
+  // (on an ink-filled one, where a shade can't show, it fades) — the set
+  // circles' press, the same everywhere. Never moved, never scaled.
   const raised = (kind === "primary" || kind === "secondary" || on) && !disabled;
-  const sink = useSharedValue(0);
-  const feedback = useAnimatedStyle(() => ({ transform: [{ translateY: sink.value }] }));
-  const press = () => {
-    if (reduce) return;
-    sink.value = withTiming(SINK, { duration: duration.press });
-  };
-  const release = () => {
-    sink.value = withSpring(0, spring.bouncy);
-  };
   const look = on ? LOOK[kind === "remove" ? "danger" : "primary"] : LOOK[kind];
   const bg = kind === "primary" && fill ? fill : look.bg;
   const text = kind === "primary" && fill ? onFill : look.text;
   return (
-    <Animated.View style={[{ flex }, feedback]}>
+    <Animated.View style={{ flex }}>
     <Animated.View>
     <Pressable
       accessibilityRole="button"
@@ -121,8 +108,6 @@ export function Button({
       aria-disabled={disabled} aria-expanded={on}
       disabled={disabled}
       onPress={onPress}
-      onPressIn={press}
-      onPressOut={release}
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
@@ -133,11 +118,15 @@ export function Button({
         borderRadius: large ? radii.action : radii.button,
         borderCurve: "continuous",
         backgroundColor: bg,
-        borderWidth: stroke.outline,
-        // No ink edge: it sits beside Skip, which has none, as a pair.
-        borderColor: kind === "primary" && fill ? fill : look.border,
-        boxShadow: raised ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
-        opacity: disabled ? dimmed.disabled : pressed && !raised ? dimmed.pressed : 1,
+        ...(raised && lookNow() !== "calm"
+          ? // Ink: its own border is the line; a press shades it.
+            { borderWidth: stroke.ink, borderColor: CLAY_LOOK.ink, boxShadow: inkOver(false, pressed) }
+          : {
+              borderWidth: stroke.outline,
+              borderColor: kind === "primary" && fill ? fill : look.border,
+              boxShadow: raised ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
+            }),
+        opacity: disabled ? dimmed.disabled : pressed && (!raised || (kind === "primary" && !fill)) ? dimmed.pressed : 1,
       })}
     >
       {icon ? <Icon name={icon} size={18} color={text} /> : null}
@@ -438,10 +427,15 @@ export function ChoiceRow({
         borderRadius: radii.button,
         borderCurve: "continuous",
         backgroundColor: tone.card,
-        borderWidth: stroke.outline,
-        borderColor: picked ? tone.ink : "transparent",
-        boxShadow: family ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
-        transform: [{ translateY: family && pressed ? SINK : 0 }],
+        // A family's row is drawn in ink: its border the line, picked a
+        // second line inside it, pressed a shade of ink.
+        ...(family && lookNow() !== "calm"
+          ? { borderWidth: stroke.ink, borderColor: CLAY_LOOK.ink, boxShadow: inkOver(picked, pressed) }
+          : {
+              borderWidth: stroke.outline,
+              borderColor: picked ? tone.ink : "transparent",
+              boxShadow: family ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
+            }),
         opacity: blocked ? dimmed.disabled : pressed && !family ? dimmed.pressed : 1,
       })}
     >

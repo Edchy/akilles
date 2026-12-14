@@ -33,8 +33,5 @@ export const duration = {
 /** Strong ease-out: answers at once, then settles. */
 export const easeOut = Easing.bezier(0.23, 1, 0.32, 1);
 
-/** How far a pressed button sinks. Every button, the same. */
-export const PRESS_SCALE = 0.97;
-
-/** How far a clay button sinks under your thumb, in points: a press into clay, not a shrink. */
-export const SINK = 3;
+// A press moves nothing (Ink, 14 December 2026): a button shades with ink,
+// or fades where it is ink already. See `CLAY_LOOK.dent`.

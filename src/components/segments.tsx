@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { Text } from "@/components/text";
 import { spring } from "@/constants/motion";
-import { colors, radii, font, space, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, colors, radii, font, space, dimmed } from "@/constants/theme";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 
@@ -28,7 +28,7 @@ export function Segments<T extends string>({ options, value, onChange }: {
       {width > 0 ? <Animated.View pointerEvents="none" style={[{
         position: "absolute", top: 4, bottom: 4, left: 4, width: itemWidth,
         borderRadius: radii.button - 2, backgroundColor: colors.bg,
-        boxShadow: "0 1px 3px rgba(19, 50, 91, 0.12)",
+        boxShadow: CLAY_LOOK.bump,
       }, selection]} /> : null}
       {options.map((o) => {
         const active = o.value === value;
