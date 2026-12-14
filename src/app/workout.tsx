@@ -412,6 +412,9 @@ const CIRCLES = {
 type TrayTipId = "short" | "warmup" | "begin" | "sides";
 const TrayTip = createContext<TrayTipId | undefined>(undefined);
 
+/** The rest clock's row on the lift card, under the weight. */
+const CLOCK_ROOM = 40;
+
 /**
  * The tray card's measures. `chrome` is everything on screen besides the
  * card's body (the status bar, the workout's track, the name row, the way
@@ -422,14 +425,15 @@ const TrayTip = createContext<TrayTipId | undefined>(undefined);
  */
 const TRAY = {
   chrome: 320,
-  tray: FEEL_ROOM + 2 * space.m,
+  tray: FEEL_ROOM,
   /** A superset's partner block (see `Partner`), and its note line when it has one. */
   partner: 190,
   partnerNote: 28,
   sizes: [
-    { number: 96, circle: 104, gap: space.xl },
-    { number: 84, circle: 86, gap: space.l },
-    { number: 64, circle: 72, gap: space.m },
+    { number: 80, circle: 104, gap: space.l },
+    { number: 72, circle: 86, gap: space.m },
+    { number: 60, circle: 72, gap: space.s },
+    { number: 52, circle: 64, gap: space.s },
   ],
 } as const;
 
@@ -1733,7 +1737,7 @@ function StepBody() {
   const partnerRoom = partner ? TRAY.partner + (noteFor(state, partner.id) ? TRAY.partnerNote : 0) : 0;
   const trayBody = screenHeight - TRAY.chrome - under - partnerRoom;
   const traySize =
-    TRAY.sizes.find((z) => z.number + UNIT_ROOM + z.circle + 2 * z.gap + space.m <= trayBody - TRAY.tray) ?? TRAY.sizes[TRAY.sizes.length - 1];
+    TRAY.sizes.find((z) => z.number + UNIT_ROOM + CLOCK_ROOM + z.circle + 3 * z.gap + space.m <= trayBody - TRAY.tray) ?? TRAY.sizes[TRAY.sizes.length - 1];
   const holding = !!state.active?.hold;
   const begun = item.logged.some((r) => r !== null);
   const next = item.logged.findIndex((r) => r === null);
@@ -1851,6 +1855,12 @@ function StepBody() {
           <View style={{ flexGrow: 1 }}>
             <View style={{ paddingTop: space.m, gap: traySize.gap }}>
               <View style={{ height: traySize.number + UNIT_ROOM, justifyContent: "center" }}>{weightView(traySize.number)}</View>
+              {/* The rest: from the first set, under the weight, in a room of
+                  its own that is always there, so it arriving moves nothing.
+                  Not while a hold runs: the hold's circle counts that. */}
+              <View style={{ height: CLOCK_ROOM, justifyContent: "center" }}>
+                {begun && !holding ? <RestClock since={state.active?.lastSetAt} big /> : null}
+              </View>
               {p.exercise.timed ? (
                 <HoldSets
                   logged={item.logged}
@@ -1925,7 +1935,6 @@ function StepBody() {
               }
               next={next}
               last={p.last && p.last.weight === p.weight ? p.last.reps : null}
-              restSince={state.active?.lastSetAt}
               cue={ownCue(p.exercise.id, p.exercise.holds ? p.weight : 0)}
               onHowWarm={() => setWarming(true)}
             >
@@ -2042,8 +2051,9 @@ function StepBody() {
       </Fit>
 
       {/* The way on: a swipe, or once every circle is filled, a button
-          saying where to. Its room is always there, so it arriving moves nothing. */}
-      <View style={{ height: 52, paddingHorizontal: space.xl, alignItems: "center", justifyContent: "center", marginBottom: barSpace + space.s }}>
+          saying where to. Its room is taken only then, from the foot of the
+          tray, whose words start at its top — so nothing above moves. */}
+      <View style={{ height: logged ? 52 : 0, paddingHorizontal: space.xl, alignItems: "center", justifyContent: "center", marginBottom: barSpace + space.s }}>
         {logged ? (
           <NextButton
             next={after}
@@ -2265,7 +2275,7 @@ function Header() {
 const moreButton: { measure: ((at: (x: number, y: number) => void) => void) | null } = { measure: null };
 
 /** A name on a card: the screen-name size, so a lift is named like a screen. */
-const TITLE_SIZE = font.display.fontSize;
+const TITLE_SIZE = font.title.fontSize;
 /** The gear's icon at the start of a card's title row. */
 const GEAR_ICON = 24;
 /** The gear's ring: the ⋯'s size, both drawn in the same ink line. */
@@ -5097,7 +5107,6 @@ function Tray({
   says,
   next,
   last,
-  restSince,
   cue,
   onHowWarm,
   children,
@@ -5110,7 +5119,6 @@ function Tray({
   next: number;
   /** Last time's reps, when it was this same weight. */
   last: number[] | null;
-  restSince: number | undefined;
   cue: string;
   onHowWarm: () => void;
   /** Where the numbers came from, how it felt and next time: `Why`, held to the tray. */
@@ -5145,7 +5153,6 @@ function Tray({
         return (
           <View style={{ alignItems: "center", gap: space.s }}>
             <Text style={{ color: colors.text, fontFamily: fonts.bold, ...font.lead }}>Warm up first</Text>
-            <Text style={small}>A few lighter rounds before set 1.</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="How to warm up"
@@ -5165,10 +5172,7 @@ function Tray({
             {next >= 0 && last && last[next] !== undefined ? (
               <Text style={{ ...small, fontFamily: fonts.medium }}>Last time {last[next]}</Text>
             ) : null}
-            <RestClock since={restSince} big />
-            <Text style={{ ...small, opacity: 0.8, ...font.small }}>
-              {cue}
-            </Text>
+            <Text style={small}>{cue}</Text>
           </View>
         );
       case "holding":
