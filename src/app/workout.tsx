@@ -62,7 +62,8 @@ import { useHideBar } from "@/components/bar-actions";
 import { useBarSpace } from "@/components/bottom-bar";
 import { ClayField, Field, useColors } from "@/components/field";
 import { REST_CLOCK_HEIGHT, RestClock } from "@/components/rest-clock";
-import { AnyExerciseRow, SwapBrowser } from "@/components/add-exercise";
+import { AnyExerciseRow, SwapBrowser, tabOf } from "@/components/add-exercise";
+import { onlyAStep } from "@/data/chains";
 import { ShortList } from "@/components/short-list";
 import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
@@ -2121,13 +2122,15 @@ function StepBody() {
           <SwapBrowser
             exercises={swapAnywhere(state).filter((e) => e.id !== item.exerciseId)}
             inIt={currentTaken(state)}
+            start={tabOf(p.exercise)}
             note={atGym(state) ? undefined : "Only what you have where you train with this plan. To change that, go to Plan and tap the plan's name."}
             onPick={setPeek}
           />
         ) : (
           <View style={{ gap: space.m }}>
             <SwapList
-              options={pool}
+              // A ladder's in-between steps are reached through its goal.
+              options={pool.filter((id) => id === item.exerciseId || !onlyAStep(id))}
               taken={currentTaken(state)}
               current={item.exerciseId}
               onPick={setPeek}

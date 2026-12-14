@@ -386,6 +386,32 @@ export const chainFor = (exerciseId: string): Chain | undefined =>
   CHAINS.find((c) => c.id === exerciseId) ?? mine.find((c) => c.id === exerciseId);
 
 /**
+ * Steps that are good exercises on their own — a plank, a glute bridge, a
+ * knee push-up — and are offered in any list like any other. Every other
+ * step (an assisted pistol, a tuck front lever) exists only on the way to
+ * its goal: lists offer the goal, which puts you on your step, and Easier
+ * and Harder on the card move between them. Chosen 14 December 2026.
+ */
+const STANDS_ALONE = new Set([
+  "dead_hang", "scap_pullup",
+  "incline_push_up", "knee_push_up", "decline_push_up",
+  "pike_push_up", "bench_dip",
+  "dead_bug", "lying_leg_raise", "plank", "hollow_hold",
+  "bw_split_squat", "glute_bridge",
+  "chest_to_bar", "straight_bar_dip",
+]);
+
+/** A step of a built-in ladder that is only ever met through its goal: kept out of the lists you pick from. */
+export const onlyAStep = (exerciseId: string): boolean =>
+  !chainFor(exerciseId) && !STANDS_ALONE.has(exerciseId) && CHAINS.some((c) => c.steps.some((s) => s.exerciseId === exerciseId));
+
+/** What a list says of a ladder's goal: that choosing it is choosing the ladder. */
+export const ladderNote = (exerciseId: string): string | undefined => {
+  const chain = chainFor(exerciseId);
+  return chain ? `${chain.steps.length} levels · you start at yours` : undefined;
+};
+
+/**
  * What a list says of an exercise that is part of a ladder: the ladder
  * itself is "4 levels" (a workout serves your level of it); one of its
  * levels, met on its own, is "Level 2 of Pull-up" (that move alone).

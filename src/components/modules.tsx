@@ -9,7 +9,8 @@ import { Text, TextInput } from "@/components/text";
 import { router } from "expo-router";
 
 import { CardioChoices, CardioTarget } from "@/components/cardio-target";
-import { AddExerciseSheet, AnyExerciseRow, SwapBrowser, type AddBlock } from "@/components/add-exercise";
+import { AddExerciseSheet, AnyExerciseRow, SwapBrowser, tabOf, type AddBlock } from "@/components/add-exercise";
+import { onlyAStep } from "@/data/chains";
 import { ShortList } from "@/components/short-list";
 import { Count, Setting, Step } from "@/components/controls";
 import { DragList, type Drag } from "@/components/drag-list";
@@ -1111,6 +1112,7 @@ export function SlotSheet({
           <SwapBrowser
             exercises={everyExercise(state).filter((e) => e.id !== exerciseId)}
             inIt={taken}
+            start={tabOf(exercise)}
             onPick={setPeek}
           />
         </Sheet>
@@ -1123,7 +1125,8 @@ export function SlotSheet({
             Choose a replacement for future sessions of this workout.
           </Text>
           <ShortList
-            ids={[...options, ...library.map((e) => e.id)].filter((id) => id !== exerciseId)}
+            // A ladder's in-between steps are reached through its goal.
+            ids={[...options, ...library.map((e) => e.id)].filter((id) => id !== exerciseId && !onlyAStep(id))}
             render={(id) => (
               <Choice
                 key={id}

@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
+import { ladderNote } from "@/data/chains";
 import { useColors } from "@/components/field";
 import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, inkOver, lookNow, PICTURE_WHITE, radii, space, stroke, touch, type Palette } from "@/constants/theme";
 import type { Family } from "@/data/families";
@@ -410,6 +411,8 @@ export function ChoiceRow({
   // edge in it; the sheet behind is a shade darker (see `PICTURE_LIST`).
   const tone = picture ? { card: PICTURE_WHITE, ink: CLAY_LOOK.ink } : family ? CLAY_TONE[family] : { card: colors.surface, ink: colors.text };
   const inked = !!(family || picture);
+  // A ladder's goal says it is a ladder, wherever it is offered.
+  const note = detail ?? (picture ? ladderNote(picture) : undefined);
   const picked = !!current || !!selected;
   const blocked = !!taken && !current;
   return (
@@ -424,7 +427,7 @@ export function ChoiceRow({
         flexDirection: "row",
         alignItems: "center",
         gap: space.m,
-        minHeight: detail ? touch.row : touch.choice,
+        minHeight: note ? touch.row : touch.choice,
         paddingHorizontal: space.l,
         paddingVertical: space.s,
         borderRadius: radii.button,
@@ -451,9 +454,9 @@ export function ChoiceRow({
         <Text variant="body" style={{ color: tone.ink, fontWeight: picked ? "800" : "600" }}>
           {label}
         </Text>
-        {detail ? (
+        {note ? (
           <Text ui variant="caption" style={{ color: tone.ink, opacity: 0.8 }}>
-            {detail}
+            {note}
           </Text>
         ) : null}
       </View>
