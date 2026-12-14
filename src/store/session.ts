@@ -1309,7 +1309,7 @@ export const workoutPreview = (state: SessionState, workout: Workout, now = Date
     return {
       id: entry.id,
       name: ex.name,
-      amount: `${p.sets} × ${p.reps}${ex.timed ? " s" : ""}`,
+      amount: `${p.sets} × ${p.reps}${ex.timed ? " s" : ""}${ex.sides ? " each side" : ""}`,
       weight: loaded ? weightLabel(ex, st.weight) : undefined,
       change,
       guess: !known,
@@ -2659,6 +2659,12 @@ export type HoldClock = {
   set: number;
   /** When counting starts: the tap, plus `GET_READY`. */
   startAt: number;
+  /**
+   * A hold done one side at a time (see `Exercise.sides`): the seconds each
+   * side holds for. The first side counts up to it, there is `SWITCH` to
+   * change sides, then the second counts — see `holdPhase`.
+   */
+  sides?: number;
 };
 
 /** Seconds to get into position — hands on the bar, down on the floor — before a hold counts. */
@@ -2674,13 +2680,39 @@ export const holdOn = (state: SessionState, which: HoldClock["which"]): HoldCloc
 export const heldFor = (hold: Pick<HoldClock, "startAt">, now: number): number =>
   Math.floor((now - hold.startAt) / 1000);
 
+/** Seconds to change sides in a one-side-at-a-time hold. */
+export const SWITCH = 5;
+
+/**
+ * Where a hold is at `now`: which side, and its whole seconds — below zero
+ * while getting ready or changing sides. A hold on both sides at once has
+ * no side. The first side stops by itself at its target; the second keeps
+ * counting, as any hold does.
+ */
+export const holdPhase = (
+  hold: Pick<HoldClock, "startAt" | "sides">,
+  now: number,
+): { side: "first" | "switch" | "second" | null; at: number } => {
+  const t = (now - hold.startAt) / 1000;
+  if (!hold.sides || t < hold.sides) return { side: hold.sides ? "first" : null, at: Math.floor(t) };
+  const second = t - hold.sides - SWITCH;
+  if (second < 0) return { side: "switch", at: Math.floor(second) };
+  return { side: "second", at: Math.floor(second) };
+};
+
 /**
  * Start a hold's clock on this card. A clock left running on another card
  * gives way — it's this one you're doing now.
  */
-export const startHold = (state: SessionState, which: HoldClock["which"], set: number, now: number): SessionState =>
+export const startHold = (state: SessionState, which: HoldClock["which"], set: number, now: number, sides?: number): SessionState =>
   state.active
-    ? { ...state, active: { ...state.active, hold: { item: state.active.cursor, which, set, startAt: now + GET_READY * 1000 } } }
+    ? {
+        ...state,
+        active: {
+          ...state.active,
+          hold: { item: state.active.cursor, which, set, startAt: now + GET_READY * 1000, ...(sides ? { sides } : {}) },
+        },
+      }
     : state;
 
 /** Put the clock away, logging nothing: tapped while still getting ready, or the set marked not done. */
@@ -2695,7 +2727,11 @@ export const stopHold = (state: SessionState, now: number): SessionState => {
   const hold = state.active?.hold;
   if (!hold) return state;
   const cleared = cancelHold(state);
-  const held = heldFor(hold, now);
+  // One side at a time, the set is as good as its weaker side: stopped on
+  // the first side, what it held; on the second, what that held, up to the
+  // first's target; while changing sides, the second side never started.
+  const phase = holdPhase(hold, now);
+  const held = phase.side === "second" ? Math.min(phase.at, hold.sides!) : phase.side === "switch" ? 0 : phase.at;
   if (held < 1 || cleared.active!.cursor !== hold.item) return cleared;
   return writeSet(cleared, hold.set, hold.which, () => held);
 };

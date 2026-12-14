@@ -899,7 +899,7 @@ function LiftRow({
     <Row
       family={family}
       title={exercise?.name ?? "—"}
-      detail={level ? `Level ${level.at} of ${level.of} · ${level.name}` : `${setsFor(entry)} × ${repLabel(schemeOf(exercise, entry.scheme))}`}
+      detail={level ? `Level ${level.at} of ${level.of} · ${level.name}` : `${setsFor(entry)} × ${repLabel(schemeOf(exercise, entry.scheme))}${exercise?.sides ? " each side" : ""}`}
       onPress={onOpen}
       onRemove={onRemove}
       drag={drag}

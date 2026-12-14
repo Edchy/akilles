@@ -151,7 +151,8 @@ import {
   skipSet,
   cardioDone,
   cancelHold,
-  heldFor,
+  holdPhase,
+  SWITCH,
   holdOn,
   startHold,
   stopHold,
@@ -1845,11 +1846,12 @@ function StepBody() {
                   logged={item.logged}
                   target={p.reps}
                   role={partner ? "main" : "solo"}
+                  sides={!!p.exercise.sides}
                   size={traySize.circle}
                   cheer={motion?.id ?? null}
                   burst={motion?.big ? family : null}
                   hold={holdOn(state, "main")}
-                  onStart={(i) => setState((s) => startHold(s, "main", i, Date.now()))}
+                  onStart={(i) => setState((s) => startHold(s, "main", i, Date.now(), p.exercise.sides ? p.reps : undefined))}
                   onStop={() => setState((s) => stopHold(s, Date.now()))}
                   onCancel={() => setState((s) => cancelHold(s))}
                   onTap={(i) => setState((s) => tapSet(s, i))}
@@ -1860,6 +1862,7 @@ function StepBody() {
                   logged={item.logged}
                   target={p.reps}
                   role={partner ? "main" : "solo"}
+                  sides={!!p.exercise.sides}
                   size={traySize.circle}
                   leading={onTop}
                   cheer={motion?.id ?? null}
@@ -1951,10 +1954,11 @@ function StepBody() {
               logged={item.logged}
               target={p.reps}
               role={partner ? "main" : "solo"}
+              sides={!!p.exercise.sides}
               cheer={motion?.id ?? null}
               burst={motion?.big ? family : null}
               hold={holdOn(state, "main")}
-              onStart={(i) => setState((s) => startHold(s, "main", i, Date.now()))}
+              onStart={(i) => setState((s) => startHold(s, "main", i, Date.now(), p.exercise.sides ? p.reps : undefined))}
               onStop={() => setState((s) => stopHold(s, Date.now()))}
               onCancel={() => setState((s) => cancelHold(s))}
               onTap={(i) => setState((s) => tapSet(s, i))}
@@ -1965,6 +1969,7 @@ function StepBody() {
               logged={item.logged}
               target={p.reps}
               role={partner ? "main" : "solo"}
+              sides={!!p.exercise.sides}
               cheer={motion?.id ?? null}
               burst={motion?.big ? family : null}
               onTap={(i) => setState((s) => tapSet(s, i))}
@@ -3044,11 +3049,14 @@ function HoldSets({
   onCancel,
   onTap,
   onReset,
+  sides = false,
 }: {
   logged: (number | null)[];
   target: number;
   /** The clock running on these circles, if any — see `HoldClock`. */
-  hold: { set: number; startAt: number } | null;
+  hold: { set: number; startAt: number; sides?: number } | null;
+  /** One side at a time: each circle's clock runs the first side, a switch, then the second. */
+  sides?: boolean;
   role?: keyof typeof CIRCLES;
   /** See `Sets`. */
   size?: number;
@@ -3063,36 +3071,53 @@ function HoldSets({
   const [now, setNow] = useState(Date.now);
   const [busy, setBusy] = useState(false);
   // The last second announced, so each tick, the go and the target sound once.
-  const said = useRef<number | null>(null);
+  const said = useRef<string | null>(null);
   const startAt = hold?.startAt ?? null;
+  const perSide = hold?.sides;
   useEffect(() => {
     if (startAt === null) return;
+    const where = (time: number) => holdPhase({ startAt, sides: perSide }, time);
     // Back to a clock already going: what has passed is not news.
-    said.current = heldFor({ startAt }, Date.now());
+    const first = where(Date.now());
+    said.current = `${first.side}:${first.at}`;
+    let side = first.side;
     const timer = setInterval(() => {
       const time = Date.now();
       setNow(time);
-      const at = heldFor({ startAt }, time);
-      if (said.current !== null && at <= said.current) return;
-      said.current = at;
+      const { side: on, at } = where(time);
+      const key = `${on}:${at}`;
+      if (key === said.current) return;
+      said.current = key;
+      // The first side is done: it says so, and the switch counts down.
+      if (on === "switch" && side === "first") {
+        side = on;
+        cue("end");
+        haptic.done();
+        return;
+      }
+      side = on;
       if (at < 0) haptic.tick();
       else if (at === 0) {
         cue("start");
         haptic.go();
-      } else if (at === target) {
+      } else if (at === target && on !== "first") {
         cue("end");
         haptic.done();
       }
     }, 100);
     return () => clearInterval(timer);
-  }, [startAt, target]);
+  }, [startAt, perSide, target]);
   useEffect(() => {
     if (!busy) return;
     const t = setTimeout(() => setBusy(false), 2500);
     return () => clearTimeout(t);
   }, [busy]);
 
-  const at = hold ? (now - hold.startAt) / 1000 : 0;
+  // Seconds on the side being held, below zero while getting ready or
+  // changing sides: the ring fills, and the number counts, for one side.
+  const phase = hold ? holdPhase(hold, now) : null;
+  const t = hold ? (now - hold.startAt) / 1000 : 0;
+  const at = hold?.sides && phase && phase.side !== "first" ? t - hold.sides - SWITCH : t;
   return (
     <View>
       <Sets
@@ -3102,7 +3127,8 @@ function HoldSets({
         role={role}
         seconds
         clocked
-        clock={hold ? { index: hold.set, at } : null}
+        sides={sides}
+        clock={hold ? { index: hold.set, at, side: phase?.side ?? null } : null}
         cheer={cheer}
         burst={burst}
         onTap={(i) => {
@@ -4143,6 +4169,7 @@ function Sets({
   clock = null,
   size: given,
   leading = true,
+  sides = false,
 }: {
   logged: (number | null)[];
   target: number;
@@ -4159,12 +4186,14 @@ function Sets({
   seconds?: boolean;
   /** Each empty circle starts a clock rather than filling — see `HoldSets`. */
   clocked?: boolean;
-  /** The hold whose clock is running: seconds counted, below zero while getting ready. */
-  clock?: { index: number; at: number } | null;
+  /** The hold whose clock is running: seconds counted, below zero while getting ready or changing sides. */
+  clock?: { index: number; at: number; side?: "first" | "switch" | "second" | null } | null;
   /** A circle's full size, where the card sets it (the tray card does, from the phone). */
   size?: number;
   /** Whether the set to do next is marked: only on the card in front. */
   leading?: boolean;
+  /** Done one side at a time: the target is for each side, and the circle says so. */
+  sides?: boolean;
 }) {
   const colors = useColors();
   // On target: a ripple runs through the circles, left to right, each one
@@ -4260,6 +4289,8 @@ function Sets({
         const short = filled && reps < target;
         const zero = filled && reps === 0;
         const shown = running ? (ready ? Math.ceil(-clock.at) : Math.floor(clock.at)) : filled ? reps : target;
+        // One side at a time: the circle says each side, or which side its clock is on.
+        const captioned = sides && (running || !filled);
         const at = i * stagger;
         const ring = wave.interpolate({
           inputRange: [at, at + 0.55],
@@ -4295,13 +4326,13 @@ function Sets({
                   ? `Hold ${i + 1}${
                       running
                         ? ready
-                          ? `, get ready, ${shown}`
-                          : `, ${shown} seconds of ${target}`
+                          ? `, ${clock.side === "switch" ? "change sides" : "get ready"}, ${shown}`
+                          : `, ${clock.side === "first" ? "first side, " : clock.side === "second" ? "second side, " : ""}${shown} seconds of ${target}`
                         : filled
                           ? `, ${reps} seconds`
-                          : `, target ${target} seconds, not started`
+                          : `, target ${target} seconds${sides ? " each side" : ""}, not started`
                     }`
-                  : `Set ${i + 1}${zero ? ", not done" : filled ? `, ${reps} reps${short ? ` of ${target}` : ""}` : `, target ${target}, not logged${lead === i ? ", next up" : ""}`}`
+                  : `Set ${i + 1}${zero ? ", not done" : filled ? `, ${reps} reps${short ? ` of ${target}` : ""}` : `, target ${target}${sides ? " each side" : ""}, not logged${lead === i ? ", next up" : ""}`}`
               }
               hint={
                 seconds
@@ -4322,23 +4353,39 @@ function Sets({
                 style={{
                   // The figures sit a touch low in a circle: lift them to its
                   // optical centre.
-                  marginTop: -Math.round(fontSize * 0.08),
+                  marginTop: -Math.round(fontSize * 0.08) - (captioned ? Math.round(size * 0.1) : 0),
                   // On a done set, solid ink, the number is in the card's colour.
                   color: filled && !zero ? colors.bg : colors.text,
                   fontFamily: fonts.semibold,
-                  fontSize: seconds ? Math.round(fontSize * 0.92) : fontSize,
+                  // Made room for under it when the circle says each side.
+                  fontSize: Math.round(fontSize * (seconds ? 0.92 : 1) * (captioned ? 0.8 : 1)),
                   fontVariant: ["lining-nums", "tabular-nums"],
                 }}
               >
                 {shown}
                 {/* Just the reps: a short set looks as done as any, and the number says it. */}
                 {seconds && !ready ? (
-                  <Text style={{ fontFamily: fonts.semibold, fontSize: Math.round(fontSize * 0.4) }}>
+                  <Text style={{ fontFamily: fonts.semibold, fontSize: Math.round(fontSize * 0.4 * (captioned ? 0.8 : 1)) }}>
                     {" s"}
                   </Text>
                 ) : null}
               </Text>
               </Roll>
+              {/* One side at a time: under the number, what it is for — each
+                  side before it starts, and which side while its clock runs. */}
+              {captioned ? (
+                <Text
+                  style={{
+                    position: "absolute",
+                    bottom: Math.round(size * 0.15),
+                    color: colors.text,
+                    fontFamily: fonts.semibold,
+                    fontSize: Math.round(Math.min(13, Math.max(size * 0.15, 10))),
+                  }}
+                >
+                  {running ? (clock.side === "switch" ? "Switch" : clock.side === "second" ? "Side 2" : "Side 1") : "each side"}
+                </Text>
+              ) : null}
             </SetCircle>
             <Animated.View
               style={{

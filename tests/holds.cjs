@@ -225,3 +225,34 @@ test("a version 11 save turns kilograms on a holds lift into seconds, and leaves
   const again = storage.fromSaved(storage.toSaved(state));
   assert.equal(again.history["hanging_leg_raise:6-10"].weight, 1);
 });
+
+test("a one-side-at-a-time hold runs the first side to its target, a switch, then the second", () => {
+  const T = 30;
+  const hold = { startAt: 0, sides: T };
+  assert.deepEqual({ ...store.holdPhase(hold, -2500) }, { side: "first", at: -3 });
+  assert.deepEqual({ ...store.holdPhase(hold, 12000) }, { side: "first", at: 12 });
+  assert.deepEqual({ ...store.holdPhase(hold, T * 1000) }, { side: "switch", at: -5 });
+  assert.deepEqual({ ...store.holdPhase(hold, (T + 4.5) * 1000) }, { side: "switch", at: -1 });
+  assert.deepEqual({ ...store.holdPhase(hold, (T + store.SWITCH + 7) * 1000) }, { side: "second", at: 7 });
+  // Both sides at once: no side, the plain count.
+  assert.deepEqual({ ...store.holdPhase({ startAt: 0 }, 41000) }, { side: null, at: 41 });
+});
+
+test("a side plank logs its weaker side", () => {
+  let state = absDone(record("side_plank", 0, { rung: 0 }));
+  const at = state.active.cursor;
+  state = { ...state, active: { ...state.active, items: state.active.items.map((it, i) => (i === at ? { ...it, logged: it.logged.map(() => null) } : it)) } };
+  assert.equal(exercises.byId("side_plank").sides, true);
+  const T = 30;
+  const started = store.startHold(state, "main", 0, 0, T);
+  const startAt = started.active.hold.startAt;
+  const stopAt = (s) => store.stopHold(started, startAt + s * 1000).active.items[at].logged[0];
+  // Second side held 20: 20.
+  assert.equal(stopAt(T + store.SWITCH + 20), 20);
+  // Second side past the first's 30: still 30, the weaker side.
+  assert.equal(stopAt(T + store.SWITCH + 45), 30);
+  // Stopped while changing sides: nothing logged.
+  assert.equal(stopAt(T + 2), null);
+  // Stopped on the first side at 18: 18.
+  assert.equal(stopAt(18), 18);
+});

@@ -111,6 +111,12 @@ export type Exercise = {
    */
   perHand?: boolean;
   /**
+   * Done one side at a time — a pistol squat, a DB row, a side plank. The
+   * reps (or seconds) are for each side, and a set is both sides: 3 × 5 is
+   * five on each leg, three times.
+   */
+  sides?: boolean;
+  /**
    * Only offered by a slot that names it explicitly. Speed work belongs to
    * the power day, not to every slot sharing its movement type.
    */
@@ -236,7 +242,7 @@ export const EXERCISES: Exercise[] = [
   { id: "tuck_lsit", name: "Tuck L-sit", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
     seconds: { from: 5, to: 30, step: 5 }, cue: "Push the floor away and pull your knees to your chest.",
     aliases: ["tuck l sit", "tucked l-sit", "l-sit tuck hold", "tuck sit"] },
-  { id: "one_leg_lsit", name: "One-leg L-sit", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+  { id: "one_leg_lsit", name: "One-leg L-sit", sides: true, patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
     seconds: { from: 5, to: 20, step: 5 }, cue: "One leg straight out, the other foot resting on the floor; switch each set.",
     aliases: ["single leg l-sit", "one leg l sit", "l-sit with single-leg extension", "half l-sit"] },
   { id: "lsit", name: "L-sit", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
@@ -245,7 +251,7 @@ export const EXERCISES: Exercise[] = [
   { id: "crow_prep", name: "Crow prep", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
     seconds: { from: 10, to: 30, step: 5 }, cue: "Knees high on the backs of your arms, lean forward, toes stay down.",
     aliases: ["crow pose prep", "frog stand prep", "bakasana prep", "crow lean"] },
-  { id: "one_foot_crow", name: "One-foot crow", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+  { id: "one_foot_crow", name: "One-foot crow", sides: true, patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
     seconds: { from: 3, to: 15, step: 1 }, cue: "Lean until one foot floats, then the other; switch each time.",
     aliases: ["one leg crow", "single foot crow", "crow pose one foot", "half crow"] },
   { id: "crow", name: "Crow", patterns: ["abs"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
@@ -279,7 +285,7 @@ export const EXERCISES: Exercise[] = [
   { id: "adv_tuck_front_lever", name: "Advanced tuck front lever", patterns: ["vertical_pull"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
     seconds: { from: 5, to: 20, step: 5 }, cue: "Flat back, thighs at a right angle to it, arms straight.",
     aliases: ["advanced tuck lever", "adv tuck front lever", "flat back tuck lever"] },
-  { id: "one_leg_front_lever", name: "One-leg front lever", patterns: ["vertical_pull"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
+  { id: "one_leg_front_lever", name: "One-leg front lever", sides: true, patterns: ["vertical_pull"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
     seconds: { from: 3, to: 15, step: 1 }, cue: "One leg straight in line with your back, the other tucked; switch each set.",
     aliases: ["single leg front lever", "one legged front lever", "half lever"] },
   { id: "front_lever", name: "Front lever", patterns: ["vertical_pull"], autoSelect: false, increment: 0, bodyweight: true, timed: true,
@@ -321,9 +327,9 @@ export const EXERCISES: Exercise[] = [
     aliases: ["chest supported row", "incline dumbbell row", "lying t-bar row", "seal row"] },
   { id: "machine_row", name: "Row machine", patterns: ["horizontal_pull"], increment: 5,
     aliases: ["machine row", "seated row machine", "iso-lateral row", "plate loaded row"] },
-  { id: "db_row", name: "DB row", patterns: ["horizontal_pull"], increment: 2.5, perHand: true, cue: "One arm at a time. Pull to the hip, not the chest.",
+  { id: "db_row", name: "DB row", sides: true, patterns: ["horizontal_pull"], increment: 2.5, perHand: true, cue: "One arm at a time. Pull to the hip, not the chest.",
     aliases: ["one arm dumbbell row", "single arm dumbbell row", "one arm row", "dumbbell row"] },
-  { id: "kb_row", name: "KB row", patterns: ["horizontal_pull"], increment: 4, cue: "One arm at a time. Pull to the hip, not the chest.",
+  { id: "kb_row", name: "KB row", sides: true, patterns: ["horizontal_pull"], increment: 4, cue: "One arm at a time. Pull to the hip, not the chest.",
     aliases: ["kettlebell row", "one arm kettlebell row"] },
   { id: "tbar_row", name: "T-bar row", patterns: ["horizontal_pull"], increment: 2.5,
     aliases: ["t bar row", "t-bar", "t bar", "landmine row"] },
@@ -377,7 +383,7 @@ export const EXERCISES: Exercise[] = [
     aliases: ["hip bridge", "barbell glute bridge", "glute bridges", "bridge"] },
   // For the glutes at home, with Glutes at home (December 2026). The one-leg
   // bridge grows by the hold, the hip thrust by the bell.
-  { id: "single_leg_glute_bridge", name: "Single-leg glute bridge", patterns: ["hinge", "hamstrings"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+  { id: "single_leg_glute_bridge", name: "Single-leg glute bridge", sides: true, patterns: ["hinge", "hamstrings"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
     cue: "One knee held to the chest, the other foot pressing down.",
     aliases: ["single leg bridge", "single leg glute bridge", "one leg glute bridge", "one-leg bridge", "single-leg hip bridge"] },
   { id: "kb_hip_thrust", name: "KB hip thrust", patterns: ["hinge", "hamstrings"], autoSelect: false, increment: 4, startWeight: 12,
@@ -385,38 +391,38 @@ export const EXERCISES: Exercise[] = [
     aliases: ["kettlebell hip thrust", "kb hip thrusts", "hip thrust with a kettlebell"] },
   { id: "cable_pull_through", name: "Cable pull-through", patterns: ["hinge"], increment: 5,
     aliases: ["cable pull through", "pull through", "pull-through", "rope pull-through"] },
-  { id: "single_leg_rdl", name: "Single-leg Romanian deadlift", patterns: ["hinge", "hamstrings"], increment: 2.5, perHand: true,
+  { id: "single_leg_rdl", name: "Single-leg Romanian deadlift", sides: true, patterns: ["hinge", "hamstrings"], increment: 2.5, perHand: true,
     cue: "Hips square, free leg reaches back.",
     aliases: ["single leg rdl", "single-leg rdl", "single leg deadlift", "one leg rdl", "sl rdl"] },
 
   // ---------- lunge / single leg ----------
-  { id: "bulgarian", name: "Bulgarian split squat", patterns: ["lunge", "quads"], increment: 2.5, perHand: true,
+  { id: "bulgarian", name: "Bulgarian split squat", sides: true, patterns: ["lunge", "quads"], increment: 2.5, perHand: true,
     aliases: ["bss", "rear foot elevated split squat", "rfess", "bulgarians"] },
-  { id: "walking_lunge", name: "Walking lunge", patterns: ["lunge", "quads"], increment: 2.5, perHand: true,
+  { id: "walking_lunge", name: "Walking lunge", sides: true, patterns: ["lunge", "quads"], increment: 2.5, perHand: true,
     aliases: ["lunges", "dumbbell lunge", "walking lunges"] },
-  { id: "step_up", name: "Step-up", patterns: ["lunge", "quads"], increment: 2.5, perHand: true,
+  { id: "step_up", name: "Step-up", sides: true, patterns: ["lunge", "quads"], increment: 2.5, perHand: true,
     aliases: ["step up", "step ups", "step-ups", "box step-up"] },
-  { id: "reverse_lunge", name: "Reverse lunge", patterns: ["lunge", "quads"], increment: 2.5, perHand: true,
+  { id: "reverse_lunge", name: "Reverse lunge", sides: true, patterns: ["lunge", "quads"], increment: 2.5, perHand: true,
     aliases: ["reverse lunges", "dumbbell reverse lunge", "step back lunge", "rear lunge"] },
-  { id: "split_squat", name: "Split squat", patterns: ["lunge", "quads"], increment: 2.5, perHand: true,
+  { id: "split_squat", name: "Split squat", sides: true, patterns: ["lunge", "quads"], increment: 2.5, perHand: true,
     aliases: ["split squats", "static lunge", "stationary lunge", "dumbbell split squat"] },
   // The steps to a pistol squat: see the "pistol_squat" chain in chains.ts.
-  { id: "assisted_pistol", name: "Assisted pistol squat", patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+  { id: "assisted_pistol", name: "Assisted pistol squat", sides: true, patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
     cue: "Hold on to something steady. Only as deep as feels good, never into pain.",
     aliases: ["supported pistol squat", "pistol squat holding on", "assisted single leg squat", "trx pistol squat"] },
-  { id: "rolling_pistol", name: "Rolling pistol squat", patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+  { id: "rolling_pistol", name: "Rolling pistol squat", sides: true, patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
     cue: "Roll back, legs up, then roll forward onto one foot and stand.",
     aliases: ["rolling pistol", "pistol roll", "rocking pistol squat", "rolling single leg squat"] },
-  { id: "balance_pistol", name: "Pistol squat on a half ball", patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+  { id: "balance_pistol", name: "Pistol squat on a half ball", sides: true, patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
     cue: "One foot on the half ball. Down only as far as you stay steady.",
     aliases: ["bosu pistol squat", "bosu single leg squat", "single leg squat on bosu", "balance ball pistol squat"] },
-  { id: "pistol_squat", name: "Pistol squat", patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+  { id: "pistol_squat", name: "Pistol squat", sides: true, patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
     cue: "One leg out in front. Sit all the way down and stand back up.",
     aliases: ["pistol", "pistols", "pistol squats", "single leg squat", "one leg squat"] },
-  { id: "bw_bulgarian", name: "Bodyweight Bulgarian split squat", patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
+  { id: "bw_bulgarian", name: "Bodyweight Bulgarian split squat", sides: true, patterns: ["lunge", "quads"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
     cue: "Back toes on a knee-high bench. Drop the back knee straight down.",
     aliases: ["bulgarian split squat no weight", "bodyweight rear foot elevated split squat", "bw bulgarian"] },
-  { id: "bw_split_squat", name: "Bodyweight split squat", patterns: ["lunge", "quads"], increment: 1, bodyweight: true, holds: true,
+  { id: "bw_split_squat", name: "Bodyweight split squat", sides: true, patterns: ["lunge", "quads"], increment: 1, bodyweight: true, holds: true,
     cue: "Arms at your sides. Drop the back knee straight down.",
     aliases: ["body weight split squat", "split squat with no weight", "bodyweight static lunge"] },
 
@@ -433,12 +439,12 @@ export const EXERCISES: Exercise[] = [
   { id: "hip_abduction", name: "Hip abduction", patterns: ["hamstrings"], range: HIGH, increment: 5,
     aliases: ["abductor machine", "abduction machine", "hip abductor", "outer thigh machine", "abductors"] },
   // The side of the hip with nothing but the floor. Grows by the hold at the top.
-  { id: "side_lying_leg_raise", name: "Side-lying leg raise", patterns: ["hamstrings"], range: HIGH, autoSelect: false, increment: 1, bodyweight: true, holds: true,
+  { id: "side_lying_leg_raise", name: "Side-lying leg raise", sides: true, patterns: ["hamstrings"], range: HIGH, autoSelect: false, increment: 1, bodyweight: true, holds: true,
     cue: "Hips stacked, top leg straight, toes forward.",
     aliases: ["side lying hip abduction", "side-lying hip abduction", "side leg raise", "side leg lift", "lying hip abduction"] },
   { id: "hip_adduction", name: "Hip adduction", patterns: ["hamstrings"], range: HIGH, increment: 5,
     aliases: ["adductor machine", "adduction machine", "hip adductor", "inner thigh machine", "adductors"] },
-  { id: "cable_kickback", name: "Cable glute kickback", patterns: ["hamstrings"], range: HIGH, increment: 2.5,
+  { id: "cable_kickback", name: "Cable glute kickback", sides: true, patterns: ["hamstrings"], range: HIGH, increment: 2.5,
     cue: "Ankle strap, low pulley. One leg at a time.",
     aliases: ["glute kickback", "cable kickback", "glute kickback machine"] },
 
@@ -449,7 +455,7 @@ export const EXERCISES: Exercise[] = [
     aliases: ["reverse fly", "rear delt raise", "bent-over reverse fly", "dumbbell reverse fly"] },
   { id: "face_pull", categories: ["pull"], name: "Face pull", patterns: ["shoulders", "horizontal_pull"], increment: 5,
     aliases: ["face pulls", "rope face pull"] },
-  { id: "cable_lateral_raise", name: "Cable lateral raise", patterns: ["shoulders"], increment: 2.5, cue: "One arm at a time, cable across the body.",
+  { id: "cable_lateral_raise", name: "Cable lateral raise", sides: true, patterns: ["shoulders"], increment: 2.5, cue: "One arm at a time, cable across the body.",
     aliases: ["cable side raise", "cable lat raise", "single arm cable lateral raise"] },
   { id: "machine_lateral_raise", name: "Machine lateral raise", patterns: ["shoulders"], increment: 5,
     aliases: ["lateral raise machine", "side raise machine", "lateral delt machine"] },
@@ -485,7 +491,7 @@ export const EXERCISES: Exercise[] = [
     aliases: ["ez bar curl", "ez curl", "ez bar bicep curl", "cambered bar curl"] },
   { id: "incline_db_curl", name: "Incline DB curl", patterns: ["biceps"], increment: 2.5, perHand: true,
     aliases: ["incline curl", "incline bicep curl", "incline dumbbell curl", "seated incline curl"] },
-  { id: "concentration_curl", name: "Concentration curl", patterns: ["biceps"], increment: 2.5, perHand: true,
+  { id: "concentration_curl", name: "Concentration curl", sides: true, patterns: ["biceps"], increment: 2.5, perHand: true,
     cue: "One arm at a time, elbow braced on the thigh.",
     aliases: ["concentration curls", "seated concentration curl"] },
   { id: "machine_curl", name: "Machine curl", patterns: ["biceps"], increment: 5,
@@ -520,7 +526,7 @@ export const EXERCISES: Exercise[] = [
     aliases: ["seated calf machine", "seated calf raises"] },
   { id: "leg_press_calf", name: "Leg press calf raise", patterns: ["calves"], increment: 5,
     aliases: ["calf press", "leg press calf press"] },
-  { id: "single_leg_calf_raise", name: "Single-leg calf raise", patterns: ["calves"], increment: 2.5, bodyweight: true,
+  { id: "single_leg_calf_raise", name: "Single-leg calf raise", sides: true, patterns: ["calves"], increment: 2.5, bodyweight: true,
     aliases: ["single leg calf raise", "one leg calf raise", "dumbbell calf raise", "step calf raise"] },
 
   // ---------- jumps ----------
@@ -570,12 +576,12 @@ export const EXERCISES: Exercise[] = [
     aliases: ["captains chair", "captain's chair", "knee raise", "vertical knee raise", "roman chair leg raise"] },
   { id: "russian_twist", name: "Russian twist", patterns: ["abs"], increment: 2.5, bodyweight: true,
     aliases: ["russian twists", "seated twist", "plate twist"] },
-  { id: "side_plank", name: "Side plank", patterns: ["abs"], increment: 0, bodyweight: true, timed: true, cue: "Hold each side.",
+  { id: "side_plank", name: "Side plank", sides: true, patterns: ["abs"], increment: 0, bodyweight: true, timed: true, cue: "Hold each side.",
     aliases: ["side planks", "lateral plank"] },
   // Cable core work that resists or makes a turn, like the rotary machine.
-  { id: "pallof_press", name: "Pallof press", patterns: ["abs"], increment: 2.5, cue: "Don't let it turn you. Both sides.",
+  { id: "pallof_press", name: "Pallof press", sides: true, patterns: ["abs"], increment: 2.5, cue: "Don't let it turn you. Both sides.",
     aliases: ["pallof", "anti-rotation press", "cable pallof press"] },
-  { id: "woodchop", name: "Cable woodchop", patterns: ["abs"], increment: 2.5, cue: "Turn from the ribs, arms long. Both sides.",
+  { id: "woodchop", name: "Cable woodchop", sides: true, patterns: ["abs"], increment: 2.5, cue: "Turn from the ribs, arms long. Both sides.",
     aliases: ["wood chop", "woodchopper", "wood chopper", "cable chop"] },
 
   // Movement-first expansion: every entry has a source-checked guide in reviewed-guides.ts.
@@ -591,9 +597,9 @@ export const EXERCISES: Exercise[] = [
     aliases: ["chair stand", "chair squat", "stand from chair"] },
   { id: "supported_squat", name: "Supported mini-squat", patterns: ["squat"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
     aliases: ["chair supported squat", "mini squat"] },
-  { id: "dead_bug", name: "Dead bug", patterns: ["abs"], movements: ["anti_extension"], muscles: ["abs", "obliques"],
+  { id: "dead_bug", name: "Dead bug", sides: true, patterns: ["abs"], movements: ["anti_extension"], muscles: ["abs", "obliques"],
     autoSelect: false, increment: 1, bodyweight: true, holds: true, aliases: ["deadbug", "alternating dead bug"] },
-  { id: "bird_dog", name: "Bird dog", patterns: ["abs"], movements: ["anti_rotation"], muscles: ["abs", "obliques", "glutes", "lower_back"],
+  { id: "bird_dog", name: "Bird dog", sides: true, patterns: ["abs"], movements: ["anti_rotation"], muscles: ["abs", "obliques", "glutes", "lower_back"],
     autoSelect: false, increment: 1, bodyweight: true, holds: true, aliases: ["birddog", "quadruped opposite arm leg raise"] },
   { id: "db_front_squat", name: "DB front squat", patterns: ["squat"], autoSelect: false, increment: 2.5, perHand: true, startWeight: 2.5,
     aliases: ["dumbbell front squat", "double dumbbell squat"] },
@@ -608,14 +614,14 @@ export const EXERCISES: Exercise[] = [
   { id: "farmer_carry", name: "DB farmer’s carry", patterns: ["carry", "abs"], movements: ["carry"], muscles: ["forearms", "abs", "upper_back"],
     autoSelect: false, increment: 2.5, perHand: true, timed: true, startWeight: 7.5,
     aliases: ["farmers walk", "farmer carry", "dumbbell loaded carry", "farmer's carry"] },
-  { id: "suitcase_carry", name: "DB suitcase carry", patterns: ["carry", "abs"], movements: ["carry", "lateral_stability"], muscles: ["forearms", "obliques"],
+  { id: "suitcase_carry", name: "DB suitcase carry", sides: true, patterns: ["carry", "abs"], movements: ["carry", "lateral_stability"], muscles: ["forearms", "obliques"],
     autoSelect: false, increment: 2.5, timed: true, startWeight: 7.5, aliases: ["suitcase walk", "single arm loaded carry", "dumbbell suitcase carry"] },
   // The PPLPPL plan's kettlebell and dumbbell lifts — see `data/plans.ts`.
   { id: "double_kb_press", name: "Double KB overhead press", patterns: ["vertical_push"], autoSelect: false, increment: 4, perHand: true, startWeight: 8,
     cue: "Both bells in the rack. Ribs down, press straight up.", aliases: ["double kb press", "double kettlebell press", "double kettlebell overhead press", "double kettlebell military press"] },
   { id: "deficit_push_up", name: "Deficit push-up", patterns: ["horizontal_push"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
     cue: "Hands on two dumbbells. Chest sinks below your hands.", aliases: ["deficit pushup", "push-up on dumbbells", "dumbbell push up"] },
-  { id: "turkish_get_up", name: "Turkish get-up", patterns: ["vertical_push"], range: { min: 1, max: 2 }, autoSelect: false, increment: 4, startWeight: 8,
+  { id: "turkish_get_up", name: "Turkish get-up", sides: true, patterns: ["vertical_push"], range: { min: 1, max: 2 }, autoSelect: false, increment: 4, startWeight: 8,
     cue: "Eyes on the bell, arm straight, all the way up and back down.", aliases: ["tgu", "get up", "get-up", "kettlebell get up"] },
   { id: "db_bent_over_row", name: "DB bent-over row", patterns: ["horizontal_pull"], autoSelect: false, increment: 2.5, perHand: true,
     cue: "Both arms at once. Flat back, pull to the hips.", aliases: ["two arm dumbbell row", "dumbbell bent over row", "bent over dumbbell row"] },
@@ -623,17 +629,17 @@ export const EXERCISES: Exercise[] = [
     cue: "Hips drive the bell; the elbow pulls it back, high and close.", aliases: ["kettlebell high pull", "kettlebell sumo high pull"] },
   { id: "twisting_knee_raise", name: "Hanging knee raise with a twist", patterns: ["abs"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
     cue: "Knees up toward one side, then the other.", aliases: ["twisting hanging knee raise", "oblique hanging knee raise", "hanging oblique raise"] },
-  { id: "single_leg_ext", name: "Single-leg extension", patterns: ["quads"], autoSelect: false, increment: 5,
+  { id: "single_leg_ext", name: "Single-leg extension", sides: true, patterns: ["quads"], autoSelect: false, increment: 5,
     cue: "One leg at a time, same weight both sides.", aliases: ["single leg extension", "one leg extension", "single leg knee extension"] },
   { id: "double_kb_front_squat", name: "Double KB front squat", patterns: ["squat"], autoSelect: false, increment: 4, perHand: true, startWeight: 12,
     cue: "Both bells in the rack, elbows under them. Hips drop straight down.", aliases: ["double kettlebell front squat", "kettlebell front squat"] },
   // Kettlebell Flow's one-bell lifts — see `data/plans.ts`.
-  { id: "kb_single_leg_rdl", name: "One-leg KB deadlift", patterns: ["hinge", "hamstrings"], autoSelect: false, increment: 4, startWeight: 8,
+  { id: "kb_single_leg_rdl", name: "One-leg KB deadlift", sides: true, patterns: ["hinge", "hamstrings"], autoSelect: false, increment: 4, startWeight: 8,
     cue: "One bell, in the hand opposite the standing leg. Hips square.",
     aliases: ["single leg kettlebell deadlift", "single arm single leg deadlift", "one-arm, one-leg kb deadlift", "kettlebell single leg rdl", "kb single leg rdl"] },
   // Marched with high knees, forward and back. A minute each side, every set:
   // the bell gets heavier, the minute stays.
-  { id: "kb_suitcase_carry", name: "KB suitcase carry", patterns: ["carry", "abs"], movements: ["carry", "lateral_stability"], muscles: ["forearms", "obliques"],
+  { id: "kb_suitcase_carry", name: "KB suitcase carry", sides: true, patterns: ["carry", "abs"], movements: ["carry", "lateral_stability"], muscles: ["forearms", "obliques"],
     autoSelect: false, increment: 4, timed: true, seconds: { from: 60, to: 60, step: 5 }, startWeight: 12,
     aliases: ["kettlebell suitcase carry", "one arm kettlebell carry", "suitcase walk", "suitcase march", "high knee carry"] },
 ];
