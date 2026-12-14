@@ -406,7 +406,10 @@ export function ChoiceRow({
   accessibilityLabel?: string;
   onPress: () => void;
 }) {
-  const tone = family ? CLAY_TONE[family] : { card: colors.surface, ink: colors.text };
+  // A row with a picture is the picture's own white, so the picture has no
+  // edge in it; the sheet behind is a shade darker (see `PICTURE_LIST`).
+  const tone = picture ? { card: PICTURE_WHITE, ink: CLAY_LOOK.ink } : family ? CLAY_TONE[family] : { card: colors.surface, ink: colors.text };
+  const inked = !!(family || picture);
   const picked = !!current || !!selected;
   const blocked = !!taken && !current;
   return (
@@ -429,18 +432,18 @@ export function ChoiceRow({
         backgroundColor: tone.card,
         // A family's row is drawn in ink: its border the line, picked a
         // second line inside it, pressed a shade of ink.
-        ...(family && lookNow() !== "calm"
+        ...(inked && lookNow() !== "calm"
           ? { borderWidth: stroke.ink, borderColor: CLAY_LOOK.ink, boxShadow: inkOver(picked, pressed) }
           : {
               borderWidth: stroke.outline,
               borderColor: picked ? tone.ink : "transparent",
-              boxShadow: family ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
+              boxShadow: inked ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
             }),
-        opacity: blocked ? dimmed.disabled : pressed && !family ? dimmed.pressed : 1,
+        opacity: blocked ? dimmed.disabled : pressed && !inked ? dimmed.pressed : 1,
       })}
     >
       {picture ? (
-        <View aria-hidden style={{ width: ROW_PICTURE, height: ROW_PICTURE, borderRadius: radii.small, borderCurve: "continuous", overflow: "hidden", backgroundColor: PICTURE_WHITE }}>
+        <View aria-hidden style={{ width: ROW_PICTURE, height: ROW_PICTURE }}>
           <Illustration id={picture} compact style={{ width: ROW_PICTURE, height: ROW_PICTURE }} />
         </View>
       ) : null}

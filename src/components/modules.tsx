@@ -29,7 +29,7 @@ import {
 } from "@/components/sheet";
 import { NoteField } from "@/components/note";
 import { WeightField } from "@/components/weight-field";
-import { CLAY_LOOK, cardOf, clayCardOf, colors, fonts, inkOver, lookNow, radii, font, space, dimmed, stroke } from "@/constants/theme";
+import { CLAY_LOOK, cardOf, clayCardOf, colors, fonts, inkOver, lookNow, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke } from "@/constants/theme";
 import {
   cardioPool,
   mobilityPool,
@@ -1107,7 +1107,7 @@ export function SlotSheet({
     ) : undefined;
     if (anywhere) {
       return (
-        <Sheet embedded={embedded} visible onBack={() => setAnywhere(false)} scrollKey="anywhere" title={`Replace ${exercise?.name ?? "exercise"}`} onClose={cancel} over={looking}>
+        <Sheet embedded={embedded} visible onBack={() => setAnywhere(false)} scrollKey="anywhere" title={`Replace ${exercise?.name ?? "exercise"}`} onClose={cancel} over={looking} background={peek ? PICTURE_WHITE : pictureList()}>
           <SwapBrowser
             exercises={everyExercise(state).filter((e) => e.id !== exerciseId)}
             inIt={taken}
@@ -1117,7 +1117,7 @@ export function SlotSheet({
       );
     }
     return (
-      <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title={`Replace ${exercise?.name ?? "exercise"}`} onClose={cancel} over={looking}>
+      <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title={`Replace ${exercise?.name ?? "exercise"}`} onClose={cancel} over={looking} background={peek ? PICTURE_WHITE : pictureList()}>
         <View style={{ gap: space.s, paddingTop: space.m }}>
           <Text style={{ color: colors.muted, ...font.small, marginBottom: space.m }}>
             Choose a replacement for future sessions of this workout.

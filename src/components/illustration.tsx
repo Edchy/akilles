@@ -3,6 +3,7 @@ import { Text } from "@/components/text";
 
 import { useCardActive } from "@/components/card-context";
 import { ClayStretch, hasClay } from "@/components/clay";
+import { EdgeMelt } from "@/components/edge-fade";
 import { Icon } from "@/components/icon";
 import { colors, font, space } from "@/constants/theme";
 
@@ -25,7 +26,10 @@ export function Illustration({
   style,
   compact,
   plays,
+  melt,
 }: {
+  /** The page's colour: the picture's edges melt into it, so it shows no box. */
+  melt?: string;
   id: string;
   style?: ViewStyle;
   /** A thumbnail in a list: still, and the placeholder is just a small icon, no words. */
@@ -36,7 +40,13 @@ export function Illustration({
   const active = useCardActive();
 
   if (hasClay(id)) {
-    return <ClayStretch key={id} id={id} style={style} still={compact || !active || plays === 0} />;
+    const picture = <ClayStretch key={id} id={id} style={melt ? { flex: 1 } : style} still={compact || !active || plays === 0} />;
+    return melt ? (
+      <View style={style}>
+        {picture}
+        <EdgeMelt color={melt} />
+      </View>
+    ) : picture;
   }
 
   return (

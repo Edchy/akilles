@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { View } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 
 /**
  * How tall a fade is: the fade itself, then a solid band, so what scrolls
@@ -27,6 +27,28 @@ export function EdgeFade({ color, edge = "bottom", height = FADE }: { color: str
             <Stop offset="0" stopColor={color} stopOpacity={0} />
             <Stop offset={FADE_SOLID} stopColor={color} stopOpacity={1} />
           </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+/**
+ * A picture's edges melting into the page round it: clear in the middle,
+ * the page's colour at the rim, so a picture whose own white is a touch
+ * off the page's (or darkens to its corners) shows no box. Never takes a touch.
+ */
+export function EdgeMelt({ color }: { color: string }) {
+  const id = `edge-melt-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <RadialGradient id={id} cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="0.72" stopColor={color} stopOpacity={0} />
+            <Stop offset="1" stopColor={color} stopOpacity={1} />
+          </RadialGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
       </Svg>

@@ -3,7 +3,7 @@ import { Image, View, type ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { Text } from "@/components/text";
-import { colors, font } from "@/constants/theme";
+import { colors, font, PICTURE_WHITE } from "@/constants/theme";
 import { CLAY, type Breath } from "@/data/clay";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 
@@ -81,7 +81,7 @@ function ClaySequence({ id, style, still, fill, frame, mirror, onBreath }: Param
   }, [id, moving, rest, frames.length, playback]);
 
   return (
-    <View aria-hidden style={[{ overflow: "hidden", backgroundColor: colors.bg }, style, mirror ? { transform: [{ scaleX: -1 }] } : null]}>
+    <View aria-hidden style={[{ overflow: "hidden", backgroundColor: PICTURE_WHITE }, style, mirror ? { transform: [{ scaleX: -1 }] } : null]}>
       {frames.map((source, index) => (
         <Image key={index} source={source} resizeMode={fill ? "cover" : "contain"} style={[FILL, { opacity: index === pose ? 1 : 0 }]} />
       ))}
@@ -167,7 +167,7 @@ function ClayPair({
   return (
     <View
       aria-hidden
-      style={[{ overflow: "hidden", backgroundColor: colors.bg }, style, mirror ? { transform: [{ scaleX: -1 }] } : null]}
+      style={[{ overflow: "hidden", backgroundColor: PICTURE_WHITE }, style, mirror ? { transform: [{ scaleX: -1 }] } : null]}
     >
       <Image source={frames[0]} resizeMode={fill ? "cover" : "contain"} style={FILL} />
       {pair ? (

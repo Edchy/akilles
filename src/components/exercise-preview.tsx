@@ -7,7 +7,7 @@ import { Illustration } from "@/components/illustration";
 import { Column } from "@/components/screen";
 import { BigButton } from "@/components/sheet";
 import { Text } from "@/components/text";
-import { colors, font, PICTURE_WHITE, radii, space } from "@/constants/theme";
+import { colors, font, PICTURE_WHITE, space } from "@/constants/theme";
 import { byId } from "@/data/exercises";
 import { fullName } from "@/lib/exercise-name";
 
@@ -49,7 +49,8 @@ export function ExercisePreview({
           <Illustration
             key={id}
             id={id}
-            style={{ height: 220, borderRadius: radii.card, borderCurve: "continuous", backgroundColor: PICTURE_WHITE }}
+            melt={PICTURE_WHITE}
+            style={{ height: 220, backgroundColor: PICTURE_WHITE }}
           />
           {exercise?.cue || exercise?.sides ? (
             <View style={{ gap: space.xs, alignSelf: "stretch" }}>

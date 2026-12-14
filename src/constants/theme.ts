@@ -174,6 +174,13 @@ export const CLAY_CARD = { top: "#F9F9F7", foot: "#E3E0D8" };
  */
 export const PICTURE_WHITE = "#FAFAF8";
 
+/**
+ * Behind a list of rows with pictures (Swap for today, Add exercise, Replace):
+ * a shade darker than the rows, which are the pictures' own white. Read as it
+ * draws, so it follows the look.
+ */
+export const pictureList = (): string => colors.raised;
+
 /** A family's row or card: its clay, and the ink. */
 export const cardOf = (family: Family): { bg: string; ink: string } => ({ bg: CLAY_TONE[family].card, ink: CLAY_TONE[family].ink });
 

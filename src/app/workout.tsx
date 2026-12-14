@@ -73,7 +73,7 @@ import { FloatingTip, HINT_LABELS, firstUnseen, isHint, playedHint, tipText, use
 import { GestureHint } from "@/components/hint";
 import { ClayStretch, hasClay, inHalves } from "@/components/clay";
 import { Sheet } from "@/components/sheet";
-import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, radii, font, space, dimmed, stroke } from "@/constants/theme";
+import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke } from "@/constants/theme";
 import { GearIcon, gearOf, type Pictured } from "@/components/gear-icon";
 import { fullName } from "@/lib/exercise-name";
 import { ClayGround } from "@/components/clay-ground";
@@ -2092,6 +2092,8 @@ function StepBody() {
         // From "Any exercise", the one way back to the similar ones: the header's.
         onBack={anywhere ? () => setAnywhere(false) : undefined}
         scrollKey={anywhere ? "anywhere" : "similar"}
+        // The rows are the pictures' white; looking at one, so is the page.
+        background={peek ? PICTURE_WHITE : pictureList()}
         onClose={() => { setSwapping(false); setAnywhere(false); setPeek(null); }}
         over={peek ? (
           <ExercisePreview

@@ -7,7 +7,7 @@ import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { SectionLabel, Sheet } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { CLAY_LOOK, CLAY_TONE, colors, radii, font, space, dimmed, touch } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed, touch } from "@/constants/theme";
 import { CATEGORY_LABEL, categoriesOf, type Category, type Exercise, type Pattern } from "@/data/exercises";
 import { colourFamily, familyOf, type Family } from "@/data/families";
 import { newId, type EntryPart, type Workout } from "@/data/split";
@@ -97,6 +97,7 @@ export function AddExerciseSheet({
       visible={visible}
       title={part === "start" ? "Add to Start" : part === "finish" ? "Add to Finish" : `Add to ${name}`}
       onClose={close}
+      background={peek ? PICTURE_WHITE : pictureList()}
       over={peek ? <ExercisePreview id={peek} verb="Add this" taken={inIt.has(peek)} onBack={() => setPeek(null)} onPick={() => add(peek)} /> : undefined}
     >
       {chosenBlock ? (

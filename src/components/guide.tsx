@@ -102,6 +102,7 @@ export function Guide({
     <View style={{ gap: space.xl, paddingTop: space.s, width: "100%", maxWidth: 640, alignSelf: "center" }}>
       {hasIllustration(id) ? <Illustration
         id={id}
+        melt={onWhite ? PICTURE_WHITE : undefined}
         style={{ height: 240, borderRadius: radii.card, borderCurve: "continuous", ...(onWhite ? { backgroundColor: PICTURE_WHITE } : {}) }}
       /> : guide?.demonstration ? <ReferenceDemonstration key={`demo:${id}`} source={guide.demonstration} /> : null}
 
