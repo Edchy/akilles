@@ -412,6 +412,9 @@ const CIRCLES = {
 type TrayTipId = "short" | "warmup" | "begin" | "sides";
 const TrayTip = createContext<TrayTipId | undefined>(undefined);
 
+/** The quiet Next line at the foot of a lift card, once every set is in. */
+const NEXT_ROOM = 32;
+
 /** The rest clock's row on the lift card, under the weight. */
 const CLOCK_ROOM = 40;
 
@@ -2053,11 +2056,10 @@ function StepBody() {
       {/* The way on: a swipe, or once every circle is filled, a button
           saying where to. Its room is taken only then, from the foot of the
           tray, whose words start at its top — so nothing above moves. */}
-      <View style={{ height: logged ? 52 : 0, paddingHorizontal: space.xl, alignItems: "center", justifyContent: "center", marginBottom: barSpace + space.s }}>
+      <View style={{ height: logged ? NEXT_ROOM : 0, paddingHorizontal: space.xl, alignItems: "center", justifyContent: "center", marginBottom: barSpace + space.s }}>
         {logged ? (
           <NextButton
             next={after}
-            ready={!asking || item.feel !== undefined}
             onPress={() => setState((s) => (s.active ? seeTip(goToCard(s, s.active.cursor + 1), "swipe") : s))}
           />
         ) : null}
@@ -2440,7 +2442,7 @@ function LiftTitle({
  * nothing more is asked of the card it fills with ink: this is next. A swipe
  * does the same.
  */
-function NextButton({ next, ready = true, onPress }: { next: string | null | undefined; ready?: boolean; onPress: () => void }) {
+function NextButton({ next, onPress }: { next: string | null | undefined; onPress: () => void }) {
   const colors = useColors();
   return (
     <Reanimated.View entering={FadeIn.duration(220)} style={{ maxWidth: "100%" }}>
@@ -2452,24 +2454,21 @@ function NextButton({ next, ready = true, onPress }: { next: string | null | und
           haptic.tick();
           onPress();
         }}
+        // Quiet: words and an arrow, no box — the swipe is the main way on.
         style={({ pressed }) => ({
-          minHeight: 48,
-          paddingHorizontal: space.l,
+          minHeight: NEXT_ROOM,
+          paddingHorizontal: space.s,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: space.xs,
-          borderRadius: radii.pill,
-          borderWidth: stroke.ink,
-          borderColor: colors.text,
-          backgroundColor: ready ? colors.text : "transparent",
+          gap: space.xxs,
           opacity: pressed ? dimmed.pressedText : 1,
         })}
       >
-        <WholeText style={{ flexShrink: 1, color: ready ? colors.bg : colors.text, fontFamily: fonts.semibold, fontSize: font.body.fontSize }}>
+        <WholeText style={{ flexShrink: 1, color: colors.text, fontFamily: fonts.semibold, fontSize: font.small.fontSize }}>
           {next ? `Next: ${inSentence(next)}` : "Finish"}
         </WholeText>
-        <Icon name="open" size={20} color={ready ? colors.bg : colors.text} />
+        <Icon name="open" size={16} color={colors.text} />
       </Pressable>
     </Reanimated.View>
   );
