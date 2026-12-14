@@ -4,10 +4,11 @@ import { Button, ChoiceRow, LinkButton } from "@/components/buttons";
 import { Pressable, View } from "react-native";
 
 import { Icon } from "@/components/icon";
+import { Mark } from "@/components/mark";
 import { Segments } from "@/components/segments";
-import { SectionLabel, Sheet } from "@/components/sheet";
+import { Sheet } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed, inkOver, stroke, touch } from "@/constants/theme";
 import { categoriesOf, type Category, type Exercise } from "@/data/exercises";
 import { familyOf, type Family } from "@/data/families";
 import { newId, type EntryPart, type Workout } from "@/data/split";
@@ -215,7 +216,8 @@ const TAB_ROW = 52;
  * names, muscles, equipment — and under it four tabs, Push, Pull, Legs and
  * Core, opening on the workout's own kind; then one list, with pictures. A
  * ladder shows once, as its goal ("4 steps"), never its steps one by one.
- * Cardio, stretching and "ask for it" are quiet rows at the end. Only what
+ * Cardio and stretching are two buttons at the top, "ask for it" a quiet row
+ * at the end. Only what
  * a tap on an exercise does differs: `add` puts it in the workout, `swap`
  * swaps it in, `edit` opens it to change it.
  */
@@ -268,6 +270,14 @@ export function LibraryBrowser({
           style={{ flex: 1, minHeight: 54, color: colors.text, ...font.body }} />
       </View>
 
+      {/* Cardio and stretching, side by side at the top: one tap, never a
+          scroll past every exercise to find them. */}
+      {blocks.length > 0 ? (
+        <View style={{ flexDirection: "row", gap: space.s }}>
+          {blocks.map((b) => <BlockButton key={b.id} label={b.label} family={b.family} onPress={() => onBlock(b.id)} />)}
+        </View>
+      ) : null}
+
       {/* The tabs; while a search is typed, it looks through every tab, and
           says so in their place. */}
       <View style={{ minHeight: TAB_ROW, justifyContent: "center" }}>
@@ -287,15 +297,38 @@ export function LibraryBrowser({
       )}
       {foundMoves.length ? <MoveRows list={foundMoves} onPick={onMove!} /> : null}
 
-      {!typed && blocks.length > 0 ? (
-        <View style={{ gap: space.s, marginTop: space.m }}>
-          <SectionLabel>Cardio and stretching</SectionLabel>
-          {blocks.map((b) => <ChoiceRow key={b.id} family={b.family} label={b.label} detail={b.detail}
-            action="forward" onPress={() => onBlock(b.id)} />)}
-        </View>
-      ) : null}
       {!typed || (list.length === 0 && foundMoves.length === 0 && !hasName(exercises, typed)) ? <AskForIt typed={typed} /> : null}
     </View>
+  );
+}
+
+/** Cardio or mobility at the top of the library: its colour, its mark, its name, an arrow. */
+function BlockButton({ label, family, onPress }: { label: string; family: Family; onPress: () => void }) {
+  const tone = CLAY_TONE[family];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.s,
+        minHeight: touch.button,
+        paddingHorizontal: space.l,
+        borderRadius: radii.button,
+        borderCurve: "continuous",
+        backgroundColor: tone.card,
+        borderWidth: stroke.ink,
+        borderColor: CLAY_LOOK.ink,
+        boxShadow: inkOver(false, pressed),
+      })}
+    >
+      <Mark family={family} size={16} color={tone.ink} />
+      <Text style={{ flex: 1, color: tone.ink, fontSize: font.body.fontSize, fontWeight: "700" }}>{label}</Text>
+      <Icon name="forward" size={16} color={tone.ink} />
+    </Pressable>
   );
 }
 
