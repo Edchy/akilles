@@ -13,7 +13,7 @@ import { SoundLog } from "@/components/sound-log";
 import { TestMode } from "@/components/test-mode";
 import { TEST_MODE_OFFERED } from "@/store/test-mode";
 import { Text } from "@/components/text";
-import { colors, space, screenEdge } from "@/constants/theme";
+import { colors, fonts, font, space, screenEdge } from "@/constants/theme";
 import { ChoiceRow } from "@/components/buttons";
 import { SOUND_CHOICES } from "@/data/sound";
 import { forgetBody, lookOf, picturesShown, setLook, setPicturesShown, setSound, soundOf, useSession } from "@/store/session";
@@ -48,10 +48,13 @@ export default function SettingsScreen() {
         maxWidth: COLUMN,
         alignSelf: "center",
         paddingBottom: barSpace + screenEdge.bottom,
-        gap: space.xxl,
+        gap: space.xl, // as History and Exercises, so the heading sits where theirs does
       }}
     >
       <BackButton accessibilityLabel="Back to You" onPress={() => router.back()} />
+      <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, ...font.hero }}>
+        Settings
+      </Text>
 
       <Section label="About Klay">
         <OpenRow title="How Klay works" detail="A one-minute film" onPress={openIntro} />

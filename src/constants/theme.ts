@@ -505,7 +505,7 @@ export function profileColors() {
     text,
     muted: mix(text, card, 0.28),
     line: mix(card, text, 0.16),
-    /** The one light card. */
+    /** Light: what you tap on You (Exercises, History, Settings); the dark cards are to read. */
     light: calm ? "#FFFFFF" : "#F8F9FC",
     onLight: "#1C1D26",
     onLightMuted: "#545868",

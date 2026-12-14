@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
-import { fonts, profileColors, radii, font, space, screenEdge } from "@/constants/theme";
+import { CLAY_LOOK, fonts, inkOver, mix, profileColors, radii, font, space, screenEdge, stroke } from "@/constants/theme";
 import { byId } from "@/data/exercises";
 import { familyOf, type Family } from "@/data/families";
 import {
@@ -211,11 +211,11 @@ function Totals({ state }: { state: SessionState }) {
         paddingBottom: space.xl,
         borderRadius: radii.card,
         borderCurve: "continuous",
-        backgroundColor: P.light,
+        backgroundColor: P.card,
         overflow: "hidden",
       }}
     >
-      <Text ui style={{ color: P.onLightMuted, fontSize: font.small.fontSize }}>Time under control</Text>
+      <Text ui style={{ color: P.muted, fontSize: font.small.fontSize }}>Time under control</Text>
       <View
         accessible
         accessibilityLabel={`${hours > 0 ? `${hours} hours ` : ""}${minutes} minutes under control`}
@@ -223,20 +223,20 @@ function Totals({ state }: { state: SessionState }) {
       >
         {hours > 0 ? (
           <>
-            <Text style={{ color: P.onLight, fontFamily: fonts.display, ...font.numeral }}>{thousands(hours)}</Text>
-            <Text style={{ color: P.onLight, fontFamily: fonts.display, fontSize: font.title.fontSize, marginRight: space.s }}>h</Text>
+            <Text style={{ color: P.text, fontFamily: fonts.display, ...font.numeral }}>{thousands(hours)}</Text>
+            <Text style={{ color: P.text, fontFamily: fonts.display, fontSize: font.title.fontSize, marginRight: space.s }}>h</Text>
           </>
         ) : null}
-        <Text style={{ color: P.onLight, fontFamily: fonts.display, ...font.numeral }}>{minutes}</Text>
-        <Text style={{ color: P.onLight, fontFamily: fonts.display, fontSize: font.title.fontSize }}>min</Text>
+        <Text style={{ color: P.text, fontFamily: fonts.display, ...font.numeral }}>{minutes}</Text>
+        <Text style={{ color: P.text, fontFamily: fonts.display, fontSize: font.title.fontSize }}>min</Text>
       </View>
-      <Text style={{ color: P.onLight, fontFamily: fonts.voice, fontSize: font.body.fontSize }}>{controlLike(seconds)}</Text>
+      <Text style={{ color: P.text, fontFamily: fonts.voice, fontSize: font.body.fontSize }}>{controlLike(seconds)}</Text>
       {kg > 0 ? (
-        <Text ui style={{ color: P.onLightMuted, fontSize: font.small.fontSize, marginTop: space.xs }}>
+        <Text ui style={{ color: P.muted, fontSize: font.small.fontSize, marginTop: space.xs }}>
           {`And ${thousands(kg)} kg moved along the way. ${liftedLike(kg)}`}
         </Text>
       ) : null}
-      <View style={{ height: 1, backgroundColor: P.onLight, opacity: 0.12, marginTop: space.l, marginBottom: space.l }} />
+      <View style={{ height: 1, backgroundColor: P.text, opacity: 0.12, marginTop: space.l, marginBottom: space.l }} />
       <View style={{ flexDirection: "row", gap: space.l }}>
         <Stat
           value={String(month.now)}
@@ -257,9 +257,9 @@ function Stat({ value, label, delta }: { value: string; label: string; delta: st
   const P = profileColors();
   return (
     <View style={{ flex: 1, gap: space.xxs }}>
-      <Text style={{ color: P.onLight, fontFamily: fonts.display, ...font.display }}>{value}</Text>
-      <Text ui style={{ color: P.onLight, fontSize: font.small.fontSize, fontWeight: "700", lineHeight: font.small.lineHeight }}>{label}</Text>
-      {delta ? <Text ui style={{ color: P.onLightMuted, ...font.caption }}>{delta}</Text> : null}
+      <Text style={{ color: P.text, fontFamily: fonts.display, ...font.display }}>{value}</Text>
+      <Text ui style={{ color: P.text, fontSize: font.small.fontSize, fontWeight: "700", lineHeight: font.small.lineHeight }}>{label}</Text>
+      {delta ? <Text ui style={{ color: P.muted, ...font.caption }}>{delta}</Text> : null}
     </View>
   );
 }
@@ -290,6 +290,10 @@ function Tile({
   onPress: () => void;
 }) {
   const P = profileColors();
+  // Light, outlined in ink like every button: the dark cards are to read,
+  // these are to tap (14 Dec 2026: all one navy, nobody could tell).
+  const ink = P.onLight;
+  const muted = mix(P.onLight, P.light, 0.35);
   return (
     <Pressable
       accessibilityRole="button"
@@ -303,19 +307,22 @@ function Tile({
         padding: space.l,
         borderRadius: radii.card,
         borderCurve: "continuous",
-        backgroundColor: pressed ? P.pressed : P.card,
+        backgroundColor: P.light,
+        borderWidth: stroke.ink,
+        borderColor: CLAY_LOOK.ink,
+        boxShadow: inkOver(false, pressed),
       })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Icon name={icon} size={big ? 28 : 22} color={P.text} />
-        <Icon name="open" size={14} color={P.muted} />
+        <Icon name={icon} size={big ? 28 : 22} color={ink} />
+        <Icon name="forward" size={18} color={ink} />
       </View>
       <View style={{ gap: space.xxs }}>
-        <Text ui style={{ color: big ? P.muted : P.text, ...(big ? font.small : font.body), fontWeight: "700" }}>{title}</Text>
+        <Text ui style={{ color: big ? muted : ink, ...(big ? font.small : font.body), fontWeight: "700" }}>{title}</Text>
         {value ? (
-          <Text numberOfLines={2} style={{ color: P.text, fontFamily: fonts.display, ...font.title }}>{value}</Text>
+          <Text style={{ color: ink, fontFamily: fonts.display, ...font.title }}>{value}</Text>
         ) : null}
-        <Text ui numberOfLines={2} style={{ color: P.muted, ...font.caption }}>{detail}</Text>
+        <Text ui style={{ color: muted, ...font.caption }}>{detail}</Text>
       </View>
     </Pressable>
   );
