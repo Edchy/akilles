@@ -399,6 +399,9 @@ const KIND_MARK: Record<WorkoutKind, Family | undefined> = {
 const nextWord = (state: SessionState): string =>
   state.active ? "In progress" : "Up next";
 
+/** The disc before the name of the workout up next. */
+const NEXT_DISC = 24;
+
 /**
  * One workout in the list, the way Today shows it: its shape, its name, what
  * it trains, on a wash of its colour — so the plan reads as the run of
@@ -431,9 +434,10 @@ function WorkoutRow({
   // Active: the day's colour at full strength, with white words on the dark
   // ones and ink on the light ones (legs, mobility), as on the Start button.
   // Paused: grey, stepped back.
-  // The one up today — next, or under way — is unmistakable: a dark badge
-  // on its own line, a taller card, and in Clay a dark ring; in Calm, where
-  // the rest are white, it alone wears its colour.
+  // The one up today — next, or under way — is marked without taking room:
+  // a small dark disc with an arrow (a play sign, under way) before its name,
+  // and in Clay a second ring of ink; in Calm, where the rest are white, it
+  // alone wears its colour. Every card is the same height (14 Dec 2026).
   const now = isNext && !paused;
   const calm = lookNow() === "calm";
   const fill = now && calm ? clayCardOf(family) : cardOf(family);
@@ -449,7 +453,7 @@ function WorkoutRow({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={paused ? `${workout.name || "Untitled"}, paused` : undefined}
+        accessibilityLabel={paused ? `${workout.name || "Untitled"}, paused` : now ? `${nextWord(state)}: ${workout.name || "Untitled"}, ${[workout.subtitle, `${count} exercise${count === 1 ? "" : "s"}`].filter(Boolean).join(", ")}` : undefined}
         accessibilityHint={paused ? "Opens the workout. Swipe left to resume or delete it." : "Opens the workout. Hold and drag to reorder."}
         {...moveActions(drag)}
         accessibilityActions={[...moveActions(drag).accessibilityActions, { name: "pause", label: paused ? "Resume workout" : "Pause workout" }, ...(canDelete ? [{ name: "delete", label: "Delete workout" }] : [])]}
@@ -465,7 +469,7 @@ function WorkoutRow({
           flexDirection: "row",
           alignItems: "center",
           gap: space.l,
-          minHeight: now ? 120 : 84,
+          minHeight: 84,
           paddingLeft: space.xl,
           paddingRight: space.xl,
           paddingVertical: space.l,
@@ -493,15 +497,16 @@ function WorkoutRow({
             as out of the loop at a glance; "Paused" says it in words too, and
             it comes back with a swipe left, Resume. */}
         <View style={{ flex: 1, gap: space.xxs, opacity: paused ? dimmed.disabled : 1 }}>
-          {now ? (
-            <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.m, paddingVertical: space.xs, marginBottom: space.xs, borderRadius: radii.pill, backgroundColor: colors.text }}>
-              <Icon name={state.active ? "play" : "forward"} size={14} color={colors.bg} />
-              <Text ui style={{ color: colors.bg, fontSize: font.small.fontSize, fontWeight: "800" }}>{nextWord(state)}</Text>
-            </View>
-          ) : null}
-          <Text numberOfLines={1} style={{ color: ink, fontFamily: fonts.display, ...font.title }}>
-            {workout.name || "Untitled"}
-          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+            {now ? (
+              <View style={{ width: NEXT_DISC, height: NEXT_DISC, borderRadius: NEXT_DISC / 2, alignItems: "center", justifyContent: "center", backgroundColor: CLAY_LOOK.ink }}>
+                <Icon name={state.active ? "play" : "forward"} size={14} color={colors.white} />
+              </View>
+            ) : null}
+            <Text numberOfLines={1} style={{ flexShrink: 1, color: ink, fontFamily: fonts.display, ...font.title }}>
+              {workout.name || "Untitled"}
+            </Text>
+          </View>
           <Text
             numberOfLines={1}
             style={{ color: paused ? colors.muted : ink, fontSize: font.small.fontSize, fontStyle: "italic" }}
