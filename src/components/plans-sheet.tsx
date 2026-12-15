@@ -19,13 +19,14 @@ import {
   equipmentChanges,
   kitOfLoop,
   loopsOf,
-  newLoop,
+  addPlan,
   renameLoop,
   restoreChanges,
   restoreLoop,
   setLoopKit,
   switchLoop,
   useSession,
+  workoutsForKit,
   type SessionState,
 } from "@/store/session";
 
@@ -36,9 +37,10 @@ import {
 type Step =
   | { at: "list" }
   | { at: "plan"; id: string }
-  | { at: "add" }
+  /** A new plan: what there is to train with, and the plan that makes, before it exists. */
+  | { at: "new" }
   | { at: "rename"; id: string }
-  | { at: "kit"; id: string; fresh?: boolean }
+  | { at: "kit"; id: string }
   | { at: "restore"; id: string }
   /** Kettlebell Flow's equipment: only which bells. `use` switches to it after. */
   | { at: "bells"; id: string; use?: boolean };
@@ -61,6 +63,22 @@ const bellKit = (bells: number[], pairs: number[]): Kit => ({
 /** What a plan is trained with, in a few words — Kettlebell Flow before it is told says so. */
 const equipmentLine = (kit: Kit | undefined, id: string) =>
   bellsOnly(id) && !kit ? "Kettlebells: choose which ones you have" : kitName(kit);
+
+/**
+ * A new plan's name, from what it is trained with and what it is: plans are
+ * named for their training (PPL, Kettlebell Flow), not for a place. Rename
+ * changes it.
+ */
+const nameFor = (kit: Kit | undefined): string =>
+  !kit || kit.gear.includes("machine")
+    ? PLAN_NAME.ppl
+    : kit.gear.length === 0
+      ? `Bodyweight ${PLAN_NAME.ppl}`
+      : kit.gear.includes("dumbbells")
+        ? `Dumbbell ${PLAN_NAME.ppl}`
+        : kit.gear.includes("kettlebell")
+          ? `Kettlebell ${PLAN_NAME.ppl}`
+          : PLAN_NAME.ppl;
 
 /** "Three workouts", "One workout", "No workouts yet". */
 const countLine = (n: number) =>
@@ -163,7 +181,7 @@ function PlanCard({ name, detail, inUse, onPress }: { name: string; detail: stri
 /**
  * Your plans, from Profile: which one you are on, and the others waiting.
  * Pick one to use it, say what it is trained with, rename it or delete it;
- * add a new one, empty, to fill on Plan. Kept here, out of Plan, so the
+ * add a new one, made from what you have to train with. Kept here, out of Plan, so the
  * screen you train from stays clear.
  */
 export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -175,10 +193,13 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
   const [pairs, setPairs] = useState<number[]>([]);
   // A plan swiped away, held so it can be put back with Undo.
   const [undo, setUndo] = useState<{ name: string; before: SessionState } | null>(null);
+  // Delete plan is asking "sure?": its own two answers are the only ways on.
+  const [deleting, setDeleting] = useState(false);
   const plans = loopsOf(state);
   const training = !!state.active;
   const go = (next: Step) => {
     setUndo(null);
+    setDeleting(false);
     setStep(next);
   };
   const close = () => {
@@ -192,31 +213,55 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
   };
 
   const body = (() => {
-    if (step.at === "add" || step.at === "rename") {
-      const renaming = step.at === "rename";
-      const save = () => {
-        if (!name.trim()) return;
-        if (renaming) {
-          setState((s) => renameLoop(s, step.id, name));
-          go({ at: "plan", id: step.id });
-        } else {
-          const id = newId("plan");
-          setState((s) => newLoop(s, id, name));
-          setKit(undefined);
-          go({ at: "kit", id, fresh: true });
-        }
+    if (step.at === "new") {
+      // Shown whole before it exists: nothing is saved until Add this plan,
+      // so Cancel, Done and a swipe down all leave things as they were.
+      const workouts = workoutsForKit(state, "new", kit);
+      const add = () => {
+        const id = newId("plan");
+        setState((s) => addPlan(s, id, nameFor(kit), kit));
+        go({ at: "plan", id });
       };
       return (
         <View style={{ gap: space.xl, paddingTop: space.s }}>
           <Text style={{ color: colors.text, ...font.lead }}>
-            {renaming ? "A new name for this plan." : "Name your plan: where you will use it, or what it is for. Gym, Home, Travel."}
+            What do you have to train with? Klay makes the plan from it.
           </Text>
+          <KitChooser kit={kit} onChange={setKit} />
+          <View style={{ gap: space.m, padding: space.l, borderRadius: radii.row, borderCurve: "continuous", backgroundColor: colors.surface }}>
+            <SectionLabel>{`Your plan: ${nameFor(kit)}`}</SectionLabel>
+            {workouts.length === 0 ? (
+              <Text style={{ color: colors.text, ...font.body }}>Nothing can be done with only that. Add something more.</Text>
+            ) : (
+              workouts.map((w) => (
+                <View key={w.id} style={{ gap: space.xs }}>
+                  <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: font.heading.fontSize }}>{w.name}</Text>
+                  <Text style={{ color: colors.text, ...font.body }}>
+                    {w.exercises.map((e) => byId(e.options[0])?.name ?? e.slot).join(", ")}
+                  </Text>
+                </View>
+              ))
+            )}
+          </View>
+          <BigButton label="Add this plan" disabled={workouts.length === 0} onPress={add} />
+          <TextButton label="Cancel" onPress={() => go({ at: "list" })} />
+        </View>
+      );
+    }
+
+    if (step.at === "rename") {
+      const save = () => {
+        if (!name.trim()) return;
+        setState((s) => renameLoop(s, step.id, name));
+        go({ at: "plan", id: step.id });
+      };
+      return (
+        <View style={{ gap: space.xl, paddingTop: space.s }}>
+          <Text style={{ color: colors.text, ...font.lead }}>A new name for this plan.</Text>
           <TextInput
             value={name}
             onChangeText={setName}
             autoFocus
-            placeholder={renaming ? "" : "Travel"}
-            placeholderTextColor={colors.dim}
             accessibilityLabel="Plan name"
             selectionColor={colors.text}
             returnKeyType="done"
@@ -230,8 +275,8 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
               fontSize: font.lead.fontSize,
             }}
           />
-          <BigButton label={renaming ? "Save" : "Next"} disabled={!name.trim()} onPress={save} />
-          <TextButton label="Cancel" onPress={() => go(renaming ? { at: "plan", id: step.id } : { at: "list" })} />
+          <BigButton label="Save" disabled={!name.trim()} onPress={save} />
+          <TextButton label="Cancel" onPress={() => go({ at: "plan", id: step.id })} />
         </View>
       );
     }
@@ -250,8 +295,8 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
           </Text>
           <KitChooser kit={kit} onChange={setKit} />
           <Changes planId={step.id} kit={kit} />
-          <BigButton label={step.fresh ? "Next" : "Save"} disabled={inUse && training} onPress={save} />
-          {step.fresh ? null : <TextButton label="Cancel" onPress={() => go({ at: "plan", id: step.id })} />}
+          <BigButton label="Save" disabled={inUse && training} onPress={save} />
+          <TextButton label="Cancel" onPress={() => go({ at: "plan", id: step.id })} />
         </View>
       );
     }
@@ -406,6 +451,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
             <ConfirmRemove
               key={plan.id}
               label="Delete plan"
+              onAsking={setDeleting}
               warning={
                 plan.workouts.length === 0
                   ? "This plan goes for good."
@@ -417,7 +463,8 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
               }}
             />
           )}
-          <TextButton label="Back" onPress={() => go({ at: "list" })} />
+          {/* Not beside Delete and Keep it: three ways out of one question read as a muddle. */}
+          {deleting ? null : <TextButton label="Back" onPress={() => go({ at: "list" })} />}
         </View>
       );
     }
@@ -477,10 +524,10 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
         {/* Not a plan: an outline with a +, so it never reads as one. */}
         <Pressable
           accessibilityRole="button"
-          accessibilityHint="An empty plan, for another place or another way to train"
+          accessibilityHint="A plan made for what you have to train with"
           onPress={() => {
-            setName("");
-            go({ at: "add" });
+            setKit(undefined);
+            go({ at: "new" });
           }}
           style={({ pressed }) => ({
             flexDirection: "row",
@@ -497,7 +544,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
           })}
         >
           <Icon name="plus" size={18} color={colors.text} />
-          <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>Add a plan</Text>
+          <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>New plan</Text>
         </Pressable>
       </View>
     );

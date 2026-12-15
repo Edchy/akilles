@@ -179,6 +179,14 @@ export type Item = Entry & {
    */
   feel?: Feel;
   /**
+   * The first time on a lift, between sets: how many sets were in when you
+   * last said how it felt, so the question waits for the next set before it
+   * asks again. See `feelNow`.
+   */
+  feltAt?: number;
+  /** "About right" said between sets: the weight is found, and nothing more is asked. */
+  feelFound?: boolean;
+  /**
    * The chain this lift is a step of — "pullup" — when the workout named the
    * chain rather than one of its steps. `exerciseId` holds the step.
    */
@@ -1803,6 +1811,30 @@ export const newLoop = (state: SessionState, id: string, name: string): SessionS
   return { ...state, loops: [...loops, { id, name: named, body: waitingBody([]) }] };
 };
 
+/**
+ * The workouts a new plan gets for what there is to train with: Push, Pull,
+ * Legs, each slot filled from that equipment and nothing you go easy on. A
+ * slot nothing fills is left out. Their ids carry the plan's, so no two
+ * plans share a workout. Also for showing the plan before it is made.
+ */
+export const workoutsForKit = (state: SessionState, planId: string, kit: Kit | undefined): Workout[] =>
+  shapePlan(state, SHAPES.ppl, kit ?? GYM, state.avoid ?? []).map((w) => ({ ...w, id: `${planId}_${w.id}`, kind: kindOf(w) }));
+
+/**
+ * A new plan, made whole: its workouts are there the moment it is (see
+ * `workoutsForKit`), waiting until you use it. Nothing for equipment that
+ * fills no workout, or an id already taken. (`newLoop` made an empty one,
+ * to be filled by hand: nobody should have to. 14 December 2026.)
+ */
+export const addPlan = (state: SessionState, id: string, name: string, kit: Kit | undefined): SessionState => {
+  const loops = withLoops(state);
+  if (loops.some((l) => l.id === id)) return state;
+  const workouts = workoutsForKit(state, id, kit);
+  if (workouts.length === 0) return state;
+  const named = freeLoopName({ ...state, loops }, name);
+  return { ...state, loops: [...loops, { id, name: named, body: waitingBody(workouts), ...(kit ? { kit } : {}) }] };
+};
+
 /** Rename a plan. A blank name is ignored; one another plan has gets a number. */
 export const renameLoop = (state: SessionState, id: string, name: string): SessionState => {
   const loops = withLoops(state);
@@ -2389,7 +2421,7 @@ const stepsUp = (state: SessionState, chain: Chain, at: number, scheme: Scheme):
 /** The same values, whatever order their keys are in; an `undefined` key is no key. */
 /** What a card holds of what you did to it: logged, weighed, swapped, put off, run. */
 const YOURS = [
-  "logged", "supersetLogged", "skipped", "later", "feel", "finished", "clock", "ran", "moves",
+  "logged", "supersetLogged", "skipped", "later", "feel", "feltAt", "feelFound", "finished", "clock", "ran", "moves",
   "routineSteps", "distance", "seconds", "exerciseId", "weight", "supersetWith", "steppedUp", "placing",
 ] as const satisfies readonly (keyof Item)[];
 
@@ -2778,8 +2810,38 @@ const withFeel = (
  * Whether the lift on screen is one Klay is still learning — never trained,
  * and a weight to move — so it asks how it felt once every set is in.
  */
-export const asksFeel = (state: SessionState): boolean =>
-  willAskFeel(state) && !state.active!.items[state.active!.cursor].logged.some((r) => r === null);
+export const asksFeel = (state: SessionState): boolean => {
+  if (!willAskFeel(state)) return false;
+  const item = state.active!.items[state.active!.cursor];
+  return !item.feelFound && !item.logged.some((r) => r === null);
+};
+
+/**
+ * Whether to ask how the set just done felt, with sets still to come: the
+ * first time on a lift, after every set until one is "about right". The
+ * answer moves the weight for the sets left today (`feelNow`), so a guess
+ * that was off is put right in one visit rather than over several.
+ */
+export const asksFeelNow = (state: SessionState): boolean => {
+  if (!willAskFeel(state)) return false;
+  const item = state.active!.items[state.active!.cursor];
+  const done = item.logged.filter((r) => r !== null).length;
+  return !item.feelFound && done > 0 && done < item.logged.length && done > (item.feltAt ?? 0);
+};
+
+/**
+ * Say how the set just done felt, between sets: too light or too heavy moves
+ * the weight for the next set, and it asks again after that one; about right
+ * keeps it, and the question is over for this lift.
+ */
+export const feelNow = (state: SessionState, feel: Feel): SessionState =>
+  patchItem(state, (it) => {
+    const feltAt = it.logged.filter((r) => r !== null).length;
+    if (feel === "right") return { ...it, feltAt, feelFound: true };
+    const ex = byId(it.exerciseId)!;
+    const rack = weightsFor(ex, kitAt(state)) ?? gymSteps(ex) ?? null;
+    return { ...it, feltAt, weight: clampWeight(ex, feelWeight(ex, it.weight, feel, rack)) };
+  });
 
 /**
  * Whether this lift asks how it felt once its sets are in — known from the

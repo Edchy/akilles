@@ -216,3 +216,38 @@ test("estimates use the weight actually performed rather than an unperformed inc
   };
   assert.equal(store.nextWeight(state, "kb_rdl"), 40);
 });
+
+test("the first time on a lift, Klay asks after each set and moves the weight for the next one, until one is about right", () => {
+  let state = store.buildWorkout(store.setNextWorkout(store.resetToDefault(), "legs"));
+  const at = state.active.items.findIndex((it) => it.exerciseId === "goblet_squat");
+  state = store.goToCard(state, at);
+  const item = () => state.active.items[at];
+  const start = item().weight;
+  assert.equal(store.asksFeelNow(state), false, "not before a set is in");
+
+  state = store.tapSet(state, 0);
+  assert.equal(store.asksFeelNow(state), true);
+  state = store.feelNow(state, "light");
+  const heavier = item().weight;
+  assert.ok(heavier > start, "too light: the next set is heavier, today");
+  assert.equal(store.asksFeelNow(state), false, "answered: it waits for the next set");
+
+  state = store.tapSet(state, 1);
+  assert.equal(store.asksFeelNow(state), true, "and asks again after it");
+  state = store.feelNow(state, "right");
+  assert.equal(item().weight, heavier, "about right keeps it");
+
+  for (let i = 2; i < item().logged.length; i++) state = store.tapSet(state, i);
+  assert.equal(store.asksFeelNow(state), false);
+  assert.equal(store.asksFeel(state), false, "the weight is found: nothing more is asked at the end");
+  const done = store.finishWorkout(state);
+  assert.ok(store.nextWeight(done, "goblet_squat") >= heavier, "the weight found is where next time starts");
+
+  // Too heavy goes the other way; never answered right, the end still asks.
+  let other = store.buildWorkout(store.setNextWorkout(store.resetToDefault(), "legs"));
+  other = store.goToCard(other, at);
+  other = store.feelNow(store.tapSet(other, 0), "heavy");
+  assert.ok(other.active.items[at].weight <= start);
+  for (let i = 1; i < other.active.items[at].logged.length; i++) other = store.tapSet(other, i);
+  assert.equal(store.asksFeel(other), true);
+});

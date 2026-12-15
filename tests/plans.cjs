@@ -97,6 +97,30 @@ test("a plan of your own: added empty, used, filled on Plan, and kept when you s
   assert.equal(store.loopsOf(state).map((p) => p.name).join("|"), "PPL|PPL advanced|Kettlebell Flow|Glutes at home|Travel");
 });
 
+test("a new plan is made whole from what you have: workouts there at once, all doable, started by Use", () => {
+  const fresh = store.resetToDefault();
+  const home = { gear: ["dumbbells", "bench"] };
+  // Shown before it exists: looking changes nothing.
+  assert.equal(store.workoutsForKit(fresh, "new", home).length, 3);
+  let state = store.addPlan(fresh, "home", "Dumbbell PPL", home);
+  assert.equal(store.loopInUse(state), "ppl", "it waits until you use it");
+  const plan = store.loopsOf(state).find((p) => p.id === "home");
+  assert.equal(plan.name, "Dumbbell PPL");
+  assert.equal(ids(plan.workouts), "home_push,home_pull,home_legs", "no workout id shared with another plan");
+  for (const w of plan.workouts) {
+    assert.ok(w.exercises.length > 0, w.id);
+    for (const e of w.exercises) assert.ok(kit.fits({ id: e.options[0] }, home), `${w.id} ${e.options[0]}`);
+  }
+  assert.equal(JSON.stringify(store.kitOfLoop(state, "home")), JSON.stringify(home));
+  state = store.switchLoop(state, "home");
+  assert.equal(store.upNext(state).id, "home_push");
+  assert.ok(store.buildWorkout(state).active, "it starts");
+  assert.equal(store.workoutFamily(state, state.workouts[1]), "pull", "each day keeps its kind");
+  // A second with the same name gets a number; the same id is refused.
+  assert.equal(store.addPlan(state, "home", "X", home), state);
+  assert.equal(store.loopName(store.addPlan(state, "gym2", "PPL", undefined), "gym2"), "PPL 2");
+});
+
 test("plans can be renamed, and deleted when not in use; names stay unique", () => {
   let state = store.newLoop(store.resetToDefault(), "a", "Home");
   state = store.newLoop(state, "b", "Home");

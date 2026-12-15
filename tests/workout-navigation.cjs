@@ -132,7 +132,7 @@ test("twenty-card overview keeps every row scrollable and its current progress m
   const scroll = findAll(tree, (n) => n.type === "ScrollView")[0];
   assert.ok(scroll);
   const rows = findAll(scroll, (n) => n.type === "Pressable");
-  // Twenty cards, and Finish last.
+  // Twenty cards, and Wrap up last.
   assert.equal(rows.length, 21);
   // Twenty don't fit: every row at its tightest, still a full thumb high, and the list scrolls.
   assert.ok(rows.every((n) => n.props.style({ pressed: false }).height === 48));
@@ -143,7 +143,7 @@ test("twenty-card overview keeps every row scrollable and its current progress m
   rows[19].props.onPress();
   assert.equal(picked, 19);
   rows[20].props.onPress();
-  assert.equal(picked, 20, "Finish goes to the end card");
+  assert.equal(picked, 20, "Wrap up goes to the end card");
 });
 
  test("an empty workout has no invalid progress track", () => {

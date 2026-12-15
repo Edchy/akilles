@@ -231,6 +231,7 @@ export function ConfirmRemove({
   disabled,
   reason,
   onConfirm,
+  onAsking,
 }: {
   /** The first tap: "Delete plan", "Remove from this workout". */
   label: string;
@@ -242,8 +243,14 @@ export function ConfirmRemove({
   /** Why it can't be removed. Shown under the button when disabled. */
   reason?: string;
   onConfirm: () => void;
+  /** Told when the question is on screen and when it goes, so a page can put its other ways out away meanwhile. */
+  onAsking?: (asking: boolean) => void;
 }) {
-  const [asking, setAsking] = useState(false);
+  const [asking, setAskingTo] = useState(false);
+  const setAsking = (now: boolean) => {
+    setAskingTo(now);
+    onAsking?.(now);
+  };
   if (asking) {
     return (
       <ConfirmStep

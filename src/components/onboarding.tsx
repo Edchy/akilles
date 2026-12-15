@@ -15,8 +15,7 @@ import { Button } from "@/components/buttons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/icon";
-import { IntroFilm, MainButton } from "@/components/intro";
-import { Option } from "@/components/place";
+import { ClayPicture, IntroFilm, MainButton, READY } from "@/components/intro";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
 import { CLAY_LOOK, CLAY_TONE, colors, fonts, radii, font, space, dimmed } from "@/constants/theme";
@@ -26,15 +25,12 @@ import { byId } from "@/data/exercises";
 import { kindOf } from "@/data/kinds";
 import type { Workout } from "@/data/split";
 import { fullName } from "@/lib/exercise-name";
-import { SOUND_CHOICES } from "@/data/sound";
 import type { Experience } from "@/lib/start-weight";
 import { address, where, type Where } from "@/lib/home-screen";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import {
   applyPlan,
   seeIntro,
-  setSound as setSoundTo,
-  type Sound,
   useSession,
   wantsOnboarding,
   type Answers,
@@ -51,9 +47,10 @@ import { haptic } from "@/lib/haptics";
  *   Put Klay on your Home Screen   only in a browser tab: how to open it full
  *                                  screen (see `lib/home-screen.ts`) — before
  *                                  any answers, so none are left behind
- *   Should Klay talk to you?       the voice, chimes only, or silent
- *   Here is your plan.             Push, Pull, Legs: each day and its
- *                                  exercises, why three, then Start
+ *   Move every day.                the goal, and that a missed day owes nothing
+ *   One card at a time.            what a workout is
+ *   Your deck starts small.        Push, Pull, Legs and what is in each
+ *   It grows with you.             new cards, levels, weights; then Start
  *   Make it yours.                 only from "I already train": heavier
  *                                  first weights, and on to Plan to change it
  *
@@ -66,10 +63,11 @@ import { haptic } from "@/lib/haptics";
  * job. Nothing is asked about you (it was, until 14 December 2026: lifting
  * before, weight, sex, push-ups, all for the first weights). The weights
  * start light instead, each lift asks how its first time felt, and a weight
- * typed on a card is the one Klay goes on from. The one question left is
- * the sound.
+ * typed on a card is the one Klay goes on from. Nor is the sound asked
+ * (it was, until 15 December 2026): the voice is on, and mute is at the top
+ * of every workout.
  *
- * One look all the way through — a line of progress at the top, each page
+ * One look all the way through — each page
  * sliding in from the side it comes from — so it reads as one thing, not a
  * set-up followed by a tour. Only on a phone that has never trained.
  */
@@ -80,21 +78,18 @@ export function Onboarding() {
   return (
     <Steps
       plan={applyPlan(state, answersFor("new")).workouts}
-      onDone={(experience, sound, toPlan) => {
-        setState((s) => {
-          const planned = seeIntro(applyPlan(s, answersFor(experience)));
-          return sound ? setSoundTo(planned, sound) : planned;
-        });
+      onDone={(experience, toPlan) => {
+        setState((s) => seeIntro(applyPlan(s, answersFor(experience))));
         if (toPlan) router.push("/plan");
       }}
     />
   );
 }
 
-type Step = "welcome" | "film" | "home" | "sound" | "plan" | "trained";
+type Step = "welcome" | "film" | "home" | "move" | "card" | "deck" | "grows" | "trained";
 
-/** The steps the progress line counts. */
-const ALONG: Step[] = ["sound", "plan"];
+/** The four pages that say what Klay is, one idea each: counted by the dots at the top. */
+const IDEAS: Step[] = ["move", "card", "deck", "grows"];
 
 /**
  * The plan is not a question: Push, Pull, Legs at a gym. Nor are the first
@@ -102,8 +97,6 @@ const ALONG: Step[] = ["sound", "plan"];
  * typed on a card and trained is the one Klay goes on from.
  */
 const answersFor = (experience: Experience): Answers => ({ home: null, time: "long", easy: [], lifter: { experience } });
-
-const placeOnLine = (step: Step): number => ALONG.indexOf(step);
 
 const tap = () => haptic.tick();
 
@@ -113,12 +106,11 @@ function Steps({
 }: {
   /** The workouts everyone starts on, to show before the first one. */
   plan: Workout[];
-  onDone: (experience: Experience, sound?: Sound, toPlan?: boolean) => void;
+  onDone: (experience: Experience, toPlan?: boolean) => void;
 }) {
   const insets = useSafeAreaInsets();
   const [trail, setTrail] = useState<Step[]>(["welcome"]);
   const [forward, setForward] = useState(true);
-  const [sound, setSound] = useState<Sound | undefined>(undefined);
   const [place] = useState(where);
 
   const step = trail[trail.length - 1];
@@ -130,8 +122,8 @@ function Steps({
     setForward(false);
     setTrail((t) => (t.length > 1 ? t.slice(0, -1) : t));
   };
-  // From the film to the one question (by way of the Home Screen, in a browser).
-  const afterFilm = () => go(place === "app" ? "sound" : "home");
+  // From the film to the four ideas (by way of the Home Screen, in a browser).
+  const afterFilm = () => go(place === "app" ? "move" : "home");
 
   const page = (() => {
     switch (step) {
@@ -148,47 +140,52 @@ function Steps({
           </View>
         );
       case "home":
-        return <HomeScreen place={place} onNext={() => go("sound")} />;
-      case "sound":
-        // Asked, not assumed: a phone that starts talking in a quiet gym is
-        // the wrong surprise. Mute is at the top of every workout, too.
+        return <HomeScreen place={place} onNext={() => go("move")} />;
+      // Four pages, one idea each, a picture over a few words (until 15
+      // December 2026 it was one page, "Here is your plan.", and too much to
+      // read). The pictures are stills, where short films with the voice
+      // are meant to go.
+      case "move":
         return (
           <Page
-            title="Should Klay talk to you?"
-            body="In a workout, Klay can talk you through stretches and remind you to slow down each set. It lowers your music only while it speaks."
-          >
-            {SOUND_CHOICES.map((c) => (
-              <Option
-                key={c.sound}
-                label={c.label}
-                on={sound === c.sound}
-                onPress={() => {
-                  tap();
-                  setSound(c.sound);
-                  go("plan");
-                }}
-              />
-            ))}
-          </Page>
+            art={<Still><ClayPicture source={READY} width={STILL.width} /></Still>}
+            title="Move every day."
+            body="That is the whole goal: come in, move, go home. Every other day is fine too. Miss a day and nothing is owed. The next workout just waits."
+            action={{ label: "Next", onPress: () => go("card") }}
+          />
         );
-      case "plan":
-        // The plan, whole, before the first workout: what each day holds and
-        // why there are three. Start is the way on; the link is for someone
-        // who already trains and wants it their way.
+      case "card":
         return (
           <Page
-            title="Here is your plan."
-            body="One day you push, the next you pull, the third is for your legs. Each part rests while you train the others, so you can come every day. Do the next one whenever you come."
-            action={{ label: "Start", onPress: () => onDone("new", sound) }}
-            after={<Link label="I already train" onPress={() => go("trained")} />}
+            art={<Still><CardStill /></Still>}
+            title="One card at a time."
+            body="A workout is a small stack of cards. Each card is one thing to do. Do it, swipe, and the next one comes."
+            action={{ label: "Next", onPress: () => go("deck") }}
+          />
+        );
+      case "deck":
+        return (
+          <Page
+            title="Your deck starts small."
+            body="Three workouts that take turns. Each has a warm-up, three lifts and a stretch: about forty minutes."
+            action={{ label: "Next", onPress: () => go("grows") }}
           >
             {plan.map((w) => (
               <Day key={w.id} workout={w} />
             ))}
-            <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.body, marginTop: space.m }}>
-              It starts small, about forty minutes with the warm-up and the stretch, and adds more as you keep coming. The weights start light. If one is too light, type your own on the card.
-            </Text>
           </Page>
+        );
+      case "grows":
+        // Start is the way on; the link is for someone who already trains
+        // and wants it their way.
+        return (
+          <Page
+            art={<Still><LevelStill /></Still>}
+            title="It grows with you."
+            body="Keep coming and new cards arrive: another lift, a longer stretch, a skill like the pull-up, learned a level at a time. Change any card yourself, whenever you like."
+            action={{ label: "Start", onPress: () => onDone("new") }}
+            after={<Link label="I already train" onPress={() => go("trained")} />}
+          />
         );
       case "trained":
         return (
@@ -198,14 +195,12 @@ function Steps({
               "You start on the same plan, with heavier first weights.\n\n" +
               "Change it on Plan: tap a workout to swap, add or remove exercises, add a workout of your own with +, or tap the plan's name to pick another plan."
             }
-            action={{ label: "Change my plan", onPress: () => onDone("lots", sound, true) }}
-            after={<Link label="Start training" onPress={() => onDone("lots", sound)} />}
+            action={{ label: "Change my plan", onPress: () => onDone("lots", true) }}
+            after={<Link label="Start training" onPress={() => onDone("lots")} />}
           />
         );
     }
   })();
-
-  const along = placeOnLine(step);
 
   return (
     <Modal visible animationType="fade" presentationStyle="fullScreen" aria-label="Getting started">
@@ -241,7 +236,7 @@ function Steps({
             ) : null}
           </View>
           <View style={{ flex: 1, alignItems: "center" }}>
-            {along >= 0 ? <Progress at={along + 1} of={ALONG.length} /> : null}
+            {IDEAS.includes(step) ? <Dots at={IDEAS.indexOf(step)} of={IDEAS.length} /> : null}
           </View>
           <View style={{ width: 44, alignItems: "flex-end" }}>
             {step === "film" ? (
@@ -297,42 +292,6 @@ function Enter({ forward, children }: { forward: boolean; children: ReactNode })
     >
       {children}
     </Animated.View>
-  );
-}
-
-/** How far along: a line that fills, step by step. */
-function Progress({ at, of }: { at: number; of: number }) {
-  const fill = useRef(new Animated.Value(at / of)).current;
-  useEffect(() => {
-    Animated.timing(fill, {
-      toValue: at / of,
-      duration: 360,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [fill, at, of]);
-  return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityLabel={`Step ${at} of ${of}`}
-      style={{
-        width: "100%",
-        maxWidth: 220,
-        height: 6,
-        borderRadius: radii.pill,
-        backgroundColor: colors.surface,
-        overflow: "hidden",
-      }}
-    >
-      <Animated.View
-        style={{
-          height: 6,
-          borderRadius: radii.pill,
-          backgroundColor: colors.text,
-          width: fill.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
-        }}
-      />
-    </View>
   );
 }
 
@@ -570,6 +529,110 @@ function Tile({ family, big, line }: { family: Family; big: string; line: string
       </View>
       <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.title }}>{big}</Text>
       <Text style={{ color: tone.ink, fontFamily: fonts.medium, ...font.small, marginTop: space.xxs }}>{line}</Text>
+    </View>
+  );
+}
+
+/** Where you are in the four ideas: a dot each, the one you are on in ink. */
+function Dots({ at, of }: { at: number; of: number }) {
+  return (
+    <View accessible accessibilityLabel={`${at + 1} of ${of}`} style={{ flexDirection: "row", gap: space.s }}>
+      {Array.from({ length: of }, (_, i) => (
+        <View
+          key={i}
+          style={{ width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: i === at ? colors.text : colors.line }}
+        />
+      ))}
+    </View>
+  );
+}
+const DOT = 8;
+
+/** The sizes of the stills: a picture's width, a card's, its circles. */
+const STILL = { width: 300, card: 240, circle: 52, pip: 14 } as const;
+
+/** A page's picture, centred, with room under it. A still now; a short film later. */
+function Still({ children }: { children: ReactNode }) {
+  return (
+    <View aria-hidden style={{ alignItems: "center", justifyContent: "center", paddingVertical: space.l }}>
+      {children}
+    </View>
+  );
+}
+
+/** A lift's card, small: its name, its weight, a circle a set, on two more cards waiting. */
+function CardStill() {
+  const tone = CLAY_TONE.push;
+  const card = {
+    width: STILL.card,
+    borderRadius: radii.card,
+    borderCurve: "continuous",
+    boxShadow: CLAY_LOOK.puff,
+  } as const;
+  return (
+    <View style={{ paddingBottom: space.l }}>
+      <View style={{ ...card, position: "absolute", left: space.l, right: -space.l, top: space.l, bottom: 0, width: undefined, backgroundColor: CLAY_TONE.legs.card }} />
+      <View style={{ ...card, position: "absolute", left: space.s, right: -space.s, top: space.s, bottom: space.s, width: undefined, backgroundColor: CLAY_TONE.pull.card }} />
+      <View style={{ ...card, alignItems: "center", gap: space.s, padding: space.l, backgroundColor: tone.card }}>
+        <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.heading }}>DB bench press</Text>
+        <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.display }}>10</Text>
+        <Text style={{ color: tone.ink, fontFamily: fonts.medium, ...font.small }}>kg per hand</Text>
+        <View style={{ flexDirection: "row", gap: space.s, marginTop: space.s }}>
+          {[true, false, false].map((done, i) => (
+            <View
+              key={i}
+              style={{
+                width: STILL.circle,
+                height: STILL.circle,
+                borderRadius: STILL.circle / 2,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: done ? CLAY_LOOK.ink : CLAY_LOOK.well,
+                boxShadow: CLAY_LOOK.puff,
+              }}
+            >
+              <Text style={{ color: done ? tone.card : CLAY_LOOK.ink, fontFamily: fonts.display, ...font.heading }}>6</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** A card that arrives later, and grows: the pull-up, on the second of its four levels. */
+function LevelStill() {
+  const tone = CLAY_TONE.pull;
+  return (
+    <View
+      style={{
+        width: STILL.card,
+        alignItems: "center",
+        gap: space.s,
+        padding: space.l,
+        borderRadius: radii.card,
+        borderCurve: "continuous",
+        backgroundColor: tone.card,
+        boxShadow: CLAY_LOOK.puff,
+      }}
+    >
+      <Text style={{ color: tone.ink, fontFamily: fonts.medium, ...font.small }}>New card</Text>
+      <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.title }}>Pull-up</Text>
+      <View style={{ flexDirection: "row", gap: space.xs }}>
+        {[true, true, false, false].map((on, i) => (
+          <View
+            key={i}
+            style={{
+              width: STILL.pip,
+              height: STILL.pip,
+              borderRadius: STILL.pip / 2,
+              backgroundColor: on ? CLAY_LOOK.ink : "transparent",
+              boxShadow: CLAY_LOOK.puff,
+            }}
+          />
+        ))}
+      </View>
+      <Text style={{ color: tone.ink, fontFamily: fonts.medium, ...font.small }}>Level 2 of 4</Text>
     </View>
   );
 }

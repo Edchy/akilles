@@ -174,7 +174,10 @@ export const LINES: Record<string, string> = {
 };
 
 /** The form reminders, in the order they take turns. */
-export const FORM_LINES = ["form:0", "form:1", "form:2", "form:3", "form:4"] as const;
+// Not "form:0", "Lower the weight in two seconds": said just after a set, it
+// sounds like an order for right now. It waits for a recording that says
+// "every rep".
+export const FORM_LINES = ["form:1", "form:2", "form:3", "form:4"] as const;
 
 /** "Next: wide stance." Which side goes first is its own line, `left`. */
 export const nextLine = (name: string): string => `Next: ${name}.`;

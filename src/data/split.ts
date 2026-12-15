@@ -284,14 +284,17 @@ const FULL_CYCLE: Authored[] = [
     daily: QUICK_DAILY,
     warmup: WARMUP.pull,
     exercises: [
-      // The pull-up chain first, while you are fresh: from a hang to the whole
-      // pull-up, a step at a time (see `chains.ts`). The pulldown builds the
-      // strength alongside it.
-      { slot: "Pull-up", pattern: "vertical_pull", options: ["pullup"], scheme: DEFAULT_SCHEME },
+      // What starts can all be done light from the first day: the pulldown
+      // and the cable row go as low as their stacks do, the dumbbell row as
+      // low as the rack.
       { slot: "Vertical pull", pattern: "vertical_pull", options: ["lat_pulldown"], scheme: DEFAULT_SCHEME },
       { slot: "Row", pattern: "horizontal_pull", options: ["cable_row"], scheme: DEFAULT_SCHEME },
       // A second row rather than a curl: rows and pulldowns train the biceps already.
       { slot: "One-arm row", pattern: "horizontal_pull", options: ["db_row"], scheme: DEFAULT_SCHEME },
+      // The pull-up chain comes with growth, not at the start: even its first
+      // step, a hang, is hard for some. From a hang to the whole pull-up, a
+      // step at a time (see `chains.ts`).
+      { slot: "Pull-up", pattern: "vertical_pull", options: ["pullup"], scheme: DEFAULT_SCHEME },
       { slot: "Abs", pattern: "abs", options: ["plank"], scheme: DEFAULT_SCHEME },
     ],
   },

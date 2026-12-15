@@ -62,6 +62,9 @@ test("a new plan starts small: three lifts, cardio to open, nothing to close on"
     assert.equal(START[id].length, 3);
     assert.equal(lifts(s, id), START[id].join());
   }
+  // Pull starts on what anyone can do light; the pull-up chain is earned.
+  assert.equal(lifts(s, "pull"), "Vertical pull,Row,One-arm row");
+  assert.equal(GROW.pull[0].id, "Pull-up");
   for (const w of s.workouts) {
     assert.ok(store.cardioPlan(s, w, "open"), `${w.name} opens with cardio`);
     assert.equal(store.cardioPlan(s, w, "close"), null, `${w.name} has no closing cardio`);

@@ -27,7 +27,13 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
  * too. (Until 23 November 2026 it counted against a rest for the lift —
  * 2:30, 1:30 or 1:00 — and chimed when it was up; see `restSeconds`.)
  */
-export function RestClock({ since, big = false }: { since: number | undefined; /** Drawn larger, in its own row under the lift card's weight. */ big?: boolean }) {
+export function RestClock({ since, big = false, bar = false }: {
+  since: number | undefined;
+  /** Drawn larger, in its own row under the lift card's weight. */
+  big?: boolean;
+  /** In the bar at the top of a workout: only the count, and gone once it is a break. */
+  bar?: boolean;
+}) {
   const colors = useColors();
   const [now, setNow] = useState(Date.now);
 
@@ -59,6 +65,8 @@ export function RestClock({ since, big = false }: { since: number | undefined; /
   if (since === undefined) return null;
   const elapsed = Math.max(0, Math.floor((now - since) / 1000));
   const long = elapsed >= LONGEST_REST;
+  // The bar has no room for words beside the workout's name.
+  if (bar && long) return null;
 
   return (
     <View

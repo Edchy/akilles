@@ -21,7 +21,13 @@ import { seeTip, seenTip, useSession, type SessionState } from "@/store/session"
  * is told one point at a time. Either way it counts as seen once it has shown.
  */
 const TIPS = {
-  begin: "Do this one and tap a circle after each set. Then swipe to the next card. Anything you didn't do just isn't counted. It doesn't count as a miss.",
+  // The very first card, whatever it is: no word of circles, which a cardio
+  // card does not have. Those are told on the first lift (`circles`).
+  begin: "Do this one, then swipe to the next card. Anything you didn't do just isn't counted. It doesn't count as a miss.",
+  // The first lift, before its first set.
+  circles: "Tap a circle after each set. The number in it is the reps to do.",
+  // The first routine of moves: a warm-up, a stretch.
+  routine: "A few short moves, one at a time. Tap the card to start. Klay counts each one and brings the next.",
   // The first set logged: which reps count (data/form.ts).
   clean: FORM.clean,
   short: "Fewer than the number is fine. A few short, and you try the same again next time; well short, and it gets easier. Did none? Press and hold the circle.",

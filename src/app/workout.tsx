@@ -137,6 +137,8 @@ import {
   nextAfterSession,
   nextTime,
   asksFeel,
+  asksFeelNow,
+  feelNow,
   willAskFeel,
   setFeel,
   sessionNoteFor as noteFor,
@@ -410,14 +412,11 @@ const CIRCLES = {
 } as const;
 
 /** The first-time tip a tray card shows in its tray, rather than floating over it. */
-type TrayTipId = "short" | "warmup" | "begin" | "sides";
+type TrayTipId = "short" | "warmup" | "begin" | "circles" | "sides";
 const TrayTip = createContext<TrayTipId | undefined>(undefined);
 
 /** The quiet Next line at the foot of a lift card, once every set is in. */
 const NEXT_ROOM = 32;
-
-/** The rest clock's row on the lift card, under the weight. */
-const CLOCK_ROOM = 40;
 
 /**
  * The tray card's measures. `chrome` is everything on screen besides the
@@ -574,13 +573,20 @@ function Deck() {
     return () => clearTimeout(timer);
   }, [begun, onCard, circles]);
 
-  const tip = firstUnseen(state, [
+  // Slowly: the first workout teaches a card and the swipe, and nothing
+  // else. The ⋯ waits for the second workout and the list of cards for the
+  // third; and a card says one thing in words while it is on top, however
+  // many are waiting (`told`), so the screen is seen before it is explained.
+  const workouts = (state.log ?? []).length;
+  const wanted = firstUnseen(state, [
     lifting && target !== undefined && onCard.logged.some((r) => r !== null && r < target) && "short",
-    // The first set in: which reps count, said once, when it is true.
-    lifting && onCard.logged.some((r) => r !== null) && "clean",
-    // The very first card says in words what a card is for: do it, fill it
-    // in, swipe on — and that the same swipe skips it.
+    // The very first card says in words what a card is for: do it, swipe
+    // on — and that the same swipe skips it.
     top === 0 && !!onCard && !cardDone && "begin",
+    // The first lift: what the circles are.
+    titled && !onCard.logged.some((r) => r !== null) && "circles",
+    // The first routine of moves: how it runs.
+    !!onCard && isMobility(onCard) && !cardDone && "routine",
     // The first lift done one side at a time, before its first set: a
     // circle is both sides. A hold's clock says its sides itself.
     titled && !!sided?.sides && !sided.timed && !onCard.logged.some((r) => r !== null) && "sides",
@@ -588,9 +594,19 @@ function Deck() {
     // The finger shows the swipe once a card is done, when moving on is
     // what comes next — never first thing, where it reads as "throw this away".
     cardDone && "swipe",
-    titled && "menu",
-    top >= 2 && "overview",
+    titled && workouts >= 1 && "menu",
+    top >= 2 && workouts >= 2 && "overview",
   ]);
+  // What each card has said in words, this time in the workout: one thing.
+  // The swipe's finger is the way on, so it still comes.
+  const told = useRef(new Map<string, string>());
+  const tip = (() => {
+    if (!wanted || !onCard || wanted === "swipe") return wanted;
+    const said = told.current.get(onCard.id);
+    if (said && said !== wanted) return undefined;
+    told.current.set(onCard.id, wanted);
+    return wanted;
+  })();
 
   const land = (on: number) => {
     haptic.tick();
@@ -725,7 +741,7 @@ function Deck() {
   const showing = tip && tip !== dismissed && !open && !menuOpen && !keyboardOpen && shut > 0 ? tip : undefined;
   // A tip in words: over the foot of the card, or on a lift on its own, in
   // the card's tray, where it covers nothing.
-  const worded = showing === "short" || showing === "warmup" || showing === "begin" || showing === "sides" ? showing : undefined;
+  const worded = showing === "short" || showing === "warmup" || showing === "begin" || showing === "circles" || showing === "routine" || showing === "sides" ? showing : undefined;
   const trayCard = lifting;
   // A finger hint moves the real deck a little as it goes: a swipe turns it a
   // touch toward the next card, a pull lowers it a touch. `hintDrive` is how
@@ -789,7 +805,7 @@ function Deck() {
       style={{ flex: 1, overflow: "hidden", backgroundColor: colors.surface, paddingTop: insets.top + space.xs }}
     >
       <StatusBar style="dark" />
-      <TrayTip.Provider value={trayCard ? worded : undefined}>
+      <TrayTip.Provider value={trayCard && worded !== "routine" ? worded : undefined}>
       <GestureDetector gesture={Gesture.Race(pan, pull)}>
         <View
           ref={stageRef}
@@ -1308,6 +1324,12 @@ function WorkoutCard({
   }));
   if (!active) return null;
   const done = active.items.filter((_, i) => cardMark(state, i) === "done").length;
+  // Resting: a lift with a set in and a set to go, and no hold running (the
+  // hold's own circle counts that).
+  const onTop = active.items[active.cursor];
+  const resting =
+    !!onTop && !isCardio(onTop) && !isMobility(onTop) && !active.hold &&
+    onTop.logged.some((r) => r !== null) && onTop.logged.some((r) => r === null);
 
   return (
     <Reanimated.View
@@ -1341,11 +1363,11 @@ function WorkoutCard({
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 30 }}>
           <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
             {currentWorkout(state).name}
-            {"  "}
-            <Text style={{ fontFamily: fonts.italic, fontSize: font.lead.fontSize }}>
-              {done} of {active.items.length} done
-            </Text>
           </Text>
+          {/* The rest between sets, counted here rather than on the card
+              (until 15 December 2026 it had a row under the weight): the
+              card keeps its room for the weight, the circles and the tray. */}
+          {resting ? <RestClock since={active.lastSetAt} bar /> : null}
           <MuteButton />
           <Reanimated.View style={turnChevron}>
             <Icon name="expand" size={20} color={colors.text} />
@@ -1415,10 +1437,12 @@ function WorkoutCard({
             </Pressable>
           );
         })}
-        {/* The end card: where you finish, reachable from here like any other. */}
+        {/* The end card: where you finish, reachable from here like any
+            other, so a workout can be ended early without swiping past what
+            is left. No mark before it: it is not a card to do. */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Finish. ${active.cursor >= active.items.length ? "You are here." : ""}`}
+          accessibilityLabel={`Wrap up. ${active.cursor >= active.items.length ? "You are here." : ""}`}
           onPress={() => onPick(active.items.length)}
           style={({ pressed }) => ({
             flexDirection: "row",
@@ -1433,11 +1457,9 @@ function WorkoutCard({
             backgroundColor: pressed ? colors.line : active.cursor >= active.items.length ? colors.bg : "transparent",
           })}
         >
-          <View style={{ width: 18, alignItems: "center" }}>
-            <Icon name="check" size={18} color={colors.text} />
-          </View>
-          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.italic, fontSize: font.lead.fontSize }}>
-            Finish
+          <View style={{ width: 18 }} />
+          <Text style={{ flex: 1, color: colors.text, fontFamily: active.cursor >= active.items.length ? fonts.semibold : fonts.regular, ...font.lead }}>
+            Wrap up
           </Text>
         </Pressable>
         </Reanimated.ScrollView>
@@ -1655,6 +1677,9 @@ function StepBody() {
   const verdict = nextTime(state);
   // A lift Klay is still learning: once every set is in, it asks how it felt.
   const asking = !partner && asksFeel(state);
+  // And between sets, until one felt about right: the answer moves the
+  // weight for the next set, today.
+  const askingNow = !partner && asksFeelNow(state);
   const result = verdict
     ? { ...verdict, quip: quipOf(state, verdict.say, `${active.startedAt}:${active.cursor}`).text }
     : null;
@@ -1741,7 +1766,7 @@ function StepBody() {
   const partnerRoom = partner ? TRAY.partner + (noteFor(state, partner.id) ? TRAY.partnerNote : 0) : 0;
   const trayBody = screenHeight - TRAY.chrome - under - partnerRoom;
   const traySize =
-    TRAY.sizes.find((z) => z.number + UNIT_ROOM + CLOCK_ROOM + z.circle + 3 * z.gap + space.m <= trayBody - TRAY.tray) ?? TRAY.sizes[TRAY.sizes.length - 1];
+    TRAY.sizes.find((z) => z.number + UNIT_ROOM + z.circle + 2 * z.gap + space.m <= trayBody - TRAY.tray) ?? TRAY.sizes[TRAY.sizes.length - 1];
   const holding = !!state.active?.hold;
   const begun = item.logged.some((r) => r !== null);
   const next = item.logged.findIndex((r) => r === null);
@@ -1859,12 +1884,6 @@ function StepBody() {
           <View style={{ flexGrow: 1 }}>
             <View style={{ paddingTop: space.m, gap: traySize.gap }}>
               <View style={{ height: traySize.number + UNIT_ROOM, justifyContent: "center" }}>{weightView(traySize.number)}</View>
-              {/* The rest: from the first set, under the weight, in a room of
-                  its own that is always there, so it arriving moves nothing.
-                  Not while a hold runs: the hold's circle counts that. */}
-              <View style={{ height: CLOCK_ROOM, justifyContent: "center" }}>
-                {begun && !holding ? <RestClock since={state.active?.lastSetAt} big /> : null}
-              </View>
               {p.exercise.timed ? (
                 <HoldSets
                   logged={item.logged}
@@ -1932,7 +1951,9 @@ function StepBody() {
                   : begun
                     ? holding
                       ? "holding"
-                      : "rest"
+                      : askingNow
+                        ? "feel"
+                        : "rest"
                     : warmup.length > 0
                       ? "warmup"
                       : "start"
@@ -1945,7 +1966,13 @@ function StepBody() {
               <Why
                 prescription={p}
                 result={logged ? result : null}
-                feel={asking ? { said: item.feel, onSay: (f) => setState((s) => setFeel(s, f)) } : null}
+                feel={
+                  asking
+                    ? { said: item.feel, onSay: (f) => setState((s) => setFeel(s, f)) }
+                    : askingNow
+                      ? { said: undefined, now: true, onSay: (f) => setState((s) => feelNow(s, f)) }
+                      : null
+                }
                 started={false}
                 compact={false}
                 tight
@@ -3832,10 +3859,13 @@ function MoveSheet({
         zIndex: 2,
         opacity: 1,
         shadowOpacity: 0,
-        transform: [{ translateY: 24 * (1 - t) }, { rotate: "0deg" }, { scale: 0.96 + 0.04 * t }],
+        // Wholly behind the one on top until that one lifts: it lay 24 lower
+        // (until 15 December 2026), and the feet of its arrows showed under
+        // the top card's, like a second pair cut off.
+        transform: [{ translateY: 0 }, { rotate: "0deg" }, { scale: 0.96 + 0.04 * t }],
       };
     }
-    return { zIndex: 1, opacity: 0, shadowOpacity: 0, transform: [{ translateY: 24 }, { rotate: "0deg" }, { scale: 0.96 }] };
+    return { zIndex: 1, opacity: 0, shadowOpacity: 0, transform: [{ translateY: 0 }, { rotate: "0deg" }, { scale: 0.96 }] };
   });
   return (
     <Reanimated.View
@@ -5056,6 +5086,8 @@ function Glow() {
  * what that means for next time: a line from Klay, and the plain fact
  * under it.
  */
+/** The widest an answer gets, on a screen wider than a phone. */
+const FEEL_WIDEST = 132;
 const FEEL_LABEL: Record<Feel, string> = { light: "Too light", right: "About right", heavy: "Too heavy" };
 
 /**
@@ -5260,7 +5292,7 @@ function Why({
    * The first time on a lift: how it felt, asked in the remark's place, and
    * next time's weight under the answer once it is given.
    */
-  feel?: { said: Feel | undefined; onSay: (feel: Feel) => void } | null;
+  feel?: { said: Feel | undefined; onSay: (feel: Feel) => void; now?: boolean } | null;
   /** A set is logged, so where the number came from has been read. */
   started: boolean;
   /** Sharing the screen with a superset: one line for the remark. */
@@ -5274,13 +5306,17 @@ function Why({
   if (!prescription) return null;
   const line = { textAlign: "center", color: colors.text, fontFamily: fonts.regular, ...font.lead } as const;
 
-  if (result && feel) {
+  // Between sets (`now`) there is no result yet: the answer changes the
+  // weight on the card, which says it for itself.
+  if (feel && (result || feel.now)) {
     return (
-      <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: space.m }}>
+      <View accessibilityLiveRegion="polite" style={{ alignSelf: "stretch", alignItems: "center", gap: space.m }}>
         <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, ...font.heading }}>
           How did that feel?
         </Text>
-        <View style={{ flexDirection: "row", gap: space.s }}>
+        {/* All three across the tray, whatever its width: each takes a
+            third, so none runs off the edge. */}
+        <View style={{ flexDirection: "row", alignSelf: "stretch", justifyContent: "center", gap: space.s }}>
           {(Object.keys(FEEL_LABEL) as Feel[]).map((f) => {
             const on = feel.said === f;
             return (
@@ -5293,8 +5329,11 @@ function Why({
                   feel.onSay(f);
                 }}
                 style={({ pressed }) => ({
+                  flex: 1,
+                  maxWidth: FEEL_WIDEST,
                   minHeight: 44,
-                  paddingHorizontal: space.l,
+                  paddingHorizontal: space.xs,
+                  alignItems: "center",
                   justifyContent: "center",
                   borderRadius: radii.button,
                   borderWidth: 2,
@@ -5303,14 +5342,14 @@ function Why({
                   opacity: pressed ? dimmed.pressed : 1,
                 })}
               >
-                <Text style={{ color: on ? colors.bg : colors.text, fontFamily: fonts.uiMedium, fontSize: font.small.fontSize }}>
+                <Text style={{ textAlign: "center", color: on ? colors.bg : colors.text, fontFamily: fonts.uiMedium, fontSize: font.small.fontSize }}>
                   {FEEL_LABEL[f]}
                 </Text>
               </Pressable>
             );
           })}
         </View>
-        {feel.said ? (
+        {feel.said && result ? (
           <Text numberOfLines={1} style={line}>
             {result.fact}
           </Text>
