@@ -76,14 +76,15 @@ export function RestClock({ since, big = false, bar = false }: {
           ? "More than ten minutes since your last set"
           : `${Math.floor(elapsed / 60)} minutes ${elapsed % 60} seconds since your last set`
       }
-      style={{ height: big ? BIG_HEIGHT : HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s }}
+      style={{ height: big ? BIG_HEIGHT : HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: bar ? space.xs : space.s }}
     >
-      <Icon name="timer" size={big ? 24 : 22} color={colors.text} />
+      <Icon name="timer" size={big ? 24 : bar ? 18 : 22} color={colors.text} />
       <Text
         style={{
           color: colors.text,
-          fontFamily: long ? fonts.medium : fonts.bold,
-          fontSize: long ? font.body.fontSize : big ? BIG_DIGITS : font.heading.fontSize,
+          // In the bar it is set like the workout's name beside it, not louder.
+          fontFamily: long || bar ? fonts.medium : fonts.bold,
+          fontSize: long ? font.body.fontSize : big ? BIG_DIGITS : bar ? font.lead.fontSize : font.heading.fontSize,
           fontVariant: ["tabular-nums"],
         }}
       >

@@ -6,7 +6,7 @@ import { useBarSpace } from "@/components/bottom-bar";
 import { Icon } from "@/components/icon";
 import { PlansSheet } from "@/components/plans-sheet";
 import { Text } from "@/components/text";
-import { Modules, NEW_SIZE, NewWorkoutButton } from "@/components/modules";
+import { Modules } from "@/components/modules";
 import { COLUMN } from "@/components/screen";
 import { colors, dimmed, fonts, font, space, screenEdge } from "@/constants/theme";
 import { loopInUse, loopName, useSession } from "@/store/session";
@@ -15,7 +15,14 @@ import { loopInUse, loopName, useSession } from "@/store/session";
 /**
  * Your plan: its name, one line on what a plan is, and its workouts in the
  * order you do them. Only that — the exercises they could hold are in You ›
- * Exercises — and the one place to change plan: tap its name.
+ * Exercises. Tap a workout to change what is in it.
+ *
+ * Klay is one plan, Push, Pull, Legs, that everyone starts on and makes
+ * their own a card at a time. Until 16 December 2026 the name here opened a
+ * list of other plans (the advanced one, Kettlebell Flow, Glutes at home:
+ * kept in `archive/plans`) and a + made a new workout. Both are gone from
+ * this page. A phone already on another plan still gets the list, from the
+ * name, so it is not left there with no way back.
  */
 export default function PlanScreen() {
   const insets = useSafeAreaInsets();
@@ -25,6 +32,7 @@ export default function PlanScreen() {
   const { state } = useSession();
   const count = state.workouts.length;
   const [plansOpen, setPlansOpen] = useState(false);
+  const elsewhere = loopInUse(state) !== "ppl";
   // Frozen while a row is being dragged, or the drag would scroll the page too.
   const [dragging, setDragging] = useState(false);
   useEffect(() => {
@@ -48,8 +56,7 @@ export default function PlanScreen() {
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
-        // Room for the floating New workout button above the bar.
-        paddingBottom: barSpace + NEW_SIZE + space.xl,
+        paddingBottom: barSpace + space.xl,
         gap: space.xl,
       }}
     >
@@ -57,8 +64,9 @@ export default function PlanScreen() {
         {/* The plan's name, one line beside its chevron: the button that changes plan. */}
         <View style={{ gap: space.s }}>
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Your plan: ${loopName(state, loopInUse(state))}. Change plan`}
+            accessibilityLabel={elsewhere ? `Your plan: ${loopName(state, loopInUse(state))}. Change plan` : "Your plan"}
+            disabled={!elsewhere}
+            accessibilityRole={elsewhere ? "button" : "header"}
             onPress={() => setPlansOpen(true)}
             hitSlop={8}
             style={({ pressed }) => ({ alignSelf: "flex-start", maxWidth: "100%", opacity: pressed ? dimmed.pressedText : 1 })}
@@ -71,14 +79,15 @@ export default function PlanScreen() {
                 minimumFontScale={0.7}
                 style={{ flexShrink: 1, color: colors.text, fontFamily: fonts.display, ...font.title }}
               >
-                {loopName(state, loopInUse(state))}
+                {/* One plan, so no name to tell it from another: "PPL" said nothing here. */}
+                {elsewhere ? loopName(state, loopInUse(state)) : "Your plan"}
               </Text>
-              <Icon name="expand" size={22} color={colors.text} />
+              {elsewhere ? <Icon name="expand" size={22} color={colors.text} /> : null}
             </View>
           </Pressable>
           <Text style={{ color: colors.muted, ...font.body }}>
             {count === 0
-              ? "No workouts yet. Add one with +."
+              ? "No workouts yet."
               : count === 1
                 ? "Each time you train, you do this workout."
                 : "Each time you train, you do the next workout on this list."}
@@ -87,8 +96,7 @@ export default function PlanScreen() {
         <Modules onDragChange={setDragging} />
       </View>
     </ScrollView>
-    <NewWorkoutButton bottom={barSpace + 4} />
-    <PlansSheet visible={plansOpen} onClose={() => setPlansOpen(false)} />
+    {elsewhere ? <PlansSheet visible={plansOpen} onClose={() => setPlansOpen(false)} /> : null}
     </View>
   );
 }

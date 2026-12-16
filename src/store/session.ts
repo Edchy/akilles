@@ -3129,6 +3129,45 @@ export const swapForSession = (state: SessionState, exerciseId: string): Session
 };
 
 /**
+ * Swap the exercise on screen for good, from the card: today's session, and
+ * the workout's slot in the plan, so it is this one from now on. If the plan
+ * refuses it (another slot uses it), today is still swapped.
+ */
+export const swapForGood = (state: SessionState, exerciseId: string): SessionState => {
+  const active = state.active;
+  const item = active?.items[active.cursor];
+  const swapped = swapForSession(state, exerciseId);
+  if (!active || !item || swapped === state) return state;
+  return swapInPlan(swapped, active.workoutId, item.id, exerciseId);
+};
+
+/**
+ * Whether the lift on screen can be taken out of its workout from the card:
+ * a slot of the plan (not something added for today), with no set in yet,
+ * and not the workout's only lift.
+ */
+export const canRemoveHere = (state: SessionState): boolean => {
+  const active = state.active;
+  const item = active?.items[active.cursor];
+  if (!active || !item || !isLift(item) || item.logged.some((r) => r !== null)) return false;
+  const workout = workoutById(state, active.workoutId);
+  return !!workout && workout.exercises.length > 1 && workout.exercises.some((e) => e.id === item.id);
+};
+
+/**
+ * Take the lift on screen out of its workout, from the card: gone from
+ * today, and from the plan from now on. The next card takes its place. The
+ * exercise and its history stay in the catalogue (see `removeEntry`).
+ */
+export const removeForGood = (state: SessionState): SessionState => {
+  if (!canRemoveHere(state)) return state;
+  const active = state.active!;
+  const item = active.items[active.cursor];
+  const items = active.items.filter((_, i) => i !== active.cursor);
+  return removeEntry({ ...state, active: { ...active, items } }, active.workoutId, item.id);
+};
+
+/**
  * The pool for the exercise on screen, read live rather than from the copy
  * taken when the workout was built — so an edit made in the library while a
  * session is running shows up immediately.

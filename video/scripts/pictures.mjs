@@ -6,7 +6,11 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
-import { SCENES } from "../src/script.ts";
+import { SCENES as FILM } from "../src/script.ts";
+import { CHAPTERS } from "../src/chapters.ts";
+
+// The intro film's scenes and every chapter's.
+const SCENES = [...FILM, ...Object.values(CHAPTERS).flat()];
 
 const art = new URL("../../art/clay/", import.meta.url).pathname;
 const out = new URL("../public/clay/", import.meta.url).pathname;

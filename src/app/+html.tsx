@@ -5,7 +5,7 @@ import type { PropsWithChildren } from "react";
 const PAGE = "#EEF0F4";
 const URL = "https://klay.expo.app";
 const TITLE = "Klay. Get in shape.";
-const DESCRIPTION = "The gym app that shows you what to do: one exercise at a time, with the weight and reps already decided.";
+const DESCRIPTION = "The gym app for people who quit gym apps. No plan to make, no days to make up: one exercise at a time, with the weight and reps already decided.";
 
 /**
  * Before the script has run, the page shows the clay K on putty, as the

@@ -1,7 +1,7 @@
 {
   "name": "Klay",
   "short_name": "Klay",
-  "description": "Get in shape.",
+  "description": "Get in shape. The gym app for people who quit gym apps.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

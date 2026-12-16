@@ -4,6 +4,8 @@
 //   npm run voice                      ElevenLabs, the voice in KLAY_VOICE_ID (or the user's pick)
 //   npm run voice -- --voice=<id>      another ElevenLabs voice
 //   npm run voice -- --model=<id>      another model (eleven_v4 by default)
+//   npm run voice -- --film=<chapter>  one of the first run's chapters (src/chapters.ts):
+//                                      public/voice/<chapter>.mp3, its timings in chapters.json
 //
 // One take, so the lines run into each other as one talk; the timings come back
 // with it (ElevenLabs' with-timestamps), and the film is cut to them.
@@ -12,9 +14,10 @@
 // at the top of the project or in video/.env. Both are ignored by git, so the
 // key never leaves this machine. (The key can't list voices or models.)
 
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SCENES } from "../src/script.ts";
+import { SCENES as FILM } from "../src/script.ts";
+import { CHAPTERS } from "../src/chapters.ts";
 import { silences, snap } from "./snap.mjs";
 
 const OUT = new URL("../public/voice/", import.meta.url).pathname;
@@ -36,6 +39,12 @@ if (!key) throw new Error("No key: put ELEVENLABS_API_KEY=… in .local.env or v
 const voice = args.voice ?? process.env.KLAY_VOICE_ID ?? "jv41DhCf464zw0TI7I1w";
 const model = args.model ?? "eleven_v4";
 
+// The intro film, or one of the first run's chapters.
+const chapter = typeof args.film === "string" ? args.film : null;
+if (chapter && !CHAPTERS[chapter]) throw new Error(`No chapter "${chapter}": ${Object.keys(CHAPTERS).join(", ")}`);
+const SCENES = chapter ? CHAPTERS[chapter] : FILM;
+const name = chapter ?? "film";
+
 // A blank line between lines: a breath.
 const SEP = "\n\n";
 const text = SCENES.map((s) => s.line).join(SEP);
@@ -51,7 +60,7 @@ const { characters, character_start_times_seconds: starts, character_end_times_s
 if (characters.join("") !== text) console.warn("The timings' text differs from the script's; lines are matched by position.");
 
 mkdirSync(OUT, { recursive: true });
-writeFileSync(join(OUT, "film.mp3"), Buffer.from(audio_base64, "base64"));
+writeFileSync(join(OUT, `${name}.mp3`), Buffer.from(audio_base64, "base64"));
 
 // Each line's characters, then its words.
 const lines = {};
@@ -71,10 +80,15 @@ for (const scene of SCENES) {
 }
 
 // Every line's edges in the pauses really heard (see scripts/snap.mjs).
-snap(lines, silences(join(OUT, "film.mp3")));
+snap(lines, silences(join(OUT, `${name}.mp3`)));
 
-writeFileSync(
-  join(OUT, "film.json"),
-  JSON.stringify({ voice: `elevenlabs ${voice} ${model}`, seconds: ends.at(-1), lines }, null, 1) + "\n",
-);
+const take = { voice: `elevenlabs ${voice} ${model}`, seconds: ends.at(-1), lines };
+if (chapter) {
+  // Every chapter's timings in one file, so the film project can tell which are recorded.
+  const file = join(OUT, "chapters.json");
+  const all = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+  writeFileSync(file, JSON.stringify({ ...all, [chapter]: take }, null, 1) + "\n");
+} else {
+  writeFileSync(join(OUT, "film.json"), JSON.stringify(take, null, 1) + "\n");
+}
 console.log(`${ends.at(-1).toFixed(1)} s in all`);

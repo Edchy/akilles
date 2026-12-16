@@ -1114,6 +1114,18 @@ export const toSaved = (state: SessionState): string => {
 };
 
 /**
+ * On the web, ask the browser to keep Klay's storage. Safari can wipe a site's
+ * storage after weeks unused, which would hit exactly the person who comes
+ * back after a break. Asking does not guarantee it, and the phone app has no
+ * `navigator.storage`, so this does nothing there. Never awaited: launch must
+ * not wait on it.
+ */
+const keepStorage = (): void => {
+  const storage = typeof navigator !== "undefined" ? navigator.storage : undefined;
+  storage?.persist?.().catch(() => {});
+};
+
+/**
  * Read the saved training back.
  *
  * Anything unreadable — absent, corrupt, or written by a future version —
@@ -1123,6 +1135,7 @@ export const toSaved = (state: SessionState): string => {
  * is (see `KEPT`): a fresh start must never cost the training behind it.
  */
 export const load = async (profile: Profile = "real"): Promise<SessionState> => {
+  keepStorage();
   try {
     const raw = await AsyncStorage.getItem(KEYS[profile]);
     // Fresh through `resetToDefault`, which also empties the custom lists, so

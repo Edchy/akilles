@@ -1,6 +1,6 @@
 import { ExercisePreview } from "@/components/exercise-preview";
 import { useState, type ReactNode } from "react";
-import { Button, ChoiceRow } from "@/components/buttons";
+import { Button, ChoiceRow, PICTURE_WINDOW } from "@/components/buttons";
 import { Pressable, View } from "react-native";
 
 import { Icon } from "@/components/icon";
@@ -119,26 +119,32 @@ export function AnyExerciseRow({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel="Any exercise: search the whole library"
       onPress={onPress}
+      // A card like the exercises above it, in the page's white: the
+      // magnifier in the window their pictures have. (A dashed box, until
+      // 16 December 2026.)
       style={({ pressed }) => ({
         flexDirection: "row",
-        alignItems: "center",
-        gap: space.m,
+        alignItems: "stretch",
         minHeight: 58,
-        paddingHorizontal: space.l,
-        borderRadius: radii.row,
+        overflow: "hidden",
+        borderRadius: radii.button,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderStyle: "dashed",
-        borderColor: colors.line,
-        opacity: pressed ? dimmed.pressedText : 1,
+        backgroundColor: PICTURE_WHITE,
+        borderWidth: stroke.ink,
+        borderColor: CLAY_LOOK.ink,
+        boxShadow: inkOver(false, pressed),
       })}
     >
-      <Icon name="search" size={18} color={colors.text} />
-      <View style={{ flex: 1, gap: space.xxs, paddingVertical: space.s }}>
-        <Text style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "600" }}>Any exercise…</Text>
-        <Text style={{ color: colors.muted, ...font.small }}>Search the whole library</Text>
+      <View style={{ width: PICTURE_WINDOW, alignItems: "center", justifyContent: "center" }}>
+        <Icon name="search" size={20} color={colors.text} />
       </View>
-      <Icon name="forward" size={16} color={colors.muted} />
+      <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.m, paddingRight: space.l, paddingVertical: space.s }}>
+        <View style={{ flex: 1, gap: space.xxs }}>
+          <Text style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "600" }}>Any exercise</Text>
+          <Text style={{ color: colors.muted, ...font.small }}>Search the whole library</Text>
+        </View>
+        <Icon name="forward" size={18} color={colors.text} />
+      </View>
     </Pressable>
   );
 }
@@ -241,6 +247,7 @@ export function LibraryBrowser({
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   const foundMoves = typed && onMove ? moves.filter((m) => words.every((w) => m.name.toLowerCase().includes(w))) : [];
 
+  const row = TABS.length + blocks.length === 4 ? 4 : 3;
   return (
     <View style={{ gap: space.l, paddingTop: space.s }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 54,
@@ -258,13 +265,14 @@ export function LibraryBrowser({
           then Cardio and Mobility, each a tab with its own list. The tab in use is
           filled with its family's colour; while a search is typed none is,
           since the search looks through them all. */}
+      {/* Four (a swap: no cardio or mobility) sit in one row; six, three to a row. Never one left over on a row of its own. */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
         {TABS.map((t) => (
-          <FamilyButton key={t.value} label={t.label} family={t.value} role="tab" on={!typed && t.value === tab}
+          <FamilyButton key={t.value} label={t.label} family={t.value} role="tab" row={row} on={!typed && t.value === tab}
             onPress={() => { setQuery(""); setTab(t.value); }} />
         ))}
         {blocks.map((b) => (
-          <FamilyButton key={b.id} label={b.label} family={b.family} role="tab" on={!typed && b.id === tab}
+          <FamilyButton key={b.id} label={b.label} family={b.family} role="tab" row={row} on={!typed && b.id === tab}
             onPress={() => { setQuery(""); setTab(b.id); }} />
         ))}
       </View>
@@ -290,9 +298,11 @@ export function LibraryBrowser({
  * One of the library's six buttons, all one size: its family's shape and its
  * name. A tab in use is filled with the family's colour; the rest are plain.
  */
-function FamilyButton({ label, family, on = false, role = "button", onPress }: {
+function FamilyButton({ label, family, on = false, role = "button", row = 3, onPress }: {
   label: string;
   family: Family;
+  /** How many share a row. */
+  row?: number;
   on?: boolean;
   role?: "tab" | "button";
   onPress: () => void;
@@ -306,14 +316,14 @@ function FamilyButton({ label, family, on = false, role = "button", onPress }: {
       aria-selected={role === "tab" ? on : undefined}
       onPress={() => { if (!on) onPress(); }}
       style={({ pressed }) => ({
-        flexBasis: "30%",
+        flexBasis: row === 4 ? "21%" : "30%",
         flexGrow: 1,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: space.s,
+        gap: row === 4 ? space.xs : space.s,
         minHeight: FAMILY_BUTTON,
-        paddingHorizontal: space.s,
+        paddingHorizontal: row === 4 ? space.xs : space.s,
         borderRadius: radii.button,
         borderCurve: "continuous",
         backgroundColor: on ? tone.card : colors.bg,

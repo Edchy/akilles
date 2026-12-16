@@ -71,6 +71,8 @@ export type Scene = {
   shots: Shot[];
   /** How long the picture is up before the line starts, in seconds. */
   lead?: number;
+  /** In a chapter: goes on with the picture the scene before ended on, so nothing goes to paper between them. */
+  holds?: boolean;
 };
 
 /** The clay pictures' own white, the page the film is on; the app's ink (CLAY_LOOK in src/constants/theme.ts). */

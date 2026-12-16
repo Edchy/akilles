@@ -153,5 +153,140 @@
    "the same, in the opposite stride, a little bounce in the step."
   ],
   "props": "a small black clay gym bag"
+ },
+ "ice_slip": {
+  "what": "Moving well, for life: slipping on the ice when you are old and being perfectly fine.",
+  "view": "Seen from the side and a little in front, the figure facing to the right.",
+  "frames": [
+   "caught mid-slip on a patch of ice: both feet flung up in front, the body tipping backwards in the air, arms thrown wide, the mouth a small surprised round 'o', eyes wide. A grey knitted clay scarf round the neck flies up behind.",
+   "sitting on the ice a moment later, completely unhurt: legs out in front, leaning back on one hand, the other hand giving a thumbs-up, laughing with a big open smile, eyes happily closed. The grey scarf back round the neck."
+  ],
+  "props": "a thin flat patch of pale blue-grey clay ice on the ground under the figure, glossy, with two short skid lines; a grey knitted clay scarf. The figure is an old person: a few fine wrinkle lines by the eyes and round white clay eyebrows, otherwise the same figure."
+ },
+ "forest_squat": {
+  "what": "Moving well: being able to squat right down in the forest when nature calls, steady and comfortable, without falling over.",
+  "view": "Seen from the front at three-quarters, so the bush hides everything below the chest.",
+  "frames": [
+   "squatting right down in a deep, steady, comfortable squat behind a round clay bush, only the head, shoulders and knees showing over the leaves, heels down, perfectly balanced; one hand holds up a small white clay roll of toilet paper, the face calm and pleased with itself, a small content smile, eyes looking off to the side as if whistling."
+  ],
+  "props": "a round, leafy green clay bush in front of the figure, two simple clay tree trunks with green tops behind, and a small white clay roll of toilet paper in one hand. A little colour is right here: greens and browns."
+ },
+ "couch_groan": {
+  "what": "Getting up from the sofa at forty with every joint complaining: the thing mobility work is meant to spare you.",
+  "view": "Seen from the side and a little in front, the figure facing to the right.",
+  "frames": [
+   "heaving itself up off the small grey clay sofa, stuck halfway: one hand pressed to the lower back, the other pushing hard on the sofa's arm, knees bent and stiff, back hunched, the face scrunched in a comic groan with the mouth wide open and the eyes squeezed shut."
+  ],
+  "props": "a small simple grey clay sofa, the same one as in the other sofa pictures"
+ },
+ "life_push": {
+  "what": "Pushing, in real life: shoving a sofa across the floor.",
+  "view": "Seen from the side and a little in front, the figure facing to the right.",
+  "frames": [
+   "leaning hard into the back of a small grey clay sofa with both hands flat on it, arms bent, body at a slant, one leg driving back, a small determined face.",
+   "the same, the push finished: both arms now straight, the sofa moved a little further to the right, the body stretched long behind the arms, a pleased small smile. The sofa is the same size."
+  ],
+  "props": "a small simple grey clay sofa, the same one as in the other sofa pictures"
+ },
+ "life_push_up": {
+  "what": "Pushing something up, in real life: putting a box on a high shelf. The shoulders' job.",
+  "view": "Seen from the side and a little in front, the figure facing to the right.",
+  "frames": [
+   "standing in front of a tall plain wooden clay shelf, holding a brown clay cardboard box at chest height with both hands, elbows bent, looking up at the top shelf.",
+   "the same, the box now pressed straight up overhead on both arms and sliding onto the top shelf, up on the toes a little. The shelf stays exactly where it is and the same size."
+  ],
+  "props": "a tall plain wooden clay shelf unit, a little taller than the figure, and one brown clay cardboard box"
+ },
+ "life_push_forward": {
+  "what": "Pushing something forward, in real life: pushing a small car that will not start. The chest's job.",
+  "view": "Seen from the side and a little in front, the figure facing to the right.",
+  "frames": [
+   "behind a small round red clay car, both hands on its back, arms bent, chest close to the car, leaning in, legs staggered, about to push.",
+   "the same, both arms pushed straight out, the car rolled a little forward to the right, the body leaning long behind it, a small smile. The car is the same size."
+  ],
+  "props": "a small, round, toy-like red clay car seen from the side, its back end towards the figure"
+ },
+ "life_squat": {
+  "what": "Squatting, in real life: getting down low to say hello to a cat, and standing back up.",
+  "view": "Seen from the side and a little in front, the figure facing to the right.",
+  "frames": [
+   "standing tall and relaxed, looking down with a smile at a small clay cat sitting on the floor in front of it.",
+   "the same, squatted right down: hips low, heels on the floor, back upright, knees wide, one hand stroking the cat's head. The cat stays exactly where it is and the same size."
+  ],
+  "props": "one small, round grey clay cat sitting on the floor, looking up"
+ },
+ "life_fence": {
+  "what": "Pulling yourself up, in real life: climbing over a high wooden fence. The back and the biceps.",
+  "view": "Seen from behind at three-quarters, so the figure's back and the fence face the camera.",
+  "frames": [
+   "hanging from the top edge of a tall plain wooden clay fence by both hands, arms straight, body long against the planks, feet off the ground.",
+   "the same, pulled right up: elbows bent and out, head and shoulders above the top of the fence, looking over it, the back muscles showing, feet still hanging. The fence stays exactly where it is and the same size, and the hands stay where they were."
+  ],
+  "props": "a tall plain fence of upright wooden clay planks, about one and a half times the figure's height and wider than the figure, standing on the ground"
+ },
+ "life_hinge": {
+  "what": "Hinging, in real life: picking two heavy shopping bags up off the floor the right way, bending at the hips.",
+  "view": "Seen exactly from the side, the figure facing to the right.",
+  "frames": [
+   "bent forward at the hips to pick up two full shopping bags standing on the floor either side of the feet: the bottom pushed far back, the back long and flat like a tabletop tilted forward, the chest proud, the knees clearly bent and soft, the shins nearly upright, arms hanging straight down with a hand on each bag's handles, looking at the floor a little ahead. This is a correct, strong hip hinge, like the bottom of a deadlift, never a rounded back or locked straight legs.",
+   "the same, standing up tall holding a bag in each hand at the sides, arms straight, hips forward, shoulders back, a small smile. The figure's feet stay exactly where they were, and the figure and bags are the same size."
+  ],
+  "props": "two brown clay paper shopping bags with handles, full, a green leafy top and a loaf showing"
+ },
+ "life_door": {
+  "what": "Pulling, in real life: hauling open a big, heavy door.",
+  "view": "Seen from the side and a little in front, the figure on the left facing right towards the door.",
+  "frames": [
+   "standing in front of a big closed wooden clay door in its frame, both hands gripping its long vertical handle, arms stretched out straight, leaning the whole body back away from the door with the feet planted, about to pull, a small determined face.",
+   "the same, the pull done: both elbows bent right back beside the ribs, the hands and the handle drawn in close to the chest, the body upright, and the door swung a little open towards the figure. The door frame stays exactly where it is and the same size, and the feet stay where they were."
+  ],
+  "props": "one big, heavy, plain wooden clay door, taller than the figure, standing in a simple wooden door frame, with one long vertical grey handle at chest height on the side nearest the figure"
+ },
+ "life_crate": {
+  "what": "Pulling, in real life: hauling a heavy crate towards you on a rope, hand over hand.",
+  "view": "Seen exactly from the side, the figure on the left facing right towards the crate.",
+  "frames": [
+   "hauling on a thick rope the way people really do, hand over hand: the body side-on and leaning back, feet planted wide one in front of the other, the front hand reaching far forward along the rope with the arm straight, the rear hand gripping the rope a forearm's length behind it near the hip. The rope runs straight and tight from the hands to a big wooden clay crate on the floor far to the right. Behind the rear hand the rest of the rope carries on: it drops to the floor and lies in a short loose tail behind the figure's back foot.",
+   "the same a few pulls later: the same hand-over-hand grip, but now the rear elbow is drawn right back past the ribs with that hand at the hip, and the front hand grips the rope just in front of the chest. The crate has been dragged much closer, so the tight part of the rope between hands and crate is short. All the rope that was pulled in is still there: it runs back from the rear hand, drops to the floor and lies in a clear loose pile of three or four coils behind the figure's back foot. The same total length of rope as before; none of it has vanished. The figure's feet stay exactly where they were and the crate is the same size."
+  ],
+  "props": "one big, heavy, plain wooden clay crate, about waist high, and one long thick beige clay rope tied round it"
+ },
+ "gym_door": {
+  "what": "Going to the gym every day, whatever the mood: the same door, day after day.",
+  "view": "Seen at three-quarters from behind the figure's left shoulder: the figure on the left walks away to the right towards a gym wall that stands on the right of the picture, turned so that the door in it faces the figure and is seen at an angle by the camera, as a real door in a real wall is seen by someone walking up to it.",
+  "frames": [
+   "walking briskly towards the gym door a couple of steps away, mid-stride, standing tall, a small black clay gym bag over one shoulder, the face turned enough to show a keen happy smile.",
+   "the same, but a tired day: the same stride towards the door, shoulders slumped, head hanging a little, eyes half shut, a flat tired mouth, the gym bag hanging low from one hand. The wall and door stay exactly where they are and the same size.",
+   "the same, but a rainy day: the same stride towards the door, hunched under the rain, holding the gym bag over the head as a roof, a grumpy small mouth, a few blue clay raindrops falling around and a small puddle underfoot. The wall and door stay exactly where they are and the same size.",
+   "the same tired figure, now going in. The door has swung open outwards, towards the figure, the way a real door does: it turns on its left edge, which stays attached to the left side of the door frame exactly where the hinges were when it was shut, and its right edge, the one with the lever handle, has swung out away from the wall. The open door is one flat slab with its window and its handle and nothing else on it: no hinges, brackets or metal plates anywhere on the door's faces or on its free edge. Through the doorway the inside is seen, a warm lit room with a glimpse of a dumbbell rack, not empty white space. The figure is stepping over the threshold, half through the doorway, one hand resting on the open door's handle edge, the gym bag in the other, walking upright and naturally, with a small brave smile. The wall, the door frame and the sign stay exactly where they are and the same size."
+  ],
+  "props": "a solid section of building wall made of pale grey clay, thick like a real wall, taller than the figure and wide enough that nothing shows behind it, with one ordinary door set into it: a wooden clay door with a small window and a lever handle, hinged in a proper frame; above the door a small clay sign showing only a little dumbbell shape, no letters. And a small black clay gym bag."
+ },
+ "heavy_light": {
+  "what": "Two ways to lift: heaving a weight that is far too heavy with bad form, beside lowering a light one slowly and in control.",
+  "view": "Seen from the front at three-quarters, the two figures side by side with clear space between them.",
+  "frames": [
+   "Two of the same figure side by side. The one on the left is heaving a huge, far too heavy clay dumbbell up in a one-arm curl: leaning right back, back arched, the whole body swinging, knees buckling, face scrunched and straining with gritted teeth. The one on the right stands tall and calm with a small, light clay dumbbell held halfway through a one-arm curl, elbow tucked at the side, looking down at the working arm with a small concentrated smile."
+  ],
+  "props": "one comically huge dark grey clay dumbbell and one small one"
+ },
+ "slow_curl": {
+  "what": "One light dumbbell, curled slowly and in complete control: the whole attention on the one working arm.",
+  "view": "Seen from the front at three-quarters, the figure standing and turned a little to the right, whole body in frame.",
+  "frames": [
+   "standing tall and relaxed, feet hip-width, one arm hanging straight down at the side holding a small, light clay dumbbell, the other hand resting on the hip, looking down at the working arm with a calm, concentrated small smile.",
+   "the same, the dumbbell curled halfway up and held there: the forearm level with the floor, the elbow tucked still at the side, the upper arm not moving, the eyes on the working arm. The feet and body stay exactly where they were.",
+   "the same, the dumbbell curled all the way up to the shoulder, the elbow still tucked at the side, the biceps a little rounded, the eyes on the working arm. The feet and body stay exactly where they were.",
+   "the same halfway position as a held pause, but now it is clearly hard work: the forearm level with the floor, one small blue clay bead of sweat on the forehead, the mouth pressed in a small line of effort, the eyes fixed on the working arm. The feet and body stay exactly where they were."
+  ],
+  "props": "one small, light dark grey clay dumbbell"
+ },
+ "sick_bed": {
+  "what": "A day when you really cannot go to the gym: ill in bed, and that is fine.",
+  "view": "Seen from the side and a little in front and above.",
+  "frames": [
+   "lying in a small simple clay bed, tucked up to the chin under a thick soft blanket, the head on a big pillow, a clay thermometer sticking out of the mouth, the cheeks a little red, the eyes tired but calm; on a small bedside table a cup of tea with a wisp of steam and a box of tissues."
+  ],
+  "props": "a small simple wooden clay bed with a pale blue blanket and a white pillow, a small bedside table, a mug of tea, a tissue box"
  }
 }

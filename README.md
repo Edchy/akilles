@@ -1,5 +1,8 @@
 # Klay
 
+**Klay. Get in shape.** The gym app for people who quit gym apps. No plan
+to make. No days to make up.
+
 A workout app with one job: open it and know exactly what to do.
 
 No planning, no picking, no thinking. One exercise on screen at a time with the

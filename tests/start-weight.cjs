@@ -251,3 +251,29 @@ test("the first time on a lift, Klay asks after each set and moves the weight fo
   for (let i = 1; i < other.active.items[at].logged.length; i++) other = store.tapSet(other, i);
   assert.equal(store.asksFeel(other), true);
 });
+
+test("from the card: a swap from now on changes the plan too, and Remove takes the lift out of both", () => {
+  let s = store.buildWorkout(store.resetToDefault(), Date.now());
+  const at = s.active.items.findIndex((i) => store.isLift(i));
+  s = { ...s, active: { ...s.active, cursor: at } };
+  const item = s.active.items[at];
+  const workoutId = s.active.workoutId;
+  const other = store.swapAnywhere(s).find((e) => e.id !== item.exerciseId && !store.currentTaken(s).has(e.id) && !e.restricted);
+  // For today only: the plan keeps its exercise.
+  const today = store.swapForSession(s, other.id);
+  assert.equal(today.active.items[at].exerciseId, other.id);
+  assert.equal(store.buildWorkout({ ...today, active: null }, Date.now()).active.items.find((i) => i.id === item.id).exerciseId, item.exerciseId);
+  // From now on: the next run of the workout has it too.
+  const good = store.swapForGood(s, other.id);
+  assert.equal(good.active.items[at].exerciseId, other.id);
+  assert.equal(store.buildWorkout({ ...good, active: null }, Date.now()).active.items.find((i) => i.id === item.id).exerciseId, other.id);
+  // Remove: gone from today and from the plan; not once a set is in.
+  assert.equal(store.canRemoveHere(s), true);
+  const gone = store.removeForGood(s);
+  assert.equal(gone.active.items.length, s.active.items.length - 1);
+  assert.ok(!gone.active.items.some((i) => i.id === item.id));
+  assert.ok(!gone.workouts.find((w) => w.id === workoutId).exercises.some((e) => e.id === item.id));
+  const begun = store.tapSet(s, 0, "main");
+  assert.equal(store.canRemoveHere(begun), false);
+  assert.equal(store.removeForGood(begun), begun);
+});

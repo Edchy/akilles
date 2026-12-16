@@ -4,7 +4,8 @@ import { Pressable, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { ladderNote } from "@/data/chains";
+import { chainFor, ladderNote } from "@/data/chains";
+import { LevelsMark } from "@/components/levels-mark";
 import { useColors } from "@/components/field";
 import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, inkOver, lookNow, PICTURE_WHITE, radii, space, stroke, touch, type Palette } from "@/constants/theme";
 import type { Family } from "@/data/families";
@@ -381,7 +382,9 @@ export function UndoLine({ text, onUndo }: { text: string; onUndo: () => void })
  * "Already in". Otherwise the end says what a tap does: + adds, ⇄ swaps.
  */
 /** The picture at the start of an exercise's row: about the row's own height. */
-const ROW_PICTURE = 48;
+export const ROW_PICTURE = 48;
+/** The white window a row's picture sits in, at the start of its card. */
+export const PICTURE_WINDOW = 64;
 
 export function ChoiceRow({
   label,
@@ -414,14 +417,76 @@ export function ChoiceRow({
   accessibilityLabel?: string;
   onPress: () => void;
 }) {
-  // A row with a picture is the picture's own white, so the picture has no
-  // edge in it; the sheet behind is a shade darker (see `PICTURE_LIST`).
+  // A row with a picture is a card of its own, in its family's clay: orange
+  // for a push, blue for a pull, so what matches the one you are on is seen
+  // at a glance. Its picture has a window of the pictures' white at the
+  // card's start. The one in use now is said by its weight and the word
+  // "Now", never a second outline. See the early return below.
   const tone = picture ? { card: PICTURE_WHITE, ink: CLAY_LOOK.ink } : family ? CLAY_TONE[family] : { card: colors.surface, ink: colors.text };
   const inked = !!(family || picture);
   // A ladder's goal says it is a ladder, wherever it is offered.
   const note = detail ?? (picture ? ladderNote(picture) : undefined);
   const picked = !!current || !!selected;
   const blocked = !!taken && !current;
+  if (picture) {
+    const clay = family ? CLAY_TONE[family] : { card: PICTURE_WHITE, ink: CLAY_LOOK.ink };
+    // A ladder is known by its sign, the climbing bars, and how many levels.
+    const ladder = chainFor(picture);
+    return (
+      <Pressable
+        accessibilityRole={selected === undefined ? "button" : selectionMode === "single" ? "radio" : "checkbox"}
+        accessibilityLabel={accessibilityLabel ?? (blocked ? `${label}, already in this workout` : current ? `${label}, the one now` : selected ? `${label}, selected` : ladder ? `${label}, ${ladder.steps.length} levels` : label)}
+        {...(selected === undefined ? selectedButton(picked) : { "aria-checked": selected })}
+        aria-disabled={blocked}
+        disabled={blocked}
+        onPress={onPress}
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "stretch",
+          minHeight: touch.row,
+          overflow: "hidden",
+          borderRadius: radii.button,
+          borderCurve: "continuous",
+          backgroundColor: clay.card,
+          borderWidth: stroke.ink,
+          borderColor: CLAY_LOOK.ink,
+          boxShadow: inkOver(false, pressed),
+          opacity: blocked ? dimmed.disabled : 1,
+        })}
+      >
+        <View aria-hidden style={{ width: PICTURE_WINDOW, alignItems: "center", justifyContent: "center", backgroundColor: PICTURE_WHITE, borderRightWidth: stroke.ink, borderRightColor: CLAY_LOOK.ink }}>
+          <Illustration id={picture} compact style={{ width: ROW_PICTURE, height: ROW_PICTURE }} />
+        </View>
+        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s }}>
+          <View style={{ flex: 1, gap: space.xs }}>
+            <Text variant="body" style={{ color: clay.ink, fontWeight: picked ? "800" : "600" }}>
+              {label}
+            </Text>
+            {ladder ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+                <LevelsMark count={ladder.steps.length} color={clay.ink} size={12} />
+                <Text ui variant="caption" style={{ color: clay.ink }}>{`${ladder.steps.length} levels`}</Text>
+              </View>
+            ) : detail ? (
+              <Text ui variant="caption" style={{ color: clay.ink }}>{detail}</Text>
+            ) : null}
+          </View>
+          {current ? (
+            <Text ui variant="small" style={{ color: clay.ink, fontWeight: "800" }}>Now</Text>
+          ) : selected ? (
+            <Icon name="check" size={18} color={clay.ink} />
+          ) : blocked ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+              <Icon name="check" size={16} color={clay.ink} />
+              <Text ui variant="caption" style={{ color: clay.ink }}>Already in</Text>
+            </View>
+          ) : action ? (
+            <Icon name={action} size={18} color={clay.ink} />
+          ) : null}
+        </View>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       accessibilityRole={selected === undefined ? "button" : selectionMode === "single" ? "radio" : "checkbox"}

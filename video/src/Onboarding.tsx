@@ -16,7 +16,9 @@ import {
 } from "remotion";
 
 import CLIP_FRAMES from "../public/app/frames.json";
+import chapterVoices from "../public/voice/chapters.json";
 import film from "../public/voice/film.json";
+import { CHAPTERS, type ChapterId } from "./chapters";
 import {
   CREAM,
   INK,
@@ -42,6 +44,8 @@ const TAIL = 0.6;
 const HOLD = 1.8;
 /** Scenes dissolve into each other over this many frames. */
 const BLEND = 8;
+/** In a chapter, a scene goes to paper and the next comes up, each over this many frames. */
+const DIP = 5;
 
 /** The picture fills the frame above the words; the words sit low, under it. */
 const STAGE_H = 1600;
@@ -59,28 +63,59 @@ const DISPLAY = RUBIK;
 const ROUNDED = RUBIK;
 
 type Line = { start: number; end: number; words: { word: string; start: number; end: number }[] };
-const lineOf = (id: string) => (film.lines as Record<string, Line>)[id];
 
 // ---- the timeline: built from the voice's own timings ----
 
-type Timed = { scene: Scene; line: Line; start: number; lead: number; length: number };
+type Timed = { scene: Scene; line: Line; start: number; lead: number; length: number; /** The take its line is in. */ voice: string; /** Goes to paper and comes back between scenes, instead of dissolving. */ dip: boolean; /** Comes in, and goes out, without going to paper: the same picture carries on (`holds`). */ joined: [boolean, boolean] };
 
-const TIMELINE: Timed[] = (() => {
+/** A film's scenes laid end to end by its take's timings; the last holds `hold` seconds. */
+const timelineOf = (scenes: Scene[], lines: Record<string, Line>, voice: string, hold: number, dip = false): Timed[] => {
   let at = 0;
-  return SCENES.map((scene, i) => {
-    const line = lineOf(scene.id);
+  return scenes.map((scene, i) => {
+    const line = lines[scene.id];
+    if (!line) throw new Error(`No line "${scene.id}" in ${voice}: record it again`);
     const lead = scene.lead ?? LEAD;
-    const last = i === SCENES.length - 1;
-    const length = lead + (line.end - line.start) + (last ? HOLD : TAIL);
-    const timed = { scene, line, start: at, lead, length };
-    at += length - BLEND / FPS;
+    const last = i === scenes.length - 1;
+    const length = lead + (line.end - line.start) + (last ? hold : TAIL);
+    const joined: [boolean, boolean] = [!!scene.holds, !!scenes[i + 1]?.holds];
+    const timed = { scene, line, start: at, lead, length, voice, dip, joined };
+    // A dissolve overlaps the two scenes; a dip lets one go before the next comes.
+    at += dip ? length : length - BLEND / FPS;
     return timed;
   });
-})();
+};
 
-export const filmFrames = () => {
-  const last = TIMELINE[TIMELINE.length - 1];
+const TIMELINE: Timed[] = timelineOf(SCENES, film.lines as Record<string, Line>, "voice/film.mp3", HOLD);
+
+const framesOf = (timeline: Timed[]) => {
+  const last = timeline[timeline.length - 1];
   return Math.ceil((last.start + last.length) * FPS);
+};
+export const filmFrames = () => framesOf(TIMELINE);
+
+/**
+ * The first run's chapters (src/chapters.ts): each its own short film, the
+ * same clay pictures, captions and voice as the intro, with no music. One
+ * take a chapter (`npm run voice -- --film=<id>`), its timings in
+ * public/voice/chapters.json; a chapter not recorded yet has no film.
+ */
+const CHAPTER_HOLD = 0.9;
+const CHAPTER_VOICES = chapterVoices as Record<string, { lines: Record<string, Line> } | undefined>;
+export const recordedChapters = (): ChapterId[] => (Object.keys(CHAPTERS) as ChapterId[]).filter((id) => CHAPTER_VOICES[id]);
+const chapterTimeline = (id: ChapterId) => timelineOf(CHAPTERS[id], CHAPTER_VOICES[id]!.lines, `voice/${id}.mp3`, CHAPTER_HOLD, true);
+export const chapterFrames = (id: ChapterId) => framesOf(chapterTimeline(id));
+
+export const Chapter = ({ id }: { id: ChapterId }) => {
+  useFonts();
+  return (
+    <AbsoluteFill style={{ backgroundColor: PAPER }}>
+      {chapterTimeline(id).map((t) => (
+        <Sequence key={t.scene.id} from={sec(t.start)} durationInFrames={sec(t.length)} name={t.scene.id}>
+          <SceneView t={t} />
+        </Sequence>
+      ))}
+    </AbsoluteFill>
+  );
 };
 
 const sec = (s: number) => Math.round(s * FPS);
@@ -127,7 +162,12 @@ export const Onboarding = () => {
 
 function SceneView({ t }: { t: Timed }) {
   const frame = useCurrentFrame();
-  const fadeIn = interpolate(frame, [0, BLEND], [0, 1], clamp);
+  // A chapter's scenes are different pictures of the same figure: dissolved,
+  // the two show through each other for a moment (a bench press over a row).
+  // So each goes to paper and the next comes up from it.
+  const up = t.dip && t.joined[0] ? 1 : interpolate(frame, [0, t.dip ? DIP : BLEND], [0, 1], clamp);
+  const down = t.dip && !t.joined[1] ? interpolate(frame, [sec(t.length) - DIP, sec(t.length)], [1, 0], clamp) : 1;
+  const fadeIn = up * down;
   const s = frame / FPS;
   const shots = t.scene.shots;
   // Which shot is up: the last one whose cue has come.
@@ -138,7 +178,7 @@ function SceneView({ t }: { t: Timed }) {
     <AbsoluteFill style={{ opacity: fadeIn, backgroundColor: PAPER }}>
       <Sequence from={sec(t.lead)} name="voice">
         <Audio
-          src={staticFile("voice/film.mp3")}
+          src={staticFile(t.voice)}
           startFrom={Math.max(0, sec(t.line.start - 0.04))}
           // The line's edges sit in the pauses heard in the take (scripts/snap.mjs);
           // a breath more, never into the next line.
@@ -214,7 +254,10 @@ function ClayView({ shot, t, span, offset }: { shot: ClayShot; t: Timed; span: n
   const [z0, z1] = shot.zoom ?? [1, 1.06];
   const zoom = interpolate(s, [0, span], [z0, z1], { ...clamp, easing: Easing.inOut(Easing.sin) });
   const [fx, fy] = shot.focus ?? [0.5, 0.5];
-  const b = boil(frame);
+  // The intro film's pictures tremble a little, like a stop-motion set. A
+  // chapter's hold still: there the figure is smaller in frame and explaining
+  // something, and the tremble read as a fault.
+  const b = t.dip ? { x: 0, y: 0, rot: 0 } : boil(frame);
   const run = shot.travel ? shot.travel * (s - span / 2) : 0;
   const hop = shot.hop && shot.cycle ? -Math.abs(Math.sin((Math.PI * s) / shot.cycle)) * 22 : 0;
   const picture = (n: number, opacity: number) => (
@@ -287,7 +330,6 @@ function Screen({ opens, children }: { opens?: boolean; children: ReactNode }) {
           borderRadius: 18 + (SCREEN.radius - 18) * g,
           backgroundColor: "#EEF0F4",
           border: `6px solid ${INK}`,
-          boxShadow: "0 40px 80px rgba(28, 29, 38, 0.18)",
           overflow: "hidden",
         }}
       >
@@ -453,7 +495,8 @@ function Caption({ t }: { t: Timed }) {
         textAlign: "center",
         fontFamily: ROUNDED,
         fontWeight: 500,
-        fontSize: 50,
+        // A very long line is set a little smaller, so it ends above the frame's edge (four lines, not five).
+        fontSize: t.scene.line.length > 135 ? 43 : 50,
         lineHeight: 1.35,
         textWrap: "balance",
         color: INK,

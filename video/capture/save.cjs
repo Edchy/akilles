@@ -37,7 +37,7 @@ s = {
   ...s,
   introSeen: Date.now(),
   onboarded: true,
-  tipsSeen: ["begin", "clean", "short", "warmup", "library", "plan", "swipe", "swipe:once", "overview", "menu", "rows"],
+  tipsSeen: ["begin", "clean", "short", "warmup", "library", "plan", "swipe", "swipe:once", "overview", "menu", "rows", "circles", "routine"],
   hidden: s.hidden.filter((h) => h !== "machine_shoulder"),
   choices: { ...s.choices, "push/Vertical press": "machine_shoulder" },
   steps: { ...(s.steps ?? {}), push_up: 3 },
@@ -51,6 +51,7 @@ if (process.argv[2] === "active" || process.argv[2] === "machine") {
     s = store.tapSet(store.tapSet(s, 0, "main"), 0, "main");
     s = store.tapSet(store.tapSet(s, 1, "main"), 2, "main");
   }
-  s = { ...s, active: { ...s.active, cursor: s.active.items.findIndex((i) => i.exerciseId === on) } };
+  // Nothing asks how the first set felt: the weights count as found.
+  s = { ...s, active: { ...s.active, cursor: s.active.items.findIndex((i) => i.exerciseId === on), items: s.active.items.map((i) => ({ ...i, feelFound: true })) } };
 }
 process.stdout.write(storage.toSaved(s));

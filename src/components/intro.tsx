@@ -96,8 +96,8 @@ const FILM = require("../../assets/video/intro.mp4");
  * The film, playing as soon as it shows, on the page's own white so it reads
  * as part of the page. A tap pauses or plays; once it has run, "Watch again".
  */
-export function IntroFilm() {
-  const player = useVideoPlayer(FILM, (p) => {
+export function IntroFilm({ source = FILM }: { /** Another film to play the same way: one of the first run's. */ source?: number }) {
+  const player = useVideoPlayer(source, (p) => {
     p.loop = false;
     p.play();
   });

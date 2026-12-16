@@ -44,10 +44,10 @@ const CLIPS = {
     before: [["tap", 259, 697, 2500]], // Continue
     steps: [
       ["wait", 1200],
-      ["tap", 98, 501, 1600],
-      ["tap", 98, 501, 1600],
-      ["tap", 196, 501, 1600],
-      ["tap", 294, 501, 3000],
+      ["tap", 78, 406, 1600],
+      ["tap", 78, 406, 1600],
+      ["tap", 196, 406, 1600],
+      ["tap", 313, 406, 3000],
       ["swipe", 340, 700, 40, 690, 2200],
       ["swipe", 340, 700, 40, 690, 2200],
       ["swipe", 40, 700, 340, 690, 2200],
@@ -88,7 +88,7 @@ try {
   rmSync(profile, { recursive: true, force: true });
 }
 
-async function record(name, { save, before, steps }) {
+async function record(name, { save, before, steps, path = "" }) {
   const saved = spawnSync("node", [join(HERE, "capture/save.cjs"), ...(save ? [save] : [])], { encoding: "utf8" });
   if (saved.status !== 0) throw new Error(saved.stderr);
 
@@ -151,7 +151,7 @@ async function record(name, { save, before, steps }) {
   await send("Page.addScriptToEvaluateOnNewDocument", {
     source: `localStorage.clear(); localStorage.setItem("achilles/state", ${JSON.stringify(saved.stdout)});`,
   });
-  await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/` });
+  await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/${path}` });
   await sleep(4000);
   for (const step of before) await run(step);
 

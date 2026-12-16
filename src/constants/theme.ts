@@ -175,11 +175,11 @@ export const CLAY_CARD = { top: "#F9F9F7", foot: "#E3E0D8" };
 export const PICTURE_WHITE = "#FAFAF8";
 
 /**
- * Behind a list of rows with pictures (Swap for today, Add exercise, Replace):
- * a shade darker than the rows, which are the pictures' own white. Read as it
- * draws, so it follows the look.
+ * Behind a list of rows with pictures (Swap, Add exercise, Replace): the
+ * pictures' own white, so a picture has no edge and the rows need no boxes.
+ * (A shade darker, until 16 December 2026: the grey page read as dirty.)
  */
-export const pictureList = (): string => colors.raised;
+export const pictureList = (): string => PICTURE_WHITE;
 
 /** A family's row or card: its clay, and the ink. */
 export const cardOf = (family: Family): { bg: string; ink: string } => ({ bg: CLAY_TONE[family].card, ink: CLAY_TONE[family].ink });

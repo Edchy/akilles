@@ -482,7 +482,7 @@ Never say "lift less" to anyone. It sounds like training fewer days. Only the we
 
 ### Brand
 
-- **Name:** Klay. **Line:** "Klay. Get in shape."
+- **Name:** Klay. **Line:** "Klay. Get in shape." Then "The gym app for people who quit gym apps." and "No plan to make. No days to make up." (see PRODUCT.md, Brand Commitments).
 - **The K:** a single letter K modelled in dark clay, on the pictures' white (`assets/icon.png`).
   - It is the app icon, the splash, and the end of the film.
   - Show it on white or putty, never on a family colour.

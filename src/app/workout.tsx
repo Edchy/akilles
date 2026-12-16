@@ -1,6 +1,6 @@
 import { Redirect, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Button, ChoiceRow } from "@/components/buttons";
+import { Button, ChoiceRow, ConfirmStep } from "@/components/buttons";
 import { SetCircle } from "@/components/set-circle";
 import {
   memo,
@@ -80,6 +80,7 @@ import { fullName } from "@/lib/exercise-name";
 import { ClayGround } from "@/components/clay-ground";
 import { EdgeFade } from "@/components/edge-fade";
 import { ExercisePreview } from "@/components/exercise-preview";
+import { LevelsMark } from "@/components/levels-mark";
 import { Fit, useFitPlace } from "@/components/fit";
 import { FitText, WholeText } from "@/components/fit-text";
 import { byId, inSentence, type Exercise } from "@/data/exercises";
@@ -122,6 +123,7 @@ import {
   currentPool,
   currentPrescription,
   currentTaken,
+  canRemoveHere,
   currentWarmup,
   currentWorkout,
   workoutFamily,
@@ -150,6 +152,7 @@ import {
   nudgeWeight,
   partnerPrescription,
   removeSuperset,
+  removeForGood,
   swapAnywhere,
   atGym,
   skipSet,
@@ -165,6 +168,7 @@ import {
   startClock,
   setScore,
   swapConditioning,
+  swapForGood,
   swapForSession,
   tapSet,
   nextItemName,
@@ -273,10 +277,19 @@ function StepLine({ chain, at, owned, up, onAll, onStep }: {
   );
   return (
     <View style={{ marginTop: space.s, alignItems: "center", gap: space.s }}>
-      <Pressable accessibilityRole="button" accessibilityHint="Shows every step." onPress={onAll} hitSlop={8}>
-        <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, fontSize: font.body.fontSize }}>
-          {up ? "New step: you owned the last one. " : offer ? "You own this step. " : ""}
-          {chain.name}, step {at + 1} of {chain.steps.length}
+      {/* The ladder's sign, as in every list it is offered in (see `LevelsMark`): the bars filled up to your level. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${up ? "New level: you owned the last one. " : offer ? "You own this level. " : ""}${chain.name}, level ${at + 1} of ${chain.steps.length}`}
+        accessibilityHint="Shows every level."
+        onPress={onAll}
+        hitSlop={8}
+        style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s }}
+      >
+        <LevelsMark count={chain.steps.length} at={at} color={colors.text} size={16} />
+        <Text style={{ flexShrink: 1, textAlign: "center", color: colors.text, fontFamily: fonts.medium, fontSize: font.body.fontSize }}>
+          {up ? "New level: you owned the last one. " : offer ? "You own this level. " : ""}
+          {chain.name}, level {at + 1} of {chain.steps.length}
         </Text>
       </Pressable>
       <View style={{ flexDirection: "row", gap: space.m }}>
@@ -590,7 +603,6 @@ function Deck() {
     // The first lift done one side at a time, before its first set: a
     // circle is both sides. A hold's clock says its sides itself.
     titled && !!sided?.sides && !sided.timed && !onCard.logged.some((r) => r !== null) && "sides",
-    titled && currentWarmup(state).length > 0 && !onCard.logged.some((r) => r !== null) && "warmup",
     // The finger shows the swipe once a card is done, when moving on is
     // what comes next — never first thing, where it reads as "throw this away".
     cardDone && "swipe",
@@ -1168,15 +1180,19 @@ function DeckTrack() {
   return (
     <View
       aria-hidden
-      style={{ height: ring, marginTop: space.xs, marginHorizontal: -space.xs }}
+      // The first and last marks sit on the same edges as the name above
+      // them and the arrow at its end: a cell is as wide as the ring, so the
+      // row is pulled out by what a plain mark has spare in it.
+      style={{ height: ring, marginTop: space.xs, marginHorizontal: -(ring - mark) / 2 }}
     >
+      <View style={{ position: "absolute", top: 0, bottom: 0, left: ring / 2, right: ring / 2 }}>
       {/* The thread, from the first mark's centre to the last's. */}
       <View
         style={{
           position: "absolute",
           top: ring / 2 - 1.5,
-          left: `${50 / count}%`,
-          right: `${50 / count}%`,
+          left: 0,
+          right: 0,
           height: 3,
           borderRadius: radii.pill,
           backgroundColor: colors.line,
@@ -1188,15 +1204,16 @@ function DeckTrack() {
           style={{
             position: "absolute",
             top: ring / 2 - 1.5,
-            left: `${50 / count}%`,
-            width: `${(100 * here) / count}%`,
+            left: 0,
+            width: `${(100 * here) / Math.max(1, count - 1)}%`,
             height: 3,
             borderRadius: radii.pill,
             backgroundColor: colors.text,
           }}
         />
       ) : null}
-      <View style={{ flexDirection: "row" }}>
+      </View>
+      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         {visible.map((it, offset) => {
           const i = start + offset;
           const done = cardMark(state, i) === "done";
@@ -1205,7 +1222,7 @@ function DeckTrack() {
           const d = current ? TRACK.here : mark;
           const dot = <TrackDot size={d} color={color} done={done} />;
           return (
-            <View key={i} style={{ flex: 1, alignItems: "center", height: ring, justifyContent: "center" }}>
+            <View key={i} style={{ width: ring, alignItems: "center", height: ring, justifyContent: "center" }}>
               {current && progress !== null ? (
                 // A routine: the ring round it fills as you go through it.
                 <View style={{ width: ring, height: ring, alignItems: "center", justifyContent: "center" }}>
@@ -1358,7 +1375,7 @@ function WorkoutCard({
         onPress={onToggle}
         onLayout={(e) => onShut(e.nativeEvent.layout.height)}
         // Kept close, so the cards under it have the room.
-        style={({ pressed }) => ({ gap: space.xs, paddingTop: space.m, paddingBottom: space.l, paddingHorizontal: space.l, opacity: pressed ? dimmed.pressed : 1 })}
+        style={({ pressed }) => ({ gap: space.xs, paddingTop: space.l, paddingBottom: space.l, paddingHorizontal: space.l, opacity: pressed ? dimmed.pressed : 1 })}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 30 }}>
           <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
@@ -1514,6 +1531,7 @@ function StepBody() {
   const onTop = useCardActive();
   const [swapping, setSwapping] = useState(false);
   const [anywhere, setAnywhere] = useState(false);
+  const [removing, setRemoving] = useState(false);
   // An exercise looked at in the swap sheet before it is swapped in.
   const [peek, setPeek] = useState<string | null>(null);
   const [guiding, setGuiding] = useState(false);
@@ -1661,11 +1679,6 @@ function StepBody() {
     />
   );
 
-  // The ramp up to the working weight: a reminder under the name, its
-  // numbers a tap away (see `WarmupSheet`), so the card stays clear. Gone
-  // once the first working set is in: it has done its job.
-  const rampLine = !tray && warmup.length > 0 && !item.logged.some((r) => r !== null) ? "Warm up first" : "";
-
   // Moving on is always your call — a swipe — so filling the last circle
   // changes nothing but the line at the foot of the card, and a rep or a
   // weight can still be fixed before you go.
@@ -1705,24 +1718,31 @@ function StepBody() {
   };
   const tools: Tool[] = [
     { icon: "info", label: "How to do it", onPress: () => setGuiding(true) },
-    canSwap ? { icon: "swap", label: "Swap for today", onPress: () => setSwapping(true) } : null,
+    // The lighter rounds before the first set. Until 16 December 2026 the
+    // card said "Warm up first · How?" under the name; now nothing is said,
+    // and the rounds wait here.
+    warmup.length > 0 && !item.logged.some((r) => r !== null) ? { icon: "stretch", label: "Warm-up sets", onPress: () => setWarming(true) } : null,
+    // Swap asks, once the exercise is picked, whether it is for today or from now on.
+    canSwap ? { icon: "swap", label: "Swap", onPress: () => setSwapping(true) } : null,
     step ? { icon: "plan", label: "All steps", onPress: () => setStepsOpen(true) } : null,
     !myNote ? {
       icon: "note",
       label: "Add a note",
       onPress: () => setNoting(p.exercise.id),
     } : null,
+    // Out of this workout for good, from the card: asked once more first.
+    canRemoveHere(state) ? { icon: "minus", label: "Remove", onPress: () => setRemoving(true) } : null,
   ].filter((t): t is Tool => t !== null);
 
   // Before it is measured, a fair guess at what sits under the name.
-  const under = underName ?? (note ? 28 : 0) + (myNote ? 39 : 0) + (rampLine ? 26 : 0) + (step ? 76 : 0);
+  const under = underName ?? (note ? 28 : 0) + (myNote ? 39 : 0) + (step ? 76 : 0);
   // When the tight layout still does not fit, the parts that can give way —
   // the gaps and the weight — take a smaller real size, together, by just
   // enough; the circles and the words keep theirs. Laid out, never scaled as
   // a picture, so nothing is ever blurred. What the rest needs is what was
   // measured less what gives way, so squeezing never feeds back into it.
   const gives = {
-    weight: note || myNote || rampLine ? Math.max(10, L.weight - under) : L.weight,
+    weight: note || myNote ? Math.max(10, L.weight - under) : L.weight,
     number: L.number,
     sets: L.sets,
     clock: 14,
@@ -1823,7 +1843,7 @@ function StepBody() {
           />
         ) : (
         <>
-          {note || myNote || rampLine || step ? (
+          {note || myNote || step ? (
             <View onLayout={(e) => setUnderName(e.nativeEvent.layout.height)}>
               {step ? (
                 <StepLine
@@ -1834,21 +1854,6 @@ function StepBody() {
                   onAll={() => setStepsOpen(true)}
                   onStep={(at) => setState((s) => goToStep(s, at))}
                 />
-              ) : null}
-              {rampLine ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Warm up first. How?"
-                  hitSlop={10}
-                  onPress={() => setWarming(true)}
-                  style={({ pressed }) => ({ marginTop: space.xs, alignSelf: "center", opacity: pressed ? dimmed.pressedText : 1 })}
-                >
-                  <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.ui, ...font.small }}>
-                    {rampLine}
-                    {" · "}
-                    <Text style={{ textDecorationLine: "underline" }}>How?</Text>
-                  </Text>
-                </Pressable>
               ) : null}
               {note ? (
                 <Text
@@ -1954,9 +1959,7 @@ function StepBody() {
                       : askingNow
                         ? "feel"
                         : "rest"
-                    : warmup.length > 0
-                      ? "warmup"
-                      : "start"
+                    : "start"
               }
               next={next}
               last={p.last && p.last.weight === p.weight ? p.last.reps : null}
@@ -2116,7 +2119,7 @@ function StepBody() {
       ) : null}
       <Sheet
         visible={swapping}
-        title={anywhere ? "Any exercise" : "Swap for today"}
+        title={anywhere ? "Any exercise" : "Swap"}
         // From "Any exercise", the one way back to the similar ones: the header's.
         onBack={anywhere ? () => setAnywhere(false) : undefined}
         scrollKey={anywhere ? "anywhere" : "similar"}
@@ -2126,7 +2129,18 @@ function StepBody() {
         over={peek ? (
           <ExercisePreview
             id={peek}
-            verb="Swap to this"
+            verb="Swap for today"
+            // The same swap, and the plan's too: this one from now on.
+            also={{
+              label: "Swap from now on",
+              onPress: () => {
+                const id = peek;
+                setSwapping(false);
+                setAnywhere(false);
+                setPeek(null);
+                setState((s) => swapForGood(s, id));
+              },
+            }}
             taken={peek === item.exerciseId || currentTaken(state).has(peek)}
             onBack={() => setPeek(null)}
             onPick={() => {
@@ -2167,6 +2181,18 @@ function StepBody() {
         )}
       </Sheet>
       {noteSheet}
+      <Sheet visible={removing} title={`Remove ${p.exercise.name}?`} onClose={() => setRemoving(false)}>
+        {/* The removal's second tap, as everywhere (see `ConfirmStep`). */}
+        <ConfirmStep
+          warning={`It leaves ${currentWorkout(state).name} from now on. To bring it back, open ${currentWorkout(state).name} on Plan.`}
+          confirmLabel="Remove"
+          onConfirm={() => {
+            setRemoving(false);
+            setState((s) => removeForGood(s));
+          }}
+          onKeep={() => setRemoving(false)}
+        />
+      </Sheet>
       <WarmupSheet
         visible={warming}
         exercise={p.exercise}
@@ -3780,7 +3806,10 @@ function MobilityDeck({
         style={{ flex: 1, paddingBottom: space.s }}
         onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
       >
-        <View style={{ flex: 1 }}>
+        {/* Clipped to its own room: a move thrown off leaves under the title
+            row, not over it. Unclipped (until 16 December 2026) its picture
+            flew up across the routine's name and the ⋯, which showed behind it. */}
+        <View style={{ flex: 1, overflow: "hidden" }}>
             {shown.map((i) => (
               <MoveSheet key={i} index={i} topAt={topAt} lift={lift} height={height} onTop={i === page}>
                 <Pressable
