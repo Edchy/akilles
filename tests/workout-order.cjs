@@ -77,7 +77,8 @@ test("Today has no Skip: picking another workout only looks, and Start begins th
     if (name === "@/components/easy-week") return { EasyWeek: "EasyWeek", easyWeekShowing: () => false };
     if (name === "@/components/growth-offer") return { GrowthOffer: "GrowthOffer" };
     if (name === "@/lib/use-reduce-motion") return { useReduceMotion: () => true };
-    if (name === "expo-router") return { router: { push: () => {} } };
+    if (name === "expo-router") return { usePathname: () => "/", router: { push: () => {} } };
+    if (name === "@/components/tour") return { Tour: "Tour", useTourTarget: () => ({ current: null }) };
     if (name === "react-native-safe-area-context") return { useSafeAreaInsets: () => ({ top: 0 }) };
     if (name === "@/store/session") return { ...store, useSession: () => ({ state, setState: (fn) => { state = fn(state); } }) };
     if (name === "@/components/bottom-bar") return { useBarSpace: () => 80 };

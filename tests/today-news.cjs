@@ -94,7 +94,7 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
     "goblet_squat:6-10": { ...done("goblet_squat", 20, 18), lastTrainedAt: Date.now() - 30 * 864e5 },
     "db_rdl:6-10": { ...done("db_rdl", 16, 18), pendingDecay: { kind: "layoff", fraction: 0.05, days: 21 } },
   } };
-  const fakeReact = { ...require("react"), useState: (initial) => [initial, () => {}], useLayoutEffect: () => {} };
+  const fakeReact = { ...require("react"), useState: (initial) => [initial, () => {}], useLayoutEffect: () => {}, useEffect: () => {} };
   const uiRequire = (name) => {
     if (name === "react") return fakeReact;
     if (name === "react-native") return { Pressable: "Pressable", ScrollView: "ScrollView", View: "View", useWindowDimensions: () => ({ width: 390, height: 844 }) };
@@ -103,7 +103,8 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
       return { Gesture: { Pan: () => chain }, GestureDetector: "GestureDetector" };
     }
     if (name === "react-native-worklets") return { scheduleOnRN: () => {} };
-    if (name === "expo-router") return { router: { push: () => {} } };
+    if (name === "expo-router") return { usePathname: () => "/", router: { push: () => {} } };
+    if (name === "@/components/tour") return { Tour: "Tour", useTourTarget: () => ({ current: null }) };
     if (name === "react-native-safe-area-context") return { useSafeAreaInsets: () => ({ top: 0 }) };
     if (name === "react-native-svg") return { __esModule: true, default: "Svg", Defs: "Defs", LinearGradient: "LinearGradient", Rect: "Rect", Stop: "Stop" };
     if (name === "@/store/session") return { ...store, useSession: () => ({ state, setState: (fn) => { state = fn(state); } }) };
@@ -119,7 +120,7 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
     if (name === "@/components/easy-week") return { EasyWeek: "EasyWeek", easyWeekShowing: () => false };
     if (name === "@/components/growth-offer") return { GrowthOffer: "GrowthOffer" };
     if (name === "@/lib/use-reduce-motion") return { useReduceMotion: () => true };
-    if (name === "react-native-reanimated") return { __esModule: true, default: { View: "AnimatedView" }, useSharedValue: (v) => ({ value: v }), useAnimatedStyle: () => ({}), withSpring: (v) => v, withTiming: (v) => v };
+    if (name === "react-native-reanimated") return { __esModule: true, default: { View: "AnimatedView" }, useSharedValue: (v) => ({ value: v }), useAnimatedStyle: () => ({}), withSpring: (v) => v, withTiming: (v) => v, withRepeat: (v) => v, withSequence: (v) => v };
     return load(name);
   };
   const module = { exports: {} };

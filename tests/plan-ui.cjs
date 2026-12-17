@@ -8,7 +8,7 @@ const ts = require("typescript");
 /*
  * Plan's list of workouts, drawn by the real `Modules` with React stood in
  * for (no effects; state in slots), and every row's action pressed the way
- * a thumb would: open, pause, resume, delete, undo, drag across the line.
+ * a thumb would: open, remove, undo, add, start over, drag.
  */
 
 let state;
@@ -49,7 +49,6 @@ function load(name) {
   if (name.startsWith("expo-") || name.startsWith("react-native-")) return {};
   if (name === "@/store/session" && store) return { ...store, useSession: () => ({ state, setState }) };
   if (name === "@/lib/use-reduce-motion") return { useReduceMotion: () => true };
-  if (name === "@/components/tips") return { InlineTip: "InlineTip", HINT_LABELS: {}, playedHint: (s) => s };
   if (name.startsWith("@/components/") && name !== "@/components/modules") return new Proxy({}, { get: (_, key) => String(key) });
   if (!name.startsWith("@/")) return require(name);
   const base = path.resolve(__dirname, "../src", name.slice(2));
@@ -72,10 +71,10 @@ function findAll(node, predicate) {
   return [...(predicate(node) ? [node] : []), ...findAll(node.props?.children, predicate)];
 }
 
-/** Draw Plan's list; each row as `{ name, paused, isNext, canDelete, open, pause, remove }`. */
-function draw() {
+/** Draw Plan's list; each row as `{ name, paused, isNext, open, resume, remove }`. */
+function draw(editing = true) {
   at = 0;
-  const tree = Modules({ onDragChange() {} });
+  const tree = Modules({ editing, onDragChange() {} });
   const list = findAll(tree, (n) => n.props?.renderItem && n.props?.data)[0];
   const rows = list.props.data.map((item, i) => {
     if (!item.workout) return { divider: true, index: i };
@@ -87,15 +86,19 @@ function draw() {
       name: row.workout.name,
       paused: row.paused,
       isNext: row.isNext,
-      canDelete: row.canDelete,
+      editing: row.editing,
       open: row.onOpen,
-      pause: row.onPause,
-      remove: row.onDelete,
+      resume: row.onResume,
+      remove: row.onRemove,
     };
   });
   const undo = findAll(tree, (n) => n.type === "UndoLine")[0]?.props;
   const said = findAll(tree, (n) => n.props?.accessibilityLiveRegion === "polite")[0]?.props.children;
-  return { rows, drop: list.props.onMove, undo, said };
+  const add = findAll(tree, (n) => n.props?.accessibilityLabel === "Add a workout")[0]?.props;
+  // The ready-made plan you are on, once changed, is the way to start over.
+  const over = findAll(tree, (n) => /Start over with it\.$/.test(n.props?.accessibilityLabel ?? ""))[0]?.props;
+  const ready = findAll(tree, (n) => /^(Beginner|Intermediate|Advanced)\. /.test(n.props?.accessibilityLabel ?? "")).map((n) => n.props);
+  return { rows, drop: list.props.onMove, undo, said, add, over, ready };
 }
 const fresh = () => {
   slots = [];
@@ -104,80 +107,121 @@ const fresh = () => {
 };
 const names = (rows) => rows.map((r) => (r.divider ? "|" : r.name + (r.paused ? " (paused)" : ""))).slice();
 
-test("the list is the plan in order, the next one marked, then the line before paused ones", () => {
+test("the list is the plan in order, the next one marked, and nothing else", () => {
   fresh();
-  const { rows } = draw();
-  const active = state.workouts.map((w) => w.name);
-  assert.equal(names(rows).join(","), [...active, "|"].join(","));
+  const { rows } = draw(false);
+  assert.equal(names(rows).join(","), state.workouts.map((w) => w.name).join(","));
   assert.equal(rows.filter((r) => r.isNext).map((r) => r.id).join(","), store.upNext(state).id);
 });
 
 test("tapping a workout opens its editor", () => {
   fresh();
-  const { rows } = draw();
+  const { rows } = draw(false);
   rows[1].open();
   assert.equal(pushed.length, 1);
   assert.equal(pushed[0].pathname, "/plan-editor");
   assert.equal(pushed[0].params.id, rows[1].id);
 });
 
-test("deleting a workout says so, and Undo puts it back exactly", () => {
+test("what changes the list is only there while it is edited", () => {
+  fresh();
+  const shut = draw(false);
+  assert.equal(shut.add, undefined);
+  assert.equal(shut.over, undefined);
+  assert.equal(shut.ready.length, 0);
+  assert.ok(shut.rows.every((r) => r.editing === false));
+  const editing = draw(true);
+  assert.ok(editing.rows.every((r) => r.editing === true));
+  assert.equal(editing.over, undefined, "nothing to start over from yet");
+  assert.equal(editing.ready.length, 3);
+  assert.equal(editing.ready.filter((r) => r.current).length, 1, "the one you are on is not a button until it has changed");
+  editing.add.onPress();
+  assert.equal(pushed.at(-1), "/new-workout");
+});
+
+test("removing a workout says so, and Undo puts it back exactly", () => {
   fresh();
   const before = state;
   const victim = draw().rows[0];
-  assert.equal(victim.canDelete, true);
   victim.remove();
   let drawn = draw();
   assert.ok(!state.workouts.some((w) => w.id === victim.id));
-  assert.equal(drawn.undo.text, `${victim.name} deleted.`);
+  assert.equal(drawn.undo.text, `${victim.name} removed.`);
   drawn.undo.onUndo();
   assert.equal(state, before);
   assert.equal(draw().undo, undefined, "the line goes once it is undone");
 });
 
-test("pausing moves a workout below the line, and resuming brings it back", () => {
+test("Start over is offered once the list has changed, and puts all three back, with Undo", () => {
   fresh();
-  const target = draw().rows[1];
-  target.pause();
-  let rows = draw().rows;
-  assert.equal(names(rows).slice(-2).join(","), `|,${target.name} (paused)`);
-  rows.at(-1).pause();
-  rows = draw().rows;
-  assert.ok(rows.some((r) => r.id === target.id && !r.paused));
-});
-
-test("the last active workout can't be paused or deleted, and the list says why", () => {
-  fresh();
-  for (const r of draw().rows.slice(1).filter((r) => !r.divider)) {
-    draw().rows.find((x) => x.id === r.id).pause();
-  }
-  const last = draw().rows[0];
-  assert.equal(last.paused, false);
-  assert.equal(last.canDelete, false);
-  last.pause();
+  const whole = state.workouts.map((w) => w.id);
+  draw().rows[0].remove();
+  const cut = state;
+  const { over } = draw();
+  assert.ok(over, "offered after a change");
+  over.onPress();
+  assert.equal(state.workouts.map((w) => w.id).join(), whole.join());
   const drawn = draw();
-  assert.equal(drawn.rows[0].paused, false);
-  assert.match(drawn.said, /Something has to be active/);
+  assert.equal(drawn.over, undefined);
+  drawn.undo.onUndo();
+  assert.equal(state, cut);
 });
 
-test("the workout you're training says so instead of pausing", () => {
+test("the last workout can't be removed, and the list says why", () => {
+  fresh();
+  for (const r of draw().rows.slice(1)) draw().rows.find((x) => x.id === r.id).remove();
+  assert.equal(state.workouts.length, 1);
+  const before = state;
+  draw().rows[0].remove();
+  assert.equal(state, before);
+  assert.match(draw().said, /A plan needs one workout/);
+});
+
+test("the workout you're training says so instead of going", () => {
   fresh();
   state = store.buildWorkout(state);
-  const training = draw().rows.find((r) => r.id === state.active.workoutId);
-  assert.equal(training.canDelete, false);
-  training.pause();
-  const drawn = draw();
-  assert.equal(drawn.rows.find((r) => r.id === training.id).paused, false);
-  assert.equal(drawn.said, "You're training it right now. Finish it first.");
+  const before = state;
+  draw().rows.find((r) => r.id === state.active.workoutId).remove();
+  assert.equal(state, before);
+  assert.equal(draw().said, "You're training it right now. Finish it first.");
 });
 
-test("dragging a paused workout above the line resumes it in that place", () => {
+test("a workout paused before is under the line, and Put back returns it", () => {
   fresh();
-  const moving = draw().rows[2];
-  moving.pause();
-  const { rows, drop } = draw();
-  const from = rows.findIndex((r) => r.id === moving.id);
-  drop(from, 0);
-  assert.equal(state.workouts[0].id, moving.id);
+  const target = state.workouts[1];
+  state = store.pauseWorkout(state, target.id);
+  let rows = draw().rows;
+  assert.equal(names(rows).slice(-2).join(","), `|,${target.name} (paused)`);
+  rows.at(-1).resume();
+  rows = draw().rows;
+  assert.ok(rows.some((r) => r.id === target.id && !r.paused));
+  assert.ok(!rows.some((r) => r.divider));
+});
+
+test("dragging reorders; a paused one dragged up comes back; nothing is paused by a drag", () => {
+  fresh();
+  const ids = state.workouts.map((w) => w.id);
+  draw().drop(2, 0);
+  assert.equal(state.workouts.map((w) => w.id).join(), [ids[2], ids[0], ids[1]].join());
+  state = store.pauseWorkout(state, ids[1]);
+  let { rows, drop } = draw();
+  const before = state;
+  drop(0, rows.length - 1);
+  assert.equal(state, before, "an active workout dropped under the line stays where it was");
+  drop(rows.findIndex((r) => r.id === ids[1]), 0);
+  assert.equal(state.workouts[0].id, ids[1]);
   assert.equal(state.removedWorkouts.length, 0);
+});
+
+test("a ready-made plan is one tap, and Undo puts back what was there", () => {
+  fresh();
+  const before = state;
+  const advanced = draw().ready.find((r) => /^Advanced/.test(r.accessibilityLabel));
+  advanced.onPress();
+  assert.equal(store.readyNow(state), "advanced");
+  const drawn = draw();
+  assert.equal(drawn.undo.text, "Now on Advanced.");
+  assert.ok(drawn.ready.find((r) => /^Advanced/.test(r.accessibilityLabel)).current);
+  drawn.undo.onUndo();
+  assert.equal(state, before);
 });

@@ -39,6 +39,9 @@ export const LIFT_CAP = 5;
 export const GROWTH_EVERY_DAYS = 21;
 export const GROWTH_SESSIONS = 12;
 
+/** After "keep it like this", how many more workouts before it is asked again. */
+export const ASK_AGAIN_SESSIONS = 12;
+
 /** The routine "a longer stretch" brings. */
 export const LONGER_STRETCH = "yoga";
 

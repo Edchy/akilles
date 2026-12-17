@@ -1,10 +1,10 @@
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { Button } from "@/components/buttons";
 import { EdgeFade, FADE } from "@/components/edge-fade";
-import { memo, useState, type ReactNode } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { Text } from "@/components/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,6 +16,8 @@ import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { Column, COLUMN } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
+import { Tour, useTourTarget, type TourStep } from "@/components/tour";
+import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { CLAY_LOOK, CLAY_TONE, colors, fonts, mix, radii, font, space, stroke } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import type { Workout } from "@/data/split";
@@ -29,6 +31,8 @@ import {
   finishWorkout,
   loopInUse,
   loopName,
+  seeTip,
+  seenTip,
   sittingOut,
   setNextWorkout,
   upcomingWorkouts,
@@ -158,6 +162,41 @@ function Deck() {
       });
     });
 
+  // Back on Today after the first workout, a short tour (see
+  // `components/tour.tsx`): the workouts take turns by themselves, and the
+  // deck can be swiped to do another one today. Not before the first Start:
+  // there the card and the button are all there is to know.
+  const still = useReduceMotion();
+  const shapesTour = useTourTarget("today-shapes", round.length > 1);
+  const onToday = usePathname() === "/";
+  const tourDue = onToday && !inProgress && !ending && round.length > 1 && (state.log ?? []).length > 0 && !seenTip(state, "tour-today");
+  const [touring, setTouring] = useState(false);
+  useEffect(() => {
+    setTouring(false);
+    if (!tourDue) return;
+    const wait = setTimeout(() => setTouring(true), 700);
+    return () => clearTimeout(wait);
+  }, [tourDue]);
+  const tourSteps: TourStep[] = [
+    {
+      target: "today-shapes",
+      title: "They take turns",
+      text: `${workout.name || "This one"} is next. Each time you train, the next workout moves to the top by itself. The big shape shows which one you're on.`,
+    },
+    {
+      title: "Want another one today?",
+      text: "Swipe the card left or right to go through your workouts, as often as you like. Start trains the one on top, and the turns carry on from there.",
+      // Shown as it is said: under the dim, the card on top slides a
+      // little way off and back, again and again.
+      onEnter: () => {
+        if (!still) x.value = withRepeat(withSequence(withTiming(-width * 0.22, { duration: 700 }), withTiming(0, { duration: 500 })), -1);
+      },
+      onLeave: () => {
+        x.value = withSpring(0, { damping: 20, stiffness: 240 });
+      },
+    },
+  ];
+
   // Today always points to the next workout, including after training
   // today, and says nothing over the button: the card and Start are the
   // screen. Until 14 December 2026 a line sat here: a day-one remark, a
@@ -229,7 +268,7 @@ function Deck() {
             is today's, so it says where you are in the cycle. A tap goes
             straight to one. */}
         {round.length > 1 ? (
-          <View style={{ marginTop: -space.s, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: space.s }}>
+          <View ref={shapesTour} style={{ marginTop: -space.s, alignSelf: "center", flexDirection: "row", justifyContent: "center", alignItems: "center", gap: space.s }}>
             {inPlanOrder.map((w) => {
               const lit = w.id === workout.id;
               return (
@@ -260,6 +299,7 @@ function Deck() {
           </View>
         </Column>
       </View>
+      {touring ? <Tour steps={tourSteps} onDone={() => { setTouring(false); setState((s) => seeTip(s, "tour-today")); }} /> : null}
       <Sheet visible={ending} title={workout.name} onClose={() => setEnding(false)}>
         <View style={{ paddingTop: space.m, gap: space.l }}>
           <Text variant="body" style={{ color: colors.text }}>

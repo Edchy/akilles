@@ -30,6 +30,12 @@ const PIECES = {
       " No big swells, no drama, no crescendos, no percussion. Quiet and intimate throughout, ending softly on a simple chord. Instrumental.",
     66000,
   ],
+  // Under the first run's four films (src/FirstRun.tsx): a beat and no tune, so nothing sings over the voice.
+  beat: [
+    "A soft, dry, minimal percussion groove, 100 bpm, 64 seconds: hand claps, a woodblock, a lightly brushed snare, and one warm upright-bass note now and then." +
+      " Playful, light and unhurried, lots of air between the hits. No melody, no chords, no synths, no vocals. Steady from the first beat, the same all through.",
+    64000,
+  ],
   // Over the gym's speakers: made clean, then muffled (see SPEAKERS).
   techno: ["Upbeat driving techno, 128 bpm, four-on-the-floor kick, pulsing bass and a bright synth stab. Energetic gym workout music. Instrumental.", 12000],
 };
@@ -46,6 +52,14 @@ const SFX = {
   ],
   tap: ["A single soft, short tap of a fingertip on a phone screen, subtle and clean.", 0.5],
   steps: ["Light relaxed footsteps outdoors on a path, an easy walking pace.", 6],
+  // The first run's films: what the shapes sound like.
+  pop: ["A single soft, round, short bubble pop, like a cork or a mouth pop. Dry, clean, quiet.", 0.5],
+  whoosh: ["A single short, soft whoosh of air, like a page turned fast. Dry, clean.", 0.6],
+  thud: ["A single soft, low, heavy thud, like a medicine ball set down on a rubber floor. Dry, clean.", 0.6],
+  // The first run's last film: getting up from the couch, with the soundtrack.
+  "couch-groan": ["A middle-aged man lets out one long, strained, comedic groan of effort as he heaves himself up from a sofa. Close, dry, no music.", 1.8],
+  "couch-crack": ["Knee joints and knuckles cracking and popping loudly, three or four sharp dry cracks in a row. Close, dry, no voice, no music.", 1.2],
+  "couch-fart": ["One short, comedic cartoon fart. Dry, close, no voice, no music.", 1],
   evening: ["A calm evening outdoors: a few distant birds, a soft breeze, very quiet.", 7],
 };
 

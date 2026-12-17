@@ -1,5 +1,4 @@
 import { router } from "expo-router";
-import { useEffect } from "react";
 import { View } from "react-native";
 
 import { Button, LinkButton } from "@/components/buttons";
@@ -7,9 +6,11 @@ import { Text } from "@/components/text";
 import { colors, radii, font, space } from "@/constants/theme";
 import type { Track } from "@/data/growth";
 import {
-  growIfDue,
-  growthOffer,
   keepGrowth,
+  moveUp,
+  moveUpDue,
+  readyWorkouts,
+  stayOnBeginner,
   undoGrowth,
   useSession,
   type GrowthChange,
@@ -24,21 +25,39 @@ const where = (changes: GrowthChange[], track: Track): string => {
 };
 
 /**
- * Twelve workouts earn a bit more, and the plan takes it by itself (see
- * `growIfDue`): someone who just keeps coming ends up on the full plan
- * without having to say yes to anything. Next up then says exactly what
- * changed, with Keep it, and Not yet to put the plan back as it was. It
- * tries again after three more weeks of showing up.
+ * One round on Beginner earns a question, on Next up: more exercises in
+ * each workout, or keep it like this. Nothing changes until you answer,
+ * and "Keep it like this" asks again twelve workouts on. Never asked of a
+ * plan you have built out yourself (see `moveUpDue`).
+ *
+ * Until 17 December 2026 the plan took a step by itself and said so here
+ * with Keep it and Not yet. A step taken then and not yet answered is
+ * still shown that way.
  */
 export function GrowthOffer() {
   const { state, setState } = useSession();
-  const due = !state.active && growthOffer(state) !== null;
-  useEffect(() => {
-    if (due) setState((s) => growIfDue(s));
-  }, [due, setState]);
-
   const grew = state.growth?.grew;
-  if (!grew || state.active) return null;
+  if (state.active) return null;
+  if (!grew) {
+    if (!moveUpDue(state)) return null;
+    const count = (level: "beginner" | "intermediate") => Math.max(...readyWorkouts(state, level).map((w) => w.exercises.length));
+    return (
+      <Card>
+        <Text style={{ color: colors.text, ...font.heading, fontWeight: "700" }}>
+          {state.growth?.stayed === undefined ? "One round done. How does it feel?" : "How does it feel now?"}
+        </Text>
+        <Text style={{ color: colors.text, ...font.lead }}>
+          {`Keep going like this, or add more exercises? Each workout has ${count("beginner")} lifts now. More makes it ${count("intermediate")}, with cardio and a longer stretch to finish. Your weights and swaps stay.`}
+        </Text>
+        <View style={{ gap: space.s }}>
+          <Button kind="secondary" label="Add more exercises" onPress={() => setState((s) => moveUp(s))} />
+          <View style={{ alignItems: "center" }}>
+            <LinkButton kind="quiet" label="Keep it like this" onPress={() => setState((s) => stayOnBeginner(s))} />
+          </View>
+        </View>
+      </Card>
+    );
+  }
   const said = SAID[grew.track];
   return (
     <Card>

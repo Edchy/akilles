@@ -1,10 +1,8 @@
+import { READY_ABOUT, READY_NAME } from "@/data/ready-plans";
 import { ExercisePreview } from "@/components/exercise-preview";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, ChoiceRow, ConfirmRemove, UndoLine } from "@/components/buttons";
 import { Pressable, View } from "react-native";
-import Animated, { useAnimatedProps, useSharedValue, withTiming } from "react-native-reanimated";
-import Svg, { Path } from "react-native-svg";
-import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { Text, TextInput } from "@/components/text";
 import { router } from "expo-router";
 
@@ -19,8 +17,6 @@ import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { WholeText } from "@/components/fit-text";
 import { Swipe, swipedRecently } from "@/components/swipe";
-import { HINT_LABELS, InlineTip, playedHint } from "@/components/tips";
-import { GestureHint } from "@/components/hint";
 import {
   BigButton,
   OpenRow,
@@ -53,7 +49,14 @@ import { ownRange, repBounds, schemeOf } from "@/lib/progression";
 import {
   SETS_RANGE,
   arrangePlan,
-  canPauseWorkout,
+  canStartOver,
+  placeNow,
+  READY,
+  readyNow,
+  readyWorkouts,
+  startFrom,
+  startOver,
+  type Ready,
   deleteWorkout,
   cardioAmount,
   cardioPlan,
@@ -69,7 +72,6 @@ import {
   type Placed,
   type RoutineWhere,
   planWorkouts,
-  pauseWorkout,
   poolFor,
   removeEntry,
   renameWorkout,
@@ -87,10 +89,7 @@ import {
   useSession,
   workoutFamily,
   type SessionState,
-  seeTip,
-  seenTip,
 } from "@/store/session";
-import { DECORATIVE } from "@/lib/decorative";
 
 /** Screen-reader stand-ins for dragging: step a row up or down one place. */
 const moveActions = (drag: Drag) => ({
@@ -105,31 +104,30 @@ const moveActions = (drag: Drag) => ({
 });
 
 /**
- * Your workouts, in two lists. Active: the ones that take turns, top to
- * bottom and round again — drag to reorder. Paused: the ones waiting, out of
- * the turns until you resume them. Away from the gym for a while, pause what
- * you can't do there and add a workout you can: one plan, nothing to switch.
+ * Your workouts, in the order you do them: one list, done in turn, top to
+ * bottom and round again. A tap opens a workout. Everything that changes
+ * the list itself is behind Plan's Edit, in plain sight there, with no
+ * gesture to learn: a handle to drag a workout by, a button to remove it,
+ * "Add a workout" where the list ends, and "Start over", the way back from
+ * any of it. (Until 16 December 2026 a workout was held to drag and swiped
+ * left to pause or delete, and a tip had to say so.)
  *
- * The rows are only names, big enough to hit. Everything you can change
- * about a workout lives on its own screen. Rendered inside Plan — see
- * `plan.tsx`, which freezes its scroll while a row is dragged.
+ * Pausing is gone: somewhere else to train is another place with a list of
+ * its own (see `Place` in the store). A workout paused before then is still
+ * listed under the others, to be put back or removed.
+ *
+ * Rendered inside Plan — see `plan.tsx`, which freezes its scroll while a
+ * row is dragged.
  */
-export function Modules({ onDragChange }: { onDragChange: (dragging: boolean) => void }) {
+export function Modules({ editing, onDragChange }: { editing: boolean; onDragChange: (dragging: boolean) => void }) {
   const { state, setState } = useSession();
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [dragging, setDragging] = useState(false);
-  // One active row's height: the line and arrows are drawn from it.
-  const [rowHeight, setRowHeight] = useState(0);
   const next = upNext(state)?.id;
   const paused = state.removedWorkouts.map((r) => r.workout);
   const training = state.active?.workoutId;
-  // One list, so a workout can be dragged across: the active ones, the line
-  // that says "Paused", then the paused ones. Where a row is dropped says
-  // which it is.
   const items: PlanItem[] = [
     ...state.workouts.map((w) => ({ workout: w, paused: false })),
-    DIVIDER,
-    ...paused.map((w) => ({ workout: w, paused: true })),
+    ...(paused.length ? [DIVIDER, ...paused.map((w) => ({ workout: w, paused: true }))] : []),
   ];
 
   /** Change something, say what happened, and offer to put it back. */
@@ -138,95 +136,90 @@ export function Modules({ onDragChange }: { onDragChange: (dragging: boolean) =>
     setNotice({ text, before: state, after });
     setState(after);
   };
-  const refuse = (id: string) =>
-    setNotice({
-      text: training === id
-        ? "You're training it right now. Finish it first."
-        : "Something has to be active. Add or resume another workout first, then pause this one.",
-    });
-
-  // Swiping a row, shown once with a finger: only on a later visit than the
-  // one where the Plan tip was read, so the two never pile up.
-  const [planReadBefore] = useState(() => seenTip(state, "plan"));
-  const [rowHintGone, setRowHintGone] = useState(false);
-  const rowHint = planReadBefore && !rowHintGone && !seenTip(state, "rows");
-  const pause = (w: Workout) => {
-    if (training === w.id || !canPauseWorkout(state)) return refuse(w.id);
-    // Not destructive, and you see it move: nothing to say, nothing to undo.
-    setNotice(null);
-    setState(seeTip(pauseWorkout(state, w.id), "rows"));
-  };
   const resume = (w: Workout) => {
     setNotice(null);
     setState(resumeWorkout(state, w.id));
   };
-  const remove = (w: Workout) => change(seeTip(deleteWorkout(state, w.id), "rows"), `${w.name || "Untitled"} deleted.`);
+  const remove = (w: Workout, isPaused: boolean) => {
+    if (training === w.id) return setNotice({ text: "You're training it right now. Finish it first." });
+    if (!isPaused && state.workouts.length === 1) return setNotice({ text: "A plan needs one workout. Add another first, then remove this one." });
+    change(deleteWorkout(state, w.id), `${w.name || "Untitled"} removed.`);
+  };
   const open = (w: Workout) => router.push({ pathname: "/plan-editor", params: { id: w.id } });
+  const atGymList = placeNow(state) === "gym";
+  const ready = readyNow(state);
+  const changed = canStartOver(state);
 
   const drop = (from: number, to: number) => {
     const order = [...items];
     const [moved] = order.splice(from, 1);
     order.splice(to, 0, moved);
-    const cut = order.indexOf(DIVIDER);
+    const cut = order.indexOf(DIVIDER) < 0 ? order.length : order.indexOf(DIVIDER);
+    // Nothing is paused by dragging any more; one paused before can be dragged back up.
+    if (!moved.paused && order.indexOf(moved) > cut) return;
     const ids = (list: PlanItem[]) => list.map((i) => i.workout!.id);
     const after = arrangePlan(state, ids(order.slice(0, cut)), ids(order.slice(cut + 1)));
-    if (after === state) return moved.workout ? refuse(moved.workout.id) : undefined;
+    if (after === state) return;
     setNotice(null);
     setState(after);
   };
 
   return (
-    <View style={{ gap: space.l }} onTouchStart={() => rowHint && setRowHintGone(true)}>
-      {/* What the list is and how to handle it, said once (see `components/tips.tsx`). */}
-      <InlineTip id="plan" />
-      {/* A plan just made in Settings: nothing in it yet. */}
-      {items.length === 1 ? (
-        <Text style={{ color: colors.text, ...font.lead }}>
-          No workouts in this plan yet. Add your first with the + button.
-        </Text>
+    <View style={{ gap: space.l }}>
+      {state.workouts.length === 0 ? (
+        <Text style={{ color: colors.text, ...font.lead }}>No workouts here yet.</Text>
       ) : null}
-      <Round count={state.workouts.length} rowHeight={rowHeight}>
+      <View style={{ gap: TURN_GAP }}>
         <DragList
           data={items}
           keyOf={(i) => i.workout?.id ?? "paused"}
           gap={TURN_GAP}
-          onDragChange={(on) => {
-            setDragging(on);
-            onDragChange(on);
-          }}
+          onDragChange={onDragChange}
           onMove={drop}
           renderItem={(item, drag) =>
             item.workout ? (
-              <View onLayout={item.paused ? undefined : (e) => setRowHeight(e.nativeEvent.layout.height)}>
-                <WorkoutRow
-                  workout={item.workout}
-                  paused={!!item.paused}
-                  onPause={() => (item.paused ? resume(item.workout!) : pause(item.workout!))}
-                  onDelete={() => remove(item.workout!)}
-                  canDelete={training !== item.workout.id && (item.paused || state.workouts.length > 1)}
-                  isNext={item.workout.id === next}
-                  drag={drag}
-                  onOpen={() => open(item.workout!)}
-                />
-                {rowHint && item === items[0] && !item.paused ? (
-                  <RowHint
-                    onPlayed={() => {
-                      setRowHintGone(true);
-                      setState((s) => playedHint(s, "rows"));
-                    }}
-                  />
-                ) : null}
-              </View>
+              <WorkoutRow
+                workout={item.workout}
+                paused={!!item.paused}
+                editing={editing}
+                onResume={() => resume(item.workout!)}
+                onRemove={() => remove(item.workout!, !!item.paused)}
+                isNext={item.workout.id === next}
+                drag={drag}
+                onOpen={() => open(item.workout!)}
+              />
             ) : (
-              // Always laid out, so rows can be dropped on either side of it;
-              // shown once something is paused, or while a row is in the air.
               <View style={{ height: 30, justifyContent: "flex-end" }}>
-                {paused.length || dragging ? <SectionLabel>Paused</SectionLabel> : null}
+                <SectionLabel>Paused</SectionLabel>
               </View>
             )
           }
         />
-      </Round>
+        {/* Where the list ends, while it is being edited (and when there is nothing in it). */}
+        {editing || state.workouts.length === 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add a workout"
+            onPress={() => router.push("/new-workout")}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: space.s,
+              minHeight: 64,
+              borderRadius: radii.card,
+              borderCurve: "continuous",
+              borderWidth: stroke.ink,
+              borderColor: CLAY_LOOK.ink,
+              backgroundColor: colors.bg,
+              boxShadow: inkOver(false, pressed),
+            })}
+          >
+            <Icon name="plus" size={18} color={colors.text} />
+            <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>Add a workout</Text>
+          </Pressable>
+        ) : null}
+      </View>
 
       {notice && (!notice.after || state === notice.after) ? (
         notice.before ? (
@@ -237,6 +230,51 @@ export function Modules({ onDragChange }: { onDragChange: (dragging: boolean) =>
           </Text>
         )
       ) : null}
+
+      {/* At the gym: the three ready-made plans, by experience, so nobody
+          who already trains has to add lifts by hand. The one you are on
+          says so; tapping it once you have changed it is "start over".
+          Any of them is one tap, and Undo puts back what was there. */}
+      {editing && atGymList && !state.active ? (
+        <View style={{ gap: space.m, paddingTop: space.xl }}>
+          <View style={{ gap: space.xs }}>
+            <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.heading }}>Ready-made plans</Text>
+            <Text style={{ color: colors.muted, ...font.small }}>
+              Picking one replaces this list. Your weights and history stay.
+            </Text>
+          </View>
+          <View style={{ gap: TURN_GAP }}>
+            {READY.map((level) => {
+              const on = level === ready;
+              const fresh = on && !changed;
+              const lifts = readyWorkouts(state, level).map((w) => w.exercises.length);
+              const most = Math.max(...lifts);
+              const least = Math.min(...lifts);
+              return (
+                <ChoiceRow
+                  key={level}
+                  label={READY_NAME[level]}
+                  detail={`${on && !fresh ? "Start over: back as Klay made it. " : ""}${READY_ABOUT[level]} ${least === most ? most : `${least} to ${most}`} lifts a workout.`}
+                  current={fresh}
+                  action="forward"
+                  accessibilityLabel={`${READY_NAME[level]}. ${READY_ABOUT[level]}${fresh ? " Your plan now." : on ? " Start over with it." : ""}`}
+                  onPress={() => {
+                    if (!fresh) change(on ? startOver(state) : startFrom(state, level), on ? `Back to ${READY_NAME[level]} as Klay made it.` : `Now on ${READY_NAME[level]}.`);
+                  }}
+                />
+              );
+            })}
+          </View>
+        </View>
+      ) : editing && changed ? (
+        // At home: the one list Klay makes there.
+        <View style={{ gap: space.s, paddingTop: space.l }}>
+          <Button label="Start over" onPress={() => change(startOver(state), "Back as Klay made it.")} />
+          <Text style={{ color: colors.muted, textAlign: "center", ...font.small }}>
+            Puts this list back as Klay made it. Your weights and history stay.
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -245,69 +283,8 @@ export function Modules({ onDragChange }: { onDragChange: (dragging: boolean) =>
 type PlanItem = { workout?: Workout; paused?: boolean };
 const DIVIDER: PlanItem = {};
 
-/** Room beside the active list for the line back to the top. */
-const ROUND = 34;
 /** Between workouts. */
 const TURN_GAP = 10;
-const AnimatedPath = Animated.createAnimatedComponent(Path);
-
-/**
- * The active workouts, with a line drawn beside them from the last back up
- * into the first — the same picture as the intro's "Come every day" — so
- * the list reads as one after another, round and round. No arrows between
- * rows: anything in a workout's colour vanishes against a next one of the
- * same colour (Push A into Push B), and the order says it already. Paused workouts below sit outside it. Drawn from one row's
- * measured height, so it never waits on the list's; it draws itself in, and
- * again when the number of active workouts changes.
- */
-function Round({ count, rowHeight, children }: { count: number; rowHeight: number; children: ReactNode }) {
-  const reduce = useReduceMotion();
-  const drawn = useSharedValue(reduce ? 1 : 0);
-  const height = count > 0 && rowHeight > 0 ? count * rowHeight + (count - 1) * TURN_GAP : 0;
-  const first = rowHeight / 2;
-  const last = height - rowHeight / 2;
-  const length = 2 * (ROUND - 6) + Math.max(0, last - first);
-  useEffect(() => {
-    if (reduce || !height) return;
-    drawn.value = 0;
-    drawn.value = withTiming(1, { duration: 700 });
-  }, [count, rowHeight > 0, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
-  const line = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - drawn.value) }));
-  const head = useAnimatedProps(() => ({ strokeOpacity: drawn.value > 0.9 ? (drawn.value - 0.9) * 10 : 0 }));
-  const shown = count > 1 && height > 0;
-  return (
-    <View style={{ flexDirection: "row" }}>
-      <View style={{ flex: 1 }}>
-        {children}
-      </View>
-      <View style={{ width: ROUND }}>
-        {shown ? (
-          <Svg pointerEvents="none" width={ROUND} height={height} {...DECORATIVE}>
-            <AnimatedPath
-              d={`M2 ${last} H10 Q${ROUND - 6} ${last} ${ROUND - 6} ${last - 18} V${first + 18} Q${ROUND - 6} ${first} 10 ${first} H4`}
-              stroke={colors.muted}
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-              strokeDasharray={`${length} ${length}`}
-              animatedProps={line}
-            />
-            <AnimatedPath
-              d={`M11 ${first - 7} L4 ${first} L11 ${first + 7}`}
-              stroke={colors.muted}
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-              animatedProps={head}
-            />
-          </Svg>
-        ) : null}
-      </View>
-    </View>
-  );
-}
 
 /** A line under the list saying what just happened, with Undo when it can be undone. */
 type Notice = { text: string; before?: SessionState; after?: SessionState };
@@ -397,33 +374,31 @@ const KIND_MARK: Record<WorkoutKind, Family | undefined> = {
  * doing, else the one up next — whichever day you get to it.
  */
 const nextWord = (state: SessionState): string =>
-  state.active ? "In progress" : "Up next";
-
-/** The disc before the name of the workout up next. */
-const NEXT_DISC = 24;
+  state.active ? "Now" : "Next";
 
 /**
- * One workout in the list, the way Today shows it: its shape, its name, what
- * it trains, on a wash of its colour — so the plan reads as the run of
- * colours you will train through. Swipe left for Pause/Resume and Delete.
+ * One workout in the list, the way Today shows it: its name and what it
+ * trains, on its colour, so the plan reads as the run of colours you will
+ * train through. The one up next says so, in words, at its end. A tap opens
+ * it. While the list is edited it has a handle to drag it by and a button
+ * that removes it.
  */
-
 function WorkoutRow({
   workout,
   paused,
-  canDelete,
-  onPause,
-  onDelete,
+  editing,
+  onResume,
+  onRemove,
   isNext,
   drag,
   onOpen,
 }: {
   workout: Workout;
   paused: boolean;
-  canDelete: boolean;
-  /** Pause it, or — paused — resume it. */
-  onPause: () => void;
-  onDelete: () => void;
+  editing: boolean;
+  /** Put a paused one back in the list. */
+  onResume: () => void;
+  onRemove: () => void;
   isNext: boolean;
   drag: Drag;
   onOpen: () => void;
@@ -431,99 +406,81 @@ function WorkoutRow({
   const { state } = useSession();
   const family = workoutFamily(state, workout);
   const count = workout.exercises.length;
-  // Active: the day's colour at full strength, with white words on the dark
-  // ones and ink on the light ones (legs, mobility), as on the Start button.
-  // Paused: grey, stepped back.
-  // The one up today — next, or under way — is marked without taking room:
-  // a small dark disc with an arrow (a play sign, under way) before its name,
-  // and in Clay a second ring of ink; in Calm, where the rest are white, it
-  // alone wears its colour. Every card is the same height (14 Dec 2026).
+  const name = workout.name || "Untitled";
+  // Active: the day's colour at full strength. Paused: grey, stepped back.
+  // The one up today (next, or under way) says so in a word at its end, and
+  // alone wears its colour in Calm. No second ring of ink round it: with
+  // the card's own outline it read as a mistake. Every card is the same height.
   const now = isNext && !paused;
   const calm = lookNow() === "calm";
   const fill = now && calm ? clayCardOf(family) : cardOf(family);
   const ink = paused ? colors.text : fill.ink;
+  const about = [paused ? "Paused" : "", workout.subtitle, `${count} exercise${count === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
   return (
-    <Swipe
-      actions={[
-        { label: paused ? "Resume" : "Pause", onPress: onPause },
-        { label: "Delete", onPress: onDelete, disabled: !canDelete, destructive: true },
-      ]}
-      disabled={drag.active}
-      radius={radii.card}
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "stretch",
+        minHeight: 84,
+        borderRadius: radii.card,
+        borderCurve: "continuous",
+        backgroundColor: paused ? colors.surface : fill.bg,
+        ...(calm
+          ? { borderWidth: 1.5, borderColor: drag.active ? colors.text : "transparent", boxShadow: paused ? undefined : CLAY_LOOK.bump }
+          : { borderWidth: stroke.ink, borderColor: CLAY_LOOK.ink, boxShadow: inkOver(drag.active, false) }),
+        overflow: "hidden",
+      }}
     >
+      {editing && !paused ? (
+        // Pressed, the card lifts and follows the finger.
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Move ${name}`}
+          accessibilityHint="Hold and drag up or down."
+          {...moveActions(drag)}
+          onPressIn={drag.start}
+          onPressOut={drag.cancel}
+          style={{ width: EDIT_SLOT, alignItems: "center", justifyContent: "center" }}
+        >
+          <Icon name="grip" size={20} color={ink} />
+        </Pressable>
+      ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={paused ? `${workout.name || "Untitled"}, paused` : now ? `${nextWord(state)}: ${workout.name || "Untitled"}, ${[workout.subtitle, `${count} exercise${count === 1 ? "" : "s"}`].filter(Boolean).join(", ")}` : undefined}
-        accessibilityHint={paused ? "Opens the workout. Swipe left to resume or delete it." : "Opens the workout. Hold and drag to reorder."}
-        {...moveActions(drag)}
-        accessibilityActions={[...moveActions(drag).accessibilityActions, { name: "pause", label: paused ? "Resume workout" : "Pause workout" }, ...(canDelete ? [{ name: "delete", label: "Delete workout" }] : [])]}
-        onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "pause") onPause(); else if (e.nativeEvent.actionName === "delete" && canDelete) onDelete(); else moveActions(drag).onAccessibilityAction(e); }}
+        accessibilityLabel={paused ? `${name}, paused` : now ? `${nextWord(state)}: ${name}, ${about}` : `${name}, ${about}`}
+        accessibilityHint="Opens the workout."
         onPress={onOpen}
-        onLongPress={drag.start}
-        onPressOut={drag.cancel}
-        delayLongPress={250}
         // Wait a moment before showing the press: a touch that becomes a
-        // swipe or a scroll never flashes the row.
+        // scroll never flashes the row.
         unstable_pressDelay={90}
         style={({ pressed }) => ({
+          flex: 1,
           flexDirection: "row",
           alignItems: "center",
           gap: space.l,
-          minHeight: 84,
-          paddingLeft: space.xl,
-          paddingRight: space.xl,
+          paddingLeft: editing && !paused ? 0 : space.xl,
+          paddingRight: editing ? space.s : space.xl,
           paddingVertical: space.l,
-          borderRadius: radii.card,
-          borderCurve: "continuous",
-          backgroundColor: paused ? colors.surface : fill.bg,
-          // Flat, a line of ink round it; up next, or being moved, a second
-          // line inside it. Calm keeps its hairline and soft shadow.
-          ...(calm
-            ? {
-                borderWidth: 1.5,
-                borderColor: drag.active ? colors.text : "transparent",
-                boxShadow: paused ? undefined : CLAY_LOOK.bump,
-                opacity: pressed && !drag.active ? dimmed.pressed : 1,
-              }
-            : {
-                borderWidth: stroke.ink,
-                borderColor: CLAY_LOOK.ink,
-                boxShadow: inkOver(now || drag.active, pressed && !drag.active),
-              }),
-          overflow: "hidden",
+          opacity: pressed && !drag.active ? dimmed.pressed : 1,
         })}
       >
-        {/* Paused: the shape goes grey and the words step back, so it reads
-            as out of the loop at a glance; "Paused" says it in words too, and
-            it comes back with a swipe left, Resume. */}
         <View style={{ flex: 1, gap: space.xxs, opacity: paused ? dimmed.disabled : 1 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-            {now ? (
-              <View style={{ width: NEXT_DISC, height: NEXT_DISC, borderRadius: NEXT_DISC / 2, alignItems: "center", justifyContent: "center", backgroundColor: CLAY_LOOK.ink }}>
-                <Icon name={state.active ? "play" : "forward"} size={14} color={colors.white} />
-              </View>
-            ) : null}
-            <Text numberOfLines={1} style={{ flexShrink: 1, color: ink, fontFamily: fonts.display, ...font.title }}>
-              {workout.name || "Untitled"}
-            </Text>
-          </View>
-          <Text
-            numberOfLines={1}
-            style={{ color: paused ? colors.muted : ink, fontSize: font.small.fontSize, fontStyle: "italic" }}
-          >
-            {[paused ? "Paused" : "", workout.subtitle, `${count} exercise${count === 1 ? "" : "s"}`]
-              .filter(Boolean)
-              .join(" · ")}
-          </Text>
+          <Text style={{ color: ink, fontFamily: fonts.display, ...font.title }}>{name}</Text>
+          <Text style={{ color: paused ? colors.muted : ink, fontSize: font.small.fontSize }}>{about}</Text>
         </View>
-        {paused ? (
-          // Resuming is the one thing you come to a paused row for: in sight,
-          // not behind a swipe.
+        {editing ? null : now ? (
+          <Text ui style={{ color: ink, fontSize: font.small.fontSize, fontWeight: "800" }}>{nextWord(state)}</Text>
+        ) : paused ? null : (
+          <Icon name="open" size={15} color={ink} />
+        )}
+      </Pressable>
+      {paused ? (
+        <View style={{ justifyContent: "center", paddingRight: editing ? 0 : space.l }}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Resume ${workout.name || "Untitled"}`}
+            accessibilityLabel={`Put ${name} back`}
             hitSlop={8}
-            onPress={onPause}
+            onPress={onResume}
             style={({ pressed }) => ({
               minHeight: 40,
               paddingHorizontal: space.l,
@@ -535,15 +492,29 @@ function WorkoutRow({
               opacity: pressed ? dimmed.pressedText : 1,
             })}
           >
-            <Text ui style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "700" }}>Resume</Text>
+            <Text ui style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "700" }}>Put back</Text>
           </Pressable>
-        ) : (
-          <Icon name="open" size={15} color={ink} />
-        )}
-      </Pressable>
-    </Swipe>
+        </View>
+      ) : null}
+      {editing ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${name}`}
+          onPress={onRemove}
+          style={({ pressed }) => ({ width: EDIT_SLOT + space.s, alignItems: "center", justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
+        >
+          <View style={{ width: REMOVE_DISC, height: REMOVE_DISC, borderRadius: REMOVE_DISC / 2, alignItems: "center", justifyContent: "center", borderWidth: stroke.ink, borderColor: ink }}>
+            <Icon name="minus" size={16} color={ink} />
+          </View>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
+/** The width a card gives its handle, and its remove button, while the list is edited. */
+const EDIT_SLOT = 48;
+/** The ring round the minus that removes a workout. */
+const REMOVE_DISC = 30;
 
 /** A block of conditioning in a workout: cardio at one end, or a routine at one. */
 type BlockName = "start" | "main" | "finish";
@@ -1368,28 +1339,5 @@ function Field({
         fontWeight: size ? "700" : "600",
       }}
     />
-  );
-}
-
-/** A finger swiping the first workout to the left, over it: Pause and Delete are there. */
-function RowHint({ onPlayed }: { onPlayed: () => void }) {
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const y = size.height / 2;
-  return (
-    <View
-      pointerEvents="none"
-      onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
-      style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
-    >
-      {size.width > 0 ? (
-        <GestureHint
-          from={{ x: size.width * 0.72, y }}
-          to={{ x: size.width * 0.28, y }}
-          label={HINT_LABELS.rows}
-          labelAt={{ x: 0, y: -16 }}
-          onPlayed={onPlayed}
-        />
-      ) : null}
-    </View>
   );
 }

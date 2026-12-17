@@ -88,6 +88,7 @@ import type { Outcome, Say } from "@/data/voice";
 import { familyOf, type Family } from "@/data/families";
 import { chainFor, setCustomChains, type Chain } from "@/data/chains";
 import {
+  ASK_AGAIN_SESSIONS,
   GROWTH_EVERY_DAYS,
   GROWTH_SESSIONS,
   GROWTH_SLOTS,
@@ -339,6 +340,8 @@ export type Growth = {
    * up until it's kept or undone: which track, when, and what it changed.
    */
   grew?: { track: Track; at: number; changes: GrowthChange[] };
+  /** When "keep it like this" was last said to more exercises (see `moveUpDue`). */
+  stayed?: number;
 };
 
 /**
@@ -975,7 +978,15 @@ export const fillWorkout = (
     // way to a DB bench press before a floor press. The slot's own options
     // come in even from the library: a plan made at first launch names
     // exercises nobody has added yet.
-    const planned = byId(chosen(state, workout.id, entry));
+    //
+    // What it holds is your choice, else the plan's own first exercise, even
+    // one not in your catalogue yet. (`chosen` alone only knows the
+    // catalogue: on a new install the Advanced plan's kettlebell press,
+    // swing and pistol squat were not in it, so each slot was ranked from
+    // some other lift and filled with that: a barbell bench press in a plan
+    // that has no barbell. Found 17 December 2026.)
+    const own = state.choices[slotKey(workout.id, entry.id)] === undefined ? entry.options.find((id) => byId(id) && !avoid.includes(id)) : undefined;
+    const planned = byId(own ?? chosen(state, workout.id, entry));
     const closest = (ids: string[]) => closestFirst(planned, ids.map((id) => byId(id)!)).map((e) => e.id);
     const pool = closest([
       ...new Set([
@@ -1925,6 +1936,137 @@ export const restoreLoop = (state: SessionState, id: string): SessionState => {
   // What it names is in your lists again, as when you first switch to it.
   const lifts = new Set(workouts.flatMap((w) => w.exercises.flatMap((e) => e.options)));
   return { ...next, hidden: next.hidden.filter((x) => !lifts.has(x)) };
+};
+
+// ---- places: the gym, and home ----
+
+/**
+ * Where you train. Each place has its own list of workouts, and going to
+ * one leaves the other exactly as it was: a month away is a month on the
+ * Home list, and the Gym list is waiting, untouched, when you are back.
+ * This took the place of pausing workouts (16 December 2026): one list with
+ * some of it switched off was hard to read.
+ */
+export type Place = "gym" | "home";
+
+/** The plan that is the Home list. The Gym list is the first plan, `FIRST_LOOP`. */
+export const HOME_LOOP = "home";
+
+/** The place whose list is in use; none on a plan from before places. */
+export const placeNow = (state: SessionState): Place | undefined => {
+  const id = loopInUse(state);
+  return id === FIRST_LOOP ? "gym" : id === HOME_LOOP ? "home" : undefined;
+};
+
+/**
+ * Go to a place: its list is the one in use. Home is made the first time
+ * you go there: Push, Pull, Legs with nothing but your body, to change as
+ * you like. Not while a workout is running.
+ */
+export const goToPlace = (state: SessionState, place: Place): SessionState => {
+  if (state.active) return state;
+  const id = place === "gym" ? FIRST_LOOP : HOME_LOOP;
+  const made = place === "home" && !state.loops?.some((l) => l.id === HOME_LOOP) ? addPlan(state, HOME_LOOP, "Home", BODYWEIGHT) : state;
+  return switchLoop(made, id);
+};
+
+/** The Home list as Klay makes it, for what there is to train with there. */
+const homeWorkouts = (state: SessionState): Workout[] =>
+  workoutsForKit(state, HOME_LOOP, kitOfLoop(state, HOME_LOOP) ?? BODYWEIGHT);
+
+/** The list of plans said out loud, so the one in use can be restored by its id. */
+const loopsSaid = (state: SessionState): SessionState => (state.loops ? state : { ...state, loops: withLoops(state) });
+
+/**
+ * The list in use back as Klay made it: Push, Pull, Legs, with the workouts
+ * you added, removed or changed put right. Weights and history stay. The
+ * way back from any amount of customizing. Not while a workout is running.
+ */
+export const startOver = (state: SessionState): SessionState => {
+  if (state.active) return state;
+  const id = loopInUse(state);
+  if (id === FIRST_LOOP && readyNow(state) === "advanced") return startFrom(state, "advanced");
+  if (isBuiltInPlan(id)) return restoreLoop(loopsSaid(state), id);
+  if (id !== HOME_LOOP) return state;
+  const workouts = homeWorkouts(state);
+  if (workouts.length === 0) return state;
+  const mine = new Set([...planWorkouts(state), ...workouts].map((w) => w.id));
+  return {
+    ...state,
+    workouts,
+    nextWorkout: workouts[0].id,
+    workoutQueue: undefined,
+    postponed: undefined,
+    removedWorkouts: [],
+    planOrder: undefined,
+    choices: Object.fromEntries(Object.entries(state.choices).filter(([k]) => !mine.has(k.split("/")[0]))),
+  };
+};
+
+/** Whether the list in use differs from how Klay made it, so starting over would change something. */
+export const canStartOver = (state: SessionState): boolean => {
+  if (state.active) return false;
+  const id = loopInUse(state);
+  if (id === FIRST_LOOP && readyNow(state) === "advanced") {
+    return state.removedWorkouts.length > 0 || Object.keys(state.choices).length > 0 || JSON.stringify(state.workouts) !== JSON.stringify(readyWorkouts(state, "advanced"));
+  }
+  if (isBuiltInPlan(id)) return canRestore(loopsSaid(state), id);
+  if (id !== HOME_LOOP) return false;
+  return state.removedWorkouts.length > 0 || JSON.stringify(state.workouts) !== JSON.stringify(homeWorkouts(state));
+};
+
+// ---- ready-made plans, by experience ----
+
+/**
+ * The three ready-made Gym lists, all Push, Pull, Legs. Beginner is where
+ * everyone starts: a few lifts a workout, growing as you keep coming.
+ * Intermediate is the same plan whole from the first day, nothing to wait
+ * for. Advanced is the three-sets-a-lift plan with more in each workout.
+ * Someone who already trains picks theirs once instead of adding lifts by
+ * hand.
+ */
+export type Ready = "beginner" | "intermediate" | "advanced";
+export const READY: Ready[] = ["beginner", "intermediate", "advanced"];
+
+/** A level's workouts as Klay makes them, for the gym's equipment and what you ruled out. */
+export const readyWorkouts = (state: SessionState, level: Ready): Workout[] => {
+  const kit = kitOfLoop(state, FIRST_LOOP) ?? GYM;
+  if (level === "advanced") return shapePlan(state, PLANS.pplppl, kit, state.avoid ?? []);
+  const whole = shapePlan(state, DEFAULT_WORKOUTS, kit, state.avoid ?? []);
+  return level === "beginner" ? whole.map(startSmall) : whole;
+};
+
+/** Which ready-made plan the Gym list is, or grew from. */
+export const readyNow = (state: SessionState): Ready => {
+  const gym = viewLoop(loopsSaid(state), FIRST_LOOP);
+  const ids = new Set(planWorkouts(gym).map((w) => w.id));
+  const advanced = PLANS.pplppl.some((w) => ids.has(w.id)) && !DEFAULT_WORKOUTS.some((w) => ids.has(w.id));
+  return advanced ? "advanced" : gym.growth ? "beginner" : "intermediate";
+};
+
+/**
+ * Put a ready-made plan in the Gym list's place. Weights and history stay,
+ * as ever. Beginner starts growing from today; the other two do not grow by
+ * themselves. Only at the gym, and not while a workout is running.
+ */
+export const startFrom = (state: SessionState, level: Ready, now = Date.now()): SessionState => {
+  if (state.active || loopInUse(state) !== FIRST_LOOP) return state;
+  const workouts = readyWorkouts(state, level).map((w) => ({ ...w, exercises: w.exercises.map((e) => ({ ...e })) }));
+  if (workouts.length === 0) return state;
+  const mine = new Set([...planWorkouts(state), ...workouts].map((w) => w.id));
+  const lifts = new Set(workouts.flatMap((w) => w.exercises.flatMap((e) => e.options)));
+  return {
+    ...state,
+    workouts,
+    nextWorkout: workouts[0].id,
+    workoutQueue: undefined,
+    postponed: undefined,
+    removedWorkouts: [],
+    planOrder: undefined,
+    choices: Object.fromEntries(Object.entries(state.choices).filter(([k]) => !mine.has(k.split("/")[0]))),
+    hidden: state.hidden.filter((x) => !lifts.has(x)),
+    growth: level === "beginner" ? { since: now, steps: { lift: 0, cardio: 0, stretch: 0 }, added: [] } : undefined,
+  };
 };
 
 /**
@@ -4769,6 +4911,71 @@ export const undoGrowth = (state: SessionState, now = Date.now()): SessionState 
     },
   };
 };
+
+// ---- moving up: asked, not done for you ----
+
+/**
+ * Whether the Gym list is still the Beginner plan as far as its size goes:
+ * the same workouts, none added or removed, and no lift in them that you
+ * added yourself. Swapping one exercise for another, or taking one out,
+ * leaves it Beginner. Someone who has built it out by hand has their own
+ * plan, maybe a bigger one than Intermediate, and is never asked to "move
+ * up" from it.
+ */
+const stillBeginner = (state: SessionState): boolean => {
+  if (placeNow(state) !== "gym" || readyNow(state) !== "beginner" || state.removedWorkouts.length > 0) return false;
+  if (state.workouts.map((w) => w.id).sort().join() !== DEFAULT_WORKOUTS.map((w) => w.id).sort().join()) return false;
+  const grown = new Set((state.growth?.added ?? []).map((a) => `${a.workoutId}/${a.slot}`));
+  return state.workouts.every((w) => w.exercises.every((e) => START_SLOTS[w.id]?.includes(e.id) || grown.has(`${w.id}/${e.id}`)));
+};
+
+/**
+ * One round on Beginner, every workout done once: time to ask whether to
+ * keep going like this or have more exercises in each workout. Three lifts
+ * is a gentle start, and somebody who has trained before should not wait
+ * weeks to be offered more. After "keep it like this" it is asked again
+ * only `ASK_AGAIN_SESSIONS` workouts on. Asked, where the plan used to grow
+ * a step by itself (`growIfDue`, until 17 December 2026). Not while a
+ * workout is running, and never of a plan you have built out yourself
+ * (`stillBeginner`).
+ */
+export const moveUpDue = (state: SessionState): boolean => {
+  const g = state.growth;
+  if (!g || g.grew || state.active || !stillBeginner(state)) return false;
+  const from = g.stayed ?? g.since;
+  const need = g.stayed === undefined ? state.workouts.length : ASK_AGAIN_SESSIONS;
+  return (state.log ?? []).filter((l) => l.finishedAt > from).length >= need;
+};
+
+/**
+ * Yes: the whole plan. Every lift Intermediate has that yours lacks is
+ * added after yours, with its cardio to finish and its longer stretch.
+ * What you swapped, and every weight, stays as it is.
+ */
+export const moveUp = (state: SessionState): SessionState => {
+  if (state.active || !stillBeginner(state)) return state;
+  const whole = readyWorkouts(state, "intermediate");
+  const lifts = new Set<string>();
+  const workouts = state.workouts.map((w) => {
+    const full = whole.find((f) => f.id === w.id);
+    if (!full) return w;
+    const more = full.exercises.filter((e) => !w.exercises.some((x) => x.id === e.id)).map((e) => ({ ...e }));
+    more.forEach((e) => lifts.add(e.options[0]));
+    let out: Workout = { ...w, exercises: [...w.exercises, ...more] };
+    if (out.cardio?.close === null) {
+      const { close: _none, ...rest } = out.cardio;
+      out = { ...out, cardio: rest };
+    }
+    if (out.mobility === undefined && full.mobility !== undefined) out = { ...out, mobility: full.mobility };
+    return out;
+  });
+  const { growth: _done, ...rest } = state;
+  return { ...rest, workouts, hidden: state.hidden.filter((h) => !lifts.has(h)) };
+};
+
+/** Keep it like this: stay on Beginner, and the count to the next time it is asked starts again. */
+export const stayOnBeginner = (state: SessionState, now = Date.now()): SessionState =>
+  state.growth ? { ...state, growth: { ...state.growth, stayed: now } } : state;
 
 /** What Klay says out loud: see `SessionState.sound`. */
 export type Sound = "voice" | "chimes" | "off";

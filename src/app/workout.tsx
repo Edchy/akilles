@@ -43,6 +43,7 @@ import Reanimated, {
   useAnimatedStyle,
   useSharedValue,
   withDecay,
+  withRepeat,
   withSequence,
   withSpring,
   withTiming,
@@ -72,6 +73,7 @@ import { GuideButton, GuideSheet } from "@/components/guide";
 import { CardActiveContext, useCardActive, CardContext, useOnCard } from "@/components/card-context";
 import { FloatingTip, HINT_LABELS, firstUnseen, isHint, playedHint, tipText, useTipExpiry, type HintId } from "@/components/tips";
 import { GestureHint } from "@/components/hint";
+import { Tour, setTourDue, useTourDue, useTourTarget, type TourStep } from "@/components/tour";
 import { ClayStretch, hasClay, inHalves } from "@/components/clay";
 import { Sheet } from "@/components/sheet";
 import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke } from "@/constants/theme";
@@ -181,6 +183,7 @@ import {
   goingUp,
   goToCard,
   seeTip,
+  seenTip,
   SessionContext,
   useSession,
   type CardMark,
@@ -750,7 +753,120 @@ function Deck() {
 
   // The tip showing now, if any: none while the list or a ⋯ menu is open, or typing.
   const menuOpen = useMenuOpen();
-  const showing = tip && tip !== dismissed && !open && !menuOpen && !keyboardOpen && shut > 0 ? tip : undefined;
+  // The first card ever gets the tour, in place of its tips: the screen
+  // dims and each thing on it is lit and said, one at a time (see
+  // `components/tour.tsx`). It waits for the card to come to rest. The
+  // first card is most often the warm-up's cardio, so what only a lift has,
+  // its circles and its weight, gets a short tour of its own on the first lift.
+  const untouched = !!onCard && !cardDone && !(lifting && (onCard.placing || onCard.logged.some((r) => r !== null)));
+  const firstTour = untouched && !seenTip(state, "tour");
+  const liftTour = untouched && titled && !seenTip(state, "tour-lift");
+  // The first routine of moves, the same way: how it starts and runs.
+  const stretching = !!onCard && isMobility(onCard);
+  const routineTour = untouched && stretching && !seenTip(state, "tour-routine");
+  const tourDue = firstTour || liftTour || routineTour;
+  useLayoutEffect(() => {
+    setTourDue(tourDue);
+    return () => setTourDue(false);
+  }, [tourDue]);
+  const tourReady = tourDue && !open && !menuOpen && !keyboardOpen && shut > 0;
+  const [touring, setTouring] = useState(false);
+  useEffect(() => {
+    // Another card on top is another tour, from its start.
+    setTouring(false);
+    if (!tourReady) return;
+    const wait = setTimeout(() => setTouring(true), 700);
+    return () => clearTimeout(wait);
+  }, [tourReady, top]);
+  // A step whose target this card does not have is left out, so one list
+  // serves cardio, a lift or a stretch.
+  const cardioNow = onCard && isCardio(onCard) ? currentCardio(state) : undefined;
+  const machine = cardioNow?.name.toLowerCase() ?? "machine";
+  const goal = !onCard || !cardioNow ? "" : onCard.course !== undefined ? `${onCard.course} ${cardioNow.metric.unit}` : `${onCard.minutes} min`;
+  const ofCardio: TourStep[] = [
+    { target: "cardio", title: "The goal", text: `What to do on this card: ${goal} on the ${machine}.` },
+    {
+      target: "result",
+      title: "Your result",
+      text: `When you've finished, tap here and type in your ${onCard?.course !== undefined ? "time" : "distance"} from the ${machine}'s screen. That marks the card as done.`,
+    },
+  ];
+  const ofLift: TourStep[] = [
+    {
+      target: "circles",
+      title: "Your sets",
+      // "Set" and "rep" are the gym's words and the app's: said once in plain
+      // ones, so they are known from here on. A hold has seconds, not reps.
+      text:
+        target !== undefined && !sided?.holds && !sided?.timed
+          ? `Each circle is one set: do the exercise ${target} times in a row (${target} "reps"), then tap the circle and rest.`
+          : "Each circle is one set: one go at the exercise. Tap the circle when it's done, then rest.",
+    },
+    { target: "weight", title: "The weight", text: "This is the weight to use. If it's too heavy or too light, tap it and change it." },
+  ];
+  const moveCount = stretching ? (currentRoutine(state)?.moves.length ?? 0) : 0;
+  // What matters most about a routine's card: it is a small stack inside
+  // the big one, gone through with the arrows at its foot.
+  const ofRoutine: TourStep[] = [
+    {
+      target: "moves",
+      title: "A stack inside the stack",
+      text: `This card is different: it holds ${moveCount} smaller cards, one for each move. The arrows down here take you from one to the next.`,
+    },
+    {
+      target: "clock",
+      title: "Tap to start",
+      text: "Each move runs on a timer. Tap the card to start it. When the time is up, the next move comes up by itself.",
+    },
+  ];
+  const more: TourStep = {
+    target: "more",
+    round: 999,
+    title: "More",
+    text: stretching
+      ? "See how the move is done, or pick another routine for today."
+      : cardioNow
+        ? "See how it's done, or swap it for another machine today."
+        : "See how it's done, swap it for another exercise, or remove it.",
+  };
+  // The swipe, shown as it is said: under the dim, the real card leans
+  // toward the next one and comes back, again and again.
+  const lean = () => {
+    if (still) return;
+    turned.value = withRepeat(withSequence(withTiming(aim.value + 0.14, { duration: 700 }), withTiming(aim.value, { duration: 500 })), -1);
+  };
+  const upright = () => {
+    turned.value = withSpring(aim.value, SETTLE);
+  };
+  const tourSteps: TourStep[] = firstTour
+    ? [
+        { title: "Your workout", text: "A workout is a stack of cards. Each card is one thing to do, and you do them one at a time." },
+        ...ofCardio,
+        ...ofLift,
+        ...ofRoutine,
+        more,
+        { target: "track", title: "Where you are", text: "Each dot is a card in today's workout. The ring is the card you're on." },
+        { title: "The next card", text: "When a card is done, swipe it to the left. The next one comes up.", onEnter: lean, onLeave: upright },
+        { title: "Skipping is fine", text: "Don't want one today? Swipe it away the same way. It's back, the same, next time." },
+      ]
+    : routineTour
+      ? [
+          ...ofRoutine,
+          {
+            title: "Swipe it like any card",
+            text: "Finished the moves, or don't want them today? Swipe the whole card to the left, the same as any other.",
+            onEnter: lean,
+            onLeave: upright,
+          },
+        ]
+      : ofLift;
+  const endTour = () => {
+    setTouring(false);
+    // What the tour has said is not said again by a tip.
+    const said = [...(firstTour ? ["tour", "begin", "menu", "overview"] : []), ...(titled ? ["tour-lift", "circles"] : []), ...(stretching ? ["tour-routine", "routine"] : [])];
+    setState((s) => said.reduce(seeTip, s));
+  };
+  const showing = !tourDue && tip && tip !== dismissed && !open && !menuOpen && !keyboardOpen && shut > 0 ? tip : undefined;
   // A tip in words: over the foot of the card, or on a lift on its own, in
   // the card's tray, where it covers nothing.
   const worded = showing === "short" || showing === "warmup" || showing === "begin" || showing === "circles" || showing === "routine" || showing === "sides" ? showing : undefined;
@@ -885,6 +1001,7 @@ function Deck() {
             />
           ) : null}
           <FloatingTip id={trayCard ? undefined : worded} foot={deckTop + cardHeight} side={DECK.side} />
+          {touring ? <Tour steps={tourSteps} onDone={endTour} /> : null}
 
           {open ? (
             // The strip of the deck at the foot: a tap brings it back up.
@@ -1168,6 +1285,7 @@ function TrackDot({ size, color, done }: { size: number; color: string; done: bo
 function DeckTrack() {
   const { state } = useSession();
   const progress = useRoutineProgress();
+  const tourRef = useTourTarget("track");
   const active = state.active;
   if (!active) return null;
   const n = active.items.length;
@@ -1179,6 +1297,8 @@ function DeckTrack() {
   const { mark, ring } = TRACK;
   return (
     <View
+      ref={tourRef}
+      collapsable={false}
       aria-hidden
       // The first and last marks sit on the same edges as the name above
       // them and the arrow at its end: a cell is as wide as the ring, so the
@@ -2381,6 +2501,7 @@ function LiftTitle({
   const onCard = useOnCard();
   const onTop = useCardActive();
   const place = useFitPlace();
+  const moreTour = useTourTarget("more", !!onCard && onTop && !!onMore);
   // On the card on top, its ⋯ can be found by the menu's hint: where it is
   // drawn, the card's shrinking to fit included.
   useEffect(() => {
@@ -2437,7 +2558,7 @@ function LiftTitle({
           </View>
           {/* A little bump of cream clay, the one way into the menu; pressed, it gives in. */}
           {onMore ? <Pressable
-            ref={more}
+            ref={(view) => { more.current = view; moreTour.current = view; }}
             accessibilityRole="button"
             accessibilityLabel={`More for ${name}`}
             accessibilityHint="How to do it, swap it, a note and more."
@@ -2466,7 +2587,7 @@ function LiftTitle({
     <View style={style}>
       {/* One button, the whole title: the name and the ⋯ that says a tap opens more. */}
       <Pressable
-        ref={more}
+        ref={(view) => { more.current = view; moreTour.current = view; }}
         accessibilityRole="button"
         accessibilityLabel={name}
         accessibilityHint="Opens more for this exercise."
@@ -2886,6 +3007,9 @@ function Caret({ size, at }: { size: number; at: "start" | "end" }) {
 /** The saved target and one result field, using the shared card title and menu. */
 function Conditioning({ item }: { item: Item }) {
   const colors = useColors();
+  const onTop = useCardActive();
+  const targetTour = useTourTarget("cardio", onTop);
+  const resultTour = useTourTarget("result", onTop);
   const barSpace = useBarSpace();
   const { state, setState } = useSession();
   const [swapping, setSwapping] = useState(false);
@@ -2942,7 +3066,7 @@ function Conditioning({ item }: { item: Item }) {
                   its unit under it, like the weight's on a lift, and how hard,
                   in a line. No shape: no other card has one here. */}
               <CardioTarget>
-              <View accessible accessibilityLabel={`Target: ${target}. ${effort}`} style={{ alignItems: "center", gap: space.s, paddingHorizontal: space.s }}>
+              <View ref={targetTour} accessible accessibilityLabel={`Target: ${target}. ${effort}`} style={{ alignItems: "center", gap: space.s, paddingHorizontal: space.s }}>
                 <View style={{ alignItems: "center" }}>
                   <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.numeral, fontVariant: ["lining-nums"] }}>
                     {amount.value}
@@ -2954,8 +3078,10 @@ function Conditioning({ item }: { item: Item }) {
               </View>
               </CardioTarget>
 
-              <CardioResult key={`${cardio.id}:${item.course !== undefined ? "distance" : "time"}:${item.course ?? item.minutes}`}
-                cardio={cardio} item={item} record={cardioRecord(state, item)} onSet={(v) => setState((s) => setScore(s, v))} />
+              <View ref={resultTour}>
+                <CardioResult key={`${cardio.id}:${item.course !== undefined ? "distance" : "time"}:${item.course ?? item.minutes}`}
+                  cardio={cardio} item={item} record={cardioRecord(state, item)} onSet={(v) => setState((s) => setScore(s, v))} />
+              </View>
             </>
           )}
         </CardioKeyboardArea>
@@ -3491,8 +3617,10 @@ function MobilityDeck({
   }, [startsAt]);
   // Arriving at a routine that is not going: its name and the move's, and
   // that it waits for you — then nothing until a tap. Said once a visit.
+  // Not over a tour's words: it waits, and speaks once the tour is done.
+  const touring = useTourDue();
   useEffect(() => {
-    if (!cardActive || guiding || flowing || held || done || running || announced.current === page) return;
+    if (!cardActive || touring || guiding || flowing || held || done || running || announced.current === page) return;
     const timer = setTimeout(() => {
       announced.current = page;
       // Back on a move's second side: its name, without "left side first".
@@ -3500,7 +3628,7 @@ function MobilityDeck({
       sayAll([...nameOnce(), ...name, "ready"]);
     }, ARRIVE_MS);
     return () => clearTimeout(timer);
-  }, [cardActive, guiding, flowing, held, done, page]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cardActive, touring, guiding, flowing, held, done, page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!waiting) return;
@@ -3846,6 +3974,7 @@ function MobilityDeck({
                     status={i === page ? status : ""}
                     pictures={pictures}
                     peek={i === page && peek}
+                    top={i === page}
                     onBack={i > 0 ? back : undefined}
                     onNext={() => throwAway()}
                   />
@@ -3912,8 +4041,10 @@ function MoveSheet({
   );
 }
 
-function MobilityCard({ move, side, turned, left, number, count, paused, status, pictures = true, peek = false, onBack, onNext }: {
+function MobilityCard({ move, side, turned, left, number, count, paused, status, pictures = true, peek = false, top = false, onBack, onNext }: {
   move: MobilityMove;
+  /** The move on top of the routine's stack: the one a tour points at. */
+  top?: boolean;
   side: "Left side" | "Right side" | null;
   /** The other side has just begun. */
   turned: boolean;
@@ -3940,6 +4071,9 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
   // The breath, said under the clock rather than over the picture.
   const [breath, setBreath] = useState<"inhale" | "exhale" | null>(null);
   const colors = useColors();
+  const cardOnTop = useCardActive();
+  const movesTour = useTourTarget("moves", top && cardOnTop);
+  const clockTour = useTourTarget("clock", top && cardOnTop && pictures);
   const done = left <= 0 && side !== "Left side";
   const active = useCardActive();
   // The clay figure where the stretch has it (see `components/clay.tsx`):
@@ -3995,7 +4129,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
             {picture}
           </View>
 
-          <View style={{ alignItems: "center", gap: space.xxs, paddingHorizontal: space.xl }}>
+          <View ref={clockTour} style={{ alignItems: "center", gap: space.xxs, paddingHorizontal: space.xl }}>
             {/* The move's name is up top, under the routine's: here, its side. */}
             {side ? (
               <Text style={{ color: colors.text, fontFamily: turned ? fonts.medium : fonts.italic, fontSize: font.body.fontSize, opacity: turned ? 1 : 0.75 }}>
@@ -4077,7 +4211,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
       )}
       {/* Back and on, always at the foot, with where you are between: the
           clock still moves on by itself when a move is done. */}
-      <View style={{ marginTop: space.s, paddingHorizontal: space.l, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+      <View ref={movesTour} style={{ marginTop: space.s, paddingHorizontal: space.l, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <MoveArrow icon="previous" label="Previous move" onPress={onBack} />
         <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.body, fontVariant: ["tabular-nums"] }}>
           {number} of {count}
@@ -4293,6 +4427,8 @@ function Sets({
   onSettling?: (on: boolean) => void;
 }) {
   const colors = useColors();
+  // The tour's first stop, on the card on top (see `components/tour.tsx`).
+  const tourRef = useTourTarget("circles", useCardActive() && role !== "partner");
   // On target: a ripple runs through the circles, left to right, each one
   // swelling a touch and sending a thin ring out that fades. A fresh value
   // per cheer, so it starts at rest-before rather than flashing.
@@ -4513,7 +4649,7 @@ function Sets({
         );
       });
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: tall, justifyContent: "center", gap }}>
+    <View ref={tourRef} collapsable={false} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: tall, justifyContent: "center", gap }}>
         {/* First, so the circles cover where the marks start from. */}
         {burst && cheer !== null ? (
           <Burst
@@ -4613,6 +4749,7 @@ function WeightControl({
   onSet: (weight: number) => void;
 }) {
   const colors = useColors();
+  const tourRef = useTourTarget("weight", useCardActive());
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   // Finishing runs once, whichever way it comes: a tap on the number or
@@ -4693,7 +4830,7 @@ function WeightControl({
 
   return (
     <View style={{ height: size + (UNIT_BELOW ? UNIT_ROOM : 0), alignItems: "center", justifyContent: "center" }}>
-      <View onStartShouldSetResponderCapture={mine}>
+      <View ref={tourRef} collapsable={false} onStartShouldSetResponderCapture={mine}>
         <Pressable
           accessibilityRole="adjustable"
           accessibilityLabel={holds ? "Hold" : "Weight"}
@@ -5332,8 +5469,10 @@ function Why({
   tight?: boolean;
 }) {
   const colors = useColors();
+  // A tour's words sit over this line: unseen meanwhile, its room kept.
+  const touring = useTourDue();
   if (!prescription) return null;
-  const line = { textAlign: "center", color: colors.text, fontFamily: fonts.regular, ...font.lead } as const;
+  const line = { textAlign: "center", color: colors.text, fontFamily: fonts.regular, ...font.lead, opacity: touring ? 0 : 1 } as const;
 
   // Between sets (`now`) there is no result yet: the answer changes the
   // weight on the card, which says it for itself.

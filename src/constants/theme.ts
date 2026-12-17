@@ -173,6 +173,8 @@ export const CLAY_CARD = { top: "#F9F9F7", foot: "#E3E0D8" };
  * its own ground, so a picture has no edge: the figure stands on the page.
  */
 export const PICTURE_WHITE = "#FAFAF8";
+/** The white the films are made on (video/): what shows round one that does not fill its panel. */
+export const FILM_WHITE = "#FCFCF9";
 
 /**
  * Behind a list of rows with pictures (Swap, Add exercise, Replace): the

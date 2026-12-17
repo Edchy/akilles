@@ -10,32 +10,36 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { Button } from "@/components/buttons";
+import { Button, ChoiceRow } from "@/components/buttons";
+import { Sheet } from "@/components/sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/icon";
-import { Illustration } from "@/components/illustration";
-import { ClayPicture, IntroFilm, MainButton, READY } from "@/components/intro";
+import { FilmRun, IntroFilm, MainButton } from "@/components/intro";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
-import { CLAY_LOOK, CLAY_TONE, colors, fonts, radii, font, space, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, FILM_WHITE, fonts, radii, font, space, dimmed } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { Mark } from "@/components/mark";
-import { byId } from "@/data/exercises";
 import { kindOf } from "@/data/kinds";
 import type { Workout } from "@/data/split";
 import { fullName } from "@/lib/exercise-name";
 import type { Experience } from "@/lib/start-weight";
-import { FIRST_RUN, type Idea } from "@/data/first-run";
-import { FORM } from "@/data/form";
+import { FIRST_CHAPTERS, FIRST_FILM } from "@/data/first-run";
+import { READY_ABOUT, READY_NAME } from "@/data/ready-plans";
 import { address, where, type Where } from "@/lib/home-screen";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import {
   applyPlan,
+  READY,
+  workoutPreview,
   seeIntro,
+  startFrom,
   useSession,
   wantsOnboarding,
   type Answers,
+  type PreviewRow,
+  type Ready,
 } from "@/store/session";
 import { haptic } from "@/lib/haptics";
 
@@ -49,18 +53,22 @@ import { haptic } from "@/lib/haptics";
  *   Put Klay on your Home Screen   only in a browser tab: how to open it full
  *                                  screen (see `lib/home-screen.ts`) — before
  *                                  any answers, so none are left behind
- *   Every day.                     the five ideas, one a page, each a
- *   Push. Pull. Legs.              short film with the voice once it is
- *   Stronger, with less weight.    made and a still until then
- *   Move well.                     (`data/first-run.ts`); then Start
- *   One card at a time.
+ *   Every day.                     four ideas as one run of short films,
+ *   Push. Pull. Legs.              each following the last by itself, the
+ *   Stronger, with less weight.    way stories play (`FilmRun`,
+ *   Move well.                     `data/first-run.ts`)
+ *   Your plan.                     the three workouts as they will be, and
+ *                                  how big to start: Beginner, Intermediate
+ *                                  or Advanced, picked by seeing it; Start
  *
- * One way through and one way out: Start, on the last page, or Skip at the
- * top of any of the five. Both give the same plan. (Until 16 December 2026
- * the last page also had "I already train", which led to a page about Plan
- * and heavier first weights: a second door that explained a screen nobody
- * had seen yet. Each lift asks how its first set felt, so the weights find
- * themselves.)
+ * Nothing to press to be let on: until 17 December 2026 each idea was a
+ * page of its own that stopped at its end and waited for Next, five times
+ * over, and the run ended on a film. The fifth, "One card at a time", is
+ * now said by the tour on the first workout, on the real card. Skip, at
+ * the top of the films, and the button under them both go to Your plan.
+ * (Until 16 December 2026 the last page also had "I already train", which
+ * led to a page about Plan and heavier first weights. Each lift asks how
+ * its first set felt, so the weights find themselves.)
  *
  * Written for someone a bit scared of the gym, whom nobody ever showed what
  * to do: nothing promises results.
@@ -82,19 +90,25 @@ import { haptic } from "@/lib/haptics";
 export function Onboarding() {
   const { state, setState } = useSession();
   if (!wantsOnboarding(state)) return null;
+  const begun = applyPlan(state, answersFor("new"));
   return (
     <Steps
-      plan={applyPlan(state, answersFor("new")).workouts}
-      onDone={() => setState((s) => seeIntro(applyPlan(s, answersFor("new"))))}
+      plans={(level) => {
+        // Each workout as Today will list it: warm-up, lifts, what closes it, and how much of each.
+        const at = level === "beginner" ? begun : startFrom(begun, level);
+        return at.workouts.map((workout) => ({ workout, rows: workoutPreview(at, workout) }));
+      }}
+      onDone={(level) =>
+        setState((s) => {
+          const start = applyPlan(s, answersFor("new"));
+          return seeIntro(level && level !== "beginner" ? startFrom(start, level) : start);
+        })
+      }
     />
   );
 }
 
-type Step = "welcome" | "film" | "home" | Idea["id"];
-
-/** The ideas, in order: counted by the dots at the top. */
-const IDEAS = FIRST_RUN.map((idea) => idea.id);
-const isIdea = (step: Step): step is Idea["id"] => (IDEAS as Step[]).includes(step);
+type Step = "welcome" | "film" | "home" | "films" | "plan";
 
 /**
  * The plan is not a question: Push, Pull, Legs at a gym. Nor are the first
@@ -105,18 +119,25 @@ const answersFor = (experience: Experience): Answers => ({ home: null, time: "lo
 
 const tap = () => haptic.tick();
 
+/** The three sizes of plan, as the last page offers them. */
+
 function Steps({
-  plan,
+  plans,
   onDone,
 }: {
-  /** The workouts everyone starts on, to show before the first one. */
-  plan: Workout[];
-  onDone: () => void;
+  /** The workouts of a ready-made plan, and what is in each, to show before the first one. */
+  plans: (level: Ready) => { workout: Workout; rows: PreviewRow[] }[];
+  /** Start: on the plan everyone starts on, or on the ready-made one picked. */
+  onDone: (level?: Ready) => void;
 }) {
   const insets = useSafeAreaInsets();
   const [trail, setTrail] = useState<Step[]>(["welcome"]);
   const [forward, setForward] = useState(true);
   const [place] = useState(where);
+  // The size of plan picked on the last page: the small start, until another is.
+  const [level, setLevel] = useState<Ready>("beginner");
+  // The plan page gives the Beginner plan, with nothing to choose. "Change plan" opens the choice, in a sheet over it.
+  const [choosing, setChoosing] = useState(false);
 
   const step = trail[trail.length - 1];
   const go = (next: Step) => {
@@ -127,8 +148,8 @@ function Steps({
     setForward(false);
     setTrail((t) => (t.length > 1 ? t.slice(0, -1) : t));
   };
-  // From the film to the four ideas (by way of the Home Screen, in a browser).
-  const afterFilm = () => go(place === "app" ? IDEAS[0] : "home");
+  // From the film to the films of the ideas (by way of the Home Screen, in a browser).
+  const afterFilm = () => go(place === "app" ? "films" : "home");
 
   const page = (() => {
     switch (step) {
@@ -145,67 +166,64 @@ function Steps({
           </View>
         );
       case "home":
-        return <HomeScreen place={place} onNext={() => go(IDEAS[0])} />;
-      case "every":
-      case "split":
-      case "less":
-      case "well":
-      case "cards": {
-        // A page an idea (`data/first-run.ts`): a film with the
-        // voice in it once it is made, a still until then, and a few words
-        // either way. The last one starts.
-        const at = IDEAS.indexOf(step);
-        const idea = FIRST_RUN[at];
-        const next = IDEAS[at + 1];
-        const on = next ? { label: "Next", onPress: () => go(next) } : { label: "Start", onPress: onDone };
-        // With its film: the film and the way on, nothing else. Its words
-        // are in the film, a sentence at a time, so it reads with the sound off.
-        if (idea.clip) {
-          return (
-            <View style={{ flex: 1 }}>
-              {/* Held to the page's column and the room there is: on a wide
-                  screen the film would otherwise take its full width and run off the foot. */}
-              <View style={{ flex: 1, width: "100%", maxWidth: COLUMN, alignSelf: "center", overflow: "hidden" }}>
-                <IntroFilm key={idea.id} source={idea.clip} />
-              </View>
-              <View style={{ width: "100%", maxWidth: COLUMN, alignSelf: "center", paddingHorizontal: space.xl, paddingTop: space.m, gap: space.xs }}>
-                <MainButton label={on.label} onPress={on.onPress} />
-              </View>
+        return <HomeScreen place={place} onNext={() => go("films")} />;
+      case "films":
+        // The ideas, as one run of short films: each follows the last by
+        // itself and the run ends on your plan. The button is the way
+        // there at any moment, for whoever has seen enough.
+        return (
+          <View style={{ flex: 1 }}>
+            <FilmRun source={FIRST_FILM} chapters={FIRST_CHAPTERS} onDone={() => go("plan")} />
+            <View style={{ width: "100%", maxWidth: COLUMN, alignSelf: "center", paddingHorizontal: space.xl, paddingTop: space.m }}>
+              <MainButton label="See your plan" onPress={() => go("plan")} />
             </View>
-          );
-        }
+          </View>
+        );
+      case "plan":
+        // The run ends on something of your own: the three days as they
+        // will be. A beginner is given the Beginner plan and has nothing to
+        // choose, only Start. Whoever already trains taps "Change plan": the
+        // three plans in a sheet, as on the Plan tab, and back here with the
+        // one picked. (The choice was a page of its own, then a switch over
+        // the cards; the user liked neither, and the second had no way back.)
         return (
           <Page
-            art={
-              step === "split" ? undefined : (
-                <Still>
-                  {step === "every" ? (
-                    <ClayPicture source={READY} width={STILL.width} />
-                  ) : step === "less" ? (
-                    <TempoStill />
-                  ) : step === "well" ? (
-                    // A stretch from the everyday one, held still.
-                    <Illustration id="pigeon" plays={0} melt={colors.bg} style={{ width: STILL.width, height: (STILL.width * 2) / 3 }} />
-                  ) : (
-                    <CardStill />
-                  )}
-                </Still>
-              )
-            }
-            title={idea.title}
-            body={idea.words}
-            action={on}
+            title="Your plan."
+            body="Three days that take turns: Push, then Pull, then Legs. Then it starts over."
+            action={{ label: "Start", onPress: () => onDone(level) }}
+            after={<Button kind="secondary" size="large" label="Change plan" onPress={() => setChoosing(true)} />}
           >
-            {step === "split" ? plan.map((w) => <Day key={w.id} workout={w} />) : null}
+            {/* A new row for each plan, so it starts again at the first day. */}
+            <Days key={level} plans={plans(level)} />
+            <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.body }}>
+              {`${READY_NAME[level]} plan. ${READY_ABOUT[level]} Every exercise, set and weight can be changed later.`}
+            </Text>
+            <Sheet visible={choosing} title="Change plan" onClose={() => setChoosing(false)}>
+              <View style={{ gap: space.s }}>
+                {READY.map((option) => (
+                  <ChoiceRow
+                    key={option}
+                    label={READY_NAME[option]}
+                    detail={`${READY_ABOUT[option]} ${liftsIn(plans(option))} lifts a day.`}
+                    current={option === level}
+                    selectionMode="single"
+                    onPress={() => {
+                      setLevel(option);
+                      setChoosing(false);
+                    }}
+                  />
+                ))}
+              </View>
+            </Sheet>
           </Page>
         );
-      }
     }
   })();
 
   return (
     <Modal visible animationType="fade" presentationStyle="fullScreen" aria-label="Getting started">
-      <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+      {/* A page that is a film is the film's white all over, so the film has no edge. */}
+      <View style={{ flex: 1, backgroundColor: step === "film" || step === "films" ? FILM_WHITE : colors.bg, paddingTop: insets.top }}>
         {/* Welcome has nothing to go back to, skip or count: its room goes to the pitch. */}
         {step === "welcome" ? null : (
         <View
@@ -237,15 +255,15 @@ function Steps({
             ) : null}
           </View>
           <View style={{ flex: 1, alignItems: "center" }}>
-            {isIdea(step) ? <Dots at={IDEAS.indexOf(step)} of={IDEAS.length} /> : null}
+
           </View>
           <View style={{ width: 44, alignItems: "flex-end" }}>
             {/* Out of the film, on to the ideas; out of the ideas, on to the app. */}
-            {step === "film" || isIdea(step) ? (
+            {step === "film" || step === "films" ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={step === "film" ? "Skip the film" : "Skip the introduction"}
-                onPress={step === "film" ? afterFilm : onDone}
+                accessibilityLabel={step === "film" ? "Skip the film" : "Skip the films"}
+                onPress={step === "film" ? afterFilm : () => go("plan")}
                 hitSlop={8}
                 style={({ pressed }) => ({
                   minHeight: 44,
@@ -536,103 +554,68 @@ function Tile({ family, big, line }: { family: Family; big: string; line: string
   );
 }
 
-/** Where you are in the ideas: a dot each, the one you are on in ink. */
-function Dots({ at, of }: { at: number; of: number }) {
-  return (
-    <View accessible accessibilityLabel={`${at + 1} of ${of}`} style={{ flexDirection: "row", gap: space.s }}>
-      {Array.from({ length: of }, (_, i) => (
-        <View
-          key={i}
-          style={{ width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: i === at ? colors.text : colors.line }}
-        />
-      ))}
-    </View>
-  );
-}
-const DOT = 8;
-
-/** The sizes of the stills: a picture's width, a card's, its circles. */
-const STILL = { width: 300, card: 240, circle: 52, mark: 44 } as const;
-
-/** A page's picture, centred, with room under it. A still now; a short film later. */
-function Still({ children }: { children: ReactNode }) {
-  return (
-    <View aria-hidden style={{ alignItems: "center", justifyContent: "center", paddingVertical: space.l }}>
-      {children}
-    </View>
-  );
+/**
+ * One day of the plan in its family's clay: its name, its shape, and all
+ * that is in it, in the order it is done, each with how much: the cardio
+ * and mobility that open it, the lifts (in a heavier hand), and what closes
+ * it. All of it, not the lifts alone, since that is where the three sizes
+ * of plan differ most.
+ */
+/** How many lifts a day of a plan has: "3", or "5 to 6" when its days differ. */
+function liftsIn(plans: { rows: PreviewRow[] }[]) {
+  const counts = plans.map((p) => p.rows.filter((r) => r.family !== "cardio" && r.family !== "mobility").length);
+  const least = Math.min(...counts);
+  const most = Math.max(...counts);
+  return least === most ? `${most}` : `${least} to ${most}`;
 }
 
-/** A lift's card, small: its name, its weight, a circle a set, on two more cards waiting. */
-function CardStill() {
-  const tone = CLAY_TONE.push;
-  const card = {
-    width: STILL.card,
-    borderRadius: radii.card,
-    borderCurve: "continuous",
-    boxShadow: CLAY_LOOK.puff,
-  } as const;
-  return (
-    <View style={{ paddingBottom: space.l }}>
-      <View style={{ ...card, position: "absolute", left: space.l, right: -space.l, top: space.l, bottom: 0, width: undefined, backgroundColor: CLAY_TONE.legs.card }} />
-      <View style={{ ...card, position: "absolute", left: space.s, right: -space.s, top: space.s, bottom: space.s, width: undefined, backgroundColor: CLAY_TONE.pull.card }} />
-      <View style={{ ...card, alignItems: "center", gap: space.s, padding: space.l, backgroundColor: tone.card }}>
-        <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.heading }}>DB bench press</Text>
-        <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.display }}>10</Text>
-        <Text style={{ color: tone.ink, fontFamily: fonts.medium, ...font.small }}>kg per hand</Text>
-        <View style={{ flexDirection: "row", gap: space.s, marginTop: space.s }}>
-          {[true, false, false].map((done, i) => (
-            <View
-              key={i}
-              style={{
-                width: STILL.circle,
-                height: STILL.circle,
-                borderRadius: STILL.circle / 2,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: done ? CLAY_LOOK.ink : CLAY_LOOK.well,
-                boxShadow: CLAY_LOOK.puff,
-              }}
-            >
-              <Text style={{ color: done ? tone.card : CLAY_LOOK.ink, fontFamily: fonts.display, ...font.heading }}>6</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-}
+/** How much of the next workout's card shows at the edge, to say there is one. */
+const PEEK = space.xxl;
 
-/** How every rep goes, as the lift card says it: down slowly, a pause, up with control. */
-function TempoStill() {
-  const { down, pause, up } = FORM.tempo;
+/**
+ * The plan's workouts side by side, one card at a time with the next one
+ * showing at the edge: gone through by swiping, as the cards of a workout
+ * are. So the whole page is in sight at once, with Start under it. (They
+ * were stacked down the page until 17 December 2026: only Push showed, and
+ * the rest was a long scroll.)
+ */
+function Days({ plans }: { plans: { workout: Workout; rows: PreviewRow[] }[] }) {
+  const { width } = useWindowDimensions();
+  const card = Math.min(width, COLUMN) - space.xl * 2 - PEEK;
   return (
-    <View style={{ gap: space.m }}>
-      {[down, pause, up].map((t) => (
-        <View key={t.say} style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
-          <Text style={{ width: STILL.mark, textAlign: "center", color: colors.text, fontFamily: fonts.display, ...font.display }}>{t.mark}</Text>
-          <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.title }}>{t.say}</Text>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      snapToInterval={card + space.s}
+      decelerationRate="fast"
+      accessibilityLabel="The plan's workouts"
+      // To the screen's edges, past the page's own margin, so a card slides out of sight and not into a gap.
+      style={{ marginHorizontal: -space.xl, flexGrow: 0 }}
+      contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.s }}
+    >
+      {plans.map(({ workout, rows }, i) => (
+        <View key={workout.id} style={{ width: card }}>
+          <Day day={i + 1} workout={workout} rows={rows} />
         </View>
       ))}
-    </View>
+    </ScrollView>
   );
 }
 
-/** One day of the plan in its family's clay: its name, its shape, and its exercises by name. */
-function Day({ workout }: { workout: Workout }) {
+function Day({ day, workout, rows }: { /** Which day of the plan it is, from 1: said over its name, so three cards read as three days. */ day: number; workout: Workout; rows: PreviewRow[] }) {
   const family = kindOf(workout) as Family;
   const tone = CLAY_TONE[family] ?? CLAY_TONE.push;
-  const lifts = workout.exercises.flatMap((e) => {
-    const ex = byId(e.options[0]);
-    return ex ? [fullName(ex.name)] : [];
-  });
+  const timed = (r: PreviewRow) => r.family === "cardio" || r.family === "mobility";
+  // Short enough for one line: a routine's minutes, without its count of moves.
+  const amount = (r: PreviewRow) => (timed(r) ? (r.amount.split(" · ").at(-1) ?? r.amount) : r.amount.replace(" each side", ""));
   return (
     <View
       accessible
-      accessibilityLabel={`${workout.name}: ${lifts.join(", ")}`}
+      accessibilityLabel={`Day ${day}, ${workout.name}: ${rows.map((r) => `${r.name}, ${r.amount}`).join(". ")}`}
       style={{
+        flex: 1,
         padding: space.l,
-        gap: space.xxs,
+        gap: space.xs,
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: tone.card,
@@ -642,11 +625,13 @@ function Day({ workout }: { workout: Workout }) {
       <View aria-hidden style={{ position: "absolute", top: space.l, right: space.l }}>
         <Mark family={family} size={14} color={tone.ink} plain />
       </View>
+      <Text style={{ color: tone.ink, fontFamily: fonts.medium, ...font.small }}>{`Day ${day}`}</Text>
       <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.title, marginBottom: space.xs }}>{workout.name}</Text>
-      {lifts.map((name) => (
-        <Text key={name} style={{ color: tone.ink, fontFamily: fonts.medium, ...font.body }}>
-          {name}
-        </Text>
+      {rows.map((r) => (
+        <View key={r.id} style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
+          <Text style={{ flex: 1, color: tone.ink, fontFamily: timed(r) ? fonts.regular : fonts.medium, ...font.body }}>{fullName(r.name)}</Text>
+          <Text style={{ color: tone.ink, fontFamily: fonts.regular, ...font.small, fontVariant: ["lining-nums", "tabular-nums"] }}>{amount(r)}</Text>
+        </View>
       ))}
     </View>
   );

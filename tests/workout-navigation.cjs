@@ -31,6 +31,7 @@ function load(name) {
   if (name === "@/store/session" && store) return { ...store, useSession: () => ({ state }) };
   if (name === "@/components/field") return { useColors: () => load("@/constants/theme").colors };
   if (name === "@/components/card-context") return { useCardActive: () => true };
+  if (name === "@/components/tour") return { Tour: "Tour", useTourTarget: () => ({ current: null }), setTourDue() {}, useTourDue: () => false };
   if (name.startsWith("@/components/")) return new Proxy({}, { get: (_, key) => String(key) });
   if (name === "@/lib/chime") return { chime() {}, cue() {}, hush() {} };
   if (!name.startsWith("@/")) return require(name);

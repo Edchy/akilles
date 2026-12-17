@@ -6,6 +6,10 @@
 //   npm run voice -- --model=<id>      another model (eleven_v4 by default)
 //   npm run voice -- --film=<chapter>  one of the first run's chapters (src/chapters.ts):
 //                                      public/voice/<chapter>.mp3, its timings in chapters.json
+//   npm run voice -- --run=<id>        one of the first run's films, second making (src/first-run.ts):
+//                                      public/voice/run-<id>.mp3, its timings in first-run.json
+//   npm run voice -- --try=<words.txt> --voice=<id> --as=<name>
+//                                      try a voice out: out/voices/<name>.mp3, nothing else touched
 //
 // One take, so the lines run into each other as one talk; the timings come back
 // with it (ElevenLabs' with-timestamps), and the film is cut to them.
@@ -18,6 +22,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SCENES as FILM } from "../src/script.ts";
 import { CHAPTERS } from "../src/chapters.ts";
+import { FILMS } from "../src/first-run.ts";
 import { silences, snap } from "./snap.mjs";
 
 const OUT = new URL("../public/voice/", import.meta.url).pathname;
@@ -42,12 +47,19 @@ const model = args.model ?? "eleven_v4";
 // The intro film, or one of the first run's chapters.
 const chapter = typeof args.film === "string" ? args.film : null;
 if (chapter && !CHAPTERS[chapter]) throw new Error(`No chapter "${chapter}": ${Object.keys(CHAPTERS).join(", ")}`);
-const SCENES = chapter ? CHAPTERS[chapter] : FILM;
-const name = chapter ?? "film";
+// Or one of the first run's films, second making (src/first-run.ts): `--run=<id>`.
+const run = typeof args.run === "string" ? args.run : null;
+if (run && !FILMS[run]) throw new Error(`No film "${run}": ${Object.keys(FILMS).join(", ")}`);
+const SCENES = run ? FILMS[run].scenes : chapter ? CHAPTERS[chapter] : FILM;
+const name = run ? `run-${run}` : (chapter ?? "film");
 
 // A blank line between lines: a breath.
 const SEP = "\n\n";
-const text = SCENES.map((s) => s.line).join(SEP);
+// Trying a voice out: the words in a text file, said by `--voice`, saved as
+// out/voices/<as>.mp3 and nothing else touched (no timings, no film's take).
+const tryOut = typeof args.try === "string" ? readFileSync(args.try, "utf8").trim() : null;
+// A line may be said another way than it is written (`say`): with a tag for the voice, like [pause].
+const text = tryOut ?? SCENES.map((s) => s.say ?? s.line).join(SEP);
 
 const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}/with-timestamps?output_format=mp3_44100_128`, {
   method: "POST",
@@ -59,13 +71,40 @@ const { audio_base64, alignment } = await res.json();
 const { characters, character_start_times_seconds: starts, character_end_times_seconds: ends } = alignment;
 if (characters.join("") !== text) console.warn("The timings' text differs from the script's; lines are matched by position.");
 
+if (tryOut) {
+  const dir = new URL("../out/voices/", import.meta.url).pathname;
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${args.as ?? voice}.mp3`);
+  writeFileSync(file, Buffer.from(audio_base64, "base64"));
+  console.log(`${file}  ${ends.at(-1).toFixed(1)} s`);
+  process.exit(0);
+}
+
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, `${name}.mp3`), Buffer.from(audio_base64, "base64"));
 
 // Each line's characters, then its words.
 const lines = {};
 let i = 0;
-for (const scene of SCENES) {
+if (run) {
+  // A first-run film: its words found one after the other in what came back,
+  // so a tag in what was said (or left out of the timings) moves nothing.
+  const heard = characters.join("");
+  let from = 0;
+  for (const scene of SCENES) {
+    const words = [];
+    for (const m of scene.line.matchAll(/[A-Za-z']+/g)) {
+      const a = heard.indexOf(m[0], from);
+      if (a < 0) throw new Error(`"${m[0]}" of "${scene.id}" isn't in the timings`);
+      const b = a + m[0].length - 1;
+      words.push({ word: m[0], start: starts[a], end: ends[b] });
+      from = b + 1;
+    }
+    lines[scene.id] = { start: words[0].start, end: words.at(-1).end, words };
+    console.log(`${scene.id.padEnd(10)} ${words[0].start.toFixed(2)}–${words.at(-1).end.toFixed(2)} s`);
+  }
+}
+for (const scene of run ? [] : SCENES) {
   const from = i;
   const to = i + scene.line.length; // exclusive
   const words = [];
@@ -83,7 +122,11 @@ for (const scene of SCENES) {
 snap(lines, silences(join(OUT, `${name}.mp3`)));
 
 const take = { voice: `elevenlabs ${voice} ${model}`, seconds: ends.at(-1), lines };
-if (chapter) {
+if (run) {
+  const file = join(OUT, "first-run.json");
+  const all = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+  writeFileSync(file, JSON.stringify({ ...all, [run]: take }, null, 1) + "\n");
+} else if (chapter) {
   // Every chapter's timings in one file, so the film project can tell which are recorded.
   const file = join(OUT, "chapters.json");
   const all = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
