@@ -1,5 +1,6 @@
 /**
- * The first run's four films, second making (17 December 2026): about
+ * The first run's films, second making (17 December 2026; four, then a
+ * fifth on the plan the same day): about
  * twelve seconds each, played in the app as one run, one after the other.
  *
  * The words are the picture: each sentence stands big on the page and its
@@ -24,10 +25,13 @@ export type RunScene = { id: string; line: string; say?: string };
 /**
  * What moves over the words: a week of circles filling; the three days'
  * shapes, each taking the page in its colour; a weight on a track, heaved,
- * swung, then moved with control; a line that learns to flow, a workout
+ * swung, then moved with control; the plan as a stack of cards, moved,
+ * paused, changed and added to, then a second plan beside it (the fifth
+ * film, 17 December 2026, when plans could be made and switched between);
+ * a line that learns to flow, a workout
  * with mobility at both ends, and someone getting up from a couch.
  */
-export type Art = "week" | "days" | "weight" | "move";
+export type Art = "week" | "days" | "plan" | "weight" | "move";
 export type RunFilm = { scenes: RunScene[]; art: Art; /** Seconds after the last word, for what happens then. */ after?: number };
 
 export const FILMS = {
@@ -52,6 +56,15 @@ export const FILMS = {
       { id: "legs", line: "Day three, legs." },
       { id: "rest", line: "While one muscle group works, the others get some rest." },
       { id: "over", line: "Then it starts over." },
+    ],
+  },
+  plan: {
+    art: "plan",
+    scenes: [
+      { id: "yours", line: "This plan is yours." },
+      { id: "move", line: "Move a day. Pause one. Change what's in it." },
+      { id: "add", line: "Add your own workouts to the turn." },
+      { id: "another", line: "Or make another plan, and switch whenever you like." },
     ],
   },
   control: {

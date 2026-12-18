@@ -1,3 +1,6 @@
+import { toolOf } from "@/components/gear-icon";
+import { fullName, moveName } from "@/lib/exercise-name";
+import { dayName } from "@/lib/day-name";
 import { ExercisePreview } from "@/components/exercise-preview";
 import { useState, type ReactNode } from "react";
 import { Button, ChoiceRow, PICTURE_WINDOW } from "@/components/buttons";
@@ -67,7 +70,7 @@ export function AddExerciseSheet({
     onClose();
   };
 
-  const name = workout.name || "this workout";
+  const name = dayName(workout.name) || "this workout";
   const inIt = servedIn(state, workout);
   // Only what this plan's equipment can do.
   const all = doableHere(state, everyExercise(state));
@@ -234,7 +237,11 @@ export function LibraryBrowser({
   onMove?: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<string>(start ?? "push");
+  // No tab on until you tap one, unless a workout or a swap names its own:
+  // on Exercises you see everything first, A to Z. A tab
+  // narrows the list to one; tapped again, it lets go. (It opened on Push
+  // until 18 December 2026, which read as a filter someone had left on.)
+  const [tab, setTab] = useState<string | null>(start ?? null);
   const typed = query.trim();
   // Where you pick, a ladder is offered as its goal only; the Library tab,
   // where you look things up, has every step too.
@@ -244,6 +251,12 @@ export function LibraryBrowser({
   const list = typed
     ? filterExercises(offered, {}, typed)
     : filterExercises(offered.filter((e) => categoriesOf(e).some((c) => holds.includes(c))), {});
+  // With no tab on: every exercise in one list, A to Z by the name its row
+  // shows, so one you know by name is found by eye. (Under Push, Pull, Legs
+  // and Core headings for an afternoon on 18 December 2026.)
+  const everything = !typed && tab === null
+    ? [...offered].sort((x, y) => moveName(x.name).localeCompare(moveName(y.name)) || fullName(x.name).localeCompare(fullName(y.name)))
+    : [];
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   const foundMoves = typed && onMove ? moves.filter((m) => words.every((w) => m.name.toLowerCase().includes(w))) : [];
 
@@ -269,11 +282,11 @@ export function LibraryBrowser({
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
         {TABS.map((t) => (
           <FamilyButton key={t.value} label={t.label} family={t.value} role="tab" row={row} on={!typed && t.value === tab}
-            onPress={() => { setQuery(""); setTab(t.value); }} />
+            onPress={() => { setQuery(""); setTab(!typed && t.value === tab ? null : t.value); }} />
         ))}
         {blocks.map((b) => (
           <FamilyButton key={b.id} label={b.label} family={b.family} role="tab" row={row} on={!typed && b.id === tab}
-            onPress={() => { setQuery(""); setTab(b.id); }} />
+            onPress={() => { setQuery(""); setTab(!typed && b.id === tab ? null : b.id); }} />
         ))}
       </View>
       {typed ? (
@@ -282,7 +295,9 @@ export function LibraryBrowser({
         </Text>
       ) : null}
 
-      {block ? block.list : list.length === 0 && foundMoves.length === 0 ? (
+      {block ? block.list : everything.length ? (
+        <Rows list={everything} mode={mode} inIt={inIt} onPick={onPick} />
+      ) : list.length === 0 && foundMoves.length === 0 ? (
         <Text style={{ color: colors.muted, ...font.body }}>{`Nothing called “${typed}”.`}</Text>
       ) : (
         <Rows list={list} mode={mode} inIt={inIt} onPick={onPick} />
@@ -314,7 +329,7 @@ function FamilyButton({ label, family, on = false, role = "button", row = 3, onP
       accessibilityRole={role}
       accessibilityLabel={label}
       aria-selected={role === "tab" ? on : undefined}
-      onPress={() => { if (!on) onPress(); }}
+      onPress={onPress}
       style={({ pressed }) => ({
         flexBasis: row === 4 ? "21%" : "30%",
         flexGrow: 1,
@@ -329,7 +344,7 @@ function FamilyButton({ label, family, on = false, role = "button", row = 3, onP
         backgroundColor: on ? tone.card : colors.bg,
         borderWidth: stroke.ink,
         borderColor: CLAY_LOOK.ink,
-        boxShadow: inkOver(false, pressed && !on),
+        boxShadow: inkOver(false, pressed),
       })}
     >
       <Mark family={family} size={16} color={ink} />
@@ -348,7 +363,7 @@ function MoveRows({ list, onPick }: { list: { id: string; name: string }[]; onPi
         <Pressable
           key={m.id}
           accessibilityRole="button"
-          accessibilityLabel={m.name}
+          accessibilityLabel={fullName(m.name)}
           onPress={() => onPick(m.id)}
           style={({ pressed }) => ({
             flexDirection: "row",
@@ -365,7 +380,7 @@ function MoveRows({ list, onPick }: { list: { id: string; name: string }[]; onPi
           })}
         >
           <View style={{ flex: 1, gap: space.xxs }}>
-            <Text style={{ color: tone.ink, fontSize: font.body.fontSize, fontWeight: "600" }}>{m.name}</Text>
+            <Text style={{ color: tone.ink, fontSize: font.body.fontSize, fontWeight: "600" }}>{fullName(m.name)}</Text>
             <Text style={{ color: tone.ink, opacity: 0.75, fontSize: font.caption.fontSize }}>Stretch</Text>
           </View>
           <Icon name="forward" size={18} color={tone.ink} />
@@ -399,13 +414,15 @@ function Rows({
         <ChoiceRow
           key={e.id}
           family={familyOf(e)}
-          label={e.name}
+          label={moveName(e.name)}
+          gear={toolOf(e.id)}
+          spoken={fullName(e.name)}
           // An exercise with levels says so first: "4 levels", or "Level 2 of Pull-up".
           taken={mode !== "edit" && inIt.has(e.id)}
           picture={e.id}
           // Adding and swapping both open the exercise to look at first.
           action="forward"
-          accessibilityLabel={mode !== "edit" && inIt.has(e.id) ? undefined : e.name}
+          accessibilityLabel={mode !== "edit" && inIt.has(e.id) ? undefined : fullName(e.name)}
           onPress={() => onPick(e.id)}
         />
       ))}

@@ -112,10 +112,10 @@ export function ExercisePreview({
               <Text accessibilityRole="header" style={heading}>The levels</Text>
               <Text style={{ color: colors.text, ...font.body }}>You start on the one you can do, and move up when it gets easy.</Text>
               {steps.map((s, i) => (
-                <View key={s.exerciseId} accessible accessibilityLabel={`Level ${i + 1}: ${s.name}. ${s.why}`} style={{ flexDirection: "row", gap: space.m, alignItems: "flex-start" }}>
+                <View key={s.exerciseId} accessible accessibilityLabel={`Level ${i + 1}: ${fullName(s.name)}. ${s.why}`} style={{ flexDirection: "row", gap: space.m, alignItems: "flex-start" }}>
                   <Illustration id={s.exerciseId} compact style={{ width: STEP_PICTURE, height: STEP_PICTURE }} />
                   <View style={{ flex: 1, gap: space.xxs }}>
-                    <Text style={{ color: colors.text, ...font.body, fontWeight: "700" }}>{`${i + 1} · ${s.name}`}</Text>
+                    <Text style={{ color: colors.text, ...font.body, fontWeight: "700" }}>{`${i + 1} · ${fullName(s.name)}`}</Text>
                     <Text style={{ color: colors.muted, ...font.small }}>{s.why}</Text>
                   </View>
                 </View>

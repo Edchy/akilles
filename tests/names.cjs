@@ -43,3 +43,18 @@ test("the full words still find them", () => {
   assert.ok(hasName(EXERCISES, "incline dumbbell curl"));
 });
 
+
+test("beside its tool's symbol a name is the movement alone", () => {
+  const { moveName } = load("@/lib/exercise-name");
+  assert.equal(moveName("DB bench press"), "Bench press");
+  assert.equal(moveName("Incline DB press"), "Incline press");
+  assert.equal(moveName("One-leg KB deadlift"), "One-leg deadlift");
+  assert.equal(moveName("Machine chest press"), "Chest press");
+  assert.equal(moveName("Row machine"), "Row");
+  assert.equal(moveName("Seated cable row"), "Seated row");
+  assert.equal(moveName("Bodyweight squat"), "Squat");
+  assert.equal(moveName("Smith machine squat"), "Smith squat");
+  assert.equal(moveName("Push-up"), "Push-up");
+  // Never left with nothing to say.
+  for (const e of EXERCISES) assert.ok(moveName(e.name).length > 2, e.name);
+});

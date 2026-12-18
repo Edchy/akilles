@@ -141,8 +141,11 @@ const NEEDS: Record<string, Gear[]> = {
   db_row: ["dumbbells"],
   kb_row: ["kettlebell"],
   tbar_row: ["gym"],
-  // A low bar in a gym; at home, the edge of a sturdy table.
-  inverted_row: [],
+  // A low bar to hang under. (Until 17 December 2026 it needed nothing,
+  // "the edge of a sturdy table": it was then the pull of every plan with
+  // no equipment, for people with no table they would trust.)
+  inverted_row: ["pullup_bar"],
+  superman: [],
   // squat
   back_squat: ["barbell"],
   front_squat: ["barbell"],

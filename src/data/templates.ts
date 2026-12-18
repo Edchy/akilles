@@ -85,6 +85,70 @@ const UPPER_LOWER: Workout[] = [
   },
 ];
 
+/** Nothing to run on at home: no cardio at either end. */
+const NO_CARDIO = { open: null, close: null };
+
+/**
+ * Home (17 December 2026): two workouts that take turns, each the whole
+ * body, with nothing but your body. Nothing is asked about what you have
+ * there: one small kettlebell, a pair of dumbbells and a bar are too many
+ * cases to make a good plan from by rule. So Home starts from none, says
+ * so, and is yours to add to (Edit, or a swap on any card).
+ *
+ * With no bar there is no honest pull, so the back is trained from the
+ * floor: the superman on A, the bird dog on B. Each back slot is a row's
+ * slot, so a swap offers the rows for whatever you do have.
+ *
+ * `HOME_BODYWEIGHT` is the day beside Kettlebell Flow when Home is made for
+ * a kettlebell (see `homeFor` in the store): not asked for today, kept for
+ * a plan made for you.
+ */
+export const HOME_BODYWEIGHT: Workout = {
+  id: "bodyweight",
+  name: "Bodyweight",
+  subtitle: "push, back, legs, core",
+  kind: "full",
+  cardio: NO_CARDIO,
+  exercises: [
+    slot("Push", "horizontal_push", "push_up"),
+    { ...slot("Back", "horizontal_pull", "pullup"), options: ["pullup", "superman"] },
+    slot("Single leg", "lunge", "bw_split_squat"),
+    slot("Bridge", "hinge", "glute_bridge"),
+    slot("Abs", "abs", "plank"),
+  ],
+};
+
+export const HOME_FULL: Workout[] = [
+  {
+    id: "full_a",
+    name: "Full body A",
+    subtitle: "legs, chest, back",
+    kind: "full",
+    cardio: NO_CARDIO,
+    exercises: [
+      slot("Squat", "squat", "bw_squat"),
+      slot("Push", "horizontal_push", "push_up"),
+      slot("Back", "horizontal_pull", "superman"),
+      slot("Single leg", "lunge", "bw_split_squat"),
+      slot("Abs", "abs", "plank"),
+    ],
+  },
+  {
+    id: "full_b",
+    name: "Full body B",
+    subtitle: "hips, shoulders, core",
+    kind: "full",
+    cardio: NO_CARDIO,
+    exercises: [
+      slot("Bridge", "hinge", "glute_bridge"),
+      slot("Shoulders", "vertical_push", "pike_push_up"),
+      slot("Back and core", "abs", "bird_dog"),
+      slot("Hips", "hamstrings", "side_lying_leg_raise"),
+      slot("Abs", "abs", "dead_bug"),
+    ],
+  },
+];
+
 export const SHAPES: Record<Shape, Workout[]> = {
   full: FULL,
   upper_lower: UPPER_LOWER,
@@ -97,6 +161,7 @@ export const SHAPES: Record<Shape, Workout[]> = {
  * these kinds, in order, until the workout is as long as its template.
  */
 export const EXTRAS: Record<string, Pattern[]> = {
+  bodyweight: ["abs", "lunge", "triceps"],
   full_a: ["abs", "lunge", "triceps"],
   full_b: ["abs", "lunge", "triceps"],
   upper: ["triceps", "abs", "shoulders"],

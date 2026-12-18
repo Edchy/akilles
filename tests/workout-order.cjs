@@ -75,7 +75,6 @@ test("Today has no Skip: picking another workout only looks, and Start begins th
     // Parts of Today these checks don't look inside.
     if (name === "@/components/dusk") return { DuskGround: "DuskGround", PosterGround: "PosterGround", PosterFrame: "PosterFrame" };
     if (name === "@/components/easy-week") return { EasyWeek: "EasyWeek", easyWeekShowing: () => false };
-    if (name === "@/components/growth-offer") return { GrowthOffer: "GrowthOffer" };
     if (name === "@/lib/use-reduce-motion") return { useReduceMotion: () => true };
     if (name === "expo-router") return { usePathname: () => "/", router: { push: () => {} } };
     if (name === "@/components/tour") return { Tour: "Tour", useTourTarget: () => ({ current: null }) };
@@ -87,6 +86,7 @@ test("Today has no Skip: picking another workout only looks, and Start begins th
     if (name === "@/components/icon") return { Icon: "Icon" }; if (name === "@/components/buttons") return { Button: "Button", LinkButton: "LinkButton", Chip: "Chip" };
     if (name === "@/components/text") return { Text: "Text" };
     if (name === "@/components/mark") return { Mark: "Mark" };
+    if (name === "@/components/gear-icon") return { GearIcon: "GearIcon", symbolOf: () => "bodyweight" };
     if (name === "@/components/card-clay") return { ClaySheen: "ClaySheen" };
     if (name === "@/components/edge-fade") return { EdgeFade: "EdgeFade", FADE: 64 };
     if (name === "@/components/place") return { PlaceLine: "PlaceLine" };

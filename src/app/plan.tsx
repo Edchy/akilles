@@ -1,45 +1,42 @@
 import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { router, usePathname } from "expo-router";
+import { usePathname } from "expo-router";
 
 import { useBarSpace } from "@/components/bottom-bar";
-import { LinkButton } from "@/components/buttons";
 import { Icon } from "@/components/icon";
 import { PlansSheet } from "@/components/plans-sheet";
+import { Sheet } from "@/components/sheet";
+import { EXAMPLES } from "@/lib/plan-advice";
 import { Text } from "@/components/text";
 import { Tour, useTourTarget, type TourStep } from "@/components/tour";
 import { Modules } from "@/components/modules";
 import { COLUMN } from "@/components/screen";
-import { CLAY_LOOK, colors, dimmed, fonts, font, radii, space, screenEdge, stroke } from "@/constants/theme";
-import { goToPlace, loopInUse, loopName, placeNow, seeTip, seenTip, useSession, type Place } from "@/store/session";
-
-
-/** The two places, in the order of the switch. */
-const PLACES: { id: Place; label: string }[] = [
-  { id: "gym", label: "Gym" },
-  { id: "home", label: "Home" },
-];
-/** How long "a workout is under way" stays after a tap on the other place. */
-const REFUSED_MS = 5000;
-/** Between the switch's ring and the half that is on. */
-const PLACE_INSET = 3;
+import { colors, dimmed, fonts, font, space, screenEdge, stroke } from "@/constants/theme";
+import { loopInUse, planTitle, seeTip, seenTip, useSession, wantsIntro, wantsOnboarding } from "@/store/session";
 
 /**
  * Your plan: the workouts you do, in turn, and nothing said about them that
  * the list does not say itself (the one up next is marked "Next"). A tap on
- * a workout opens it. Edit turns on everything that changes the list:
- * reorder, remove, add a workout, start over (see `Modules`).
+ * a workout opens it. What changes the list is on the list (see `Modules`):
+ * there is no Edit to turn on, and a line under the heading says what can
+ * be done. (It said "Push, pull, legs is where you start": true on day
+ * one, tired by day ten. The first run says that, once.)
  *
- * Above the list, where you train: Gym or Home, each with a list of its
- * own. Away for a month is a month on Home; the Gym list waits as it was.
+ * The heading is the plan's name, "My plan" until you name it, and opens
+ * your plans (`PlansSheet`): the one you are on, any others, and New plan.
+ * A plan you leave waits exactly as it was, so another plan is how you
+ * train somewhere else, or try something without losing what you have.
+ * Everyone has one plan until they make another, and nothing about plans
+ * is on this screen but the name.
  *
- * Until 16 December 2026 the name here opened a list of other plans (the
- * advanced one, Kettlebell Flow, Glutes at home: kept in `archive/plans`),
- * a line under it explained what a plan is, and workouts were paused by a
- * swipe. A phone still on one of those plans gets the list of plans, from
- * the name, so it is not left there with no way back.
+ * (The same list of plans was here until 16 December 2026. For a day it
+ * was two places, Gym and Home, with three sizes of gym plan under Edit;
+ * that was three ideas for what is one: a list of workouts, one in use.)
  */
+/** The round Ask Klay button: a thumb's width, the heading's height. */
+const ASK_SIZE = 44;
+
 export default function PlanScreen() {
   const insets = useSafeAreaInsets();
   const barSpace = useBarSpace();
@@ -47,29 +44,14 @@ export default function PlanScreen() {
   // The plan's name opens the list of plans: the one place to change plan.
   const { state, setState } = useSession();
   const [plansOpen, setPlansOpen] = useState(false);
-  const place = placeNow(state);
-  // A phone on one of the plans from before places keeps the list of plans, from the name.
-  const elsewhere = !place;
-  const [editing, setEditing] = useState(false);
-  // The other place was tapped while a workout is under way: say why not.
-  const [refused, setRefused] = useState(false);
-  // Said for a few seconds, then gone; and gone on leaving the screen or ending the workout.
-  const pathNow = usePathname();
-  const underWay = !!state.active;
-  useEffect(() => {
-    if (!refused) return;
-    if (!underWay || pathNow !== "/plan") return setRefused(false);
-    const gone = setTimeout(() => setRefused(false), REFUSED_MS);
-    return () => clearTimeout(gone);
-  }, [refused, underWay, pathNow]);
+  const [asking, setAsking] = useState(false);
   // The first visit gets a tour (see `components/tour.tsx`): what the list
-  // is, where it is changed, and the other place. Edit is the one door to
-  // the ready-made plans, and nothing else says it is there.
+  // is, where it is changed, and the heading that opens the other plans.
   const listTour = useTourTarget("plan-list");
-  const editTour = useTourTarget("plan-edit");
-  const placeTour = useTourTarget("plan-place", !!place);
+  const placeTour = useTourTarget("plan-place");
   const onPlan = usePathname() === "/plan";
-  const tourDue = onPlan && !elsewhere && !editing && !seenTip(state, "tour-plan");
+  // Not over the first run, which lies over this screen when it is begun here.
+  const tourDue = onPlan && !wantsOnboarding(state) && !wantsIntro(state) && !seenTip(state, "tour-plan-2");
   const [touring, setTouring] = useState(false);
   useEffect(() => {
     setTouring(false);
@@ -78,25 +60,37 @@ export default function PlanScreen() {
     return () => clearTimeout(wait);
   }, [tourDue]);
   const many = state.workouts.length;
+  // What the plan is and everything that can be done to it, one thing at a
+  // time: the turn, a workout opened, moved, paused and deleted, one added,
+  // and other plans. (Two steps until 17 December 2026, before pausing came
+  // back and plans could be made and switched between.)
   const tourSteps: TourStep[] = [
     {
       target: "plan-list",
-      title: "Your workouts",
+      title: "Your plan",
       text: many > 1
-        ? "You do these in turn, one each time you train, then from the top again. Tap one to see what's in it."
-        : "This is your workout. Tap it to see what's in it.",
+        ? "These are your workouts. You do them in turn, one each time you train, then from the top again."
+        : "This is your workout, the one you do each time you train.",
     },
     {
-      target: "plan-edit",
-      title: "Change your plan",
-      text: place === "home"
-        ? "Edit lets you reorder or remove workouts and add your own."
-        : "Edit lets you reorder or remove workouts, add your own, or pick a bigger or smaller ready-made plan.",
+      target: "plan-card",
+      title: "A workout opens",
+      text: "A tap opens it, to change its exercises, sets and name.",
+    },
+    {
+      target: "plan-card",
+      title: "Move it, pause it, delete it",
+      text: "The handle on the left drags it to another place in the turn. Swiped left, it shows Pause and Delete. A paused workout sits out and keeps its place until you resume it.",
+    },
+    {
+      target: "plan-add",
+      title: "Add your own",
+      text: "A workout you add joins the turn with the others.",
     },
     {
       target: "plan-place",
-      title: "Away from the gym?",
-      text: "Switch to Home for workouts that need no equipment. Your gym plan waits here, just as you left it.",
+      title: "More than one plan",
+      text: "The name up here opens your plans. Make another to train somewhere else, or to try something, and switch between them whenever you like. The plan you leave waits exactly as it was.",
     },
   ];
   // Frozen while a row is being dragged, or the drag would scroll the page too.
@@ -130,73 +124,63 @@ export default function PlanScreen() {
         {/* The heading, and Edit: the one door to everything that changes the list. */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 44 }}>
           <Pressable
-            accessibilityLabel={elsewhere ? `Your plan: ${loopName(state, loopInUse(state))}. Change plan` : "Your plan"}
-            disabled={!elsewhere}
-            accessibilityRole={elsewhere ? "button" : undefined}
+            accessibilityLabel={`${planTitle(state, loopInUse(state))}. Your plans`}
+            accessibilityRole="button"
             onPress={() => setPlansOpen(true)}
             hitSlop={8}
             style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: space.s, opacity: pressed ? dimmed.pressedText : 1 })}
           >
+            <View ref={placeTour} style={{ flexShrink: 1, flexDirection: "row", alignItems: "center", gap: space.s }}>
             <Text accessibilityRole="header" style={{ flexShrink: 1, color: colors.text, fontFamily: fonts.display, ...font.title }}>
-              {/* One plan, so no name to tell it from another: "PPL" said nothing here. */}
-              {elsewhere ? loopName(state, loopInUse(state)) : "Your plan"}
+              {planTitle(state, loopInUse(state))}
             </Text>
-            {elsewhere ? <Icon name="expand" size={22} color={colors.text} /> : null}
-          </Pressable>
-          <View ref={editTour}>
-            <LinkButton label={editing ? "Done" : "Edit"} accessibilityLabel={editing ? "Done editing your plan" : "Edit your plan"} onPress={() => setEditing((on) => !on)} />
-          </View>
-        </View>
-        {/* Where you train: each place has its own list, and the other waits as it was. */}
-        {place ? (
-          <View style={{ gap: space.s }}>
-            <View ref={placeTour} accessibilityRole="radiogroup" accessibilityLabel="Where you train" style={{ flexDirection: "row", padding: PLACE_INSET, gap: PLACE_INSET, borderRadius: radii.pill, borderWidth: stroke.ink, borderColor: CLAY_LOOK.ink }}>
-              {PLACES.map((p) => {
-                const on = p.id === place;
-                return (
-                  <Pressable
-                    key={p.id}
-                    accessibilityRole="radio"
-                    aria-checked={on}
-                    accessibilityLabel={p.label}
-                    // Mid-workout the other place can't be gone to: a tap says why, and only then.
-                    aria-disabled={!!state.active && !on}
-                    onPress={() => {
-                      if (on) return;
-                      if (state.active) return setRefused(true);
-                      setState((s) => goToPlace(s, p.id));
-                    }}
-                    style={({ pressed }) => ({
-                      flex: 1,
-                      minHeight: 40,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderRadius: radii.pill,
-                      backgroundColor: on ? CLAY_LOOK.ink : "transparent",
-                      opacity: state.active && !on ? dimmed.disabled : pressed && !on ? dimmed.pressedText : 1,
-                    })}
-                  >
-                    <Text ui style={{ color: on ? colors.white : colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>{p.label}</Text>
-                  </Pressable>
-                );
-              })}
+            <Icon name="expand" size={22} color={colors.text} />
             </View>
-            {state.active && refused ? (
-              // Why the switch is still, and the way to what would free it: Today, where the workout waits.
-              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.s }}>
-                <Text style={{ color: colors.muted, ...font.small }}>A workout is under way.</Text>
-                <LinkButton label="Finish it first" accessibilityLabel="Finish it first: go to Today" onPress={() => router.navigate("/")} />
-              </View>
-            ) : null}
-          </View>
-        ) : null}
+          </Pressable>
+          {/* Ask Klay: a small round "?" beside the name. A placeholder (see `lib/plan-advice`). */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ask Klay"
+            accessibilityHint="Help with changing your plan."
+            hitSlop={8}
+            onPress={() => setAsking(true)}
+            style={({ pressed }) => ({
+              width: ASK_SIZE,
+              height: ASK_SIZE,
+              borderRadius: ASK_SIZE / 2,
+              alignItems: "center",
+              justifyContent: "center",
+              borderWidth: stroke.outline,
+              borderColor: colors.text,
+              opacity: pressed ? dimmed.pressedText : 1,
+            })}
+          >
+            <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "800" }}>?</Text>
+          </Pressable>
+        </View>
+        <Text style={{ color: colors.muted, ...font.body }}>
+          Add, edit, reorder, pause or remove your workouts.
+        </Text>
         <View ref={listTour}>
-          <Modules editing={editing} onDragChange={setDragging} />
+          <Modules onDragChange={setDragging} />
         </View>
       </View>
     </ScrollView>
-    {touring ? <Tour steps={tourSteps} onDone={() => { setTouring(false); setState((s) => seeTip(s, "tour-plan")); }} /> : null}
-    {elsewhere ? <PlansSheet visible={plansOpen} onClose={() => setPlansOpen(false)} /> : null}
+    {touring ? <Tour steps={tourSteps} onDone={() => { setTouring(false); setState((s) => seeTip(s, "tour-plan-2")); }} /> : null}
+    <PlansSheet visible={plansOpen} onClose={() => setPlansOpen(false)} />
+    <Sheet visible={asking} title="Ask Klay" closeLabel="Close" onClose={() => setAsking(false)}>
+      <View style={{ gap: space.l, paddingTop: space.m }}>
+        <Text style={{ color: colors.text, ...font.body }}>
+          Not built yet. The idea: say or type what you want, and Klay shows the change it would make to your plan. Nothing changes until you say yes.
+        </Text>
+        <View style={{ gap: space.s }}>
+          <Text style={{ color: colors.muted, ...font.small }}>Things you could ask</Text>
+          {EXAMPLES.map((q) => (
+            <Text key={q} style={{ color: colors.text, ...font.body }}>{`“${q}”`}</Text>
+          ))}
+        </View>
+      </View>
+    </Sheet>
     </View>
   );
 }

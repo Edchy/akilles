@@ -1,29 +1,34 @@
 import Svg, { Path } from "react-native-svg";
 
-import type { Exercise } from "@/data/exercises";
+import { byId, type Exercise } from "@/data/exercises";
 import { needsOf } from "@/data/kit";
 import { DECORATIVE } from "@/lib/decorative";
 
 /**
- * The gear that carries the weight, as a plain icon: drawn for Klay in
+ * What an exercise is done with, as a plain icon: drawn for Klay in
  * Phosphor's Bold style (the app's icons, see `components/icon.tsx`) — a
- * 256 grid, a 24-wide line, round ends — since no icon set had all five.
- * A barbell is a long bar with its plates, dumbbells a short pair, a cable a
- * tower with its pulley and handle, a machine its weight stack.
+ * 256 grid, a 24-wide line, round ends — since no icon set had them all.
  *
- * And for the cards with no gear, so every title row has its circle: a
- * person for your own bodyweight, a heart for cardio, a person reaching up
- * and wide for a stretching routine.
+ * One set, redrawn together on 17 December 2026 so they read as one hand:
+ * each a single thing in open line, nothing filled, about as heavy as the
+ * next. A barbell is a long bar past its plates and a dumbbell a short one
+ * that ends at them; a kettlebell its ball and handle; a cable a pulley
+ * with its handle drawn out; a machine its weight stack with the pin in.
+ *
+ * And for the rows with no gear: a person for your own bodyweight, a pulse
+ * for cardio, and for mobility a wave, the line the first-run film loosens
+ * a stiff body into. (Cardio was a heart and mobility a second figure, hard
+ * to tell from the bodyweight one at this size.)
  */
 const GEAR = {
   barbell: ["M20 128H236", "M56 64V192", "M92 92V164", "M200 64V192", "M164 92V164"],
-  dumbbells: ["M100 128H156", "M44 96a20 20 0 0 1 20-20h16a20 20 0 0 1 20 20v64a20 20 0 0 1-20 20H64a20 20 0 0 1-20-20Z", "M156 96a20 20 0 0 1 20-20h16a20 20 0 0 1 20 20v64a20 20 0 0 1-20 20h-16a20 20 0 0 1-20-20Z"],
+  dumbbells: ["M84 128H172", "M84 72V184", "M48 96V160", "M172 72V184", "M208 96V160"],
   kettlebell: ["M88 210A72 72 0 1 1 168 210Z", "M92 88L84 60A28 28 0 0 1 112 32H144A28 28 0 0 1 172 60L164 88"],
-  cable: ["M188 32V224", "M140 224H232", "M188 40H100", "M100 40a24 24 0 1 0 0.01 0Z", "M100 88V152", "M60 164H140"],
-  machine: ["M84 72H172a12 12 0 0 1 12 12V212a12 12 0 0 1-12 12H84a12 12 0 0 1-12-12V84a12 12 0 0 1 12-12Z", "M72 122H184", "M72 172H184", "M128 20V72"],
+  cable: ["M204 28a24 24 0 1 0 0.01 0Z", "M186 70L124 132", "M124 132L60 220H188Z"],
+  machine: ["M128 20V84", "M76 84H180a8 8 0 0 1 8 8V220a8 8 0 0 1-8 8H76a8 8 0 0 1-8-8V92a8 8 0 0 1 8-8Z", "M68 132H188", "M68 180H188", "M188 156H228"],
   bodyweight: ["M128 28a22 22 0 1 0 0.01 0Z", "M128 96V160", "M72 116H184", "M128 160L92 228", "M128 160L164 228"],
-  cardio: ["M128 216C128 216 28 160 28 96A50 50 0 0 1 128 76A50 50 0 0 1 228 96C228 160 128 216 128 216Z"],
-  stretch: ["M128 28a22 22 0 1 0 0.01 0Z", "M128 96V156", "M128 112L76 60", "M128 112L180 60", "M128 156L76 228", "M128 156L180 228"],
+  cardio: ["M20 128H80L108 60L148 196L176 128H236"],
+  stretch: ["M24 128C58 44 94 44 128 128S198 212 232 128"],
 } as const;
 export type Pictured = keyof typeof GEAR;
 
@@ -35,6 +40,24 @@ export function gearOf(exercise: Pick<Exercise, "id"> & Partial<Pick<Exercise, "
   const needs = needsOf(exercise);
   return ORDER.find((g) => needs.includes(g)) ?? null;
 }
+
+/**
+ * The symbol a row starts with, for a row of a workout: its tool for a lift
+ * (a person for none), a pulse for cardio, a wave for mobility. With it
+ * beside the name, the name is the movement alone: see `moveName`.
+ */
+export function symbolOf(row: { family: string; exerciseId?: string }): Pictured {
+  if (row.family === "cardio") return "cardio";
+  if (row.family === "mobility") return "stretch";
+  return (row.exerciseId ? gearOf({ id: row.exerciseId }) : null) ?? "bodyweight";
+}
+
+/**
+ * The symbol for a lift known by its id alone, in a list of exercises: its
+ * tool, or a person for none. Nothing for what is not a lift the app knows
+ * (a cardio machine, a stretch), which keeps its whole name.
+ */
+export const toolOf = (id: string): Pictured | null => (byId(id) ? (gearOf({ id }) ?? "bodyweight") : null);
 
 export function GearIcon({ gear, size, color }: { gear: Pictured; size: number; color: string }) {
   return (

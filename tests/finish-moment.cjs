@@ -55,6 +55,24 @@ test("the moment after Finish counts minutes, sets and lifts going up", () => {
   assert.equal(store.sessionNumbers(s, start + 6 * 60 * 60000).minutes, null);
 });
 
+test("time away from an open workout is not counted in how long it took", () => {
+  const start = new Date(2026, 11, 2, 18, 0).getTime();
+  const min = 60000;
+  let s = trained(start);
+  // Twenty minutes at it, touched as it goes; a rest or a run is never time away.
+  s = store.touched(s, start + 10 * min);
+  s = store.touched(s, start + 20 * min);
+  assert.equal(store.sessionNumbers(s, start + 20 * min).minutes, 20);
+  // Left for an hour, then ten more minutes at it: thirty, not ninety.
+  s = store.touched(s, start + 80 * min);
+  s = store.touched(s, start + 90 * min);
+  assert.equal(store.sessionNumbers(s, start + 90 * min).minutes, 30);
+  // And finished after another hour away, without touching anything in between.
+  assert.equal(store.sessionNumbers(s, start + 150 * min).minutes, 30);
+  // Within half a minute of the last note, nothing changes.
+  assert.equal(store.touched(s, start + 90 * min + 5000), s);
+});
+
 test("after a workout, Today knows it was today, and the week counts it", () => {
   const wed = new Date(2026, 11, 2, 18, 0).getTime();
   let s = store.finishWorkout(trained(wed - 60 * 60000), wed);

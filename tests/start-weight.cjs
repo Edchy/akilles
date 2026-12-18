@@ -340,7 +340,7 @@ test("ready-made plans: beginner is small and grows, intermediate is whole, adva
   }
   // Every workout can be built and run.
   for (const s of [mid, adv]) assert.ok(store.buildWorkout(s, Date.now()).active.items.length > 0);
-  // Back to beginner: small again, growing from now.
+  // Back to beginner: small again, as Klay makes it.
   const small = store.startFrom(adv, "beginner", 5);
   assert.equal(count(small), count(fresh));
   assert.equal(small.growth.since, 5);
@@ -349,40 +349,6 @@ test("ready-made plans: beginner is small and grows, intermediate is whole, adva
   assert.equal(store.startFrom(home, "advanced"), home);
   const running = store.buildWorkout(fresh, Date.now());
   assert.equal(store.startFrom(running, "advanced"), running);
-});
-
-test("more exercises is asked after one round on Beginner, never of a plan built out by hand, and yes keeps your swaps", () => {
-  const DAY = 24 * 60 * 60 * 1000;
-  const start = store.startFrom(store.resetToDefault(), "beginner", 0);
-  const later = 30 * DAY;
-  const logs = (n, from = 0) => Array.from({ length: n }, (_, i) => ({ finishedAt: from + (i + 1) * DAY }));
-  assert.equal(store.moveUpDue({ ...start, log: logs(2) }), false, "not before every workout is done once");
-  const done = { ...start, log: logs(3) };
-  assert.equal(store.moveUpDue(done), true, "three workouts, however few days");
-  // Keep it like this: asked again only twelve workouts on.
-  const stayed = store.stayOnBeginner(done, later);
-  assert.equal(store.moveUpDue({ ...stayed, log: [...done.log, ...logs(11, later)] }), false);
-  assert.equal(store.moveUpDue({ ...stayed, log: [...done.log, ...logs(12, later)] }), true);
-  // Built out by hand: a workout removed, or a lift of your own added.
-  assert.equal(store.moveUpDue(store.deleteWorkout(done, done.workouts[0].id)), false);
-  const w = done.workouts[0];
-  const own = { ...done, workouts: [{ ...w, exercises: [...w.exercises, { ...w.exercises[0], id: "mine" }] }, ...done.workouts.slice(1)] };
-  assert.equal(store.moveUpDue(own), false);
-  // A swap leaves it Beginner, and moving up keeps the swap.
-  const key = `${w.id}/${w.exercises[0].id}`;
-  const swapped = { ...done, choices: { ...done.choices, [key]: "x" } };
-  assert.equal(store.moveUpDue(swapped), true);
-  const up = store.moveUp(swapped);
-  assert.equal(up.choices[key], "x");
-  assert.equal(up.growth, undefined);
-  assert.equal(store.readyNow(up), "intermediate");
-  const whole = store.readyWorkouts(start, "intermediate");
-  for (const full of whole) {
-    const mine = up.workouts.find((x) => x.id === full.id);
-    assert.equal(mine.exercises.length, full.exercises.length);
-    assert.equal(mine.exercises.slice(0, 3).map((e) => e.id).join(), start.workouts.find((x) => x.id === full.id).exercises.map((e) => e.id).join(), "yours first, in your order");
-  }
-  assert.equal(store.moveUpDue(up), false);
 });
 
 test("on a new install the Advanced plan is the plan as written, lift for lift", () => {

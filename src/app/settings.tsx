@@ -16,7 +16,7 @@ import { Text } from "@/components/text";
 import { colors, fonts, font, space, screenEdge } from "@/constants/theme";
 import { ChoiceRow } from "@/components/buttons";
 import { SOUND_CHOICES } from "@/data/sound";
-import { forgetBody, lookOf, picturesShown, setLook, setPicturesShown, setSound, soundOf, useSession } from "@/store/session";
+import { canStartOver, forgetBody, loopInUse, lookOf, planTitle, startOver, picturesShown, setLook, setPicturesShown, setSound, soundOf, useSession } from "@/store/session";
 
 
 /**
@@ -30,7 +30,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { state, setState } = useSession();
   const openIntro = useOpenIntro();
-  const [sheet, setSheet] = useState<"backup" | "test" | "body" | "sound" | "sound-log" | "pictures" | "look" | null>(null);
+  const [sheet, setSheet] = useState<"backup" | "test" | "body" | "sound" | "sound-log" | "pictures" | "look" | "over" | null>(null);
 
   // Said at the start, for first weights only: shown so it can be taken back.
   const body =
@@ -96,6 +96,13 @@ export default function SettingsScreen() {
             onPress={() => setSheet("test")}
           />
         ) : null}
+        {canStartOver(state) && !state.active ? (
+          <OpenRow
+            title="Start plan over"
+            detail={`Put ${planTitle(state, loopInUse(state))} back as Klay made it`}
+            onPress={() => setSheet("over")}
+          />
+        ) : null}
         {body ? (
           <OpenRow
             title="What you told Klay"
@@ -142,6 +149,23 @@ export default function SettingsScreen() {
         onClose={() => setSheet(null)}
       >
         <SoundLog />
+      </Sheet>
+      {/* Here, not on Plan: rarely wanted, and not worth room on the screen you train from. */}
+      <Sheet visible={sheet === "over"} title="Start plan over" closeLabel="Close" onClose={() => setSheet(null)}>
+        <View style={{ gap: space.l, paddingTop: space.s }}>
+          <Text style={{ color: colors.text, ...font.body }}>
+            {`Puts ${planTitle(state, loopInUse(state))} back as Klay made it: its workouts and what is in them. Your weights and history stay.`}
+          </Text>
+          <ConfirmRemove
+            label="Start over"
+            confirmLabel="Start over"
+            warning="The changes you made to this plan go. Your other plans are not touched."
+            onConfirm={() => {
+              setState((s) => startOver(s));
+              setSheet(null);
+            }}
+          />
+        </View>
       </Sheet>
       <Sheet
         visible={sheet === "look"}

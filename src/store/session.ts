@@ -5,6 +5,7 @@
  * later without restructuring. Right now it's in-memory + a React context.
  */
 
+import { dayName } from "@/lib/day-name";
 import { createContext, useContext } from "react";
 import { HONEST_AT } from "@/data/spoken";
 import { honestSets, isHonest } from "@/lib/insights";
@@ -34,7 +35,6 @@ import {
   HOLD_RANGE,
   HOLD_STEP,
   MOBILITY,
-  REPS_RANGE_MOVE,
   WARMUP,
   type WarmupDay,
   cardioById,
@@ -52,7 +52,6 @@ import {
   routineUse,
   type RoutineUse,
   routineSeconds,
-  secondsFor,
   setCustomConditioning,
   setMobilityEdits,
   stretchById,
@@ -82,27 +81,22 @@ import { feelWeight, firstWeight, type Feel, type Lifter } from "@/lib/start-wei
 import { BODYWEIGHT, GYM, fits, gymSteps, nearestWeight, needsOf, TWIN, TWO_BELLS, weightsFor, type Gear, type Kit } from "@/data/kit";
 import { closestFirst } from "@/lib/similar";
 import { FALL_BACK, fitOf, pick, STAND_IN, type Candidate } from "@/lib/fill";
-import { avoidFor, EXTRAS, SHAPES, type Easy, type Shape, type Time } from "@/data/templates";
+import { avoidFor, EXTRAS, HOME_BODYWEIGHT, HOME_FULL, SHAPES, type Easy, type Shape, type Time } from "@/data/templates";
 import { OLD_PPLPPL_DAYS, PLAN_IDS, PLAN_NAME, PLANS, type PlanId } from "@/data/plans";
 import type { Outcome, Say } from "@/data/voice";
 import { familyOf, type Family } from "@/data/families";
 import { chainFor, setCustomChains, type Chain } from "@/data/chains";
 import {
-  ASK_AGAIN_SESSIONS,
-  GROWTH_EVERY_DAYS,
-  GROWTH_SESSIONS,
   GROWTH_SLOTS,
-  LIFT_CAP,
   LONGER_STRETCH,
   START_SLOTS,
-  TRACK_STEPS,
-  TRACKS,
   type Track,
 } from "@/data/growth";
 import { KIND_LIFTS, KIND_NAME, KIND_SUBTITLE, LONG_WORKOUT, familyOfLifts, kindOf, type WorkoutKind } from "@/data/kinds";
 import {
   applyDecay,
   applyResult,
+  learnedStep,
   daysBetween,
   decayFor,
   freshState,
@@ -335,14 +329,12 @@ export type Growth = {
   since: number;
   steps: Record<Track, number>;
   added: { workoutId: string; slot: string; at: number }[];
-  /**
-   * The step the plan just took by itself (see `growIfDue`), shown on Next
-   * up until it's kept or undone: which track, when, and what it changed.
-   */
-  grew?: { track: Track; at: number; changes: GrowthChange[] };
   /** When "keep it like this" was last said to more exercises (see `moveUpDue`). */
   stayed?: number;
 };
+
+/** A ready-made Gym list put away: see `SessionState.shelf`. */
+type Shelved = { body: LoopBody; choices: Record<string, string>; growth?: Growth };
 
 /**
  * A plan of workouts. Only the one in use has no `body`: its body is the
@@ -410,6 +402,8 @@ export type SessionState = {
    * before growth), which is never offered more.
    */
   growth?: Growth;
+  /** Gym lists put away for a day in December 2026: made into plans on load (`shelfToPlans`). */
+  shelf?: Partial<Record<"beginner" | "intermediate" | "advanced", Shelved>>;
   /**
    * Easy weeks: `from`, when the last one began; `askAfter`, when to ask
    * again after a "Not now". See `easyWeekOffer`.
@@ -560,6 +554,10 @@ export type SessionState = {
      * whether a saved session is still today's — see `storage.ts`.
      */
     startedAt: number;
+    /** When the workout was last touched: see `touched`. */
+    touchedAt?: number;
+    /** Milliseconds away from it, left out of how long it took: see `touched`. */
+    idle?: number;
     /** When a lift set was last logged; persists so rest includes time away. */
     lastSetAt?: number;
     /** A hold whose clock is running — see `startHold`. One at a time. */
@@ -757,7 +755,10 @@ const startFor = (state: SessionState, ex: Exercise): ExerciseState => {
   // so related training can inform a new movement even when it has no ratio.
   const manual = state.exerciseEdits[ex.id]?.startWeight ??
     (state.custom.some((e) => e.id === ex.id) ? ex.startWeight : undefined);
-  const estimate = ex.holds ? ex.startWeight : firstWeight(ex, trainedLifts(state), state.lifter);
+  // A guess is a weight you can pick up: on a rack, the one at or under it
+  // (2.5 kg a hand is not on a rack of whole kilos: found 17 December 2026).
+  const guess = ex.holds ? ex.startWeight : firstWeight(ex, trainedLifts(state), state.lifter);
+  const estimate = guess === undefined || ex.holds ? guess : nearestWeight(weightsFor(ex, kitAt(state)) ?? gymSteps(ex), guess);
   return freshState({ ...ex, startWeight: manual ?? estimate ?? ex.startWeight });
 };
 
@@ -1092,7 +1093,7 @@ export const equipmentChanges = (state: SessionState, planId: string, kit: Kit |
       const from = was[e.id];
       const to = now[e.id];
       return from && from !== to
-        ? [{ workout: w.name || "Untitled", from, to, why: kit ? whyNot(view, from, e.scheme, kit) : "back at the gym" }]
+        ? [{ workout: dayName(w.name) || "Untitled", from, to, why: kit ? whyNot(view, from, e.scheme, kit) : "back at the gym" }]
         : [];
     });
   });
@@ -1232,6 +1233,8 @@ export const levelOf = (state: SessionState, exerciseId: string): Level | undefi
 export type PreviewRow = {
   id: string;
   name: string;
+  /** A lift: the exercise it is, for its tool's symbol. */
+  exerciseId?: string;
   /** "3 × 6", "1 km", "5 min", "about 4 min", "step 2 of 6". */
   amount: string;
   /** The weight, for a loaded lift. */
@@ -1328,6 +1331,7 @@ export const workoutPreview = (state: SessionState, workout: Workout, now = Date
     return {
       id: entry.id,
       name: ex.name,
+      exerciseId: ex.id,
       amount: `${p.sets} × ${p.reps}${ex.timed ? " s" : ""}${ex.sides ? " each side" : ""}`,
       weight: loaded ? weightLabel(ex, st.weight) : undefined,
       change,
@@ -1353,6 +1357,49 @@ export const workoutPreview = (state: SessionState, workout: Workout, now = Date
       : routine(p.routine === "warmup" ? warmupHere(state, workout) : routinePlan(state, workout, p.routine), p.id),
     );
   return [...rows("start"), ...rows("main"), ...rows("finish")];
+};
+
+/** A set with its rest, in minutes, for saying how long a workout takes. */
+const SET_MINUTES = 2.25;
+
+/**
+ * About how long a workout takes, in minutes, to the nearest five: its
+ * cardio and routines as long as they are, and each set of a lift with its
+ * rest. (A short version of the day, the warm-up and two lifts, was
+ * offered under Start for a day, 18 December 2026: not liked, taken out.)
+ */
+export const workoutMinutes = (state: SessionState, workout: Workout): number => {
+  const sets = new Map(liftsToRun(state, workout).map(({ entry }) => [entry.id, setsFor(entry)]));
+  const of = (part: Block): number =>
+    partContents(state, workout, part).reduce((n, p) => {
+      if ("entry" in p) return n + (sets.get(p.id) ?? 0) * SET_MINUTES;
+      if ("cardio" in p) {
+        const plan = cardioHere(state, workout, p.cardio);
+        return n + (plan ? plan.minutes ?? CARDIO_MINUTES : 0);
+      }
+      const r = p.routine === "warmup" ? warmupHere(state, workout) : routinePlan(state, workout, p.routine);
+      return n + (r ? routineMinutes(r) : 0);
+    }, 0);
+  return Math.max(5, Math.round((of("start") + of("main") + of("finish")) / 5) * 5);
+};
+
+/**
+ * This week, Monday first: for each day, the workout finished on it (its
+ * id, the last if there were two), or null. Today shows it as seven
+ * circles, as the first film does: what counts is that you went.
+ */
+export const weekSoFar = (state: SessionState, now: number = Date.now()): { workoutId: string | null; today: boolean }[] => {
+  const monday = new Date(now);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const today = (new Date(now).getDay() + 6) % 7;
+  const days: (string | null)[] = Array(7).fill(null);
+  for (const l of state.log ?? []) {
+    if (l.finishedAt < monday.getTime()) continue;
+    const day = (new Date(l.finishedAt).getDay() + 6) % 7;
+    if (l.finishedAt < monday.getTime() + 7 * 86400000) days[day] = l.workoutId;
+  }
+  return days.map((workoutId, i) => ({ workoutId, today: i === today }));
 };
 
 /**
@@ -1652,6 +1699,17 @@ export const deleteWorkout = (state: SessionState, id: string): SessionState => 
 };
 
 /**
+ * Plan's list in a new order: `ids` is every workout, running and paused,
+ * as dropped. A paused one keeps its place among the others and stays
+ * paused; the running ones take turns in the order they now stand.
+ */
+export const orderPlan = (state: SessionState, ids: string[]): SessionState => {
+  const running = new Set(state.workouts.map((w) => w.id));
+  const after = arrangePlan(state, ids.filter((id) => running.has(id)), ids.filter((id) => !running.has(id)));
+  return after === state ? state : { ...after, planOrder: ids };
+};
+
+/**
  * Put a paused workout back where it sat, or at the bottom if the loop has
  * since got shorter. What is next does not change.
  */
@@ -1846,6 +1904,117 @@ export const addPlan = (state: SessionState, id: string, name: string, kit: Kit 
   return { ...state, loops: [...loops, { id, name: named, body: waitingBody(workouts), ...(kit ? { kit } : {}) }] };
 };
 
+/** A plan's name as it is said: the first one, until you name it, is "My plan". */
+export const planTitle = (state: SessionState, id: string): string => {
+  const name = loopName(state, id);
+  return id === FIRST_LOOP && name === PLAN_NAME.ppl ? "My plan" : name;
+};
+
+/**
+ * Klay's old bigger plan, on every phone, waiting, whether wanted or not:
+ * "New plan" makes it as Advanced. Kettlebell Flow and Glutes at home are
+ * kept in the list for now (said 17 December 2026).
+ */
+const OLD_EXTRAS = ["pplppl"];
+
+/**
+ * Your plans, as the list of plans shows them: the one in use, and every
+ * other. Klay's old bigger plan is left out while it waits untouched:
+ * nobody chose it, and "New plan" makes it.
+ */
+export const plansOf = (state: SessionState): LoopSummary[] =>
+  loopsOf(state)
+    .filter((l) => l.inUse || !OLD_EXTRAS.includes(l.id) || canRestore(loopsSaid(state), l.id))
+    .map((l) => ({ ...l, name: planTitle(state, l.id) }));
+
+/** What a new plan starts as: see `addPlanFrom`. */
+export type PlanStart = "copy" | "simple" | "advanced" | "home" | "home_bell" | "empty";
+
+/** A plan's body and swaps under new workout ids, so two plans never share one. */
+const rekeyed = (body: LoopBody, choices: Record<string, string>, to: (id: string) => string): { body: LoopBody; choices: Record<string, string> } => {
+  const ids = new Set([...body.workouts, ...(body.removedWorkouts ?? []).map((r) => r.workout)].map((w) => w.id));
+  const id = (old: string) => (ids.has(old) ? to(old) : old);
+  const workout = (w: Workout): Workout => ({ ...w, id: id(w.id), kind: kindOf(w), exercises: w.exercises.map((e) => ({ ...e })) });
+  return {
+    body: {
+      workouts: body.workouts.map(workout),
+      nextWorkout: id(body.nextWorkout),
+      workoutQueue: body.workoutQueue?.map(id),
+      postponed: body.postponed?.map(id),
+      removedWorkouts: (body.removedWorkouts ?? []).map((r) => ({ ...r, workout: workout(r.workout) })),
+      planOrder: body.planOrder?.map(id),
+    },
+    choices: Object.fromEntries(
+      Object.entries(choices).flatMap(([k, v]) => {
+        const [w, ...slot] = k.split("/");
+        return ids.has(w) ? [[`${to(w)}/${slot.join("/")}`, v]] : [];
+      }),
+    ),
+  };
+};
+
+/**
+ * A new plan of your own, waiting until you use it: a copy of the one you
+ * are on, with your swaps; one of Klay's, as Klay makes it; or empty, to
+ * fill yourself. The plan you are on is untouched, so this is the way to
+ * try something without losing what you have. Weights and history belong
+ * to no plan: a lift weighs the same in every one.
+ */
+export const addPlanFrom = (state: SessionState, id: string, start: PlanStart): SessionState => {
+  const said = loopsSaid(state);
+  const loops = said.loops!;
+  if (loops.some((l) => l.id === id)) return state;
+  const to = (old: string) => `${id}_${old}`;
+  const add = (name: string, body: LoopBody, choices: Record<string, string>, kit?: Kit): SessionState => {
+    const used = new Set(body.workouts.flatMap((w) => w.exercises.flatMap((e) => e.options)));
+    return {
+      ...said,
+      loops: [...loops, { id, name: freeLoopName(said, name), body, ...(kit ? { kit } : {}) }],
+      choices: { ...said.choices, ...choices },
+      hidden: said.hidden.filter((h) => !used.has(h)),
+    };
+  };
+  if (start === "empty") return add("New plan", waitingBody([]), {});
+  if (start === "copy") {
+    const current = loopInUse(said);
+    const mine = new Set(planWorkouts(said).map((w) => w.id));
+    const own = Object.fromEntries(Object.entries(said.choices).filter(([k]) => mine.has(k.split("/")[0])));
+    const copy = rekeyed(bodyOf(said), own, to);
+    return add(`${planTitle(said, current)} copy`, copy.body, copy.choices, kitOfLoop(said, current));
+  }
+  const kit: Kit | undefined = start === "home" ? BODYWEIGHT : start === "home_bell" ? { gear: ["kettlebell"] } : undefined;
+  const made =
+    start === "simple" ? readyWorkouts(said, "beginner")
+    : start === "advanced" ? readyWorkouts(said, "advanced")
+    : shapePlan(said, kit!.gear.includes("kettlebell") ? [...PLANS.kettlebell_flow, HOME_BODYWEIGHT] : HOME_FULL, kit!, said.avoid ?? []);
+  if (made.length === 0) return state;
+  const name = start === "simple" ? "Simple" : start === "advanced" ? "Advanced" : start === "home" ? "Home" : "Home with Kettlebell Flow";
+  return add(name, rekeyed(waitingBody(made), {}, to).body, {}, kit);
+};
+
+/**
+ * Gym lists put away on the `shelf` (17 December 2026, for a day) become
+ * plans of their own, so nothing changed in them is lost. For saves.
+ */
+export const shelfToPlans = (state: SessionState): SessionState => {
+  const { shelf, ...rest } = state;
+  if (!shelf) return state;
+  let s: SessionState = loopsSaid(rest);
+  for (const level of ["beginner", "intermediate", "advanced"] as const) {
+    const put = shelf[level];
+    if (!put) continue;
+    const id = `was_${level}`;
+    if (s.loops!.some((l) => l.id === id)) continue;
+    const moved = rekeyed(put.body, put.choices, (old) => `${id}_${old}`);
+    s = {
+      ...s,
+      loops: [...s.loops!, { id, name: freeLoopName(s, level === "advanced" ? "Advanced" : "Simple"), body: moved.body }],
+      choices: { ...s.choices, ...moved.choices },
+    };
+  }
+  return s;
+};
+
 /** Rename a plan. A blank name is ignored; one another plan has gets a number. */
 export const renameLoop = (state: SessionState, id: string, name: string): SessionState => {
   const loops = withLoops(state);
@@ -1960,19 +2129,47 @@ export const placeNow = (state: SessionState): Place | undefined => {
 
 /**
  * Go to a place: its list is the one in use. Home is made the first time
- * you go there: Push, Pull, Legs with nothing but your body, to change as
- * you like. Not while a workout is running.
+ * you go there, for what you say you have there (`kit`; nothing said is
+ * nothing but your body): see `homeFor`. Not while a workout is running.
  */
-export const goToPlace = (state: SessionState, place: Place): SessionState => {
+export const goToPlace = (state: SessionState, place: Place, kit: Kit = BODYWEIGHT): SessionState => {
   if (state.active) return state;
   const id = place === "gym" ? FIRST_LOOP : HOME_LOOP;
-  const made = place === "home" && !state.loops?.some((l) => l.id === HOME_LOOP) ? addPlan(state, HOME_LOOP, "Home", BODYWEIGHT) : state;
-  return switchLoop(made, id);
+  return switchLoop(place === "home" ? withHome(state, kit) : state, id);
 };
 
+/** Whether Home has been made: until it has, going there asks what you have. */
+export const homeMade = (state: SessionState): boolean => !!state.loops?.some((l) => l.id === HOME_LOOP);
+
+/**
+ * Home's two workouts for what is there, taking turns. With a kettlebell:
+ * Kettlebell Flow, then a bodyweight day for what the Flow leaves out.
+ * Without: full body A and B, each slot filled from what there is. See
+ * `data/templates`. Their ids carry the plan's, as every made plan's do.
+ */
+export const homeFor = (state: SessionState, kit: Kit): Workout[] => {
+  const shape = kit.gear.includes("kettlebell") ? [...PLANS.kettlebell_flow, HOME_BODYWEIGHT] : HOME_FULL;
+  return shapePlan(state, shape, kit, state.avoid ?? []).map((w) => ({ ...w, id: `${HOME_LOOP}_${w.id}`, kind: kindOf(w) }));
+};
+
+/** Home there, waiting, made for a kit; as it is if it was made before. */
+const withHome = (state: SessionState, kit: Kit): SessionState => {
+  if (homeMade(state)) return state;
+  const workouts = homeFor(state, kit);
+  if (workouts.length === 0) return state;
+  return { ...state, loops: [...withLoops(state), { id: HOME_LOOP, name: "Home", body: waitingBody(workouts), kit }] };
+};
+
+/**
+ * Say again what there is at home, there: the two workouts are made again
+ * for it, as Start over would. What you lifted stays. Not mid-workout, and
+ * only from Home.
+ */
+export const remakeHome = (state: SessionState, kit: Kit): SessionState =>
+  state.active || loopInUse(state) !== HOME_LOOP ? state : startOver(setLoopKit(state, HOME_LOOP, kit));
+
 /** The Home list as Klay makes it, for what there is to train with there. */
-const homeWorkouts = (state: SessionState): Workout[] =>
-  workoutsForKit(state, HOME_LOOP, kitOfLoop(state, HOME_LOOP) ?? BODYWEIGHT);
+const homeWorkouts = (state: SessionState): Workout[] => homeFor(state, kitOfLoop(state, HOME_LOOP) ?? BODYWEIGHT);
 
 /** The list of plans said out loud, so the one in use can be restored by its id. */
 const loopsSaid = (state: SessionState): SessionState => (state.loops ? state : { ...state, loops: withLoops(state) });
@@ -2045,12 +2242,20 @@ export const readyNow = (state: SessionState): Ready => {
 };
 
 /**
- * Put a ready-made plan in the Gym list's place. Weights and history stay,
- * as ever. Beginner starts growing from today; the other two do not grow by
- * themselves. Only at the gym, and not while a workout is running.
+ * Put a ready-made plan in the Gym list's place, as Klay makes it. Weights
+ * and history stay, as ever. Used by the first run, for the plan picked
+ * there, and by Start over on the Advanced one. Only on the first plan, and
+ * not while a workout is running. (For a day, 17 December 2026, the plan it
+ * replaced was put away on a `shelf` to come back to: plans of your own do
+ * that now, see `addPlanFrom`, and `shelfToPlans` for what was put away.)
  */
 export const startFrom = (state: SessionState, level: Ready, now = Date.now()): SessionState => {
   if (state.active || loopInUse(state) !== FIRST_LOOP) return state;
+  return fresh(state, level, now);
+};
+
+/** A ready-made plan as Klay makes it, in the Gym list's place. */
+const fresh = (state: SessionState, level: Ready, now: number): SessionState => {
   const workouts = readyWorkouts(state, level).map((w) => ({ ...w, exercises: w.exercises.map((e) => ({ ...e })) }));
   if (workouts.length === 0) return state;
   const mine = new Set([...planWorkouts(state), ...workouts].map((w) => w.id));
@@ -2102,7 +2307,7 @@ export const restoreChanges = (state: SessionState, id: string): { workout: stri
     const back = after.workouts.find((x) => x.id === w.id);
     const paused = (now.removedWorkouts ?? []).some((r) => r.workout.id === w.id);
     if (!back) {
-      out.push({ workout: w.name || "Untitled", what: "Goes: it is not part of this plan." });
+      out.push({ workout: dayName(w.name) || "Untitled", what: "Goes: it is not part of this plan." });
       continue;
     }
     const what = [
@@ -2113,7 +2318,7 @@ export const restoreChanges = (state: SessionState, id: string): { workout: stri
     if (what) out.push({ workout: back.name, what });
   }
   for (const w of after.workouts) {
-    if (!planWorkouts(now).some((x) => x.id === w.id)) out.push({ workout: w.name, what: `Back in the plan: ${and(list(after, w))}.` });
+    if (!planWorkouts(now).some((x) => x.id === w.id)) out.push({ workout: dayName(w.name), what: `Back in the plan: ${and(list(after, w))}.` });
   }
   return out;
 };
@@ -3026,6 +3231,22 @@ const readOutcome = (
       : "miss";
 };
 
+/** The step this lift teaches, done at `lifted` when `due` was offered: see `learnedStep`. */
+const stepFrom = (state: SessionState, exercise: Exercise, due: ExerciseState, lifted: number): number | null =>
+  state.active?.easy ? null : learnedStep(exercise, due, lifted, !!(weightsFor(exercise, kitAt(state)) ?? gymSteps(exercise)));
+
+/**
+ * The steps this session teaches, a row a lift, for the moment after
+ * Finish: "Leg press", "3 kg". Read before it is committed.
+ */
+export const stepsLearned = (state: SessionState): { name: string; step: string }[] =>
+  (state.active?.items ?? []).flatMap((item) => {
+    if (!isLift(item) || item.skipped || item.derive || !item.logged.some((r) => r !== null && r > 0)) return [];
+    const exercise = byId(item.exerciseId)!;
+    const step = stepFrom(state, exercise, dueRecord(state, item.exerciseId, item.scheme), item.weight);
+    return step ? [{ name: exercise.name, step: `${step} kg` }] : [];
+  });
+
 const verdictFor = (state: SessionState, item: Item): Verdict | null => {
   if (item.skipped || !isLift(item) || item.derive) return null;
   const exercise = byId(item.exerciseId)!;
@@ -3034,7 +3255,9 @@ const verdictFor = (state: SessionState, item: Item): Verdict | null => {
   const st = dueRecord(state, item.exerciseId, item.scheme);
   const before = servedAt(state, st, item.weight);
   const weights = weightsFor(exercise, kitAt(state));
-  const after = withFeel(exercise, applyResult(before, item.scheme, item.logged, Date.now(), weights), item.feel, weights);
+  // Said with the step this session teaches, as Finish will count it.
+  const step = stepFrom(state, exercise, st, item.weight) ?? undefined;
+  const after = withFeel(step ? { ...exercise, increment: step } : exercise, applyResult(before, item.scheme, item.logged, Date.now(), weights, step), item.feel, weights);
   const ladder = ladderOf(exercise, item.scheme);
   const outcome = readOutcome(before, after, item.logged, item.scheme);
   // A first time that felt off says so, before anything the reps would say.
@@ -3585,6 +3808,11 @@ export const finishWorkout = (
     // Only some weights here — one kettlebell — and a step up goes to the
     // next one there is, or nowhere.
     const weights = weightsFor(byId(exerciseId)!, kitAt(state));
+    // The weight offered was changed, to one heavier than last time: that
+    // jump is this lift's step from now on (see `learnedStep`), kept where
+    // a step set by hand is kept, so Exercises shows it and can change it.
+    const step = performed ? stepFrom(state, byId(exerciseId)!, prior, weight) : null;
+    if (step) state = editExercise(state, exerciseId, { increment: step });
     const after = performed
       ? withFeel(byId(exerciseId)!, applyResult(base, scheme, logged, now, weights), feel, weights)
       : markSkipped(base);
@@ -4465,8 +4693,11 @@ export const removeHold = (state: SessionState, routineId: string, holdId: strin
   editHolds(state, routineId, (moves) => moves.filter((m) => m.id !== holdId));
 
 /**
- * Change how long a hold runs, by one `HOLD_STEP` — or, for a move done for
- * reps, by one rep — or whether it is held on each side.
+ * Change how long a move runs, by one `HOLD_STEP`. Every move is on the
+ * clock, one done for reps too: its reps are a pace said beside the clock
+ * ("about 6 slow reps"), never a count, so they follow the time and are not
+ * set on their own. (Until 18 December 2026 such a move stepped a rep at a
+ * time, which changed nothing you could see but the clock.)
  */
 export const nudgeHold = (
   state: SessionState,
@@ -4477,18 +4708,16 @@ export const nudgeHold = (
   editHolds(state, routineId, (moves) =>
     moves.map((m) => {
       if (m.id !== holdId) return m;
-      const mine = { ...m.mine, time: true as const };
-      if (m.reps) {
-        const reps = Math.max(REPS_RANGE_MOVE.min, Math.min(REPS_RANGE_MOVE.max, m.reps + direction));
-        return { ...m, reps, seconds: secondsFor(reps), mine };
-      }
+      const seconds = Math.max(
+        HOLD_RANGE.min,
+        Math.min(HOLD_RANGE.max, Math.round(m.seconds / HOLD_STEP) * HOLD_STEP + HOLD_STEP * direction),
+      );
       return {
         ...m,
-        mine,
-        seconds: Math.max(
-          HOLD_RANGE.min,
-          Math.min(HOLD_RANGE.max, Math.round(m.seconds / HOLD_STEP) * HOLD_STEP + HOLD_STEP * direction),
-        ),
+        mine: { ...m.mine, time: true as const },
+        seconds,
+        // The same pace, for the new time.
+        ...(m.reps ? { reps: Math.max(1, Math.round((m.reps * seconds) / m.seconds)) } : {}),
       };
     }),
   );
@@ -4530,29 +4759,41 @@ export const resetRoutine = (state: SessionState, routineId: string): SessionSta
 type RoutineEnd = "daily" | "warmup" | "end";
 
 /**
- * A routine you create from scratch starts as a copy of the everyday stretch,
- * so it works from the first tap; change it from there.
+ * A new routine starts as a copy of one you have, so it works from the first
+ * tap; change it from there. `fromId` says which; without it, the first
+ * routine of that `use`.
  */
 export const createRoutine = (
   state: SessionState,
   id: string,
   name: string,
   use: RoutineUse = "end",
+  fromId?: string,
 ): SessionState => {
   const from =
+    (fromId ? mobilityById(fromId) : undefined) ??
     mobilityPool(state.hiddenConditioning).find((m) => routineUse(m) === use) ??
     mobilityById(DEFAULT_MOBILITY) ??
     mobilityPool(state.hiddenConditioning)[0];
   const trimmed = name.trim();
   if (!from || !trimmed) return state;
+  const goes = fromId ? routineUse(from) : use;
   return addMobility(state, {
     id,
     name: trimmed,
     subtitle: "your routine",
-    moves: from.moves.map((m) => ({ ...m })),
-    ...(use === "warmup" ? { use } : {}),
+    // What you changed on the one copied is how the copy starts: all its own.
+    moves: from.moves.map(({ mine: _mine, ...m }) => ({ ...m })),
+    ...(goes === "warmup" ? { use: goes } : {}),
   });
 };
+
+/**
+ * An earlier state put back whole, for Undo after a routine or one of its
+ * moves was removed: the routines are mirrored outside the state (see
+ * `syncConditioning`), so the mirror is put back with it.
+ */
+export const putBack = (before: SessionState): SessionState => syncConditioning(syncMobilityEdits(before));
 
 // ---- the conditioning catalogue ----
 
@@ -4764,219 +5005,6 @@ const startSmall = (workout: Workout): Workout => {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** One change an offer would make: what goes into which workout. */
-export type GrowthChange = { workoutId: string; workout: string; what: string };
-
-/** One choice in an offer: a track, and exactly what saying yes changes. */
-type GrowthChoice = { track: Track; changes: GrowthChange[] };
-
-/** The workouts growth may change: Klay's own, running in the loop in use. */
-const growable = (state: SessionState): Workout[] =>
-  state.workouts.filter((w) => START_SLOTS[w.id] !== undefined);
-
-/** The next slot "one more exercise" gives a workout, or none. */
-const nextSlot = (state: SessionState, workout: Workout): Entry | undefined => {
-  if (workout.exercises.length >= LIFT_CAP) return undefined;
-  const added = new Set((state.growth?.added ?? []).filter((a) => a.workoutId === workout.id).map((a) => a.slot));
-  const has = new Set(workout.exercises.map((e) => e.id));
-  const taken = new Set(workout.exercises.map((e) => chosen(state, workout.id, e)));
-  return GROWTH_SLOTS[workout.id]?.find(
-    // Never twice: not while it's there, swapped or not, and not once taken out.
-    (e) => !has.has(e.id) && !added.has(e.id) && !taken.has(e.options[0]) && !!lookup(state, e.options[0]),
-  );
-};
-
-/** What saying yes to a track would change right now. */
-const growthChanges = (state: SessionState, track: Track): GrowthChange[] =>
-  growable(state).flatMap((w): GrowthChange[] => {
-    if (track === "lift") {
-      const entry = nextSlot(state, w);
-      const ex = entry && lookup(state, entry.options[0]);
-      return ex ? [{ workoutId: w.id, workout: w.name, what: ex.name }] : [];
-    }
-    if (track === "cardio") {
-      return w.cardio?.close === null ? [{ workoutId: w.id, workout: w.name, what: "5 easy minutes of cardio to finish" }] : [];
-    }
-    const routine = mobilityPlan(state, w);
-    const longer = mobilityById(LONGER_STRETCH);
-    return longer && routine && routine.id === DEFAULT_MOBILITY && w.mobility === undefined
-      ? [{ workoutId: w.id, workout: w.name, what: `${longer.name} to finish` }]
-      : [];
-  });
-
-/**
- * The offer due at the end of a workout, or null: three weeks since the plan
- * began or the last answer, at least twelve workouts in them — any loop
- * counts — and something left to grow. Each choice says what it changes.
- */
-export const growthOffer = (state: SessionState, now = Date.now()): GrowthChoice[] | null => {
-  const g = state.growth;
-  if (!g || now - g.since < GROWTH_EVERY_DAYS * DAY_MS) return null;
-  const sessions = (state.log ?? []).filter((l) => l.finishedAt > g.since).length;
-  if (sessions < GROWTH_SESSIONS) return null;
-  const choices = TRACKS.filter((t) => g.steps[t] < TRACK_STEPS[t])
-    .map((track) => ({ track, changes: growthChanges(state, track) }))
-    .filter((c) => c.changes.length > 0);
-  return choices.length > 0 ? choices : null;
-};
-
-/** Yes: make the changes the offer said, and start counting to the next one. */
-export const acceptGrowth = (state: SessionState, track: Track, now = Date.now()): SessionState => {
-  const g = state.growth;
-  if (!g) return state;
-  const changes = growthChanges(state, track);
-  if (changes.length === 0) return state;
-  let s = state;
-  const added: Growth["added"] = [];
-  for (const { workoutId } of changes) {
-    if (track === "lift") {
-      const w = workoutById(s, workoutId)!;
-      const entry = nextSlot(s, w)!;
-      s = {
-        ...patchWorkout(s, workoutId, (wk) => ({ ...wk, exercises: [...wk.exercises, { ...entry }] })),
-        hidden: s.hidden.filter((h) => h !== entry.options[0]),
-      };
-      added.push({ workoutId, slot: entry.id, at: now });
-    } else if (track === "cardio") {
-      s = patchWorkout(s, workoutId, (wk) => {
-        const { close: _none, ...rest } = wk.cardio ?? {};
-        return { ...wk, cardio: rest };
-      });
-    } else {
-      s = { ...setMobility(s, workoutId, LONGER_STRETCH), hiddenConditioning: s.hiddenConditioning.filter((h) => h !== LONGER_STRETCH) };
-    }
-  }
-  return {
-    ...s,
-    growth: { since: now, steps: { ...g.steps, [track]: g.steps[track] + 1 }, added: [...g.added, ...added] },
-  };
-};
-
-/**
- * The plan grows by itself once it has earned it (December 2026): someone
- * who simply keeps coming ends up on the full plan without having to say
- * yes to anything. The next step in the usual order — a fourth lift, a
- * fifth, cardio to finish, the longer stretch — is taken, and Next up says
- * what changed, with Keep it and Not yet (`undoGrowth`).
- */
-export const growIfDue = (state: SessionState, now = Date.now()): SessionState => {
-  if (state.active) return state;
-  const offer = growthOffer(state, now);
-  if (!offer) return state;
-  const { track, changes } = offer[0];
-  const grown = acceptGrowth(state, track, now);
-  return grown.growth ? { ...grown, growth: { ...grown.growth, grew: { track, at: now, changes } } } : grown;
-};
-
-/** Keep it: the step stays, and Next up stops saying so. */
-export const keepGrowth = (state: SessionState): SessionState => {
-  if (!state.growth?.grew) return state;
-  const { grew: _seen, ...growth } = state.growth;
-  return { ...state, growth };
-};
-
-/**
- * Not yet: the plan as it was before the step, exactly, and the count to
- * the next one starts again. Something you changed since in those workouts
- * stays changed: only what the step itself put in comes out.
- */
-export const undoGrowth = (state: SessionState, now = Date.now()): SessionState => {
-  const g = state.growth;
-  const grew = g?.grew;
-  if (!g || !grew) return state;
-  let s = state;
-  const mine = g.added.filter((a) => a.at === grew.at);
-  for (const { workoutId } of grew.changes) {
-    if (grew.track === "lift") {
-      const slots = new Set(mine.filter((a) => a.workoutId === workoutId).map((a) => a.slot));
-      s = patchWorkout(s, workoutId, (wk) => ({ ...wk, exercises: wk.exercises.filter((e) => !slots.has(e.id)) }));
-    } else if (grew.track === "cardio") {
-      s = patchWorkout(s, workoutId, (wk) => ({ ...wk, cardio: { ...wk.cardio, close: null } }));
-    } else {
-      s = patchWorkout(s, workoutId, (wk) => {
-        if (wk.mobility !== LONGER_STRETCH) return wk;
-        const { mobility: _longer, ...rest } = wk;
-        return rest;
-      });
-    }
-  }
-  const { grew: _undone, ...rest } = g;
-  return {
-    ...s,
-    growth: {
-      ...rest,
-      since: now,
-      steps: { ...g.steps, [grew.track]: Math.max(0, g.steps[grew.track] - 1) },
-      added: g.added.filter((a) => a.at !== grew.at),
-    },
-  };
-};
-
-// ---- moving up: asked, not done for you ----
-
-/**
- * Whether the Gym list is still the Beginner plan as far as its size goes:
- * the same workouts, none added or removed, and no lift in them that you
- * added yourself. Swapping one exercise for another, or taking one out,
- * leaves it Beginner. Someone who has built it out by hand has their own
- * plan, maybe a bigger one than Intermediate, and is never asked to "move
- * up" from it.
- */
-const stillBeginner = (state: SessionState): boolean => {
-  if (placeNow(state) !== "gym" || readyNow(state) !== "beginner" || state.removedWorkouts.length > 0) return false;
-  if (state.workouts.map((w) => w.id).sort().join() !== DEFAULT_WORKOUTS.map((w) => w.id).sort().join()) return false;
-  const grown = new Set((state.growth?.added ?? []).map((a) => `${a.workoutId}/${a.slot}`));
-  return state.workouts.every((w) => w.exercises.every((e) => START_SLOTS[w.id]?.includes(e.id) || grown.has(`${w.id}/${e.id}`)));
-};
-
-/**
- * One round on Beginner, every workout done once: time to ask whether to
- * keep going like this or have more exercises in each workout. Three lifts
- * is a gentle start, and somebody who has trained before should not wait
- * weeks to be offered more. After "keep it like this" it is asked again
- * only `ASK_AGAIN_SESSIONS` workouts on. Asked, where the plan used to grow
- * a step by itself (`growIfDue`, until 17 December 2026). Not while a
- * workout is running, and never of a plan you have built out yourself
- * (`stillBeginner`).
- */
-export const moveUpDue = (state: SessionState): boolean => {
-  const g = state.growth;
-  if (!g || g.grew || state.active || !stillBeginner(state)) return false;
-  const from = g.stayed ?? g.since;
-  const need = g.stayed === undefined ? state.workouts.length : ASK_AGAIN_SESSIONS;
-  return (state.log ?? []).filter((l) => l.finishedAt > from).length >= need;
-};
-
-/**
- * Yes: the whole plan. Every lift Intermediate has that yours lacks is
- * added after yours, with its cardio to finish and its longer stretch.
- * What you swapped, and every weight, stays as it is.
- */
-export const moveUp = (state: SessionState): SessionState => {
-  if (state.active || !stillBeginner(state)) return state;
-  const whole = readyWorkouts(state, "intermediate");
-  const lifts = new Set<string>();
-  const workouts = state.workouts.map((w) => {
-    const full = whole.find((f) => f.id === w.id);
-    if (!full) return w;
-    const more = full.exercises.filter((e) => !w.exercises.some((x) => x.id === e.id)).map((e) => ({ ...e }));
-    more.forEach((e) => lifts.add(e.options[0]));
-    let out: Workout = { ...w, exercises: [...w.exercises, ...more] };
-    if (out.cardio?.close === null) {
-      const { close: _none, ...rest } = out.cardio;
-      out = { ...out, cardio: rest };
-    }
-    if (out.mobility === undefined && full.mobility !== undefined) out = { ...out, mobility: full.mobility };
-    return out;
-  });
-  const { growth: _done, ...rest } = state;
-  return { ...rest, workouts, hidden: state.hidden.filter((h) => !lifts.has(h)) };
-};
-
-/** Keep it like this: stay on Beginner, and the count to the next time it is asked starts again. */
-export const stayOnBeginner = (state: SessionState, now = Date.now()): SessionState =>
-  state.growth ? { ...state, growth: { ...state.growth, stayed: now } } : state;
-
 /** What Klay says out loud: see `SessionState.sound`. */
 export type Sound = "voice" | "chimes" | "off";
 
@@ -5029,6 +5057,24 @@ export const setLook = (state: SessionState, look: "clay" | "calm"): SessionStat
 /** Past this, a workout was left open, not trained for: its minutes are not said. */
 const LONGEST_MINUTES = 240;
 
+/** Longer than this with nothing touched is time away, not training: longer than any rest or run. */
+const AWAY = 30 * 60000;
+
+/**
+ * Note that the workout was touched just now, and count a long gap before it
+ * as time away. A workout left open over lunch said "65 min" on its Done
+ * screen (found 17 December 2026): how long it took is the time at it.
+ * Called on every change while a workout is open; within half a minute of
+ * the last note it changes nothing.
+ */
+export const touched = (state: SessionState, now: number): SessionState => {
+  const active = state.active;
+  if (!active) return state;
+  const gap = now - (active.touchedAt ?? active.startedAt);
+  if (gap < 30000) return state;
+  return { ...state, active: { ...active, touchedAt: now, ...(gap > AWAY ? { idle: (active.idle ?? 0) + gap } : {}) } };
+};
+
 /**
  * The session in three numbers, for the moment after Finish: how long, how
  * many sets went in, and how many lifts go up next time. Read before it is
@@ -5040,7 +5086,9 @@ export const sessionNumbers = (
 ): { minutes: number | null; sets: number; up: number } => {
   const active = state.active;
   if (!active) return { minutes: null, sets: 0, up: 0 };
-  const minutes = Math.max(1, Math.round((now - active.startedAt) / 60000));
+  const tail = now - (active.touchedAt ?? active.startedAt);
+  const away = (active.idle ?? 0) + (active.touchedAt !== undefined && tail > AWAY ? tail : 0);
+  const minutes = Math.max(1, Math.round((now - active.startedAt - away) / 60000));
   const sets = active.items
     .filter(isLift)
     .reduce(
@@ -5074,10 +5122,6 @@ export const trainedToday = (state: SessionState, now: number = Date.now()): Ses
 /** The workout's mute: off, or back to what it was. */
 export const toggleMute = (state: SessionState): SessionState =>
   soundOf(state) === "off" ? setSound(state, state.soundOn ?? "voice") : { ...state, sound: "off", soundOn: soundOf(state) as Exclude<Sound, "off"> };
-
-/** Not now: ask again after another three weeks of showing up. */
-export const declineGrowth = (state: SessionState, now = Date.now()): SessionState =>
-  state.growth ? { ...state, growth: { ...state.growth, since: now } } : state;
 
 // ---- easy weeks ----
 

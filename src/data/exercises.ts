@@ -599,6 +599,14 @@ export const EXERCISES: Exercise[] = [
     aliases: ["chair supported squat", "mini squat"] },
   { id: "dead_bug", name: "Dead bug", sides: true, patterns: ["abs"], movements: ["anti_extension"], muscles: ["abs", "obliques"],
     autoSelect: false, increment: 1, bodyweight: true, holds: true, aliases: ["deadbug", "alternating dead bug"] },
+  // The back with nothing to pull on (17 December 2026): at home with no bar
+  // there is no honest pull, so the back is trained from the floor. Named by
+  // Home's workouts, and the last thing a row gives way to: only where no
+  // row can be done at all.
+  { id: "superman", name: "Superman", patterns: ["horizontal_pull"], movements: ["anti_extension"], muscles: ["lower_back", "glutes"],
+    increment: 1, bodyweight: true, holds: true,
+    cue: "Face down, arms long. Lift chest, arms and legs a little, hold a moment, lower slowly.",
+    aliases: ["superman hold", "back raise on the floor", "prone back extension", "floor back extension"] },
   { id: "bird_dog", name: "Bird dog", sides: true, patterns: ["abs"], movements: ["anti_rotation"], muscles: ["abs", "obliques", "glutes", "lower_back"],
     autoSelect: false, increment: 1, bodyweight: true, holds: true, aliases: ["birddog", "quadruped opposite arm leg raise"] },
   { id: "db_front_squat", name: "DB front squat", patterns: ["squat"], autoSelect: false, increment: 2.5, perHand: true, startWeight: 2.5,
@@ -666,6 +674,9 @@ export const SKILL_IDS = ["support_hold", "tuck_lsit", "one_leg_lsit", "lsit", "
 
 /** Frozen batch: the pistol squat and its steps, new in save version 33. */
 export const PISTOL_IDS = ["assisted_pistol", "rolling_pistol", "balance_pistol", "pistol_squat"];
+
+/** Frozen batch: the back from the floor, new in save version 36. */
+export const FLOOR_BACK_IDS = ["superman"];
 
 /** Frozen batch: the steps to a pull-up, new in save version 21. */
 export const PULLUP_STEP_IDS = ["scap_pullup", "pullup_negative"];

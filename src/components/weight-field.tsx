@@ -71,7 +71,7 @@ export function WeightField({ exerciseId }: { exerciseId: string }) {
           }}
         />
         <Text style={{ color: colors.muted, fontSize: font.body.fontSize }}>
-          {holds ? "s" : exercise.perHand ? "kg / hand" : "kg"}
+          {holds ? "s" : exercise.perHand ? "kg per hand" : "kg"}
         </Text>
       </View>
       <Text style={{ color: valid ? colors.muted : colors.bend, ...font.caption }}>

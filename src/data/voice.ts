@@ -75,7 +75,7 @@ export const FINISHED_LINES = {
     "Clean sweep. If any of them swung, take one back.",
     "Every rep counted. Every one controlled? Good.",
     "Flawless. Suspiciously flawless. Were they slow?",
-    "Nothing missed. Next time, make it look this easy at a crawl.",
+    "Every rep there. Next time, make it look this easy at a crawl.",
   ],
   /** Some hits, some misses. */
   mixed: [

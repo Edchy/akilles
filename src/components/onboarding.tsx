@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Asset } from "expo-asset";
 import {
@@ -10,8 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { Button, ChoiceRow } from "@/components/buttons";
-import { Sheet } from "@/components/sheet";
+import { Button } from "@/components/buttons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/icon";
@@ -23,15 +23,17 @@ import type { Family } from "@/data/families";
 import { Mark } from "@/components/mark";
 import { kindOf } from "@/data/kinds";
 import type { Workout } from "@/data/split";
-import { fullName } from "@/lib/exercise-name";
+import { dayName } from "@/lib/day-name";
+import { fullName, moveName } from "@/lib/exercise-name";
+import { GearIcon, symbolOf } from "@/components/gear-icon";
 import type { Experience } from "@/lib/start-weight";
 import { FIRST_CHAPTERS, FIRST_FILM } from "@/data/first-run";
 import { READY_ABOUT, READY_NAME } from "@/data/ready-plans";
+import { Segments } from "@/components/segments";
 import { address, where, type Where } from "@/lib/home-screen";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import {
   applyPlan,
-  READY,
   workoutPreview,
   seeIntro,
   startFrom,
@@ -53,13 +55,13 @@ import { haptic } from "@/lib/haptics";
  *   Put Klay on your Home Screen   only in a browser tab: how to open it full
  *                                  screen (see `lib/home-screen.ts`) — before
  *                                  any answers, so none are left behind
- *   Every day.                     four ideas as one run of short films,
+ *   Every day.                     five ideas as one run of short films,
  *   Push. Pull. Legs.              each following the last by itself, the
  *   Stronger, with less weight.    way stories play (`FilmRun`,
  *   Move well.                     `data/first-run.ts`)
  *   Your plan.                     the three workouts as they will be, and
- *                                  how big to start: Beginner, Intermediate
- *                                  or Advanced, picked by seeing it; Start
+ *                                  which to start from: Simple or Advanced,
+ *                                  picked by seeing it; Start
  *
  * Nothing to press to be let on: until 17 December 2026 each idea was a
  * page of its own that stopped at its end and waited for Next, five times
@@ -98,12 +100,16 @@ export function Onboarding() {
         const at = level === "beginner" ? begun : startFrom(begun, level);
         return at.workouts.map((workout) => ({ workout, rows: workoutPreview(at, workout) }));
       }}
-      onDone={(level) =>
+      onDone={(level) => {
+        // Start lands on Today, where the first workout is. The first run
+        // lies over whatever screen was open: begun again from Settings, it
+        // closed onto the You tab (found 17 December 2026).
+        router.dismissTo("/");
         setState((s) => {
           const start = applyPlan(s, answersFor("new"));
           return seeIntro(level && level !== "beginner" ? startFrom(start, level) : start);
-        })
-      }
+        });
+      }}
     />
   );
 }
@@ -136,8 +142,6 @@ function Steps({
   const [place] = useState(where);
   // The size of plan picked on the last page: the small start, until another is.
   const [level, setLevel] = useState<Ready>("beginner");
-  // The plan page gives the Beginner plan, with nothing to choose. "Change plan" opens the choice, in a sheet over it.
-  const [choosing, setChoosing] = useState(false);
 
   const step = trail[trail.length - 1];
   const go = (next: Step) => {
@@ -181,40 +185,29 @@ function Steps({
         );
       case "plan":
         // The run ends on something of your own: the three days as they
-        // will be. A beginner is given the Beginner plan and has nothing to
-        // choose, only Start. Whoever already trains taps "Change plan": the
-        // three plans in a sheet, as on the Plan tab, and back here with the
-        // one picked. (The choice was a page of its own, then a switch over
-        // the cards; the user liked neither, and the second had no way back.)
+        // will be, Simple unless you say otherwise. A switch over the cards
+        // shows the other one, Advanced: the cards grow and shrink as it is
+        // flipped, so the choice is made by seeing it. Either is a place to
+        // start, and the line under the cards says so. (The choice has been
+        // a page of its own, a switch, and a sheet behind a button; the
+        // switch is back at the user's asking, 17 December 2026, now with
+        // two options where there were three.)
         return (
           <Page
             title="Your plan."
-            body="Three days that take turns: Push, then Pull, then Legs. Then it starts over."
+            body="Three days that take turns: Push, then Pull, then Legs. This is where you start, not a rule."
             action={{ label: "Start", onPress: () => onDone(level) }}
-            after={<Button kind="secondary" size="large" label="Change plan" onPress={() => setChoosing(true)} />}
           >
+            <Segments
+              options={[{ value: "beginner", label: READY_NAME.beginner }, { value: "advanced", label: READY_NAME.advanced }]}
+              value={level === "advanced" ? "advanced" : "beginner"}
+              onChange={(to) => setLevel(to)}
+            />
             {/* A new row for each plan, so it starts again at the first day. */}
             <Days key={level} plans={plans(level)} />
             <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.body }}>
-              {`${READY_NAME[level]} plan. ${READY_ABOUT[level]} Every exercise, set and weight can be changed later.`}
+              {`${READY_ABOUT[level]} Every day, exercise, set and weight can be changed later, and you can add your own.`}
             </Text>
-            <Sheet visible={choosing} title="Change plan" onClose={() => setChoosing(false)}>
-              <View style={{ gap: space.s }}>
-                {READY.map((option) => (
-                  <ChoiceRow
-                    key={option}
-                    label={READY_NAME[option]}
-                    detail={`${READY_ABOUT[option]} ${liftsIn(plans(option))} lifts a day.`}
-                    current={option === level}
-                    selectionMode="single"
-                    onPress={() => {
-                      setLevel(option);
-                      setChoosing(false);
-                    }}
-                  />
-                ))}
-              </View>
-            </Sheet>
           </Page>
         );
     }
@@ -449,7 +442,7 @@ const NAME = { size: 0.25, top: 0.0 };
 const PITCH: { family: Family; big: string; line: string }[] = [
   { family: "push", big: "Shown", line: "Every exercise, and how it's done." },
   { family: "pull", big: "Ready", line: "Start easy. Klay says what to do." },
-  { family: "legs", big: "Grows", line: "Adds exercises and weight as you go." },
+  { family: "legs", big: "Grows", line: "Adds weight as you get stronger." },
   { family: "cardio", big: "Yours", line: "Change anything, or build your own." },
 ];
 
@@ -561,14 +554,6 @@ function Tile({ family, big, line }: { family: Family; big: string; line: string
  * it. All of it, not the lifts alone, since that is where the three sizes
  * of plan differ most.
  */
-/** How many lifts a day of a plan has: "3", or "5 to 6" when its days differ. */
-function liftsIn(plans: { rows: PreviewRow[] }[]) {
-  const counts = plans.map((p) => p.rows.filter((r) => r.family !== "cardio" && r.family !== "mobility").length);
-  const least = Math.min(...counts);
-  const most = Math.max(...counts);
-  return least === most ? `${most}` : `${least} to ${most}`;
-}
-
 /** How much of the next workout's card shows at the edge, to say there is one. */
 const PEEK = space.xxl;
 
@@ -608,10 +593,24 @@ function Day({ day, workout, rows }: { /** Which day of the plan it is, from 1: 
   const timed = (r: PreviewRow) => r.family === "cardio" || r.family === "mobility";
   // Short enough for one line: a routine's minutes, without its count of moves.
   const amount = (r: PreviewRow) => (timed(r) ? (r.amount.split(" · ").at(-1) ?? r.amount) : r.amount.replace(" each side", ""));
+  // A day in its three parts, each under its name: what opens it, the lifts,
+  // what closes it. Told by where the cardio and mobility sit, before the
+  // first lift or after the last. A part with nothing in it is left out.
+  const first = rows.findIndex((r) => !timed(r));
+  const last = rows.findLastIndex((r) => !timed(r));
+  const parts = (
+    first < 0
+      ? [{ label: "Warm-up", rows }]
+      : [
+          { label: "Warm-up", rows: rows.slice(0, first) },
+          { label: "Lifts", rows: rows.slice(first, last + 1) },
+          { label: "Finish", rows: rows.slice(last + 1) },
+        ]
+  ).filter((part) => part.rows.length > 0);
   return (
     <View
       accessible
-      accessibilityLabel={`Day ${day}, ${workout.name}: ${rows.map((r) => `${r.name}, ${r.amount}`).join(". ")}`}
+      accessibilityLabel={`Workout ${day}, ${dayName(workout.name)}: ${rows.map((r) => `${fullName(r.name)}, ${r.amount}`).join(". ")}`}
       style={{
         flex: 1,
         padding: space.l,
@@ -625,12 +624,18 @@ function Day({ day, workout, rows }: { /** Which day of the plan it is, from 1: 
       <View aria-hidden style={{ position: "absolute", top: space.l, right: space.l }}>
         <Mark family={family} size={14} color={tone.ink} plain />
       </View>
-      <Text style={{ color: tone.ink, fontFamily: fonts.medium, ...font.small }}>{`Day ${day}`}</Text>
-      <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.title, marginBottom: space.xs }}>{workout.name}</Text>
-      {rows.map((r) => (
-        <View key={r.id} style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
-          <Text style={{ flex: 1, color: tone.ink, fontFamily: timed(r) ? fonts.regular : fonts.medium, ...font.body }}>{fullName(r.name)}</Text>
-          <Text style={{ color: tone.ink, fontFamily: fonts.regular, ...font.small, fontVariant: ["lining-nums", "tabular-nums"] }}>{amount(r)}</Text>
+      <Text style={{ color: tone.ink, fontFamily: fonts.medium, ...font.small }}>{`Workout ${day}`}</Text>
+      <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.title }}>{dayName(workout.name)}</Text>
+      {parts.map((part) => (
+        <View key={part.label} style={{ gap: space.xs, marginTop: space.s }}>
+          <Text style={{ color: tone.ink, fontFamily: fonts.regular, ...font.caption }}>{part.label}</Text>
+          {part.rows.map((r) => (
+            <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+              <GearIcon gear={symbolOf(r)} size={font.heading.fontSize} color={tone.ink} />
+              <Text style={{ flex: 1, color: tone.ink, fontFamily: fonts.medium, ...font.body }}>{moveName(r.name)}</Text>
+              <Text style={{ color: tone.ink, fontFamily: fonts.regular, ...font.small, fontVariant: ["lining-nums", "tabular-nums"] }}>{amount(r)}</Text>
+            </View>
+          ))}
         </View>
       ))}
     </View>

@@ -1,263 +1,310 @@
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useState } from "react";
+import { View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 
 import { Count, Setting, Step } from "@/components/controls";
-import { DragList, type Drag } from "@/components/drag-list";
-import { Button, LinkButton } from "@/components/buttons";
-import { GuideButton } from "@/components/guide";
-import { Icon } from "@/components/icon";
-import { Illustration } from "@/components/illustration";
+import { DragList } from "@/components/drag-list";
+import { Button, ChoiceRow, ConfirmRemove, UndoLine } from "@/components/buttons";
+import { GuideSheet } from "@/components/guide";
+import { hasIllustration } from "@/components/illustration";
+import { AddRow, Field, Part, Row } from "@/components/modules";
 import { Segments } from "@/components/segments";
-import { SectionLabel, Sheet, TextButton } from "@/components/sheet";
-import { colors, radii, font, space, dimmed } from "@/constants/theme";
+import { SectionLabel, Sheet } from "@/components/sheet";
+import { colors, font, pictureList, radii, space, stroke } from "@/constants/theme";
 import {
   HOLD_RANGE,
   MOBILITY,
-  REPS_RANGE_MOVE,
   STRETCHES,
   mobilityById,
   pictureOf,
   type MobilityMove,
 } from "@/data/conditioning";
+import { guideFor } from "@/data/guides";
+import { dayName } from "@/lib/day-name";
 import {
   addHold,
+  canRemoveConditioning,
+  editRoutine,
+  isCustomConditioning,
   isRoutineEdited,
   moveHold,
   nudgeHold,
+  putBack,
+  removeConditioning,
   removeHold,
   resetRoutine,
+  routineMinutes,
   setHoldSides,
   useSession,
+  workoutsUsing,
+  type SessionState,
 } from "@/store/session";
 
-/** "60s each side", "45s", "15 reps", "12 reps each side". */
-const holdLabel = (move: Pick<MobilityMove, "seconds" | "perSide" | "reps">): string =>
-  `${move.reps ? `${move.reps} reps` : `${move.seconds}s`}${move.perSide ? " each side" : ""}`;
+/**
+ * How long a move runs: "45 s", "30 s each side". Always a time. Every move
+ * is on the clock, so a time is all there is to say or to set; a move done
+ * for reps shows them as a pace beside the clock while you do it.
+ */
+export const holdLabel = (move: Pick<MobilityMove, "seconds" | "perSide">): string =>
+  `${move.seconds} s${move.perSide ? " each side" : ""}`;
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** "Push", "Push and Pull", "Push, Pull and Legs". */
+const listed = (names: string[]): string =>
+  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
 /**
- * A routine's holds, editable: tap one to change how long it runs, whether
- * it is held on each side, or to take it out; hold and drag to reorder; add
- * more from the stretches that have a photo, or type your own. Every change
- * applies as you make it — and to every workout that ends on this routine.
+ * A routine, opened from Exercises: made the way a workout is in Plan (see
+ * `WorkoutSheet`), so there is one way to edit a list in the app. Its name,
+ * ready to type in; its moves in the order they run, each a row you tap to
+ * change, hold to move and swipe left to remove, with Undo under the list;
+ * "Add" where the list ends; and removing the routine itself at the foot,
+ * set apart. Every change saves as it is made, and reaches every workout
+ * that uses the routine: the line under the name says which.
  */
-export function RoutineEditor({
+export function RoutineSheet({
   routineId,
-  onDragChange,
+  naming = false,
+  onClose,
 }: {
-  routineId: string;
-  /** Lets the host sheet freeze its scroll while a hold is being dragged. */
-  onDragChange: (dragging: boolean) => void;
+  routineId: string | null;
+  /** Just made: the name starts selected, to be typed over. */
+  naming?: boolean;
+  onClose: () => void;
 }) {
   const { state, setState } = useSession();
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const routine = mobilityById(routineId);
-  if (!routine) return null;
+  const [dragging, setDragging] = useState(false);
+  // What just happened to the list, said under it; with Undo when a move went.
+  const [notice, setNotice] = useState<{ text: string; before?: SessionState; after?: SessionState } | null>(null);
+  useEffect(() => {
+    setOpen(null);
+    setAdding(false);
+    setNotice(null);
+  }, [routineId]);
+  const routine = routineId ? mobilityById(routineId) : undefined;
+  if (!routine || !routineId) return <Sheet visible={false} title="" onClose={onClose} />;
 
   const builtIn = MOBILITY.some((m) => m.id === routineId);
+  const mine = isCustomConditioning(state, routineId);
   const last = routine.moves.length <= 1;
+  const usedIn = workoutsUsing(state, routineId).map((w) => dayName(w.name) || "Untitled");
+  const opened = routine.moves.find((m) => m.id === open);
+
+  const remove = (move: MobilityMove) => {
+    setOpen(null);
+    if (last) return setNotice({ text: "A routine needs one move. Add another first." });
+    const after = removeHold(state, routineId, move.id);
+    setNotice({ text: `${move.name} removed.`, before: state, after });
+    setState(() => after);
+  };
 
   return (
-    <View style={{ gap: space.s }}>
-      <DragList
-        data={routine.moves}
-        keyOf={(m) => m.id}
-        gap={8}
-        onDragChange={onDragChange}
-        onMove={(from, to) => setState((s) => moveHold(s, routineId, from, to))}
-        renderItem={(move, drag) => (
-          <HoldRow
-            move={move}
-            drag={drag}
-            open={open === move.id}
-            onToggle={() => setOpen((o) => (o === move.id ? null : move.id))}
-          >
-            <HoldControls
-              move={move}
-              last={last}
-              onNudge={(d) => setState((s) => nudgeHold(s, routineId, move.id, d))}
-              onSides={(perSide) => setState((s) => setHoldSides(s, routineId, move.id, perSide))}
-              onRemove={() => {
-                setOpen(null);
-                setState((s) => removeHold(s, routineId, move.id));
+    <Sheet visible full title="Edit routine" closeLabel="Done" scrollEnabled={!dragging} onClose={onClose}>
+      <View style={{ gap: space.xxl, paddingTop: space.xs }}>
+        <View style={{ gap: space.m }}>
+          <Field
+            value={routine.name}
+            placeholder="Name"
+            size="large"
+            autoFocus={naming}
+            onChange={(name) => setState((s) => editRoutine(s, routineId, { name }))}
+          />
+          <Text style={{ color: colors.muted, ...font.small }}>
+            {usedIn.length
+              ? `Used in ${listed(usedIn)}. What you change here changes there too.`
+              : "Not in a workout yet. Add it to one in Plan, under Start or Finish."}
+          </Text>
+        </View>
+
+        <Part label={`${plural(routine.moves.length, "move", "moves")} · about ${routineMinutes(routine)} min`}>
+          <DragList
+            data={routine.moves}
+            keyOf={(m) => m.id}
+            gap={8}
+            onDragChange={setDragging}
+            onMove={(from, to) => {
+              setNotice(null);
+              setState((s) => moveHold(s, routineId, from, to));
+            }}
+            renderItem={(move, drag) => (
+              <Row
+                family="mobility"
+                gear="stretch"
+                picture={hasIllustration(pictureOf(move)) ? pictureOf(move) : undefined}
+                title={move.name}
+                detail={holdLabel(move)}
+                drag={drag}
+                onPress={() => setOpen(move.id)}
+                onRemove={() => remove(move)}
+                a11y={{
+                  accessibilityLabel: `${move.name}, ${holdLabel(move)}`,
+                  accessibilityHint: "Opens the move to change its time. Swipe left to remove it.",
+                  accessibilityActions: [
+                    { name: "remove", label: "Remove" },
+                    ...(drag.index > 0 ? [{ name: "moveUp", label: "Move up" }] : []),
+                    ...(drag.index < drag.count - 1 ? [{ name: "moveDown", label: "Move down" }] : []),
+                  ],
+                  onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => {
+                    if (e.nativeEvent.actionName === "remove") remove(move);
+                    if (e.nativeEvent.actionName === "moveUp") drag.moveBy(-1);
+                    if (e.nativeEvent.actionName === "moveDown") drag.moveBy(1);
+                  },
+                }}
+              />
+            )}
+          />
+          {notice && (!notice.after || state === notice.after) ? (
+            notice.before ? (
+              <UndoLine text={notice.text} onUndo={() => { setState((s) => (s === notice.after ? putBack(notice.before!) : s)); setNotice(null); }} />
+            ) : (
+              <Text accessibilityLiveRegion="polite" variant="body" style={{ color: colors.text }}>{notice.text}</Text>
+            )
+          ) : null}
+          <AddRow accessibilityLabel="Add a move" onPress={() => setAdding(true)} />
+        </Part>
+
+        {/* The routine itself: its own part at the foot, set well apart from
+            the moves, as a workout's is. */}
+        <View style={{ marginTop: space.xxl, paddingTop: space.xl, gap: space.l, borderTopWidth: stroke.hair, borderTopColor: colors.line }}>
+          <SectionLabel>This routine</SectionLabel>
+          {builtIn && isRoutineEdited(state, routineId) ? (
+            <Button
+              label="Put it back as it was"
+              onPress={() => {
+                setNotice(null);
+                setState((s) => resetRoutine(s, routineId));
               }}
             />
-          </HoldRow>
-        )}
+          ) : null}
+          <ConfirmRemove
+            label={mine ? "Delete this routine" : "Remove this routine"}
+            confirmLabel={`${mine ? "Delete" : "Remove"} ${routine.name}`}
+            warning={
+              mine
+                ? `${routine.name} will be deleted for good. Workouts that use it get Klay's usual routine instead.`
+                : `${routine.name} leaves your routines, and workouts that use it get Klay's usual routine instead. You can add it again any time, under your routines.`
+            }
+            disabled={!canRemoveConditioning(state, routineId)}
+            reason="The last routine stays, so there is always one to choose."
+            onConfirm={() => {
+              setState((s) => removeConditioning(s, routineId));
+              onClose();
+            }}
+          />
+        </View>
+      </View>
+
+      <MoveSheet
+        move={opened}
+        last={last}
+        onNudge={(d) => setState((s) => nudgeHold(s, routineId, open!, d))}
+        onSides={(perSide) => setState((s) => setHoldSides(s, routineId, open!, perSide))}
+        onRemove={() => opened && remove(opened)}
+        onClose={() => setOpen(null)}
       />
-
-      <LinkButton kind="add" label="Add move" onPress={() => setAdding(true)} />
-
-      {builtIn && isRoutineEdited(state, routineId) ? (
-        <TextButton
-          label="Put it back as it was"
-          onPress={() => {
-            setOpen(null);
-            setState((s) => resetRoutine(s, routineId));
-          }}
-        />
-      ) : null}
-
       <AddStretch
         visible={adding}
         inRoutine={new Set(routine.moves.flatMap((m) => (m.stretch ? [m.stretch] : [])))}
         onClose={() => setAdding(false)}
         onAdd={(add) => {
           setAdding(false);
+          setNotice(null);
           setState((s) => addHold(s, routineId, add));
         }}
       />
-    </View>
+    </Sheet>
   );
 }
 
-/** One hold in the list: its picture, name and time. Tap to open its controls. */
-function HoldRow({
-  move,
-  drag,
-  open,
-  onToggle,
-  children,
-}: {
-  move: MobilityMove;
-  drag: Drag;
-  open: boolean;
-  onToggle: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <View
-      style={{
-        borderRadius: radii.row,
-        borderCurve: "continuous",
-        backgroundColor: drag.active ? colors.raised : colors.surface,
-        borderWidth: 1,
-        borderColor: drag.active ? colors.rise : colors.surface,
-        overflow: "hidden",
-      }}
-    >
-      {/* The ⓘ sits beside the row's tap target rather than inside it: a
-          button inside a button is one screen readers cannot reach. */}
-      <View style={{ flexDirection: "row", alignItems: "center", paddingRight: space.m }}>
-        <Pressable
-          accessibilityRole="button"
-          aria-expanded={open}
-          accessibilityHint="Opens the hold. Hold and drag to reorder."
-          accessibilityActions={[
-            ...(drag.index > 0 ? [{ name: "moveUp", label: "Move up" }] : []),
-            ...(drag.index < drag.count - 1 ? [{ name: "moveDown", label: "Move down" }] : []),
-          ]}
-          onAccessibilityAction={(e) => {
-            if (e.nativeEvent.actionName === "moveUp") drag.moveBy(-1);
-            if (e.nativeEvent.actionName === "moveDown") drag.moveBy(1);
-          }}
-          onPress={onToggle}
-          onLongPress={drag.start}
-          onPressOut={drag.cancel}
-          delayLongPress={250}
-          style={({ pressed }) => ({
-            flex: 1,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: space.m,
-            minHeight: 64,
-            paddingLeft: space.s,
-            paddingRight: space.s,
-            paddingVertical: space.s,
-            opacity: pressed && !drag.active ? dimmed.pressed : 1,
-          })}
-        >
-          <Illustration
-            id={pictureOf(move)}
-            compact
-            style={{ width: 64, height: 46, borderRadius: radii.small, borderCurve: "continuous" }}
-          />
-          <View style={{ flex: 1, gap: space.xxs }}>
-            <Text style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>{move.name}</Text>
-            <Text style={{ color: colors.faint, fontSize: font.caption.fontSize, fontVariant: ["tabular-nums"] }}>
-              {holdLabel(move)}
-            </Text>
-          </View>
-          <Icon name={open ? "collapse" : "expand"} size={13} color={colors.faint} />
-        </Pressable>
-        {move.stretch ? (
-          <GuideButton id={pictureOf(move)} name={move.name} cue={move.cue} size={32} />
-        ) : null}
-      </View>
-      {open ? children : null}
-    </View>
-  );
-}
-
-/** How long, which sides, and out. */
-function HoldControls({
+/**
+ * One move's settings, as a lift's are in a workout (see `SlotSheet`): how
+ * to do it, how long it runs, on one side or both, and out. Only a time: a
+ * move done for reps runs on the same clock, and its reps follow the time.
+ */
+function MoveSheet({
   move,
   last,
   onNudge,
   onSides,
   onRemove,
+  onClose,
 }: {
-  move: MobilityMove;
-  /** The routine's only hold, which stays. */
+  move: MobilityMove | undefined;
+  /** The routine's only move, which stays. */
   last: boolean;
   onNudge: (direction: 1 | -1) => void;
   onSides: (perSide: boolean) => void;
   onRemove: () => void;
+  onClose: () => void;
 }) {
+  const [guide, setGuide] = useState(false);
+  if (!move) return <Sheet visible={false} title="" onClose={onClose} />;
+  const picture = pictureOf(move);
+  const side = move.perSide ? " each side" : "";
+
   return (
-    <View style={{ gap: space.m, paddingHorizontal: space.l, paddingBottom: space.l }}>
-      <View style={{ borderTopWidth: 1, borderTopColor: colors.line }}>
-        {move.reps ? (
-          <Setting label="Reps" last>
-            <Step
-              icon="minus"
-              label="Fewer reps"
-              disabled={move.reps <= REPS_RANGE_MOVE.min}
-              onPress={() => onNudge(-1)}
-            />
-            <Count value={move.reps} />
-            <Step
-              icon="plus"
-              label="More reps"
-              disabled={move.reps >= REPS_RANGE_MOVE.max}
-              onPress={() => onNudge(1)}
-            />
-          </Setting>
-        ) : (
-          <Setting label="Hold" last>
-            <Step
-              icon="minus"
-              label="Shorter hold"
-              disabled={move.seconds <= HOLD_RANGE.min}
-              onPress={() => onNudge(-1)}
-            />
-            <Count value={`${move.seconds}s`} />
-            <Step
-              icon="plus"
-              label="Longer hold"
-              disabled={move.seconds >= HOLD_RANGE.max}
-              onPress={() => onNudge(1)}
-            />
-          </Setting>
-        )}
+    <Sheet visible title={move.name} closeLabel="Done" onClose={onClose}>
+      <View style={{ gap: space.xxxl, paddingTop: space.m }}>
+        {hasIllustration(picture) || guideFor(picture) ? (
+          <Button icon="info" label="How to do it" onPress={() => setGuide(true)} />
+        ) : move.cue ? (
+          <Text style={{ color: colors.text, ...font.body }}>{move.cue}</Text>
+        ) : null}
+
+        <View style={{ gap: space.m }}>
+          <SectionLabel>How long</SectionLabel>
+          <View
+            style={{
+              borderRadius: radii.card,
+              borderCurve: "continuous",
+              backgroundColor: colors.surface,
+              paddingHorizontal: space.l,
+              paddingVertical: space.s,
+            }}
+          >
+            <Setting label="Time" last>
+              <Step icon="minus" label="Shorter" disabled={move.seconds <= HOLD_RANGE.min} onPress={() => onNudge(-1)} />
+              <Count value={`${move.seconds} s`} />
+              <Step icon="plus" label="Longer" disabled={move.seconds >= HOLD_RANGE.max} onPress={() => onNudge(1)} />
+            </Setting>
+          </View>
+          <Segments
+            options={[
+              { value: "once", label: "Once" },
+              { value: "each", label: "Each side" },
+            ]}
+            value={move.perSide ? "each" : "once"}
+            onChange={(v) => onSides(v === "each")}
+          />
+          <Text style={{ color: colors.faint, ...font.caption }}>
+            {move.perSide
+              ? `${move.seconds} seconds on one side, then ${move.seconds} on the other.`
+              : `${move.seconds} seconds on the clock.`}
+            {move.reps ? ` At a slow pace that is about ${move.reps} reps${side}.` : ""}
+          </Text>
+        </View>
+
+        <View style={{ gap: space.s }}>
+          <Button kind="remove" label="Remove from this routine" disabled={last} onPress={onRemove} />
+          {last ? (
+            <Text ui variant="caption" style={{ color: colors.faint, textAlign: "center" }}>
+              A routine needs one move. Add another first.
+            </Text>
+          ) : null}
+        </View>
       </View>
-      <Segments
-        options={[
-          { value: "once", label: "Once" },
-          { value: "each", label: "Each side" },
-        ]}
-        value={move.perSide ? "each" : "once"}
-        onChange={(v) => onSides(v === "each")}
-      />
-      <Button kind="remove" label={last ? "The last move stays" : "Remove from routine"} disabled={last} onPress={onRemove} />
-    </View>
+      <GuideSheet visible={guide} id={picture} name={move.name} cue={move.cue} onClose={() => setGuide(false)} />
+    </Sheet>
   );
 }
 
 /**
- * Every stretch with a photo, one tap to add — or a name of your own, which
- * comes without a picture or guide.
+ * Every stretch and mobility move, one tap to add: the same rows with
+ * pictures as adding an exercise to a workout. One the routine has already
+ * says so. At the foot, a move of your own: a name, without picture or guide.
  */
 function AddStretch({
   visible,
@@ -266,7 +313,7 @@ function AddStretch({
   onAdd,
 }: {
   visible: boolean;
-  /** Stretches the routine already has, marked so you can see them. */
+  /** Stretches the routine already has. */
   inRoutine: Set<string>;
   onClose: () => void;
   onAdd: (add: { stretch: string } | { name: string }) => void;
@@ -279,93 +326,48 @@ function AddStretch({
   };
 
   return (
-    <Sheet visible={visible} title="Add a move" onClose={onClose}>
+    <Sheet visible={visible} title="Add a move" onClose={onClose} background={pictureList()}>
       <View style={{ gap: space.xxl, paddingTop: space.m }}>
         <View style={{ gap: space.s }}>
           {STRETCHES.map((s) => (
-            <Pressable
+            <ChoiceRow
               key={s.id}
-              accessibilityRole="button"
-              accessibilityLabel={`Add ${s.name}`}
+              family="mobility"
+              picture={hasIllustration(s.id) ? s.id : undefined}
+              label={s.name}
+              detail={holdLabel(s)}
+              taken={inRoutine.has(s.id)}
+              action="plus"
+              accessibilityLabel={inRoutine.has(s.id) ? `${s.name}, already in this routine` : `Add ${s.name}`}
               onPress={() => onAdd({ stretch: s.id })}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                gap: space.m,
-                minHeight: 64,
-                paddingLeft: space.s,
-                paddingRight: space.l,
-                paddingVertical: space.s,
-                borderRadius: radii.row,
-                borderCurve: "continuous",
-                backgroundColor: colors.surface,
-                opacity: pressed ? dimmed.pressed : 1,
-              })}
-            >
-              <Illustration
-                id={s.id}
-                compact
-                style={{ width: 64, height: 46, borderRadius: radii.small, borderCurve: "continuous" }}
-              />
-              <View style={{ flex: 1, gap: space.xxs }}>
-                <Text style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>{s.name}</Text>
-                <Text style={{ color: colors.faint, fontSize: font.caption.fontSize }}>{holdLabel(s)}</Text>
-              </View>
-              {inRoutine.has(s.id) ? (
-                <Text style={{ color: colors.faint, fontSize: font.caption.fontSize, fontStyle: "italic" }}>in it</Text>
-              ) : (
-                <Icon name="plus" size={16} color={colors.rise} />
-              )}
-            </Pressable>
+            />
           ))}
         </View>
 
-        <View
-          style={{
-            gap: space.m,
-            borderRadius: radii.card,
-            borderCurve: "continuous",
-            backgroundColor: colors.surface,
-            padding: space.l,
-          }}
-        >
-          <SectionLabel>Your own</SectionLabel>
+        <View style={{ gap: space.m }}>
+          <SectionLabel>A move of your own</SectionLabel>
           <TextInput
             value={name}
             onChangeText={setName}
             onSubmitEditing={submit}
             placeholder="Name of the move"
+            accessibilityLabel="Name of the move"
             placeholderTextColor={colors.faint}
             returnKeyType="done"
             style={{
-              minHeight: 48,
+              minHeight: 52,
               paddingHorizontal: space.l,
-              borderRadius: radii.small,
-              backgroundColor: colors.raised,
+              borderRadius: radii.row,
+              backgroundColor: colors.surface,
               color: colors.text,
               fontSize: font.small.fontSize,
               fontWeight: "600",
             }}
           />
-          <Text style={{ color: colors.faint, ...font.caption }}>
-            Starts at 45 seconds. One you type in has no photo or guide.
+          <Text style={{ color: colors.muted, ...font.caption }}>
+            Starts at 45 seconds, with no picture or guide.
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            aria-disabled={!name.trim()}
-            disabled={!name.trim()}
-            onPress={submit}
-            style={({ pressed }) => ({
-              alignItems: "center",
-              justifyContent: "center",
-              minHeight: 48,
-              borderRadius: radii.button,
-              backgroundColor: colors.raised,
-              opacity: !name.trim() ? 0.4 : pressed ? dimmed.pressed : 1,
-            })}
-          >
-            <Text style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "800" }}>Add</Text>
-          </Pressable>
+          <Button label="Add" disabled={!name.trim()} onPress={submit} />
         </View>
       </View>
     </Sheet>

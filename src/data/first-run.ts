@@ -16,7 +16,7 @@
  * (decided 15 December 2026; before, the split was one choice of several).
  */
 export type Idea = {
-  id: "every" | "split" | "less" | "well" | "cards";
+  id: "every" | "split" | "plan" | "less" | "well" | "cards";
   title: string;
   /** On the page, short: the idea with the sound off. */
   words: string;
@@ -42,6 +42,17 @@ export const FIRST_RUN: Idea[] = [
     voice:
       "Every day works because each day is different. Day one, you push. Day two, you pull. Day three, legs. While one muscle group works, the others get some rest. Then it starts over.",
     shows: "The three shapes: each day takes the whole page in its colour and does its move, then they take turns.",
+  },
+  {
+    // The fifth film, made 17 December 2026, when a plan could be paused in
+    // and added to and more plans made: push, pull, legs is where you start,
+    // and this says the plan is yours from there.
+    id: "plan",
+    title: "The plan is yours.",
+    words: "Move a workout, pause one, change what's in it, or add your own. You can make another plan too, and switch between them whenever you like.",
+    voice:
+      "This plan is yours. Move a day. Pause one. Change what's in it. Add your own workouts to the turn. Or make another plan, and switch whenever you like.",
+    shows: "The three days stack up as cards: one moved, one paused and grey, one changed, a new one added, the turn running down them; then a second plan beside the first.",
   },
   {
     id: "less",
@@ -73,11 +84,11 @@ export const FIRST_RUN: Idea[] = [
 ];
 
 /**
- * The first four ideas as one film, a little over a minute: each hands its
+ * The first five ideas as one film, a little over a minute: each hands its
  * last shape on to the next and one beat runs under them all
  * (video/src/FirstRun.tsx, `Run`). `FIRST_CHAPTERS` is where each idea
  * starts in it, in seconds (the film project's `runChapters()`): the marks
  * over the film, and where a tap goes.
  */
 export const FIRST_FILM: number = require("../../assets/video/first-run.mp4");
-export const FIRST_CHAPTERS = [0, 11.92, 28.38, 41.4];
+export const FIRST_CHAPTERS = [0, 11.92, 28.38, 41.08, 54.1];

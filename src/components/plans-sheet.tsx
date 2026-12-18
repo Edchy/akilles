@@ -1,9 +1,11 @@
+import { fullName } from "@/lib/exercise-name";
+import { dayName } from "@/lib/day-name";
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 
 import { KitChooser, kitName, WeightChips } from "@/components/place";
-import { ConfirmRemove, UndoLine } from "@/components/buttons";
+import { ChoiceRow, ConfirmRemove, UndoLine } from "@/components/buttons";
 import { Icon } from "@/components/icon";
 import { BigButton, OpenRow, SectionLabel, Sheet, TextButton } from "@/components/sheet";
 import { Swipe, swipedRecently } from "@/components/swipe";
@@ -13,20 +15,21 @@ import { byId } from "@/data/exercises";
 import type { Kit } from "@/data/kit";
 import { PLAN_ABOUT, PLAN_IDS, PLAN_NAME, type PlanId } from "@/data/plans";
 import { newId } from "@/data/split";
+import { TEST_MODE_OFFERED } from "@/store/test-mode";
 import {
   canRestore,
   deleteLoop,
   equipmentChanges,
   kitOfLoop,
-  loopsOf,
-  addPlan,
+  plansOf,
+  addPlanFrom,
   renameLoop,
   restoreChanges,
   restoreLoop,
   setLoopKit,
   switchLoop,
   useSession,
-  workoutsForKit,
+  type PlanStart,
   type SessionState,
 } from "@/store/session";
 
@@ -64,22 +67,6 @@ const bellKit = (bells: number[], pairs: number[]): Kit => ({
 const equipmentLine = (kit: Kit | undefined, id: string) =>
   bellsOnly(id) && !kit ? "Kettlebells: choose which ones you have" : kitName(kit);
 
-/**
- * A new plan's name, from what it is trained with and what it is: plans are
- * named for their training (PPL, Kettlebell Flow), not for a place. Rename
- * changes it.
- */
-const nameFor = (kit: Kit | undefined): string =>
-  !kit || kit.gear.includes("machine")
-    ? PLAN_NAME.ppl
-    : kit.gear.length === 0
-      ? `Bodyweight ${PLAN_NAME.ppl}`
-      : kit.gear.includes("dumbbells")
-        ? `Dumbbell ${PLAN_NAME.ppl}`
-        : kit.gear.includes("kettlebell")
-          ? `Kettlebell ${PLAN_NAME.ppl}`
-          : PLAN_NAME.ppl;
-
 /** "Three workouts", "One workout", "No workouts yet". */
 const countLine = (n: number) =>
   n === 0 ? "No workouts yet" : `${n === 1 ? "One" : n} workout${n === 1 ? "" : "s"}`;
@@ -115,7 +102,7 @@ function Changes({ planId, kit }: { planId: string; kit: Kit | undefined }) {
   const changes = equipmentChanges(state, planId, kit);
   if (changes.length === 0) return null;
   const workouts = [...new Set(changes.map((c) => c.workout))];
-  const name = (id: string) => byId(id)?.name ?? id;
+  const name = (id: string) => fullName(byId(id)?.name ?? id);
   return (
     <View style={{ gap: space.m, padding: space.l, borderRadius: radii.row, borderCurve: "continuous", backgroundColor: colors.surface }}>
       <SectionLabel>What changes in your workouts</SectionLabel>
@@ -179,10 +166,12 @@ function PlanCard({ name, detail, inUse, onPress }: { name: string; detail: stri
 }
 
 /**
- * Your plans, from Profile: which one you are on, and the others waiting.
- * Pick one to use it, say what it is trained with, rename it or delete it;
- * add a new one, made from what you have to train with. Kept here, out of Plan, so the
- * screen you train from stays clear.
+ * Your plans, from the name at the top of Plan: which one you are on, and
+ * the others waiting. Pick one to use it, say what it is trained with,
+ * rename it or delete it; add a new one, as a copy of yours, one of Klay's
+ * or empty. A plan you leave waits exactly as it was, so a new one is the
+ * way to try something without losing what you have. (From 16 to 17
+ * December 2026 there was no list: Gym and Home, and three gym sizes.)
  */
 export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { state, setState } = useSession();
@@ -195,7 +184,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
   const [undo, setUndo] = useState<{ name: string; before: SessionState } | null>(null);
   // Delete plan is asking "sure?": its own two answers are the only ways on.
   const [deleting, setDeleting] = useState(false);
-  const plans = loopsOf(state);
+  const plans = plansOf(state);
   const training = !!state.active;
   const go = (next: Step) => {
     setUndo(null);
@@ -214,36 +203,37 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
 
   const body = (() => {
     if (step.at === "new") {
-      // Shown whole before it exists: nothing is saved until Add this plan,
-      // so Cancel, Done and a swipe down all leave things as they were.
-      const workouts = workoutsForKit(state, "new", kit);
-      const add = () => {
+      // What the new plan starts as. It is added and, unless a workout is
+      // under way, used at once: the plan you were on waits as it was.
+      const current = plans.find((p) => p.inUse);
+      const make = (start: PlanStart) => {
         const id = newId("plan");
-        setState((s) => addPlan(s, id, nameFor(kit), kit));
-        go({ at: "plan", id });
+        setState((s) => {
+          const added = addPlanFrom(s, id, start);
+          return added === s || s.active ? added : switchLoop(added, id);
+        });
+        if (training) go({ at: "plan", id });
+        else close();
       };
+      const starts: { start: PlanStart; label: string; detail: string }[] = [
+        ...(current && current.workouts.length > 0 ? [{ start: "copy" as const, label: `A copy of ${current.name}`, detail: "The same workouts, with your swaps. Change the copy; this one stays as it is." }] : []),
+        // Not the other size of push, pull, legs: the one picked in the first
+        // run is the one you have (said 17 December 2026). A copy is how it is tried bigger or smaller.
+        { start: "home", label: "Home", detail: "Two full-body workouts that take turns. No equipment needed." },
+        // The owner's own: only where test mode is offered (Expo Go, the Mac), not in the published web app.
+        ...(TEST_MODE_OFFERED ? [{ start: "home_bell" as const, label: "Home with Kettlebell Flow", detail: "Kettlebell Flow and a bodyweight day. Only you see this one." }] : []),
+        { start: "empty", label: "Empty", detail: "Nothing in it. Add your own workouts." },
+      ];
       return (
-        <View style={{ gap: space.xl, paddingTop: space.s }}>
+        <View style={{ gap: space.l, paddingTop: space.s }}>
           <Text style={{ color: colors.text, ...font.lead }}>
-            What do you have to train with? Klay makes the plan from it.
+            What should it start as? Your weights and history are the same in every plan.
           </Text>
-          <KitChooser kit={kit} onChange={setKit} />
-          <View style={{ gap: space.m, padding: space.l, borderRadius: radii.row, borderCurve: "continuous", backgroundColor: colors.surface }}>
-            <SectionLabel>{`Your plan: ${nameFor(kit)}`}</SectionLabel>
-            {workouts.length === 0 ? (
-              <Text style={{ color: colors.text, ...font.body }}>Nothing can be done with only that. Add something more.</Text>
-            ) : (
-              workouts.map((w) => (
-                <View key={w.id} style={{ gap: space.xs }}>
-                  <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: font.heading.fontSize }}>{w.name}</Text>
-                  <Text style={{ color: colors.text, ...font.body }}>
-                    {w.exercises.map((e) => byId(e.options[0])?.name ?? e.slot).join(", ")}
-                  </Text>
-                </View>
-              ))
-            )}
+          <View style={{ gap: space.s }}>
+            {starts.map((c) => (
+              <ChoiceRow key={c.start} label={c.label} detail={c.detail} action="forward" onPress={() => make(c.start)} />
+            ))}
           </View>
-          <BigButton label="Add this plan" disabled={workouts.length === 0} onPress={add} />
           <TextButton label="Cancel" onPress={() => go({ at: "list" })} />
         </View>
       );
@@ -357,7 +347,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
         <View style={{ gap: space.xl, paddingTop: space.s }}>
           {blocked ? <InProgress onGo={toWorkout} what="restore this plan" /> : null}
           <Text style={{ color: colors.text, ...font.heading, fontWeight: "700" }}>
-            Restore {PLAN_NAME[plan.id as PlanId]} to how Klay made it?
+            Restore {plan.name} to how Klay made it?
           </Text>
           <Text style={{ color: colors.text, ...font.body }}>
             Your changes to its workouts go. Your weights, your history and its equipment stay
@@ -369,7 +359,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
               {changes.map((c, i) => (
                 <View key={i} style={{ gap: space.xxs }}>
                   <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: font.heading.fontSize }}>{c.workout}</Text>
-                  <Text style={{ color: colors.text, ...font.body }}>{c.what}</Text>
+                  <Text style={{ color: colors.text, ...font.body }}>{fullName(c.what)}</Text>
                 </View>
               ))}
             </View>
@@ -524,11 +514,8 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
         {/* Not a plan: an outline with a +, so it never reads as one. */}
         <Pressable
           accessibilityRole="button"
-          accessibilityHint="A plan made for what you have to train with"
-          onPress={() => {
-            setKit(undefined);
-            go({ at: "new" });
-          }}
+          accessibilityHint="Another plan, without losing this one"
+          onPress={() => go({ at: "new" })}
           style={({ pressed }) => ({
             flexDirection: "row",
             alignItems: "center",

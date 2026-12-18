@@ -168,15 +168,20 @@ test("an old save that chose the shoulder warm-up gets the day's warm-up instead
   assert.equal(conditioning.mobilityById("shoulder_warmup_away").moves.length, 3);
 });
 
-test("a move done for reps steps a rep at a time, within 5 to 30", () => {
+test("every move is set by its time, and a move done for reps keeps its pace", () => {
   let state = fresh();
   const move = (routine, id) => conditioning.mobilityById(routine).moves.find((m) => m.id === id);
+  const before = move("warmup_push", "wall_slide");
+  assert.ok(before.reps, "wall slides are done for reps");
+  // One step is fifteen seconds, as for a hold; the reps follow the time.
   state = store.nudgeHold(state, "warmup_push", "wall_slide", 1);
-  assert.equal(move("warmup_push", "wall_slide").reps, 11);
-  assert.equal(move("warmup_push", "wall_slide").seconds, conditioning.secondsFor(11));
+  const longer = move("warmup_push", "wall_slide");
+  assert.equal(longer.seconds, before.seconds + 15);
+  assert.equal(longer.reps, Math.round((before.reps * longer.seconds) / before.seconds));
   for (let i = 0; i < 40; i++) state = store.nudgeHold(state, "warmup_push", "wall_slide", -1);
-  assert.equal(move("warmup_push", "wall_slide").reps, 5);
-  // A hold on the clock still steps by fifteen seconds.
+  assert.equal(move("warmup_push", "wall_slide").seconds, 15);
+  assert.ok(move("warmup_push", "wall_slide").reps >= 1);
+  // A hold on the clock steps the same way, and has no reps.
   state = store.nudgeHold(state, "warmup_legs", "goblet_hold", 1);
   assert.equal(move("warmup_legs", "goblet_hold").seconds, 75);
   assert.equal(move("warmup_legs", "goblet_hold").reps, undefined);

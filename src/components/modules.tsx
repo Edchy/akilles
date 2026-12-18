@@ -1,7 +1,11 @@
+import { GearIcon, toolOf, type Pictured } from "@/components/gear-icon";
+import { fullName, moveName } from "@/lib/exercise-name";
+import { dayName } from "@/lib/day-name";
+import { EXAMPLES } from "@/lib/plan-advice";
 import { READY_ABOUT, READY_NAME } from "@/data/ready-plans";
 import { ExercisePreview } from "@/components/exercise-preview";
 import { useEffect, useState, type ReactNode } from "react";
-import { Button, ChoiceRow, ConfirmRemove, UndoLine } from "@/components/buttons";
+import { Button, ChoiceRow, ConfirmRemove, ROW_GEAR, UndoLine } from "@/components/buttons";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 import { router } from "expo-router";
@@ -16,7 +20,9 @@ import { useDraft } from "@/components/draft-scope";
 import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { WholeText } from "@/components/fit-text";
+import { Illustration } from "@/components/illustration";
 import { Swipe, swipedRecently } from "@/components/swipe";
+import { useTourTarget } from "@/components/tour";
 import {
   BigButton,
   OpenRow,
@@ -48,13 +54,8 @@ import {
 import { ownRange, repBounds, schemeOf } from "@/lib/progression";
 import {
   SETS_RANGE,
-  arrangePlan,
   canStartOver,
   placeNow,
-  READY,
-  readyNow,
-  readyWorkouts,
-  startFrom,
   startOver,
   type Ready,
   deleteWorkout,
@@ -75,6 +76,8 @@ import {
   poolFor,
   removeEntry,
   renameWorkout,
+  orderPlan,
+  pauseWorkout,
   resumeWorkout,
   routineMinutes,
   levelOf,
@@ -105,30 +108,34 @@ const moveActions = (drag: Drag) => ({
 
 /**
  * Your workouts, in the order you do them: one list, done in turn, top to
- * bottom and round again. A tap opens a workout. Everything that changes
- * the list itself is behind Plan's Edit, in plain sight there, with no
- * gesture to learn: a handle to drag a workout by, a button to remove it,
- * "Add a workout" where the list ends, and "Start over", the way back from
- * any of it. (Until 16 December 2026 a workout was held to drag and swiped
+ * bottom and round again. A tap opens a workout. What changes the list is
+ * always in sight, with no mode to turn on and no gesture to learn: a
+ * handle to drag a workout by, "Add a workout" where the list ends, and
+ * "Start over" once something has changed. Removing a workout is inside the
+ * workout, at its foot. (Until 17 December 2026 all of this was behind an
+ * Edit button on Plan, which did nothing else.) (Until 16 December 2026 a workout was held to drag and swiped
  * left to pause or delete, and a tip had to say so.)
  *
- * Pausing is gone: somewhere else to train is another place with a list of
- * its own (see `Place` in the store). A workout paused before then is still
- * listed under the others, to be put back or removed.
+ * A card swiped left shows Pause and Delete, as it did until 16 December
+ * 2026; both are at the foot of the workout's own page too. A paused
+ * workout leaves the turn and stays where it is in the list, grey, kept
+ * exactly as it was; swiped left it shows Resume and Delete. (Pausing was
+ * gone from 16 to 17 December 2026; brought back because sitting a day out
+ * for a while is not the same as wanting another plan. Until then paused
+ * ones moved under a "Paused" line with a Put back button.)
  *
  * Rendered inside Plan — see `plan.tsx`, which freezes its scroll while a
  * row is dragged.
  */
-export function Modules({ editing, onDragChange }: { editing: boolean; onDragChange: (dragging: boolean) => void }) {
+export function Modules({ onDragChange }: { onDragChange: (dragging: boolean) => void }) {
   const { state, setState } = useSession();
   const [notice, setNotice] = useState<Notice | null>(null);
   const next = upNext(state)?.id;
-  const paused = state.removedWorkouts.map((r) => r.workout);
+  const addTour = useTourTarget("plan-add");
+  const pausedIds = new Set(state.removedWorkouts.map((r) => r.workout.id));
   const training = state.active?.workoutId;
-  const items: PlanItem[] = [
-    ...state.workouts.map((w) => ({ workout: w, paused: false })),
-    ...(paused.length ? [DIVIDER, ...paused.map((w) => ({ workout: w, paused: true }))] : []),
-  ];
+  // One list, every workout where it stands; a paused one stays in place.
+  const items: PlanItem[] = planWorkouts(state).map((w) => ({ workout: w, paused: pausedIds.has(w.id) }));
 
   /** Change something, say what happened, and offer to put it back. */
   const change = (after: SessionState, text: string) => {
@@ -136,29 +143,30 @@ export function Modules({ editing, onDragChange }: { editing: boolean; onDragCha
     setNotice({ text, before: state, after });
     setState(after);
   };
-  const resume = (w: Workout) => {
-    setNotice(null);
-    setState(resumeWorkout(state, w.id));
+  const title = (w: Workout) => dayName(w.name) || "Untitled";
+  const resume = (w: Workout) => change(resumeWorkout(state, w.id), `${title(w)} is back in turn.`);
+  const pause = (w: Workout) => {
+    if (training === w.id) return setNotice({ text: "You're training it right now. Finish it first." });
+    if (state.workouts.length === 1) return setNotice({ text: "A plan needs one workout in turn. Add another first, or resume one." });
+    change(pauseWorkout(state, w.id), `${title(w)} paused.`);
   };
   const remove = (w: Workout, isPaused: boolean) => {
     if (training === w.id) return setNotice({ text: "You're training it right now. Finish it first." });
-    if (!isPaused && state.workouts.length === 1) return setNotice({ text: "A plan needs one workout. Add another first, then remove this one." });
-    change(deleteWorkout(state, w.id), `${w.name || "Untitled"} removed.`);
+    if (!isPaused && state.workouts.length === 1) return setNotice({ text: "A plan needs one workout. Add another first, then delete this one." });
+    change(deleteWorkout(state, w.id), `${title(w)} deleted.`);
   };
-  const open = (w: Workout) => router.push({ pathname: "/plan-editor", params: { id: w.id } });
-  const atGymList = placeNow(state) === "gym";
-  const ready = readyNow(state);
-  const changed = canStartOver(state);
+  const open = (w: Workout) => {
+    if (swipedRecently()) return;
+    // A paused one has no page while it sits out.
+    if (pausedIds.has(w.id)) return setNotice({ text: `${title(w)} is paused. Swipe it left to resume it.` });
+    router.push({ pathname: "/plan-editor", params: { id: w.id } });
+  };
 
   const drop = (from: number, to: number) => {
     const order = [...items];
     const [moved] = order.splice(from, 1);
     order.splice(to, 0, moved);
-    const cut = order.indexOf(DIVIDER) < 0 ? order.length : order.indexOf(DIVIDER);
-    // Nothing is paused by dragging any more; one paused before can be dragged back up.
-    if (!moved.paused && order.indexOf(moved) > cut) return;
-    const ids = (list: PlanItem[]) => list.map((i) => i.workout!.id);
-    const after = arrangePlan(state, ids(order.slice(0, cut)), ids(order.slice(cut + 1)));
+    const after = orderPlan(state, order.map((i) => i.workout.id));
     if (after === state) return;
     setNotice(null);
     setState(after);
@@ -172,32 +180,27 @@ export function Modules({ editing, onDragChange }: { editing: boolean; onDragCha
       <View style={{ gap: TURN_GAP }}>
         <DragList
           data={items}
-          keyOf={(i) => i.workout?.id ?? "paused"}
+          keyOf={(i) => i.workout.id}
           gap={TURN_GAP}
           onDragChange={onDragChange}
           onMove={drop}
-          renderItem={(item, drag) =>
-            item.workout ? (
-              <WorkoutRow
-                workout={item.workout}
-                paused={!!item.paused}
-                editing={editing}
-                onResume={() => resume(item.workout!)}
-                onRemove={() => remove(item.workout!, !!item.paused)}
-                isNext={item.workout.id === next}
-                drag={drag}
-                onOpen={() => open(item.workout!)}
-              />
-            ) : (
-              <View style={{ height: 30, justifyContent: "flex-end" }}>
-                <SectionLabel>Paused</SectionLabel>
-              </View>
-            )
-          }
+          renderItem={(item, drag) => (
+            <WorkoutRow
+              workout={item.workout}
+              paused={item.paused}
+              onPause={() => (item.paused ? resume(item.workout) : pause(item.workout))}
+              onRemove={() => remove(item.workout, item.paused)}
+              isNext={item.workout.id === next}
+              first={item.workout.id === items[0]?.workout.id}
+              drag={drag}
+              onOpen={() => open(item.workout)}
+            />
+          )}
         />
-        {/* Where the list ends, while it is being edited (and when there is nothing in it). */}
-        {editing || state.workouts.length === 0 ? (
+        {/* Where the list ends. */}
+        {
           <Pressable
+            ref={addTour}
             accessibilityRole="button"
             accessibilityLabel="Add a workout"
             onPress={() => router.push("/new-workout")}
@@ -218,7 +221,7 @@ export function Modules({ editing, onDragChange }: { editing: boolean; onDragCha
             <Icon name="plus" size={18} color={colors.text} />
             <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>Add a workout</Text>
           </Pressable>
-        ) : null}
+        }
       </View>
 
       {notice && (!notice.after || state === notice.after) ? (
@@ -230,58 +233,12 @@ export function Modules({ editing, onDragChange }: { editing: boolean; onDragCha
           </Text>
         )
       ) : null}
-
-      {/* At the gym: the three ready-made plans, by experience, so nobody
-          who already trains has to add lifts by hand. The one you are on
-          says so; tapping it once you have changed it is "start over".
-          Any of them is one tap, and Undo puts back what was there. */}
-      {editing && atGymList && !state.active ? (
-        <View style={{ gap: space.m, paddingTop: space.xl }}>
-          <View style={{ gap: space.xs }}>
-            <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.heading }}>Ready-made plans</Text>
-            <Text style={{ color: colors.muted, ...font.small }}>
-              Picking one replaces this list. Your weights and history stay.
-            </Text>
-          </View>
-          <View style={{ gap: TURN_GAP }}>
-            {READY.map((level) => {
-              const on = level === ready;
-              const fresh = on && !changed;
-              const lifts = readyWorkouts(state, level).map((w) => w.exercises.length);
-              const most = Math.max(...lifts);
-              const least = Math.min(...lifts);
-              return (
-                <ChoiceRow
-                  key={level}
-                  label={READY_NAME[level]}
-                  detail={`${on && !fresh ? "Start over: back as Klay made it. " : ""}${READY_ABOUT[level]} ${least === most ? most : `${least} to ${most}`} lifts a workout.`}
-                  current={fresh}
-                  action="forward"
-                  accessibilityLabel={`${READY_NAME[level]}. ${READY_ABOUT[level]}${fresh ? " Your plan now." : on ? " Start over with it." : ""}`}
-                  onPress={() => {
-                    if (!fresh) change(on ? startOver(state) : startFrom(state, level), on ? `Back to ${READY_NAME[level]} as Klay made it.` : `Now on ${READY_NAME[level]}.`);
-                  }}
-                />
-              );
-            })}
-          </View>
-        </View>
-      ) : editing && changed ? (
-        // At home: the one list Klay makes there.
-        <View style={{ gap: space.s, paddingTop: space.l }}>
-          <Button label="Start over" onPress={() => change(startOver(state), "Back as Klay made it.")} />
-          <Text style={{ color: colors.muted, textAlign: "center", ...font.small }}>
-            Puts this list back as Klay made it. Your weights and history stay.
-          </Text>
-        </View>
-      ) : null}
     </View>
   );
 }
 
-/** A row of Plan's one list: a workout, or the line between active and paused. */
-type PlanItem = { workout?: Workout; paused?: boolean };
-const DIVIDER: PlanItem = {};
+/** A row of Plan's one list: a workout, in turn or paused. */
+type PlanItem = { workout: Workout; paused: boolean };
 
 /** Between workouts. */
 const TURN_GAP = 10;
@@ -349,7 +306,7 @@ export function NewWorkoutOptions({ onKind, onCopy }: { onKind: (kind: WorkoutKi
     <View style={{ gap: space.m, paddingTop: space.m }}>
       <SectionLabel>{copying ? "Copy which workout?" : "What kind of workout?"}</SectionLabel>
       {copying
-        ? sources.map((w) => row(w.id, w.name || "Untitled", `${w.exercises.length} exercise${w.exercises.length === 1 ? "" : "s"}`, () => onCopy(w.id), workoutFamily(state, w)))
+        ? sources.map((w) => row(w.id, dayName(w.name) || "Untitled", `${w.exercises.length} exercise${w.exercises.length === 1 ? "" : "s"}`, () => onCopy(w.id), workoutFamily(state, w)))
         : KIND_ORDER.map((kind) => row(kind, kind === "free" ? "Build your own" : KIND_NAME[kind], KIND_SUBTITLE[kind], () => onKind(kind), KIND_MARK[kind]))}
       {!copying && sources.length > 0 ? (
         <Button icon="copy" label="Copy a workout" onPress={() => setCopying(true)} />
@@ -386,27 +343,29 @@ const nextWord = (state: SessionState): string =>
 function WorkoutRow({
   workout,
   paused,
-  editing,
-  onResume,
+  onPause,
   onRemove,
   isNext,
+  first,
   drag,
   onOpen,
 }: {
   workout: Workout;
   paused: boolean;
-  editing: boolean;
-  /** Put a paused one back in the list. */
-  onResume: () => void;
+  /** Pause it, or put a paused one back in turn. */
+  onPause: () => void;
   onRemove: () => void;
   isNext: boolean;
+  /** The top one: what Plan's tour points at when it talks about a workout. */
+  first: boolean;
   drag: Drag;
   onOpen: () => void;
 }) {
   const { state } = useSession();
+  const tourRef = useTourTarget("plan-card", first);
   const family = workoutFamily(state, workout);
   const count = workout.exercises.length;
-  const name = workout.name || "Untitled";
+  const name = dayName(workout.name) || "Untitled";
   // Active: the day's colour at full strength. Paused: grey, stepped back.
   // The one up today (next, or under way) says so in a word at its end, and
   // alone wears its colour in Calm. No second ring of ink round it: with
@@ -417,7 +376,18 @@ function WorkoutRow({
   const ink = paused ? colors.text : fill.ink;
   const about = [paused ? "Paused" : "", workout.subtitle, `${count} exercise${count === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
   return (
+    <Swipe
+      radius={radii.card}
+      disabled={drag.active}
+      actions={[
+        { label: paused ? "Resume" : "Pause", onPress: onPause },
+        { label: "Delete", onPress: onRemove, destructive: true },
+      ]}
+    >
     <View
+      ref={first ? tourRef : undefined}
+      accessibilityActions={[{ name: "pause", label: paused ? "Resume" : "Pause" }, { name: "delete", label: "Delete" }]}
+      onAccessibilityAction={(e) => (e.nativeEvent.actionName === "pause" ? onPause() : e.nativeEvent.actionName === "delete" ? onRemove() : undefined)}
       style={{
         flexDirection: "row",
         alignItems: "stretch",
@@ -431,7 +401,7 @@ function WorkoutRow({
         overflow: "hidden",
       }}
     >
-      {editing && !paused ? (
+      {
         // Pressed, the card lifts and follows the finger.
         <Pressable
           accessibilityRole="button"
@@ -442,13 +412,15 @@ function WorkoutRow({
           onPressOut={drag.cancel}
           style={{ width: EDIT_SLOT, alignItems: "center", justifyContent: "center" }}
         >
-          <Icon name="grip" size={20} color={ink} />
+          <View style={{ opacity: paused ? dimmed.disabled : 1 }}>
+            <Icon name="grip" size={20} color={ink} />
+          </View>
         </Pressable>
-      ) : null}
+      }
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={paused ? `${name}, paused` : now ? `${nextWord(state)}: ${name}, ${about}` : `${name}, ${about}`}
-        accessibilityHint="Opens the workout."
+        accessibilityHint={paused ? "Swipe left to resume or delete it." : "Opens the workout. Swipe left to pause or delete it."}
         onPress={onOpen}
         // Wait a moment before showing the press: a touch that becomes a
         // scroll never flashes the row.
@@ -458,8 +430,7 @@ function WorkoutRow({
           flexDirection: "row",
           alignItems: "center",
           gap: space.l,
-          paddingLeft: editing && !paused ? 0 : space.xl,
-          paddingRight: editing ? space.s : space.xl,
+          paddingRight: space.xl,
           paddingVertical: space.l,
           opacity: pressed && !drag.active ? dimmed.pressed : 1,
         })}
@@ -468,50 +439,17 @@ function WorkoutRow({
           <Text style={{ color: ink, fontFamily: fonts.display, ...font.title }}>{name}</Text>
           <Text style={{ color: paused ? colors.muted : ink, fontSize: font.small.fontSize }}>{about}</Text>
         </View>
-        {editing ? null : now ? (
+        {now ? (
           <Text ui style={{ color: ink, fontSize: font.small.fontSize, fontWeight: "800" }}>{nextWord(state)}</Text>
         ) : paused ? null : (
           <Icon name="open" size={15} color={ink} />
         )}
       </Pressable>
-      {paused ? (
-        <View style={{ justifyContent: "center", paddingRight: editing ? 0 : space.l }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Put ${name} back`}
-            hitSlop={8}
-            onPress={onResume}
-            style={({ pressed }) => ({
-              minHeight: 40,
-              paddingHorizontal: space.l,
-              justifyContent: "center",
-              borderRadius: radii.button,
-              borderCurve: "continuous",
-              borderWidth: 1.5,
-              borderColor: colors.text,
-              opacity: pressed ? dimmed.pressedText : 1,
-            })}
-          >
-            <Text ui style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "700" }}>Put back</Text>
-          </Pressable>
-        </View>
-      ) : null}
-      {editing ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Remove ${name}`}
-          onPress={onRemove}
-          style={({ pressed }) => ({ width: EDIT_SLOT + space.s, alignItems: "center", justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
-        >
-          <View style={{ width: REMOVE_DISC, height: REMOVE_DISC, borderRadius: REMOVE_DISC / 2, alignItems: "center", justifyContent: "center", borderWidth: stroke.ink, borderColor: ink }}>
-            <Icon name="minus" size={16} color={ink} />
-          </View>
-        </Pressable>
-      ) : null}
     </View>
+    </Swipe>
   );
 }
-/** The width a card gives its handle, and its remove button, while the list is edited. */
+/** The width a card gives its handle. */
 const EDIT_SLOT = 48;
 /** The ring round the minus that removes a workout. */
 const REMOVE_DISC = 30;
@@ -561,6 +499,16 @@ export function WorkoutSheet({
     onClose();
   };
 
+  // Paused or removed here: closed on the next draw, not in the same tap.
+  // The editor works on a copy (see `DraftScope`) and Done saves the copy as
+  // it was drawn, so closing at once would save it from before the change.
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (!gone) return;
+    setGone(false);
+    close();
+  });
+
   if (!workout) return <Sheet visible={false} title="" onClose={close} />;
 
   const entry = workout.exercises.find((e) => e.id === slot);
@@ -603,6 +551,7 @@ export function WorkoutSheet({
             return (
               <Row
                 family="cardio"
+                gear="cardio"
                 title={plan.machine.name}
                 detail={cardioAmount(plan)}
                 drag={drag}
@@ -615,6 +564,7 @@ export function WorkoutSheet({
           return (
             <Row
               family="mobility"
+              gear="stretch"
               title={routine.name}
               detail={`${plural(routine.moves.length, "move", "moves")} · ${routineMinutes(routine)} min`}
               drag={drag}
@@ -676,27 +626,7 @@ export function WorkoutSheet({
     },
   ];
   const addButton = (part: EntryPart | "main") => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Add to ${BLOCK_NAME[part]}`}
-      onPress={() => setAdding(part)}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: space.s,
-        minHeight: 52,
-        borderRadius: radii.card,
-        borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderStyle: "dashed",
-        borderColor: colors.muted,
-        opacity: pressed ? dimmed.pressedText : 1,
-      })}
-    >
-      <Icon name="plus" size={16} color={colors.text} />
-      <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>Add</Text>
-    </Pressable>
+    <AddRow accessibilityLabel={`Add to ${BLOCK_NAME[part]}`} onPress={() => setAdding(part)} />
   );
 
   return (
@@ -708,6 +638,8 @@ export function WorkoutSheet({
         <View style={{ gap: space.m }}>
           <Field
             value={workout.name}
+            // Klay's own days are said "Push day": that is what you start typing from.
+            onFocus={() => setState((s) => (dayName(workout.name) === workout.name ? s : renameWorkout(s, workout.id, { name: dayName(workout.name) })))}
             placeholder="Name"
             size="large"
             autoFocus={naming || !!draft?.isNew}
@@ -741,6 +673,41 @@ export function WorkoutSheet({
           {addButton("finish")}
         </Part>
 
+        {/* Pausing and deleting the workout itself: its own part at the foot,
+            set well apart from the exercises. Both are a swipe on Plan too. */}
+        {draft?.isNew ? null : (
+          <View style={{ marginTop: space.xxl, paddingTop: space.xl, gap: space.l, borderTopWidth: stroke.hair, borderTopColor: colors.line }}>
+            <View style={{ gap: space.xs }}>
+              <SectionLabel>This workout</SectionLabel>
+              <Text style={{ color: colors.muted, ...font.small }}>
+                {state.active?.workoutId === workout.id
+                  ? "You're training it right now. Finish it first."
+                  : state.workouts.length <= 1
+                    ? "A plan needs one workout in turn. Add another first."
+                    : "Paused, it sits out of the turn, kept as it is, until you resume it."}
+              </Text>
+            </View>
+            <Button
+              label="Pause this workout"
+              disabled={state.active?.workoutId === workout.id || state.workouts.length <= 1}
+              onPress={() => {
+                setState((s) => pauseWorkout(s, workout.id));
+                setGone(true);
+              }}
+            />
+          <ConfirmRemove
+            label="Delete this workout"
+            confirmLabel={`Delete ${dayName(workout.name) || "workout"}`}
+            warning="It leaves your plan. Your weights and history stay, and Start plan over, in Settings, brings Klay's own workouts back."
+            disabled={state.active?.workoutId === workout.id || state.workouts.length <= 1}
+            reason={state.active?.workoutId === workout.id ? "You're training it right now. Finish it first." : "A plan needs one workout. Add another first."}
+            onConfirm={() => {
+              setState((s) => deleteWorkout(s, workout.id));
+              setGone(true);
+            }}
+          />
+          </View>
+        )}
       </View>
 
       {/* Adding and conditioning keep their own editors. Lifts use the page above. */}
@@ -773,8 +740,38 @@ export function WorkoutSheet({
  */
 const BLOCK_NAME: Record<EntryPart | "main", string> = { start: "Start", main: "Main", finish: "Finish" };
 
+/**
+ * "+ Add" where a list you edit ends: a dashed row the list's own width. A
+ * workout's blocks, and a routine's moves.
+ */
+export function AddRow({ label = "Add", accessibilityLabel, onPress }: { label?: string; accessibilityLabel?: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: space.s,
+        minHeight: 52,
+        borderRadius: radii.card,
+        borderCurve: "continuous",
+        borderWidth: 1.5,
+        borderStyle: "dashed",
+        borderColor: colors.muted,
+        opacity: pressed ? dimmed.pressedText : 1,
+      })}
+    >
+      <Icon name="plus" size={16} color={colors.text} />
+      <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /** One part of a workout: its name, small, and what is in it. */
-function Part({ label, children }: { label: string; children: ReactNode }) {
+export function Part({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View style={{ gap: space.s }}>
       <SectionLabel>{label}</SectionLabel>
@@ -788,8 +785,10 @@ function Part({ label, children }: { label: string; children: ReactNode }) {
  * remove it — as a workout swipes in Plan. `drag` makes it one you hold and
  * move, and shows the ≡ that says so.
  */
-function Row({
+export function Row({
   family,
+  gear,
+  picture,
   title,
   detail,
   onPress,
@@ -797,8 +796,12 @@ function Row({
   drag,
   a11y,
 }: {
+  /** A stretch's id: its clay picture, small, in a window of the pictures' white, in place of the symbol. */
+  picture?: string;
   /** Its type: the row is that colour, so a workout reads at a glance as mostly legs, say. */
   family: Family;
+  /** A lift's tool, as the symbol the row starts with, in place of the family's shape: the row's colour says the family already. */
+  gear?: Pictured | null;
   title: string;
   detail?: string;
   onPress: () => void;
@@ -839,7 +842,13 @@ function Row({
         })}
       >
         {drag ? <Icon name="grip" size={16} color={ink} /> : null}
-        <View style={{ width: 18, alignItems: "center" }}><Mark family={family} size={16} color={ink} /></View>
+        {picture ? (
+          <View aria-hidden style={{ width: ROW_WINDOW, height: ROW_WINDOW, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: radii.small, borderCurve: "continuous", backgroundColor: PICTURE_WHITE }}>
+            <Illustration id={picture} compact style={{ width: ROW_WINDOW, height: ROW_WINDOW }} />
+          </View>
+        ) : (
+          <View style={{ width: ROW_GEAR, alignItems: "center" }}>{gear ? <GearIcon gear={gear} size={ROW_GEAR} color={ink} /> : <Mark family={family} size={16} color={ink} />}</View>
+        )}
         <View style={{ flex: 1, gap: space.xxs }}>
           {/* An exercise's name is never cut: it comes down a little, then wraps. */}
           <WholeText least={0.85} style={{ color: ink, fontSize: font.lead.fontSize }}>{title}</WholeText>
@@ -850,6 +859,9 @@ function Row({
     </Swipe>
   );
 }
+
+/** The white window a row's picture sits in: inside the row's own height, so every row stays as tall as one without. */
+const ROW_WINDOW = 40;
 
 /** An exercise in a workout: what fills the slot, and its sets and reps. Hold to move it. */
 function LiftRow({
@@ -873,8 +885,9 @@ function LiftRow({
   return (
     <Row
       family={family}
-      title={exercise?.name ?? "—"}
-      detail={level ? `Level ${level.at} of ${level.of} · ${level.name}` : `${setsFor(entry)} × ${repLabel(schemeOf(exercise, entry.scheme))}${exercise?.sides ? " each side" : ""}`}
+      gear={exercise ? toolOf(exercise.id) : null}
+      title={exercise ? moveName(exercise.name) : "—"}
+      detail={level ? `Level ${level.at} of ${level.of} · ${fullName(level.name)}` : `${setsFor(entry)} × ${repLabel(schemeOf(exercise, entry.scheme))}${exercise?.sides ? " each side" : ""}`}
       onPress={onOpen}
       onRemove={onRemove}
       drag={drag}
@@ -935,7 +948,7 @@ function CardioSheet({
             onChange={(length) => setState((s) => setCardio(s, workout.id, where, { machine: plan.machine.id, ...length }))}
           />
           <Text style={{ color: colors.muted, ...font.body }}>
-            Changes here are for {workout.name || "this workout"} only.
+            Changes here are for {dayName(workout.name) || "this workout"} only.
           </Text>
           <BigButton label="Remove from this workout" quiet onPress={() => { setState((s) => setCardio(s, workout.id, where, null)); close(); }} />
         </View>
@@ -1084,7 +1097,7 @@ export function SlotSheet({
     ) : undefined;
     if (anywhere) {
       return (
-        <Sheet embedded={embedded} visible onBack={() => setAnywhere(false)} scrollKey="anywhere" title={`Replace ${exercise?.name ?? "exercise"}`} onClose={cancel} over={looking} background={peek ? PICTURE_WHITE : pictureList()}>
+        <Sheet embedded={embedded} visible onBack={() => setAnywhere(false)} scrollKey="anywhere" title={`Replace ${exercise ? fullName(exercise.name) : "exercise"}`} onClose={cancel} over={looking} background={peek ? PICTURE_WHITE : pictureList()}>
           <SwapBrowser
             exercises={everyExercise(state).filter((e) => e.id !== exerciseId)}
             inIt={taken}
@@ -1095,7 +1108,7 @@ export function SlotSheet({
       );
     }
     return (
-      <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title={`Replace ${exercise?.name ?? "exercise"}`} onClose={cancel} over={looking} background={peek ? PICTURE_WHITE : pictureList()}>
+      <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title={`Replace ${exercise ? fullName(exercise.name) : "exercise"}`} onClose={cancel} over={looking} background={peek ? PICTURE_WHITE : pictureList()}>
         <View style={{ gap: space.s, paddingTop: space.m }}>
           <Text style={{ color: colors.muted, ...font.small, marginBottom: space.m }}>
             Choose a replacement for future sessions of this workout.
@@ -1106,7 +1119,9 @@ export function SlotSheet({
             render={(id) => (
               <Choice
                 key={id}
-                label={byId(id)!.name}
+                label={moveName(byId(id)!.name)}
+                gear={toolOf(id)}
+                spoken={fullName(byId(id)!.name)}
                 picture={id}
                 active={false}
                 used={taken.has(id)}
@@ -1123,7 +1138,7 @@ export function SlotSheet({
   }
 
   return (
-    <Sheet embedded={embedded} visible onBack={close} scrollKey="settings" title={exercise?.name ?? "Exercise"} closeLabel="Done" onClose={close}>
+    <Sheet embedded={embedded} visible onBack={close} scrollKey="settings" title={exercise ? fullName(exercise.name) : "Exercise"} closeLabel="Done" onClose={close}>
       <View style={{ gap: space.xxxl, paddingTop: space.m }}>
         <View style={{ flexDirection: "row", gap: space.m }}>
           <Action icon="swap" label="Swap exercise" onPress={() => embedded ? router.push({ pathname: "/plan-editor/replacements", params: { id: workoutId, slot: entry.id } }) : setChoosing(true)} />
@@ -1220,7 +1235,7 @@ export function SlotSheet({
         <ConfirmRemove
           key={entry.id}
           label="Remove from this workout"
-          confirmLabel={`Remove ${exercise?.name ?? "exercise"}`}
+          confirmLabel={`Remove ${exercise ? fullName(exercise.name) : "exercise"}`}
           warning="It leaves this workout only. It stays in the Library and in your history."
           onConfirm={() => {
             setState((s) => removeEntry(s, workoutId, entry.id));
@@ -1248,10 +1263,14 @@ function Choice({
   active,
   used = false,
   picture,
+  gear,
+  spoken,
   onPress,
   onPreview,
 }: {
   label: string;
+  gear?: Pictured | null;
+  spoken?: string;
   detail?: string;
   /** An exercise's id, for its picture at the start of the row. */
   picture?: string;
@@ -1268,6 +1287,8 @@ function Choice({
         label={label}
         detail={detail}
         picture={picture}
+        gear={gear}
+        spoken={spoken}
         action={picture ? "forward" : undefined}
         current={active}
         taken={used}
@@ -1301,14 +1322,17 @@ function Choice({
   );
 }
 
-function Field({
+/** A name typed straight in: a workout's, a routine's. */
+export function Field({
   value,
   placeholder,
   size,
   autoFocus,
   onChange,
   onSubmit,
+  onFocus,
 }: {
+  onFocus?: () => void;
   value: string;
   placeholder: string;
   /** The workout's name: the heading of its sheet, set at heading size. */
@@ -1322,6 +1346,7 @@ function Field({
       value={value}
       onChangeText={onChange}
       onSubmitEditing={onSubmit}
+      onFocus={onFocus}
       placeholder={placeholder}
       placeholderTextColor={colors.faint}
       autoFocus={autoFocus}

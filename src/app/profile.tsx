@@ -1,3 +1,4 @@
+import { fullName } from "@/lib/exercise-name";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -451,7 +452,7 @@ function Lines({ items }: { items: Item[] }) {
           <View style={{ width: 18, alignItems: "center" }}>
             <Mark family={item.family} size={16} color={P.text} />
           </View>
-          <Text style={{ flex: 1, color: P.text, ...font.body }}>{item.name}</Text>
+          <Text style={{ flex: 1, color: P.text, ...font.body }}>{fullName(item.name)}</Text>
           <View style={{ alignItems: "flex-end" }}>
             <Text style={{ color: P.text, fontFamily: fonts.displayBold, fontSize: font.body.fontSize }}>{value}</Text>
             <Text ui style={{ color: P.muted, fontSize: font.caption.fontSize }}>{note}</Text>

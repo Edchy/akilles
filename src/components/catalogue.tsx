@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react";
-import { Chip, ChoiceRow, ConfirmRemove, LinkButton } from "@/components/buttons";
-import { Image, Pressable, View } from "react-native";
+import { ChoiceRow, ConfirmRemove, LinkButton, UndoLine } from "@/components/buttons";
+import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 
 import { LibraryBrowser } from "@/components/add-exercise";
 import { Icon } from "@/components/icon";
 import { NoteField, NoteLine } from "@/components/note";
-import { RoutineEditor } from "@/components/routine";
+import { RoutineSheet, holdLabel } from "@/components/routine";
+import { Swipe, swipedRecently } from "@/components/swipe";
 import { OpenRow, SHEET_SWAP_MS, SectionLabel, Sheet } from "@/components/sheet";
 import { WeightField } from "@/components/weight-field";
-import { CLAY_LOOK, CLAY_TONE, PICTURE_WHITE, colors, inkOver, radii, font, space, stroke, touch, dimmed } from "@/constants/theme";
-import { Mark } from "@/components/mark";
+import { CLAY_LOOK, PICTURE_WHITE, cardOf, colors, fonts, inkOver, lookNow, radii, font, space, stroke, touch, dimmed } from "@/constants/theme";
 import { kitSummary } from "@/components/place";
-import { CLAY } from "@/data/clay";
 import { bodyAreasOf, BODY_AREA_LABEL, musclesOf, MUSCLE_LABEL } from "@/data/exercise-tags";
 import { needsOf } from "@/data/kit";
 import { GEAR_NAME } from "@/lib/find-exercise";
@@ -22,7 +21,6 @@ import { hasIllustration, Illustration } from "@/components/illustration";
 import { Guide, GuideInstructions } from "@/components/guide";
 import { GuideVideo } from "@/components/guide-video";
 import {
-  DEFAULT_MOBILITY,
   METRICS,
   cardioById,
   cardioPool,
@@ -32,7 +30,6 @@ import {
   routineUse,
   STRETCHES,
   stretchById,
-  mobilityById,
   type MobilityRoutine,
 } from "@/data/conditioning";
 import {
@@ -52,7 +49,6 @@ import {
   hiddenExercises,
   createRoutine,
   editExercise,
-  editRoutine,
   hiddenConditioningList,
   isCustom,
   isCustomConditioning,
@@ -62,7 +58,8 @@ import {
   restoreConditioning,
   routineMinutes,
   useSession,
-  workoutsUsing,
+  putBack,
+  type SessionState,
 } from "@/store/session";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -110,88 +107,6 @@ export function Catalogue() {
       />
       <ExerciseSheet exercise={all.find((e) => e.id === editing)} onClose={() => setEditing(null)} />
       <MovesSheet visible={!!moves} start={moves?.start ?? null} onClose={() => setMoves(null)} />
-    </View>
-  );
-}
-
-/** "+ Add exercise" at the foot of a list in a sheet. */
-function AddLink({ label, onPress }: { label: string; onPress: () => void }) {
-  return <LinkButton kind="add" label={label} onPress={onPress} />;
-}
-
-/**
- * Adding to a group: the library first — one tap and it is yours — and
- * making your own behind a link, since that is the rarer case.
- */
-function AddPanel({
-  library,
-  onTake,
-  create,
-  newLabel,
-}: {
-  library: { id: string; name: string }[];
-  onTake: (id: string) => void;
-  create: React.ReactNode;
-  /** "+ New routine": what making your own makes. */
-  newLabel: string;
-}) {
-  const [creating, setCreating] = useState(library.length === 0);
-
-  return (
-    <View
-      style={{
-        gap: space.s,
-        borderRadius: radii.row,
-        borderCurve: "continuous",
-        backgroundColor: colors.raised,
-        padding: space.m,
-        marginBottom: space.s,
-      }}
-    >
-      {creating ? (
-        create
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setCreating(true)}
-          style={({ pressed }) => ({
-            justifyContent: "center",
-            minHeight: 48,
-            opacity: pressed ? dimmed.pressedText : 1,
-          })}
-        >
-          <Text style={{ color: colors.muted, fontSize: font.caption.fontSize, fontWeight: "700" }}>
-            {`+ ${newLabel}`}
-          </Text>
-        </Pressable>
-      )}
-      {library.length > 0 ? (
-        <>
-          <Label>Available exercises</Label>
-          {library.map((row) => (
-            <Pressable
-              key={row.id}
-              accessibilityRole="button"
-              accessibilityLabel={`Add ${row.name}`}
-              onPress={() => onTake(row.id)}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                gap: space.m,
-                minHeight: 48,
-                opacity: pressed ? dimmed.pressedText : 1,
-              })}
-            >
-              <Text style={{ flex: 1, color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>
-                {row.name}
-              </Text>
-              <Icon name="plus" size={18} color={colors.rise} />
-            </Pressable>
-          ))}
-        </>
-      ) : null}
-
-
     </View>
   );
 }
@@ -369,8 +284,8 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
         <View>
           <ConfirmRemove
             label="Delete exercise"
-            confirmLabel={`Delete ${exercise.name}`}
-            warning={`${exercise.name} will be deleted for good. Workouts that use it get another exercise of the same kind instead.`}
+            confirmLabel={`Delete ${fullName(exercise.name)}`}
+            warning={`${fullName(exercise.name)} will be deleted for good. Workouts that use it get another exercise of the same kind instead.`}
             // The last exercise of a type cannot go: a slot of that type
             // would have nothing to prescribe.
             disabled={!removable}
@@ -447,132 +362,137 @@ function MachineEditor({ id, onRemoved }: { id: string; onRemoved: () => void })
   );
 }
 
-/** The mobility routines. Tap one to see its holds; Add brings one in. */
 /**
- * Mobility, in the Library: the one place it is made and changed. Two layers,
- * the way a workout is made of exercises —
+ * Mobility, on Exercises: the one place a routine is made and changed, and
+ * it looks and works the way Plan does for workouts, so there is one way to
+ * edit a list in the app. Each routine is a card in mobility's colour: its
+ * name, how many moves, how long, and when it is best done. A tap opens it
+ * (`RoutineSheet`); swiped left it is removed, with Undo under the list;
+ * "Add a routine" is where the list ends. Under them, Klay's own routines
+ * that are not in your list, a tap from coming in, and every move one by one.
  *
- * - Routines: the sets of moves a workout's warm-up or cool-down uses. Each
- *   is a card with pictures of its moves, how long it takes, and where it is
- *   used; open one to change its moves.
- * - All moves: every stretch and mobility move one by one — how it's done,
- *   how long, and which routines it is in.
- *
- * A routine is best before lifting or after; it says so, and the workout's
- * Add offers the fitting ones first, but any routine goes either end.
+ * (Until 18 December 2026: a paragraph of explanation, cards with a strip of
+ * small pictures and four lines of text, a "New routine" link opening a form
+ * in a box in a sheet, and removed routines in a red dashed box.)
  */
 function MobilityList({ onAllMoves }: { onAllMoves: () => void }) {
   const { state, setState } = useSession();
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; naming: boolean } | null>(null);
   const [adding, setAdding] = useState(false);
-  const [dragging, setDragging] = useState(false);
+  const [notice, setNotice] = useState<{ text: string; before?: SessionState; after?: SessionState } | null>(null);
   const routines = mobilityPool(state.hiddenConditioning);
-  const routine = routines.find((m) => m.id === editing);
+
+  const remove = (m: MobilityRoutine) => {
+    if (!canRemoveConditioning(state, m.id)) return setNotice({ text: "The last routine stays, so there is always one to choose." });
+    const after = removeConditioning(state, m.id);
+    setNotice({ text: `${m.name || "Routine"} ${isCustomConditioning(state, m.id) ? "deleted" : "removed"}.`, before: state, after });
+    setState(() => after);
+  };
+  const create = (fromId: string) => {
+    const id = newId("m");
+    const taken = new Set(routines.map((m) => m.name));
+    let name = "My routine";
+    for (let n = 2; taken.has(name); n++) name = `My routine ${n}`;
+    setAdding(false);
+    setNotice(null);
+    setState((s) => createRoutine(s, id, name, "end", fromId));
+    // iOS will not show a sheet over one that is still leaving.
+    setTimeout(() => setEditing({ id, naming: true }), SHEET_SWAP_MS);
+  };
 
   return (
     <>
-        <View style={{ gap: space.xxl }}>
-        <Text style={{ color: colors.muted, ...font.small }}>
-          A routine is a few stretches and mobility moves, done one after
-          another. A workout can start with one to warm you up, and end with
-          one to cool you down. You choose which in the workout, under
-          Workouts. Change a routine here and it changes in every workout
-          that uses it.
+      <View style={{ gap: space.xl }}>
+        <Text style={{ color: colors.muted, ...font.body }}>
+          Add, edit or remove your routines. A workout starts or ends with one.
         </Text>
-        <View style={{ gap: space.m }}>
-          <SectionLabel>Routines</SectionLabel>
+        <View style={{ gap: ROUTINE_GAP }}>
           {routines.map((m) => (
             <RoutineCard
               key={m.id}
               routine={m}
-              usedIn={workoutsUsing(state, m.id).map((w) => w.name || "Untitled")}
-              onPress={() => setEditing(m.id)}
+              mine={isCustomConditioning(state, m.id)}
+              onPress={() => setEditing({ id: m.id, naming: false })}
+              onRemove={() => remove(m)}
             />
           ))}
-          <AddLink label="New routine" onPress={() => setAdding(true)} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add a routine"
+            onPress={() => setAdding(true)}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: space.s,
+              minHeight: 64,
+              borderRadius: radii.card,
+              borderCurve: "continuous",
+              borderWidth: stroke.ink,
+              borderColor: CLAY_LOOK.ink,
+              backgroundColor: colors.bg,
+              boxShadow: inkOver(false, pressed),
+            })}
+          >
+            <Icon name="plus" size={18} color={colors.text} />
+            <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>Add a routine</Text>
+          </Pressable>
         </View>
-        <View style={{ gap: space.m }}>
+        {notice && (!notice.after || state === notice.after) ? (
+          notice.before ? (
+            <UndoLine text={notice.text} onUndo={() => { setState((s) => (s === notice.after ? putBack(notice.before!) : s)); setNotice(null); }} />
+          ) : (
+            <Text accessibilityLiveRegion="polite" variant="body" style={{ color: colors.text }}>{notice.text}</Text>
+          )
+        ) : null}
+
+        <RemovedList kind="mobility" />
+
+        <View style={{ gap: space.m, marginTop: space.m }}>
           <SectionLabel>Moves</SectionLabel>
-          <Text style={{ color: colors.muted, ...font.small }}>
-            Every move on its own: how to do it, and which routines it is in.
-          </Text>
           <OpenRow
-            large
             title="All moves"
-            detail={`${STRETCHES.length} stretches and mobility moves`}
+            detail={`${STRETCHES.length} stretches and mobility moves, and how to do each`}
             onPress={onAllMoves}
           />
         </View>
-        <RemovedList kind="mobility" />
       </View>
 
-      <Sheet
-      visible={!!routine}
-      full
-      title="Routine"
-      closeLabel="Done"
-      scrollEnabled={!dragging}
-      onClose={() => setEditing(null)}
-    >
-      {routine ? (
-        <View style={{ gap: space.xxxl, paddingTop: space.m }}>
-          <View style={{ gap: space.s }}>
-            <TextInput
-              value={routine.name}
-              onChangeText={(name) => setState((s) => editRoutine(s, routine.id, { name }))}
-              placeholder="Name"
-              placeholderTextColor={colors.faint}
-              returnKeyType="done"
-              style={{
-                minHeight: 64,
-                paddingHorizontal: space.l,
-                borderRadius: radii.row,
-                backgroundColor: colors.surface,
-                color: colors.text,
-                fontSize: font.title.fontSize,
-                fontWeight: "700",
-              }}
-            />
-            <Text ui style={{ color: colors.muted, ...font.caption }}>
-              {usedBy(workoutsUsing(state, routine.id).map((w) => w.name || "Untitled"))}
-            </Text>
-          </View>
-          <View style={{ gap: space.m }}>
-            <SectionLabel>Moves</SectionLabel>
-            <RoutineEditor routineId={routine.id} onDragChange={setDragging} />
-          </View>
-          <RemoveConditioning
-            id={routine.id}
-            name={routine.name}
-            onRemoved={() => setEditing(null)}
-          />
-        </View>
-      ) : null}
-    </Sheet>
+      <RoutineSheet routineId={editing?.id ?? null} naming={editing?.naming} onClose={() => setEditing(null)} />
 
-    <Sheet visible={adding} title="New routine" onClose={() => setAdding(false)}>
-      <AddPanel
-        newLabel="New routine"
-        library={[]}
-        onTake={(id) => {
-          setState((s) => restoreConditioning(s, id));
-          setAdding(false);
-        }}
-        create={
-          <AddMobility
-            onAdd={(name) => {
-              const id = newId("m");
-              setAdding(false);
-              setState((s) => createRoutine(s, id, name));
-              setEditing(id);
-            }}
-          />
-        }
-      />
-    </Sheet>
+      {/* A new routine starts as a copy of one you have, the way a workout
+          can be copied in Plan: one tap, and it opens to be named. */}
+      <Sheet visible={adding} title="New routine" onClose={() => setAdding(false)}>
+        <View style={{ gap: space.m, paddingTop: space.m }}>
+          <SectionLabel>Start from which routine?</SectionLabel>
+          <View style={{ gap: space.s }}>
+            {routines.map((m) => (
+              <ChoiceRow
+                key={m.id}
+                family="mobility"
+                label={m.name || "Untitled"}
+                detail={routineAbout(m)}
+                action="copy"
+                accessibilityLabel={`Start from ${m.name}`}
+                onPress={() => create(m.id)}
+              />
+            ))}
+          </View>
+          <Text style={{ color: colors.muted, ...font.small }}>
+            Yours starts as a copy. Name it, then add, remove and reorder its moves.
+          </Text>
+        </View>
+      </Sheet>
     </>
   );
 }
+
+/** Between routines: the same as between Plan's workouts. */
+const ROUTINE_GAP = 10;
+
+/** "6 moves · about 5 min · before lifting". */
+const routineAbout = (m: MobilityRoutine): string =>
+  `${plural(m.moves.length, "move", "moves")} · about ${routineMinutes(m)} min · ${routineUse(m) === "warmup" ? "before lifting" : "after lifting"}`;
 
 /**
  * Every stretch and mobility move one by one, searchable: how it's done, how
@@ -609,12 +529,12 @@ function MovesSheet({ visible, start, onClose }: {
           <LinkButton kind="back" label="All moves" onPress={() => setMove(null)} />
           <Text style={{ color: colors.text, fontSize: font.title.fontSize, fontWeight: "700" }}>{shown.name}</Text>
           {hasIllustration(shown.id) ? (
-            <Illustration key={shown.id} id={shown.id} style={{ height: 240, borderRadius: radii.card, borderCurve: "continuous" }} />
+            <Illustration key={`picture:${shown.id}`} id={shown.id} style={{ height: 240, borderRadius: radii.card, borderCurve: "continuous" }} />
           ) : null}
-          <Text ui style={{ color: colors.muted, fontSize: font.small.fontSize }}>{moveAmount(shown)}</Text>
+          <Text ui style={{ color: colors.muted, fontSize: font.small.fontSize }}>{holdLabel(shown)}</Text>
           <GuideVideo key={`video:${shown.id}`} id={shown.id} />
           {guideFor(shown.id) ? (
-            <GuideInstructions key={shown.id} id={shown.id} />
+            <GuideInstructions key={`guide:${shown.id}`} id={shown.id} />
           ) : shown.cue ? (
             <Text style={{ color: colors.text, ...font.body }}>{shown.cue}</Text>
           ) : null}
@@ -639,7 +559,7 @@ function MovesSheet({ visible, start, onClose }: {
           />
           <View style={{ gap: space.s }}>
             {moves.map((m) => (
-              <OpenRow key={m.id} title={m.name} detail={moveAmount(m)} onPress={() => setMove(m.id)} />
+              <OpenRow key={m.id} title={m.name} detail={holdLabel(m)} onPress={() => setMove(m.id)} />
             ))}
           </View>
         </View>
@@ -648,81 +568,64 @@ function MovesSheet({ visible, start, onClose }: {
   );
 }
 
-/** How long a move is done for, in a few words: "45 s", "10 reps, each side". */
-const moveAmount = (m: { seconds: number; reps?: number; perSide?: boolean }): string =>
-  `${m.reps ? `${m.reps} reps` : `${m.seconds} s`}${m.perSide ? ", each side" : ""}`;
-
 /**
- * A routine in the Library: a card, not a row, so it reads as a set of
- * moves — small pictures of the moves that have one, its name, how long, when
- * it is best done, and where it is used.
+ * A routine on Exercises, the way Plan shows a workout (see `WorkoutRow`): a
+ * card in its family's colour, the name in the display face, one line about
+ * it, and the arrow that says it opens. Swiped left, it is removed.
  */
 function RoutineCard({
   routine,
-  usedIn,
+  mine,
   onPress,
+  onRemove,
 }: {
   routine: MobilityRoutine;
-  usedIn: string[];
+  /** One you made, which is deleted for good; Klay's own is only removed from your list. */
+  mine: boolean;
   onPress: () => void;
+  onRemove: () => void;
 }) {
-  const pictures = routine.moves
-    // The clay figure in the stretch: its last picture, the stretch itself.
-    .map((m) => (m.stretch ? CLAY[m.stretch]?.frames.at(-1) : undefined))
-    .filter((p) => p !== undefined)
-    .slice(0, 5);
+  const fill = cardOf("mobility");
+  const calm = lookNow() === "calm";
+  const name = routine.name || "Untitled";
+  const verb = mine ? "Delete" : "Remove";
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${routine.name}, ${plural(routine.moves.length, "move", "moves")}, about ${routineMinutes(routine)} minutes`}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        gap: space.m,
-        padding: space.l,
-        borderRadius: radii.card,
-        borderCurve: "continuous",
-        // Mobility's purple, the way cardio's machines are green.
-        backgroundColor: CLAY_TONE.mobility.card,
-        borderWidth: stroke.ink,
-        borderColor: CLAY_LOOK.ink,
-        boxShadow: inkOver(false, pressed),
-      })}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
-        <Mark family="mobility" size={18} color={CLAY_TONE.mobility.ink} />
-        <Text style={{ flex: 1, color: CLAY_TONE.mobility.ink, fontSize: font.heading.fontSize, fontWeight: "600" }}>{routine.name}</Text>
-        <Icon name="forward" size={18} color={CLAY_TONE.mobility.ink} />
-      </View>
-      {pictures.length > 0 ? (
-        <View style={{ flexDirection: "row", gap: space.s }}>
-          {pictures.map((p, i) => (
-            <Image key={i} source={p} resizeMode="cover" style={{ width: 48, height: 48, borderRadius: radii.small, backgroundColor: colors.bg }} />
-          ))}
+    <Swipe radius={radii.card} actions={[{ label: verb, onPress: onRemove, destructive: true }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${name}, ${routineAbout(routine)}`}
+        accessibilityHint={`Opens the routine. Swipe left to ${verb.toLowerCase()} it.`}
+        accessibilityActions={[{ name: "remove", label: verb }]}
+        onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "remove") onRemove(); }}
+        onPress={() => { if (!swipedRecently()) onPress(); }}
+        unstable_pressDelay={90}
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: space.l,
+          minHeight: 84,
+          paddingHorizontal: space.xl,
+          paddingVertical: space.l,
+          borderRadius: radii.card,
+          borderCurve: "continuous",
+          backgroundColor: fill.bg,
+          ...(calm
+            ? { borderWidth: 1.5, borderColor: "transparent", boxShadow: CLAY_LOOK.bump, opacity: pressed ? dimmed.pressed : 1 }
+            : { borderWidth: stroke.ink, borderColor: CLAY_LOOK.ink, boxShadow: inkOver(false, pressed) }),
+          overflow: "hidden",
+        })}
+      >
+        <View style={{ flex: 1, gap: space.xxs }}>
+          <Text style={{ color: fill.ink, fontFamily: fonts.display, ...font.title }}>{name}</Text>
+          <Text style={{ color: fill.ink, fontSize: font.small.fontSize }}>{routineAbout(routine)}</Text>
         </View>
-      ) : null}
-      <Text ui style={{ color: CLAY_TONE.mobility.ink, fontSize: font.small.fontSize }}>
-        {`${plural(routine.moves.length, "move", "moves")} · about ${routineMinutes(routine)} min · ${routineUse(routine) === "warmup" ? "best before lifting" : "best after lifting"}`}
-      </Text>
-      {usedIn.length > 0 ? (
-        <Text ui style={{ color: CLAY_TONE.mobility.ink, opacity: 0.8, fontSize: font.caption.fontSize }}>{`In ${usedIn.join(", ")}`}</Text>
-      ) : null}
-    </Pressable>
+        <Icon name="open" size={15} color={fill.ink} />
+      </Pressable>
+    </Swipe>
   );
 }
 
-/**
- * Which workouts use a collection of stretches — so you know what an edit
- * here will reach. The Library is where a collection is changed; a workout
- * only picks one.
- */
-const usedBy = (names: string[]): string =>
-  names.length === 0
-    ? "No workout uses this yet. To use it, open a workout on the Plan tab and choose it there."
-    : names.length === 1
-      ? `Used in ${names[0]}. Changes here apply there.`
-      : `Used in ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}. Changes here apply to all of them.`;
-
-/** Two taps to remove a machine or routine; the last of its kind stays. */
+/** Two taps to delete a cardio exercise of your own; the last of its kind stays. */
 function RemoveConditioning({
   id,
   name,
@@ -733,22 +636,12 @@ function RemoveConditioning({
   onRemoved: () => void;
 }) {
   const { state, setState } = useSession();
-  const removable = canRemoveConditioning(state, id);
-  const mine = isCustomConditioning(state, id);
-  const routine = !!mobilityById(id);
-  const usual = routine ? "Klay's usual routine" : "Klay's usual cardio";
-
-  // Said before you do it: what goes, what happens to workouts, and the way back.
   return (
     <ConfirmRemove
-      label={mine ? "Delete" : "Remove"}
-      confirmLabel={`${mine ? "Delete" : "Remove"} ${name}`}
-      warning={
-        mine
-          ? `${name} will be deleted for good. Workouts that use it get ${usual} instead.`
-          : `${name} leaves this list, and workouts that use it get ${usual} instead. You can add it again any time, at the bottom of this page.`
-      }
-      disabled={!removable}
+      label="Delete"
+      confirmLabel={`Delete ${name}`}
+      warning={`${name} will be deleted for good. Workouts that use it get Klay's usual cardio instead.`}
+      disabled={!canRemoveConditioning(state, id)}
       reason="The last one stays, so there is always one to choose."
       onConfirm={() => {
         setState((s) => removeConditioning(s, id));
@@ -759,147 +652,28 @@ function RemoveConditioning({
 }
 
 /**
- * Klay's own machines or routines that aren't in your list — ones you
- * removed, and ones a new phone starts without — at the foot of the list,
- * each a tap from coming in. Only there when there are some.
+ * Klay's own routines that aren't in your list (ones you removed, and ones
+ * a new phone starts without), under your own: each a tap from coming in.
+ * Only there when there are some.
  */
 function RemovedList({ kind }: { kind: "cardio" | "mobility" }) {
   const { state, setState } = useSession();
   const removed = hiddenConditioningList(state).filter((row) => row.kind === kind);
   if (removed.length === 0) return null;
   return (
-    // The foot of the page, boxed off in red: out of use, a tap from coming back.
-    <View
-      style={{
-        gap: space.xs,
-        marginTop: space.l,
-        padding: space.l,
-        borderRadius: radii.row,
-        borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderStyle: "dashed",
-        borderColor: colors.danger,
-      }}
-    >
-      <SectionLabel>Not in your list</SectionLabel>
-      {removed.map((row) => (
-        <View key={row.id} style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 48 }}>
-          <Text style={{ flex: 1, color: colors.muted, fontSize: font.body.fontSize }}>{row.name}</Text>
-          <LinkButton
-            kind="add"
-            label="Add"
-            accessibilityLabel={`Add ${row.name}`}
+    <View style={{ gap: space.m, marginTop: space.m }}>
+      <SectionLabel>More from Klay</SectionLabel>
+      <View style={{ gap: space.s }}>
+        {removed.map((row) => (
+          <ChoiceRow
+            key={row.id}
+            label={fullName(row.name)}
+            action="plus"
+            accessibilityLabel={`Add ${fullName(row.name)}`}
             onPress={() => setState((s) => restoreConditioning(s, row.id))}
           />
-        </View>
-      ))}
+        ))}
+      </View>
     </View>
-  );
-}
-
-/**
- * A new routine is just a name: it starts as a copy of the everyday stretch,
- * so it works from the first tap, and opens to be changed from there.
- */
-function AddMobility({ onAdd }: { onAdd: (name: string) => void }) {
-  const { state } = useSession();
-  const pool = mobilityPool(state.hiddenConditioning);
-  const from = pool.find((m) => routineUse(m) === "end") ?? mobilityById(DEFAULT_MOBILITY) ?? pool[0];
-  const [name, setName] = useState("");
-  const submit = () => {
-    if (!name.trim()) return;
-    onAdd(name.trim());
-    setName("");
-  };
-
-  return (
-    <View
-      style={{
-        gap: space.m,
-        borderRadius: radii.card,
-        borderCurve: "continuous",
-        backgroundColor: colors.surface,
-        padding: space.l,
-        marginBottom: space.s,
-      }}
-    >
-      <TextInput
-        value={name}
-        onChangeText={setName}
-        onSubmitEditing={submit}
-        placeholder="Name of the routine"
-        accessibilityLabel="Name of the routine"
-        placeholderTextColor={colors.faint}
-        style={{
-          minHeight: 48,
-          paddingHorizontal: space.l,
-          borderRadius: radii.small,
-          backgroundColor: colors.raised,
-          color: colors.text,
-          fontSize: font.small.fontSize,
-          fontWeight: "600",
-        }}
-      />
-      <Text style={{ color: colors.faint, ...font.caption }}>
-        It starts as a copy of {from?.name}. Add, take out and reorder stretches from there.
-      </Text>
-      <Submit label="Create" disabled={!name.trim()} onPress={submit} />
-    </View>
-  );
-}
-
-function Label({ children }: { children: string }) {
-  return (
-    <Text
-      style={{
-        color: colors.faint,
-        fontSize: font.small.fontSize,
-        fontStyle: "italic",
-      }}
-    >
-      {children}
-    </Text>
-  );
-}
-
-
-function Submit({
-  label,
-  disabled,
-  onPress,
-  subtle,
-}: {
-  label: string;
-  disabled: boolean;
-  onPress: () => void;
-  /** The secondary action inside a form — adding one hold, not the routine. */
-  subtle?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      aria-disabled={disabled}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        alignItems: "center",
-        justifyContent: "center",
-        minHeight: subtle ? 44 : 50,
-        borderRadius: radii.button,
-        borderCurve: "continuous",
-        backgroundColor: subtle ? colors.raised : colors.cloud,
-        opacity: disabled ? dimmed.disabled : pressed ? dimmed.pressed : 1,
-      })}
-    >
-      <Text
-        style={{
-          color: subtle ? colors.text : colors.ink,
-          fontSize: subtle ? font.caption.fontSize : font.small.fontSize,
-          fontWeight: "800",
-        }}
-      >
-        {label}
-      </Text>
-    </Pressable>
   );
 }

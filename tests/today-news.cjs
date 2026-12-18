@@ -114,11 +114,11 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
     if (name === "@/components/text") return { Text: "Text" };
     if (name === "@/components/buttons") return { Button: "Button", LinkButton: "LinkButton", Chip: "Chip" };
     if (name === "@/components/mark") return { Mark: "Mark" };
+    if (name === "@/components/gear-icon") return { GearIcon: "GearIcon", symbolOf: () => "bodyweight" };
     if (name === "@/components/icon") return { Icon: "Icon" };
     if (name === "@/components/card-clay") return { ClaySheen: "ClaySheen" };
     if (name === "@/components/edge-fade") return { EdgeFade: "EdgeFade", FADE: 64 };
     if (name === "@/components/easy-week") return { EasyWeek: "EasyWeek", easyWeekShowing: () => false };
-    if (name === "@/components/growth-offer") return { GrowthOffer: "GrowthOffer" };
     if (name === "@/lib/use-reduce-motion") return { useReduceMotion: () => true };
     if (name === "react-native-reanimated") return { __esModule: true, default: { View: "AnimatedView" }, useSharedValue: (v) => ({ value: v }), useAnimatedStyle: () => ({}), withSpring: (v) => v, withTiming: (v) => v, withRepeat: (v) => v, withSequence: (v) => v };
     return load(name);
@@ -192,4 +192,23 @@ test("assisted lifts and timed holds explain the actual kind of change", () => {
   const rows = store.workoutPreview(state, pull);
   assert.match(rows.find((r) => r.name === "Pull-up").adjustment, /^More assistance this time/);
   assert.equal(rows.find((r) => r.name === "Plank").adjustment, "Shorter hold this time: 40 seconds. Build back up.");
+});
+
+test("Today: about how long a workout takes, and the week so far", () => {
+  const fresh = store.resetToDefault();
+  const full = store.workoutMinutes(fresh, store.upNext(fresh));
+  assert.equal(full % 5, 0);
+  assert.ok(full >= 30 && full <= 90, `a whole workout is about ${full} min`);
+
+  // The week, Monday first: a Wednesday with Monday and today trained.
+  const wed = new Date(2026, 11, 16, 18).getTime();
+  const day = 86400000;
+  const logged = { ...fresh, log: [
+    { workoutId: "legs", name: "Legs", startedAt: 0, finishedAt: wed - 9 * day, entries: [] },
+    { workoutId: "push", name: "Push", startedAt: 0, finishedAt: wed - 2 * day, entries: [] },
+    { workoutId: "pull", name: "Pull", startedAt: 0, finishedAt: wed, entries: [] },
+  ] };
+  const week = store.weekSoFar(logged, wed);
+  assert.equal(week.map((d) => d.workoutId ?? "-").join(), "push,-,pull,-,-,-,-");
+  assert.equal(week.findIndex((d) => d.today), 2);
 });

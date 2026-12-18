@@ -20,7 +20,7 @@ import {
 } from "react";
 import { AppState } from "react-native";
 
-import { correctTreadmillTarget, followPlan, initialState, resetToDefault, type SessionState } from "@/store/session";
+import { correctTreadmillTarget, followPlan, initialState, resetToDefault, touched, type SessionState } from "@/store/session";
 import {
   copyForTest,
   FROM_MAC,
@@ -67,7 +67,7 @@ export const useSaved = () => {
       setHeld((h) => {
         const after = typeof next === "function" ? next(h.state) : next;
         // A plan edit mid-workout reaches the workout too: see `followPlan`.
-        return { ...h, state: followPlan(h.state, after) };
+        return { ...h, state: touched(followPlan(h.state, after), Date.now()) };
       }),
     [],
   );

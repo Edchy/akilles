@@ -22,6 +22,7 @@ function load(name) {
 }
 
 const store = load("@/store/session");
+const { GROWTH_SLOTS } = load("@/data/growth");
 const DAY = 24 * 60 * 60 * 1000;
 const t0 = Date.UTC(2026, 10, 1);
 const begin = () => store.applyPlan(store.resetToDefault(), { home: null, time: "long", easy: [], lifter: { experience: "new" } }, t0);
@@ -61,7 +62,16 @@ test("restoring undoes renames, removed exercises and swaps, and keeps your weig
 test("restoring Push, pull, legs keeps what growth has added", () => {
   let s = begin();
   for (let d = 1; d <= 14; d++) s = train(s, t0 + d * 1.5 * DAY);
-  s = store.acceptGrowth(s, "lift", t0 + 22 * DAY);
+  // A plan that grew a step by itself, before that was taken out (17 December 2026).
+  const at = t0 + 22 * DAY;
+  const added = [];
+  s = { ...s, workouts: s.workouts.map((w) => {
+    const entry = GROWTH_SLOTS[w.id]?.[0];
+    if (!entry) return w;
+    added.push({ workoutId: w.id, slot: entry.id, at });
+    return { ...w, exercises: [...w.exercises, { ...entry }] };
+  }) };
+  s = { ...s, growth: { since: at, steps: { ...s.growth.steps, lift: 1 }, added } };
   const grown = ids(s, "push");
   assert.equal(store.canRestore(s, "ppl"), false, "growth is not an edit");
   for (const e of store.workoutById(s, "push").exercises.slice(1)) s = store.removeEntry(s, "push", e.id);

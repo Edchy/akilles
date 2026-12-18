@@ -722,5 +722,180 @@
     ]
    }
   }
+ },
+ "plan": {
+  "voice": "elevenlabs Xb7hH8MSUJpSbSDYk0k2 eleven_v4",
+  "seconds": 11.2,
+  "lines": {
+   "yours": {
+    "start": 0,
+    "end": 1.44,
+    "words": [
+     {
+      "word": "This",
+      "start": 0,
+      "end": 0.24
+     },
+     {
+      "word": "plan",
+      "start": 0.32,
+      "end": 0.64
+     },
+     {
+      "word": "is",
+      "start": 0.72,
+      "end": 0.88
+     },
+     {
+      "word": "yours",
+      "start": 0.96,
+      "end": 1.44
+     }
+    ]
+   },
+   "move": {
+    "start": 1.8477999999999999,
+    "end": 5.28,
+    "words": [
+     {
+      "word": "Move",
+      "start": 1.92,
+      "end": 2.16
+     },
+     {
+      "word": "a",
+      "start": 2.213,
+      "end": 2.267
+     },
+     {
+      "word": "day",
+      "start": 2.32,
+      "end": 2.64
+     },
+     {
+      "word": "Pause",
+      "start": 3.12,
+      "end": 3.44
+     },
+     {
+      "word": "one",
+      "start": 3.52,
+      "end": 3.84
+     },
+     {
+      "word": "Change",
+      "start": 4.32,
+      "end": 4.56
+     },
+     {
+      "word": "what's",
+      "start": 4.64,
+      "end": 4.84
+     },
+     {
+      "word": "in",
+      "start": 4.88,
+      "end": 4.96
+     },
+     {
+      "word": "it",
+      "start": 5.04,
+      "end": 5.28
+     }
+    ]
+   },
+   "add": {
+    "start": 5.663787,
+    "end": 7.44,
+    "words": [
+     {
+      "word": "Add",
+      "start": 5.68,
+      "end": 5.84
+     },
+     {
+      "word": "your",
+      "start": 5.92,
+      "end": 6
+     },
+     {
+      "word": "own",
+      "start": 6.08,
+      "end": 6.24
+     },
+     {
+      "word": "workouts",
+      "start": 6.4,
+      "end": 6.8
+     },
+     {
+      "word": "to",
+      "start": 6.84,
+      "end": 6.88
+     },
+     {
+      "word": "the",
+      "start": 6.96,
+      "end": 7
+     },
+     {
+      "word": "turn",
+      "start": 7.04,
+      "end": 7.44
+     }
+    ]
+   },
+   "another": {
+    "start": 7.835465,
+    "end": 10.96,
+    "words": [
+     {
+      "word": "Or",
+      "start": 7.84,
+      "end": 8.08
+     },
+     {
+      "word": "make",
+      "start": 8.32,
+      "end": 8.48
+     },
+     {
+      "word": "another",
+      "start": 8.64,
+      "end": 8.8
+     },
+     {
+      "word": "plan",
+      "start": 8.88,
+      "end": 9.2
+     },
+     {
+      "word": "and",
+      "start": 9.44,
+      "end": 9.52
+     },
+     {
+      "word": "switch",
+      "start": 9.6,
+      "end": 9.92
+     },
+     {
+      "word": "whenever",
+      "start": 10,
+      "end": 10.4
+     },
+     {
+      "word": "you",
+      "start": 10.48,
+      "end": 10.56
+     },
+     {
+      "word": "like",
+      "start": 10.64,
+      "end": 10.96
+     }
+    ]
+   }
+  }
  }
 }

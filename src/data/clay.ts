@@ -215,6 +215,7 @@ export const CLAY: Record<string, ClayStretch> = {
   woodchop: { frames: [require("../../assets/clay/woodchop-0.webp"), require("../../assets/clay/woodchop-1.webp")], breath: "steady", effort: "to1" },
   sit_to_stand: { frames: [require("../../assets/clay/sit_to_stand-0.webp"), require("../../assets/clay/sit_to_stand-1.webp")], breath: "steady", effort: "to1" },
   supported_squat: { frames: [require("../../assets/clay/supported_squat-0.webp"), require("../../assets/clay/supported_squat-1.webp")], breath: "steady", effort: "to0" },
+  superman: { frames: [require("../../assets/clay/superman-0.webp"), require("../../assets/clay/superman-1.webp")], breath: "steady", effort: "to1" },
   bird_dog: { frames: [require("../../assets/clay/bird_dog-0.webp"), require("../../assets/clay/bird_dog-1.webp")], breath: "steady", effort: "to1" },
   db_front_squat: { frames: [require("../../assets/clay/db_front_squat-0.webp"), require("../../assets/clay/db_front_squat-1.webp")], breath: "steady", effort: "to0" },
   kb_deadlift: { frames: [require("../../assets/clay/kb_deadlift-0.webp"), require("../../assets/clay/kb_deadlift-1.webp")], breath: "steady", effort: "to1" },

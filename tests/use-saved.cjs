@@ -93,6 +93,7 @@ const storage = {
 const session = {
   correctTreadmillTarget: (s) => s,
   followPlan: (_before, after) => after,
+  touched: (state) => state,
   initialState: { history: {}, who: "empty" },
   resetToDefault: () => ({ history: {}, who: "fresh" }),
 };

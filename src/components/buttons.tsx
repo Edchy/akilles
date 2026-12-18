@@ -2,6 +2,7 @@ import Animated from "react-native-reanimated";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
+import { GearIcon, type Pictured } from "@/components/gear-icon";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { chainFor, ladderNote } from "@/data/chains";
@@ -383,6 +384,8 @@ export function UndoLine({ text, onUndo }: { text: string; onUndo: () => void })
  */
 /** The picture at the start of an exercise's row: about the row's own height. */
 export const ROW_PICTURE = 48;
+/** A tool's symbol before a name in a list: about the height of the name's letters. */
+export const ROW_GEAR = 20;
 /** The white window a row's picture sits in, at the start of its card. */
 export const PICTURE_WINDOW = 64;
 
@@ -397,9 +400,15 @@ export function ChoiceRow({
   action,
   accessibilityLabel,
   picture,
+  gear,
+  spoken,
   onPress,
 }: {
   label: string;
+  /** What it is done with, as a symbol before the name: then `label` is the movement alone. */
+  gear?: Pictured | null;
+  /** The whole name, for a screen reader, when `label` leaves the tool to the symbol. */
+  spoken?: string;
   detail?: string;
   /** An exercise's id: its clay picture, still, at the start of the row, so it is known by sight as well as by name. */
   picture?: string;
@@ -428,6 +437,7 @@ export function ChoiceRow({
   const note = detail ?? (picture ? ladderNote(picture) : undefined);
   const picked = !!current || !!selected;
   const blocked = !!taken && !current;
+  const said = spoken ?? label;
   if (picture) {
     const clay = family ? CLAY_TONE[family] : { card: PICTURE_WHITE, ink: CLAY_LOOK.ink };
     // A ladder is known by its sign, the climbing bars, and how many levels.
@@ -435,7 +445,7 @@ export function ChoiceRow({
     return (
       <Pressable
         accessibilityRole={selected === undefined ? "button" : selectionMode === "single" ? "radio" : "checkbox"}
-        accessibilityLabel={accessibilityLabel ?? (blocked ? `${label}, already in this workout` : current ? `${label}, the one now` : selected ? `${label}, selected` : ladder ? `${label}, ${ladder.steps.length} levels` : label)}
+        accessibilityLabel={accessibilityLabel ?? (blocked ? `${said}, already in this workout` : current ? `${said}, the one now` : selected ? `${said}, selected` : ladder ? `${said}, ${ladder.steps.length} levels` : said)}
         {...(selected === undefined ? selectedButton(picked) : { "aria-checked": selected })}
         aria-disabled={blocked}
         disabled={blocked}
@@ -459,9 +469,12 @@ export function ChoiceRow({
         </View>
         <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s }}>
           <View style={{ flex: 1, gap: space.xs }}>
-            <Text variant="body" style={{ color: clay.ink, fontWeight: picked ? "800" : "600" }}>
-              {label}
-            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+              {gear ? <GearIcon gear={gear} size={ROW_GEAR} color={clay.ink} /> : null}
+              <Text variant="body" style={{ flex: 1, color: clay.ink, fontWeight: picked ? "800" : "600" }}>
+                {label}
+              </Text>
+            </View>
             {ladder ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
                 <LevelsMark count={ladder.steps.length} color={clay.ink} size={12} />
@@ -490,7 +503,7 @@ export function ChoiceRow({
   return (
     <Pressable
       accessibilityRole={selected === undefined ? "button" : selectionMode === "single" ? "radio" : "checkbox"}
-      accessibilityLabel={accessibilityLabel ?? (blocked ? `${label}, already in this workout` : current ? `${label}, the one now` : selected ? `${label}, selected` : label)}
+      accessibilityLabel={accessibilityLabel ?? (blocked ? `${said}, already in this workout` : current ? `${said}, the one now` : selected ? `${said}, selected` : said)}
       {...(selected === undefined ? selectedButton(picked) : { "aria-checked": selected })}
       aria-disabled={blocked}
       disabled={blocked}
@@ -523,9 +536,12 @@ export function ChoiceRow({
         </View>
       ) : null}
       <View style={{ flex: 1, gap: space.xxs }}>
-        <Text variant="body" style={{ color: tone.ink, fontWeight: picked ? "800" : "600" }}>
-          {label}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+          {gear ? <GearIcon gear={gear} size={ROW_GEAR} color={tone.ink} /> : null}
+          <Text variant="body" style={{ flex: 1, color: tone.ink, fontWeight: picked ? "800" : "600" }}>
+            {label}
+          </Text>
+        </View>
         {note ? (
           <Text ui variant="caption" style={{ color: tone.ink, opacity: 0.8 }}>
             {note}

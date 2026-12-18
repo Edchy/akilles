@@ -1,3 +1,4 @@
+import { fullName } from "@/lib/exercise-name";
 import { router, useLocalSearchParams } from "expo-router";
 import { Guide } from "@/components/guide";
 import { Sheet } from "@/components/sheet";
@@ -13,7 +14,7 @@ export default function ExerciseGuideScreen() {
   const movement = exercise ?? cardioById(id) ?? stretchById(id);
   return (
     <SafeScreen>
-      <Sheet embedded visible title={movement?.name ?? "Exercise"} onBack={() => router.back()} onClose={() => router.back()}>
+      <Sheet embedded visible title={movement ? fullName(movement.name) : "Exercise"} onBack={() => router.back()} onClose={() => router.back()}>
         <Guide id={id} cue={movement?.cue} />
       </Sheet>
     </SafeScreen>

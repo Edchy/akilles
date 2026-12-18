@@ -79,11 +79,11 @@ const whenOf = (take: Take): When => {
 };
 
 /**
- * The four as one film, in this order: each hands its last shape to the
+ * The five as one film, in this order: each hands its last shape to the
  * next, which starts with it already in place, and one beat runs under them
  * all. `REST` after a film's last word, then `TURN` for the handing over.
  */
-export const RUN_ORDER: RunId[] = ["every", "split", "control", "well"];
+export const RUN_ORDER: RunId[] = ["every", "split", "plan", "control", "well"];
 const REST = 0.35;
 const TURN = 0.8;
 /** When a film hands over, in its own seconds; and how long it is on, in the one film. */
@@ -125,7 +125,7 @@ export const FirstRun = ({ id }: { id: RunId }) => {
   );
 };
 
-/** The four as one. */
+/** The five as one. */
 export const FirstRunAll = () => {
   useFonts();
   const t = useCurrentFrame() / RUN_FPS;
@@ -141,7 +141,7 @@ export const FirstRunAll = () => {
         const last = i === RUN_ORDER.length - 1;
         return (
           <Sequence key={id} from={Math.round(chapters[i] * RUN_FPS)} durationInFrames={Math.round(partOf(id, last) * RUN_FPS)} name={id} layout="none">
-            <Part id={id} intro={i > 0} out={last ? undefined : outOf(id)} />
+            <Part id={id} intro={i > 0} out={last ? undefined : outOf(id)} next={last ? undefined : FILMS[RUN_ORDER[i + 1]].art} />
           </Sequence>
         );
       })}
@@ -150,7 +150,7 @@ export const FirstRunAll = () => {
 };
 
 /** One film's voice, art and words, in its own time. `intro`: its first shape is handed to it. `out`: when it hands over. */
-function Part({ id, intro = false, out }: { id: RunId; intro?: boolean; out?: number }) {
+function Part({ id, intro = false, out, next }: { id: RunId; intro?: boolean; out?: number; next?: RunFilm["art"] }) {
   const film: RunFilm = FILMS[id];
   const take = TAKES[id]!;
   const when = whenOf(take);
@@ -160,7 +160,7 @@ function Part({ id, intro = false, out }: { id: RunId; intro?: boolean; out?: nu
   let k = 0;
   while (k < film.scenes.length - 1 && t >= starts[k + 1]) k++;
   const ink = film.art === "days" ? daysPage(t, when).ink : INK;
-  const art = { t, when, intro, out };
+  const art = { t, when, intro, out, next };
   return (
     <>
       <Sequence from={Math.round(LEAD * RUN_FPS)} name="voice" layout="none">
@@ -168,6 +168,7 @@ function Part({ id, intro = false, out }: { id: RunId; intro?: boolean; out?: nu
       </Sequence>
       {film.art === "week" ? <Week {...art} /> : null}
       {film.art === "days" ? <Days {...art} /> : null}
+      {film.art === "plan" ? <Plan {...art} /> : null}
       {film.art === "weight" ? <Weight {...art} /> : null}
       {film.art === "move" ? <Move {...art} /> : null}
       <Sentence key={film.scenes[k].id} line={film.scenes[k].line} said={take.lines[film.scenes[k].id]} t={t} ink={ink} fade={out === undefined ? 1 : 1 - go(t, out, 0.3)} />
@@ -178,7 +179,7 @@ function Part({ id, intro = false, out }: { id: RunId; intro?: boolean; out?: nu
 /** The beat under a film, and how loud under the voice (public/sound/beat.mp3, scripts/score.mjs). */
 const BEAT_LEVEL = 0.2;
 /**
- * A dry beat and no tune, under all four. It fades out with the film; or,
+ * A dry beat and no tune, under all five. It fades out with the film; or,
  * at `stop`, it stops dead: the last film's last sounds want silence.
  */
 function Beat({ total, stop }: { total: number; stop?: number }) {
@@ -243,7 +244,7 @@ function Sentence({ line, said, t, ink, fade = 1 }: { line: string; said: Line; 
 }
 
 /** `intro`: its first shape is already there, handed over by the film before. `out`: when it hands its last shape on. */
-type ArtProps = { t: number; when: When; intro?: boolean; out?: number };
+type ArtProps = { t: number; when: When; intro?: boolean; out?: number; /** What the film after this one draws: who it hands to. */ next?: RunFilm["art"] };
 
 /** Where the three days stand in their row, and how big: the week's last circles become them. */
 const DAY_SIZE = 230;
@@ -362,7 +363,7 @@ function daysPage(t: number, when: When) {
  * draws back, the square sits down and stands. Back in the row they take
  * turns working while the other two rest, and it starts over with push.
  */
-function Days({ t, when, intro, out }: ArtProps) {
+function Days({ t, when, intro, out, next }: ArtProps) {
   const [a, b, c, d] = dayTimes(when);
   const solo = t >= a && t < d;
   const S = DAY_SIZE;
@@ -409,12 +410,23 @@ function Days({ t, when, intro, out }: ArtProps) {
         <Hit key={at} at={at} sound="whoosh" volume={0.35} />
       ))}
       {SHAPES.map((_, i) => {
-        const shown = (after ? pop(t, d + 0.05 + i * 0.06) : intro ? 1 : pop(t, 0.08 + i * 0.1)) * (out !== undefined && i > 0 ? 1 - go(t, out, 0.3) : 1);
+        const shown = (after ? pop(t, d + 0.05 + i * 0.06) : intro ? 1 : pop(t, 0.08 + i * 0.1)) * (out !== undefined && i > 0 && next !== "plan" ? 1 - go(t, out, 0.3) : 1);
         // Before: each bobs in its own time, each day different. After: the one working lifts, the others rest, pale.
         const idle = after ? 0 : Math.sin(t * (2.2 + i * 0.7) + i * 2) * 14 * go(t, 0, 0.6);
         const on = i === working ? go(t, since, 0.14) : 0;
         const wave = t >= again ? hop(t, again + i * 0.09, 0.3) * 40 : 0;
         const fill = after ? mix(PAPER, DAY_COLORS[i], 0.22 + 0.78 * on) : DAY_COLORS[i];
+        if (turn > 0 && next === "plan") {
+          // Handing over to the plan: each day's shape squares off into a card, in its colour, where it stands.
+          const card = go(t, out!, TURN * 0.6);
+          const x = left + i * (S + GAP);
+          return (
+            <svg key={`card${i}`} viewBox={`0 0 ${S} ${S}`} style={{ position: "absolute", left: x, top: ART_Y - S / 2, width: S, height: S, overflow: "visible" }}>
+              <polygon points={SHAPES[i]} transform={`scale(${S / 48})`} fill={fill} stroke={INK} strokeWidth={LINE * (48 / S)} strokeLinejoin="round" opacity={1 - card} />
+              <rect x={LINE / 2} y={LINE / 2} width={S - LINE} height={S - LINE} rx={PLAN_CARD.rx} fill={DAY_COLORS[i]} stroke={INK} strokeWidth={LINE} opacity={card} />
+            </svg>
+          );
+        }
         if (turn > 0 && i === 0) {
           // Handing over: push, lit, goes to where the heavy weight will sit and rounds off into it.
           const size = S * 1.1 + (HEAVY.r * 2 - S * 1.1) * turn;
@@ -430,6 +442,120 @@ function Days({ t, when, intro, out }: ArtProps) {
         }
         return shape(i, fill, { left: left + i * (S + GAP), top: ART_Y - S / 2 + idle - on * 36 - wave, width: S, height: S, transform: `scale(${shown * (1 + on * 0.1)}) rotate(${after && i !== working ? 0 : 0}deg)` });
       })}
+    </>
+  );
+}
+
+// ---- the plan: a stack of cards that is yours ----
+
+/** A workout's card in the plan: how wide and high, the gap to the next, its corner. */
+const PLAN_CARD = { w: 620, h: 122, gap: 26, rx: 40 };
+const GREY = "#D3D7E0";
+
+/**
+ * The three days stack up as the plan's cards. One is moved above another,
+ * one is paused and goes grey, one has what is in it changed. A card of
+ * your own joins them, and the turn runs down the stack, past the paused
+ * one. Then the plan steps aside for a second plan beside it, and which one
+ * is in use goes over and back.
+ */
+function Plan({ t, when, intro, out }: ArtProps) {
+  const { w: CW, h: CH, gap: G, rx: RX } = PLAN_CARD;
+  const tm = when("move", "Move");
+  const tp = when("move", "Pause");
+  const tc = when("move", "Change");
+  const ta = when("add", "Add");
+  const tt = when("add", "turn", -0.25);
+  const tn = when("another", "another", -0.2);
+  const ts = when("another", "switch");
+  const tw = when("another", "whenever");
+  // From the row the days stood in to a stack, one under the other.
+  const stack = intro ? go(t, 0.05, 0.55, smooth) : 1;
+  const born = intro ? 1 : 0;
+  const swap = go(t, tm, 0.45, smooth);
+  const aside = hop(t, tm, 0.45) * 80;
+  const paused = go(t, tp, 0.25);
+  const n = 3 + go(t, ta, 0.4, smooth);
+  // The turn: each card in turn steps out, the paused one passed over.
+  const TURNS = [0, 1, 3];
+  const STEP = 0.3;
+  const stepOf = (slot: number) => {
+    const i = TURNS.indexOf(slot);
+    return i < 0 ? 0 : hop(t, tt + i * STEP, STEP);
+  };
+  // A second plan: this one steps aside, small; which is in use goes over, and back.
+  const two = go(t, tn, 0.45, smooth);
+  const use = go(t, ts, 0.3, smooth) - go(t, tw, 0.3, smooth);
+  const turn = out === undefined ? 0 : go(t, out, TURN, smooth);
+  const gone = out === undefined ? 1 : 1 - go(t, out, 0.3);
+  const plan = (side: -1 | 1) => {
+    const inUse = side < 0 ? 1 - use : use;
+    return { cx: W / 2 + side * 250 * two, scale: 1 + two * (0.52 + 0.12 * inUse - 1), opacity: 1 + two * (0.3 + 0.7 * inUse - 1) };
+  };
+  const mine = plan(-1);
+  const other = plan(1);
+  type Card = { key: string; color: string; slot: number; x?: number; shown?: number; row?: number; pills?: string[] };
+  const cards: Card[] = [
+    { key: "push", color: CORAL, slot: swap, x: aside, row: 0 },
+    { key: "pull", color: COBALT, slot: 1 - swap, x: -aside, row: 1, pills: [PAPER, mix(PAPER, LILAC, pop(t, tc + 0.12, 0.3)), PAPER] },
+    { key: "legs", color: mix(MARIGOLD, GREY, paused), slot: 2, row: 2 },
+    { key: "own", color: MINT, slot: 3, shown: pop(t, ta, 0.32) },
+  ];
+  const draw = (c: Card, at: { cx: number; scale: number; opacity: number }, count: number, key: string) => {
+    const shown = c.shown ?? 1;
+    if (shown <= 0) return null;
+    const step = at === mine ? stepOf(Math.round(c.slot)) : 0;
+    const k = at.scale * shown * (1 + step * 0.06) * (c.key === "legs" ? 1 - paused * 0.05 : 1);
+    // In the stack; or, for the three days as they arrive, in their row.
+    const sx = at.cx + (c.x ?? 0) * at.scale + step * 46;
+    const sy = ART_Y + (c.slot - (count - 1) / 2) * (CH + G) * at.scale;
+    const m = c.row === undefined ? 1 : stack;
+    const rx0 = DAY_LEFT + (c.row ?? 0) * (DAY_SIZE + DAY_GAP) + DAY_SIZE / 2;
+    let cx = rx0 + (sx - rx0) * m;
+    let cy = ART_Y + (sy - ART_Y) * m;
+    let w = (DAY_SIZE + (CW - DAY_SIZE) * m) * k;
+    let h = (DAY_SIZE + (CH - DAY_SIZE) * m) * k;
+    let r = RX * k;
+    let opacity = at.opacity * (c.row === undefined || born ? 1 : pop(t, 0.08 + (c.row ?? 0) * 0.08, 0.3));
+    // Handing over: push becomes the heavy weight the next film starts with; the rest go.
+    if (out !== undefined && c.key === "push") {
+      cx += (W / 2 - cx) * turn;
+      cy += (HEAVY.y - cy) * turn;
+      w += (HEAVY.r * 2 - w) * turn;
+      h += (HEAVY.r * 2 - h) * turn;
+      r += (HEAVY.r - r) * turn;
+      opacity = 1;
+    } else opacity *= gone;
+    const pills = (c.pills ?? [PAPER, PAPER, PAPER]).map((fill, i) => {
+      const pw = 96 * k;
+      const ph = 40 * k;
+      // What is in it, changed: the middle one goes and another comes in its place.
+      const changed = c.pills && i === 1 ? 1 - hop(t, tc, 0.24) : 1;
+      return <rect key={i} x={cx + w / 2 - (38 + (3 - i) * 116) * k} y={cy - ph / 2} width={pw} height={ph} rx={ph / 2} fill={fill} stroke={INK} strokeWidth={6} opacity={m * (out !== undefined ? gone : 1)} transform={`translate(${cx + w / 2 - (38 + (3 - i) * 116) * k + pw / 2} ${cy}) scale(${changed}) translate(${-(cx + w / 2 - (38 + (3 - i) * 116) * k + pw / 2)} ${-cy})`} />;
+    });
+    return (
+      <g key={key} opacity={opacity}>
+        <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={Math.min(r, h / 2)} fill={out !== undefined && c.key === "push" ? CORAL : c.color} stroke={INK} strokeWidth={LINE} />
+        {pills}
+      </g>
+    );
+  };
+  return (
+    <>
+      <Hit at={tm} sound="whoosh" volume={0.35} />
+      <Hit at={tp} sound="pop" />
+      <Hit at={tc + 0.12} sound="pop" />
+      <Hit at={ta} sound="pop" />
+      <Hit at={tn} sound="whoosh" volume={0.35} />
+      <Hit at={ts} sound="pop" />
+      <Hit at={tw} sound="pop" />
+      <svg viewBox={`0 0 ${W} 1200`} style={{ position: "absolute", left: 0, top: 0, width: W, height: 1200, overflow: "visible" }}>
+        {two > 0
+          ? [LILAC, MINT, COBALT].map((color, i) => draw({ key: `o${i}`, color, slot: i, shown: pop(t, tn + 0.1 + i * 0.07, 0.3) }, other, 3, `other${i}`))
+          : null}
+        {/* Push last, so it is on top as it is moved, and as it leaves. */}
+        {[cards[2], cards[3], cards[1], cards[0]].map((c) => draw(c, mine, n, c.key))}
+      </svg>
     </>
   );
 }

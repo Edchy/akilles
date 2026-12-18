@@ -1,10 +1,12 @@
+import { GearIcon, toolOf } from "@/components/gear-icon";
+import { fullName, moveName } from "@/lib/exercise-name";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BackButton } from "@/components/buttons";
+import { BackButton, ROW_GEAR } from "@/components/buttons";
 import { useBarSpace } from "@/components/bottom-bar";
 import { COLUMN } from "@/components/screen";
 import { Segments } from "@/components/segments";
@@ -241,9 +243,10 @@ function LiftLine({ entry, first }: { entry: LiftEntry; first: boolean }) {
         borderTopColor: colors.line,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+        <GearIcon gear={toolOf(exercise.id) ?? "bodyweight"} size={ROW_GEAR} color={colors.text} />
         <Text style={{ flex: 1, color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>
-          {exercise.name}
+          {moveName(exercise.name)}
         </Text>
         {hasWeight ? (
           <Text
@@ -508,9 +511,10 @@ function LiftRowView({
         opacity: pressed ? dimmed.pressedText : 1,
       })}
     >
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+        <GearIcon gear={toolOf(exercise.id) ?? "bodyweight"} size={ROW_GEAR} color={colors.text} />
         <Text style={{ flex: 1, color: colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>
-          {exercise.name}
+          {moveName(exercise.name)}
         </Text>
         <Text
           style={{

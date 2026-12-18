@@ -1,3 +1,4 @@
+import { dayName } from "@/lib/day-name";
 import { Redirect, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Button, ChoiceRow, ConfirmStep } from "@/components/buttons";
@@ -77,8 +78,8 @@ import { Tour, setTourDue, useTourDue, useTourTarget, type TourStep } from "@/co
 import { ClayStretch, hasClay, inHalves } from "@/components/clay";
 import { Sheet } from "@/components/sheet";
 import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke } from "@/constants/theme";
-import { GearIcon, gearOf, type Pictured } from "@/components/gear-icon";
-import { fullName } from "@/lib/exercise-name";
+import { GearIcon, gearOf, symbolOf, toolOf, type Pictured } from "@/components/gear-icon";
+import { fullName, moveName } from "@/lib/exercise-name";
 import { ClayGround } from "@/components/clay-ground";
 import { EdgeFade } from "@/components/edge-fade";
 import { ExercisePreview } from "@/components/exercise-preview";
@@ -125,7 +126,6 @@ import {
   currentPool,
   currentPrescription,
   currentTaken,
-  canRemoveHere,
   currentWarmup,
   currentWorkout,
   workoutFamily,
@@ -147,6 +147,7 @@ import {
   setFeel,
   sessionNoteFor as noteFor,
   sessionNumbers,
+  stepsLearned,
   honestMilestone,
   sessionTally,
   picturesShown,
@@ -154,7 +155,6 @@ import {
   nudgeWeight,
   partnerPrescription,
   removeSuperset,
-  removeForGood,
   swapAnywhere,
   atGym,
   skipSet,
@@ -788,7 +788,7 @@ function Deck() {
     {
       target: "result",
       title: "Your result",
-      text: `When you've finished, tap here and type in your ${onCard?.course !== undefined ? "time" : "distance"} from the ${machine}'s screen. That marks the card as done.`,
+      text: `When you've finished, this is where you type in your ${onCard?.course !== undefined ? "time" : "distance"} from the ${machine}'s screen. That marks the card as done.`,
     },
   ];
   const ofLift: TourStep[] = [
@@ -799,10 +799,10 @@ function Deck() {
       // ones, so they are known from here on. A hold has seconds, not reps.
       text:
         target !== undefined && !sided?.holds && !sided?.timed
-          ? `Each circle is one set: do the exercise ${target} times in a row (${target} "reps"), then tap the circle and rest.`
-          : "Each circle is one set: one go at the exercise. Tap the circle when it's done, then rest.",
+          ? `Each circle is one set: the exercise ${target} times in a row (${target} "reps"). After a set, a tap on its circle marks it done, and you rest.`
+          : "Each circle is one set: one go at the exercise. After a set, a tap on its circle marks it done, and you rest.",
     },
-    { target: "weight", title: "The weight", text: "This is the weight to use. If it's too heavy or too light, tap it and change it." },
+    { target: "weight", title: "The weight", text: "This is the weight to use. Too heavy or too light? A tap on it opens it to change." },
   ];
   const moveCount = stretching ? (currentRoutine(state)?.moves.length ?? 0) : 0;
   // What matters most about a routine's card: it is a small stack inside
@@ -815,8 +815,8 @@ function Deck() {
     },
     {
       target: "clock",
-      title: "Tap to start",
-      text: "Each move runs on a timer. Tap the card to start it. When the time is up, the next move comes up by itself.",
+      title: "A timer for each move",
+      text: "Each move runs on a timer. A tap on the card starts it. When the time is up, the next move comes up by itself.",
     },
   ];
   const more: TourStep = {
@@ -827,7 +827,7 @@ function Deck() {
       ? "See how the move is done, or pick another routine for today."
       : cardioNow
         ? "See how it's done, or swap it for another machine today."
-        : "See how it's done, swap it for another exercise, or remove it.",
+        : "See how it's done, or swap it for another exercise.",
   };
   // The swipe, shown as it is said: under the dim, the real card leans
   // toward the next one and comes back, again and again.
@@ -846,15 +846,15 @@ function Deck() {
         ...ofRoutine,
         more,
         { target: "track", title: "Where you are", text: "Each dot is a card in today's workout. The ring is the card you're on." },
-        { title: "The next card", text: "When a card is done, swipe it to the left. The next one comes up.", onEnter: lean, onLeave: upright },
-        { title: "Skipping is fine", text: "Don't want one today? Swipe it away the same way. It's back, the same, next time." },
+        { title: "The next card", text: "A card that's done is swiped to the left, like this. The next one comes up.", onEnter: lean, onLeave: upright },
+        { title: "Skipping is fine", text: "A card you don't want today goes the same way. It's back, the same, next time." },
       ]
     : routineTour
       ? [
           ...ofRoutine,
           {
-            title: "Swipe it like any card",
-            text: "Finished the moves, or don't want them today? Swipe the whole card to the left, the same as any other.",
+            title: "It swipes like any card",
+            text: "Finished the moves, or don't want them today? The whole card is swiped to the left, like this, the same as any other.",
             onEnter: lean,
             onLeave: upright,
           },
@@ -1007,7 +1007,7 @@ function Deck() {
             // The strip of the deck at the foot: a tap brings it back up.
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Back to ${cardName(state, top) || "the workout"}`}
+              accessibilityLabel={`Back to ${fullName(cardName(state, top) || "the workout")}`}
               onPress={() => setOpen(false)}
               style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: MENU.strip }}
             />
@@ -1491,7 +1491,7 @@ function WorkoutCard({
       <Pressable
         accessibilityRole="button"
         aria-expanded={open}
-        accessibilityLabel={`${currentWorkout(state).name}. ${done} of ${active.items.length} cards done. ${open ? "Close the list" : "Show every card"}`}
+        accessibilityLabel={`${dayName(currentWorkout(state).name)}. ${done} of ${active.items.length} cards done. ${open ? "Close the list" : "Show every card"}`}
         onPress={onToggle}
         onLayout={(e) => onShut(e.nativeEvent.layout.height)}
         // Kept close, so the cards under it have the room.
@@ -1499,7 +1499,7 @@ function WorkoutCard({
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 30 }}>
           <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
-            {currentWorkout(state).name}
+            {dayName(currentWorkout(state).name)}
           </Text>
           {/* The rest between sets, counted here rather than on the card
               (until 15 December 2026 it had a row under the weight): the
@@ -1541,7 +1541,7 @@ function WorkoutCard({
             <Pressable
               key={i}
               accessibilityRole="button"
-              accessibilityLabel={`${cardName(state, i)}. ${current ? "You are here. " : ""}${done ? "Done" : "Not done"}`}
+              accessibilityLabel={`${fullName(cardName(state, i))}. ${current ? "You are here. " : ""}${done ? "Done" : "Not done"}`}
               onPress={() => onPick(i)}
               style={({ pressed }) => ({
                 flexDirection: "row",
@@ -1568,7 +1568,7 @@ function WorkoutCard({
                   textDecorationLine: done && !current ? "line-through" : "none",
                 }}
               >
-                {cardName(state, i)}
+                {fullName(cardName(state, i))}
               </WholeText>
               {done && !current ? <Icon name="check" size={20} color={colors.text} /> : null}
             </Pressable>
@@ -1651,7 +1651,6 @@ function StepBody() {
   const onTop = useCardActive();
   const [swapping, setSwapping] = useState(false);
   const [anywhere, setAnywhere] = useState(false);
-  const [removing, setRemoving] = useState(false);
   // An exercise looked at in the swap sheet before it is swapped in.
   const [peek, setPeek] = useState<string | null>(null);
   const [guiding, setGuiding] = useState(false);
@@ -1850,8 +1849,8 @@ function StepBody() {
       label: "Add a note",
       onPress: () => setNoting(p.exercise.id),
     } : null,
-    // Out of this workout for good, from the card: asked once more first.
-    canRemoveHere(state) ? { icon: "minus", label: "Remove", onPress: () => setRemoving(true) } : null,
+    // No Remove here: taking a lift out of the plan belongs on Plan, not in
+    // the middle of training it (it was here from 16 to 17 December 2026).
   ].filter((t): t is Tool => t !== null);
 
   // Before it is measured, a fair guess at what sits under the name.
@@ -2276,7 +2275,7 @@ function StepBody() {
         {setsIn > 0 ? (
           // On the sheet's white, so the app's own navy, not this field's.
           <Text style={{ color: paper.text, ...font.body, paddingBottom: space.l }}>
-            {`You've done ${setsIn} ${setsIn === 1 ? "set" : "sets"} of ${p.exercise.name}. The new one starts from set 1, and ${setsIn === 1 ? "that set won't" : "those sets won't"} be saved.`}
+            {`You've done ${setsIn} ${setsIn === 1 ? "set" : "sets"} of ${fullName(p.exercise.name)}. The new one starts from set 1, and ${setsIn === 1 ? "that set won't" : "those sets won't"} be saved.`}
           </Text>
         ) : null}
         {anywhere ? (
@@ -2301,18 +2300,6 @@ function StepBody() {
         )}
       </Sheet>
       {noteSheet}
-      <Sheet visible={removing} title={`Remove ${p.exercise.name}?`} onClose={() => setRemoving(false)}>
-        {/* The removal's second tap, as everywhere (see `ConfirmStep`). */}
-        <ConfirmStep
-          warning={`It leaves ${currentWorkout(state).name} from now on. To bring it back, open ${currentWorkout(state).name} on Plan.`}
-          confirmLabel="Remove"
-          onConfirm={() => {
-            setRemoving(false);
-            setState((s) => removeForGood(s));
-          }}
-          onKeep={() => setRemoving(false)}
-        />
-      </Sheet>
       <WarmupSheet
         visible={warming}
         exercise={p.exercise}
@@ -2410,7 +2397,7 @@ function Header() {
       <Column>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, height: 32 }}>
           <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
-            {currentWorkout(state).name}
+            {dayName(currentWorkout(state).name)}
             {"  "}
             <Text style={{ fontFamily: fonts.italic }}>
               {exerciseCount(state, "done") + 1}/{exerciseCount(state, "total")}
@@ -2553,7 +2540,7 @@ function LiftTitle({
               least={0.75}
               style={{ textAlign: "center", color: colors.text, fontFamily: fonts.display, fontSize: size, lineHeight: Math.round(size * 1.2) }}
             >
-              {name}
+              {gear && gear !== "stretch" && gear !== "cardio" ? moveName(name) : fullName(name)}
             </WholeText>
           </View>
           {/* A little bump of cream clay, the one way into the menu; pressed, it gives in. */}
@@ -2627,7 +2614,7 @@ function NextButton({ next, onPress }: { next: string | null | undefined; onPres
     <Reanimated.View entering={FadeIn.duration(220)} style={{ maxWidth: "100%" }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={next ? `Next: ${next}` : "Finish the workout"}
+        accessibilityLabel={next ? `Next: ${fullName(next)}` : "Finish the workout"}
         hitSlop={8}
         onPress={() => {
           haptic.tick();
@@ -2645,7 +2632,7 @@ function NextButton({ next, onPress }: { next: string | null | undefined; onPres
         })}
       >
         <WholeText style={{ flexShrink: 1, color: colors.text, fontFamily: fonts.semibold, fontSize: font.small.fontSize }}>
-          {next ? `Next: ${inSentence(next)}` : "Finish"}
+          {next ? `Next: ${inSentence(fullName(next))}` : "Finish"}
         </WholeText>
         <Icon name="open" size={16} color={colors.text} />
       </Pressable>
@@ -4283,7 +4270,7 @@ function ConditioningSwap({
   return (
     <View style={{ gap: space.s }}>
       {options.map((o) => (
-        <ChoiceRow key={o.id} label={o.name} current={o.id === current} action="swap" onPress={() => onPick(o.id)} />
+        <ChoiceRow key={o.id} label={toolOf(o.id) ? moveName(o.name) : fullName(o.name)} gear={toolOf(o.id)} spoken={fullName(o.name)} current={o.id === current} action="swap" onPress={() => onPick(o.id)} />
       ))}
     </View>
   );
@@ -4316,7 +4303,9 @@ function SwapList({
         <ChoiceRow
           key={id}
           family={familyOf(byId(id))}
-          label={byId(id)!.name}
+          label={moveName(byId(id)!.name)}
+          gear={toolOf(id)}
+          spoken={fullName(byId(id)!.name)}
           picture={id}
           current={id === current}
           taken={taken.has(id)}
@@ -5821,7 +5810,7 @@ function EndCard({ left, nothing, quip, facts, ups, onFinish }: {
     <View style={{ flex: 1, backgroundColor: colors.ground, paddingHorizontal: space.l, paddingTop: space.xxl, paddingBottom: space.xl }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: space.xl, paddingBottom: space.m }} showsVerticalScrollIndicator={false}>
         <View style={{ gap: space.s }}>
-          <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" }}>
+          <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600" }}>
             End of workout
           </Text>
           <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.medium, ...font.hero }}>
@@ -5829,7 +5818,7 @@ function EndCard({ left, nothing, quip, facts, ups, onFinish }: {
           </Text>
           {nothing ? (
             <Text style={{ color: colors.text, opacity: 0.85, fontFamily: fonts.regular, ...font.lead }}>
-              Swipe back to start, or end it here. It won't count, and {currentWorkout(state).name || "this workout"} stays next.
+              Swipe back to start, or end it here. It won't count, and {dayName(currentWorkout(state).name) || "this workout"} stays next.
             </Text>
           ) : (
             <Text style={{ color: colors.text, fontFamily: fonts.italic, ...font.heading }}>{quip}</Text>
@@ -5858,7 +5847,7 @@ function EndCard({ left, nothing, quip, facts, ups, onFinish }: {
                 <Pressable
                   key={i}
                   accessibilityRole="button"
-                  accessibilityLabel={`Back to ${cardName(state, i)}`}
+                  accessibilityLabel={`Back to ${fullName(cardName(state, i))}`}
                   onPress={() => setState((s) => goToCard(s, i))}
                   style={({ pressed }) => ({
                     flexDirection: "row",
@@ -5871,9 +5860,9 @@ function EndCard({ left, nothing, quip, facts, ups, onFinish }: {
                     backgroundColor: pressed ? colors.raised : colors.surface,
                   })}
                 >
-                  <Mark family={itemFamily(items[i])} size={18} color={colors.text} />
+                  <GearIcon gear={symbolOf({ family: itemFamily(items[i]), exerciseId: isLift(items[i]) ? items[i].exerciseId : undefined })} size={18} color={colors.text} />
                   <WholeText style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, fontSize: font.lead.fontSize }}>
-                    {cardName(state, i)}
+                    {fullName(cardName(state, i))}
                   </WholeText>
                   <Icon name="previous" size={15} color={colors.text} />
                 </Pressable>
@@ -5890,6 +5879,9 @@ function EndCard({ left, nothing, quip, facts, ups, onFinish }: {
 
       <Button
         kind="primary"
+        // In the card's own ink, not its clay pressed deeper: the one button here was the quietest thing on it.
+        fill={colors.text}
+        onFill={colors.ground}
         size="large"
         label={nothing ? "End without training" : left.length > 0 ? "Finish as it is" : "Finish workout"}
         onPress={onFinish}
@@ -5922,7 +5914,7 @@ function Receipt({ rows }: { rows: { name: string; up: string }[] }) {
   }, [playing, shown]);
   return (
     <View style={{ gap: space.s }}>
-      <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" }}>
+      <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600" }}>
         Going up next time
       </Text>
       <View style={{ borderTopWidth: 1, borderTopColor: colors.line }}>
@@ -5930,7 +5922,7 @@ function Receipt({ rows }: { rows: { name: string; up: string }[] }) {
           <View
             key={row.name}
             accessible
-            accessibilityLabel={`${row.name}: ${row.up} next time`}
+            accessibilityLabel={`${fullName(row.name)}: ${row.up} next time`}
             style={{
               flexDirection: "row",
               alignItems: "baseline",
@@ -5941,7 +5933,7 @@ function Receipt({ rows }: { rows: { name: string; up: string }[] }) {
               opacity: i < shown ? 1 : 0,
             }}
           >
-            <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, ...font.lead }}>{row.name}</Text>
+            <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, ...font.lead }}>{fullName(row.name)}</Text>
             <Text style={{ color: colors.text, fontFamily: fonts.bold, ...font.lead, fontVariant: ["tabular-nums"] }}>{row.up}</Text>
           </View>
         ))}
@@ -5956,6 +5948,8 @@ type Moment = {
   quip: string;
   mood: FinishedMood;
   numbers: { minutes: number | null; sets: number; up: number };
+  /** Lifts whose weight step was learned this time: see `stepsLearned`. */
+  steps: { name: string; step: string }[];
 };
 /** Set as Finish is pressed, cleared as the moment closes. */
 let justDone: Moment | null = null;
@@ -6010,7 +6004,7 @@ function FinishMomentBody({ moment }: { moment: Moment }) {
     >
       <View style={{ gap: space.xl }}>
         <Reanimated.View entering={arrive(0)} style={{ gap: space.s }}>
-          <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" }}>
+          <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600" }}>
             {moment.name}
           </Text>
           <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, ...font.hero }}>
@@ -6038,9 +6032,15 @@ function FinishMomentBody({ moment }: { moment: Moment }) {
           <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
             This week: {week} {week === 1 ? "workout" : "workouts"}.
           </Text>
+          {/* You set another weight than the one offered: said once, as it is learned. */}
+          {moment.steps.map((l) => (
+            <Text key={l.name} style={{ color: colors.text, opacity: 0.85, fontFamily: fonts.regular, paddingTop: space.s, ...font.body }}>
+              {`${fullName(l.name)} now goes up ${l.step} at a time, as you set it. Change it under Exercises.`}
+            </Text>
+          ))}
         </Reanimated.View>
       </View>
-      <Button kind="primary" size="large" label="Close" onPress={close} />
+      <Button kind="primary" fill={colors.text} onFill={colors.ground} size="large" label="Close" onPress={close} />
     </View>
   );
 }
@@ -6094,7 +6094,7 @@ function Finished({
       // Finished for real: the moment after it, said before the session is
       // committed and gone (see `FinishMoment`). Today comes after it.
       const w = currentWorkout(state);
-      justDone = { name: w.name || "Workout", family: workoutFamily(state, w), quip, mood, numbers: sessionNumbers(state) };
+      justDone = { name: dayName(w.name) || "Workout", family: workoutFamily(state, w), quip, mood, numbers: sessionNumbers(state), steps: stepsLearned(state) };
       setState((s) => finishWorkout(s));
       return;
     }

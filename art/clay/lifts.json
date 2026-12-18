@@ -1793,6 +1793,23 @@
   "common": 2,
   "cast": "ingrid"
  },
+ "superman": {
+  "what": "The superman back exercise, lying face down.",
+  "view": "Seen exactly from the side at floor height, the figure lying along the picture, head to the right.",
+  "frames": [
+   "lying face down, flat on the exercise mat: legs straight and together, toes pointing back, both arms stretched out long on the floor past the head, the forehead just above the mat, eyes looking at the floor. The whole body rests on the floor in one straight line.",
+   "the same position, with the chest, both arms and both legs lifted a little way off the floor at the same time: only the belly and hips rest on the mat, the body in a shallow curve like a banana. The arms stay long past the head, a hand's width above the floor; the legs stay straight and together, the feet a little above the floor. The neck is long and in line with the back, the face still looking down at the floor, not forward."
+  ],
+  "props": "the exercise mat from the equipment sheet",
+  "gear": 2,
+  "effort": "to1",
+  "common": 4,
+  "cast": "maeve",
+  "refs": [
+   "refs/Superman-0.jpg",
+   "refs/Superman-1.jpg"
+  ]
+ },
  "bird_dog": {
   "what": "The bird dog.",
   "view": "Seen exactly from the side, the figure facing right.",

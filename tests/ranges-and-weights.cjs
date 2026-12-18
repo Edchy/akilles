@@ -137,7 +137,6 @@ test("Today continues a workout you stepped out of, and End commits it", () => {
     // Parts of Today these checks don't look inside.
     if (name === "@/components/dusk") return { DuskGround: "DuskGround", PosterGround: "PosterGround", PosterFrame: "PosterFrame" };
     if (name === "@/components/easy-week") return { EasyWeek: "EasyWeek", easyWeekShowing: () => false };
-    if (name === "@/components/growth-offer") return { GrowthOffer: "GrowthOffer" };
     if (name === "@/lib/use-reduce-motion") return { useReduceMotion: () => true };
     if (name === "expo-router") return { usePathname: () => "/", router: { push: () => { pushed++; } } };
     if (name === "@/components/tour") return { Tour: "Tour", useTourTarget: () => ({ current: null }) };
@@ -150,6 +149,7 @@ test("Today continues a workout you stepped out of, and End commits it", () => {
     if (name === "@/components/buttons") return { Button: "Button", LinkButton: "LinkButton", Chip: "Chip" };
     if (name === "@/components/text") return { Text: "Text" };
     if (name === "@/components/mark") return { Mark: "Mark" };
+    if (name === "@/components/gear-icon") return { GearIcon: "GearIcon", symbolOf: () => "bodyweight" };
     if (name === "@/components/card-clay") return { ClaySheen: "ClaySheen" };
     if (name === "@/components/place") return { PlaceLine: "PlaceLine" };
     if (name === "@/components/edge-fade") return { EdgeFade: "EdgeFade", FADE: 64 };
@@ -191,4 +191,70 @@ test("Today continues a workout you stepped out of, and End commits it", () => {
   assert.notEqual(store.upNext(state).id, workoutId);
   // Trained today: the next one starts as any day's does.
   assert.ok(button("Start"));
+});
+
+test("a weight you set over the one offered teaches the lift its step", () => {
+  const progression = load("@/lib/progression");
+  const exercises = load("@/data/exercises");
+  // A machine lift in the first workout, whatever it is: no rack of its own.
+  const fresh = store.setNextWorkout(store.resetToDefault(), "pull");
+  const kit = load("@/data/kit");
+  const opened = store.buildWorkout(fresh);
+  const pick = lifts(opened).find((it) => {
+    const ex = exercises.byId(it.exerciseId);
+    return !kit.gymSteps(ex) && !ex.holds && !ex.assistable && !ex.unloaded && ex.increment > 0;
+  });
+  assert.ok(pick, "Pull day has a lift with no rack");
+  const id = pick.exerciseId;
+  const top = (item) => item.logged.map(() => 12);
+  const session = (state, weight, reps) => {
+    let s = store.buildWorkout(store.setNextWorkout(state, "pull"));
+    const item = lifts(s).find((it) => it.exerciseId === id);
+    if (weight !== undefined) item.weight = weight;
+    item.logged = reps ? item.logged.map(() => reps) : top(item);
+    return s;
+  };
+  const record = (state) => Object.values(state.history).find((r) => r.exerciseId === id);
+
+  // First time at 13: nothing to learn from, the step stays as it came.
+  let state = store.setExerciseWeight(fresh, id, 13);
+  const before = exercises.byId(id).increment;
+  let going = session(state, undefined, 6);
+  assert.equal(store.stepsLearned(going).length, 0);
+  state = store.finishWorkout(going);
+  assert.equal(exercises.byId(id).increment, before);
+  assert.equal(record(state).lastPerformed.weight, 13);
+
+  // Whatever it offers now, 16 is set: three more than last time. Top reps, so it moves up.
+  going = session(state, 16);
+  assert.equal(store.stepsLearned(going).map((l) => l.step).join(), "3 kg");
+  state = store.finishWorkout(going);
+  assert.equal(state.exerciseEdits[id].increment, 3);
+  assert.equal(exercises.byId(id).increment, 3);
+  assert.ok([16, 19].includes(record(state).weight), "19 next, or 16 held while the reps climb");
+  // Left alone at what is offered, nothing more is learned.
+  going = session(state);
+  assert.equal(store.stepsLearned(going).length, 0);
+
+  // The rule itself.
+  const ex = { ...exercises.byId(id), increment: 2.5 };
+  const due = (weight, last) => ({ weight, lastPerformed: last === undefined ? undefined : { weight: last, reps: [], target: 6 } });
+  assert.equal(progression.learnedStep(ex, due(15.5, 13), 16, false), 3);
+  assert.equal(progression.learnedStep(ex, due(13, 13), 19, false), 6, "a jump you made yourself is the step too");
+  assert.equal(progression.learnedStep(ex, due(15.5, 13), 15.5, false), null, "took what was offered");
+  assert.equal(progression.learnedStep(ex, due(15.5, 13), 12, false), null, "lighter than last time");
+  assert.equal(progression.learnedStep(ex, due(15.5, undefined), 16, false), null, "no last time");
+  assert.equal(progression.learnedStep(ex, due(15.5, 13), 30, false), null, "too far to be one step");
+  assert.equal(progression.learnedStep(ex, due(15.5, 13), 16, true), null, "a rack keeps its own steps");
+
+  // From 16 at the top of the ladder with a step of 3, the next weight is 19; a cut comes down the same stack.
+  exercises.setExerciseEdits({ [id]: { increment: 3 } });
+  const scheme = pick.scheme;
+  const ladder = split.ladderFor(scheme);
+  const at = { ...progression.freshState(exercises.byId(id)), weight: 16, rung: ladder.length - 1 };
+  assert.equal(progression.applyResult(at, scheme, pick.logged.map(() => ladder.at(-1)), 1).weight, 19);
+  const low = { ...at, rung: 0 };
+  const cut = progression.applyResult(low, scheme, pick.logged.map(() => 1), 1).weight;
+  assert.equal(cut, 13, "13 is on the stack; 15 is not");
+  exercises.setExerciseEdits({});
 });

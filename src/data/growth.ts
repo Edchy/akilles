@@ -5,42 +5,18 @@ import { DEFAULT_SCHEME, DEFAULT_WORKOUTS, type Entry } from "@/data/split";
  *
  * Everyone starts on Push, Pull, Legs with three lifts each, easy cardio to
  * open and the everyday stretch to close: about forty minutes, every day.
- * After three weeks of coming most days, the plan takes a bit more by
- * itself, in this order, and Next up says what changed — Keep it, or Not
- * yet to put it back (`growIfDue`, December 2026: before, nothing grew
- * without a yes, and someone who never answered stayed on three lifts for
- * good):
+ * The plan is as it is until you change it: nothing is added, and nothing
+ * is suggested (17 December 2026: a question after one round, "more
+ * exercises?", was tried and dropped, since a suggestion cannot know what
+ * you have already swapped in). Before that the plan took a step by
+ * itself every three weeks: a fourth lift, a fifth, cardio to finish, the
+ * longer stretch. A plan that grew that way keeps what it grew (`added`,
+ * `steps`), and starting over puts it back as grown.
  *
- *   One more exercise    a fourth lift each day, later a fifth
- *   More cardio          five easy minutes to finish, as well as to start
- *   A longer stretch     the Yoga flow instead of the everyday stretch
- *
- * Each step is taken once it's earned, one at a time, and the plan stops
- * growing at today's full plan: five lifts and cardio at both ends. Past
- * that, getting stronger is the weights' job, as it always was.
- *
- * Growth works on slots, never on exercises: a slot it added and you swapped
- * is still that slot, so it's never added twice; one you took out is never
- * put back. It only touches Klay's own Push, Pull and Legs, running in the
- * loop in use — never a workout you made, or one you paused.
+ * Only Klay's own Push, Pull and Legs start small.
  */
 
 export type Track = "lift" | "cardio" | "stretch";
-
-export const TRACKS: Track[] = ["lift", "cardio", "stretch"];
-
-/** How many steps each track has before it is full. */
-export const TRACK_STEPS: Record<Track, number> = { lift: 2, cardio: 1, stretch: 1 };
-
-/** Most lifts growth takes a workout to. You can add more yourself. */
-export const LIFT_CAP = 5;
-
-/** How long between offers, and how many workouts in that time earn one. */
-export const GROWTH_EVERY_DAYS = 21;
-export const GROWTH_SESSIONS = 12;
-
-/** After "keep it like this", how many more workouts before it is asked again. */
-export const ASK_AGAIN_SESSIONS = 12;
 
 /** The routine "a longer stretch" brings. */
 export const LONGER_STRETCH = "yoga";

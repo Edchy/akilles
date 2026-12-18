@@ -356,7 +356,7 @@ test("changing a plan's equipment says what will change before it is saved", () 
   const plan = store.loopInUse(state);
   assert.equal(store.equipmentChanges(state, plan, undefined).length, 0);
   const changes = store.equipmentChanges(state, plan, { gear: [] });
-  assert.ok(changes.some((c) => c.workout === "Push" && c.from === "db_bench" && c.to === "push_up"));
+  assert.ok(changes.some((c) => c.workout === "Push day" && c.from === "db_bench" && c.to === "push_up"));
   assert.ok(changes.some((c) => c.to === null));
   // Nothing is saved by looking.
   assert.equal(store.kitOfLoop(state, plan), undefined);

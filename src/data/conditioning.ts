@@ -240,9 +240,6 @@ export const stretchById = (id: string): Stretch | undefined => STRETCHES.find((
 /** A rep, at the slow pace a warm-up move is done at. */
 const SECONDS_PER_REP = 3;
 
-/** Fewest and most reps a move done for reps can be set to. */
-export const REPS_RANGE_MOVE = { min: 5, max: 30 } as const;
-
 /** Roughly how long a move done for reps takes: a rep every few seconds. */
 export const secondsFor = (reps: number): number => toStep(reps * SECONDS_PER_REP);
 
@@ -674,7 +671,9 @@ export const liveMove = (move: MobilityMove, base?: MobilityMove): MobilityMove 
   };
   const { perSide: _sides, reps: _reps, ...rest } = shipped;
   const perSide = mine.sides ? move.perSide : shipped.perSide;
-  const reps = mine.time && shipped.reps ? (move.reps ?? shipped.reps) : shipped.reps;
+  // A time of your own keeps the pace saved with it: a copy of a routine
+  // that does a library stretch for reps (cat-cow, six slow ones) keeps them.
+  const reps = mine.time ? (move.reps ?? shipped.reps) : shipped.reps;
   return {
     ...rest,
     id: move.id,

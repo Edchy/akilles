@@ -170,12 +170,24 @@ export function Tour({ steps, onDone }: { steps: TourStep[]; onDone: () => void 
   // whose inside edge is the cut-out, corners and all.
   const thick = Math.max(window.width, window.height);
   const width = Math.min(WORDS_WIDTH, window.width - 2 * space.l);
-  // The words go under the cut-out when there is room, else over it, else
-  // (nothing lit, or no room either side) in the middle of the screen.
+  // The words go under the cut-out when there is room, else over it. With
+  // room on neither side they still go to the side with more of it, held at
+  // the screen's edge, so they cover an end of the lit thing and never its
+  // middle. (Until 17 December 2026 they went to the middle of the screen,
+  // right over what they were about.) Nothing lit: the middle.
   const middle = (window.height - wordsHeight) / 2;
-  const below = !!hole && hole.y + hole.height + GAP + wordsHeight <= window.height - space.l;
-  const above = !!hole && hole.y - GAP - wordsHeight >= space.l;
-  const top = hole && below ? hole.y + hole.height + GAP : hole && above ? hole.y - GAP - wordsHeight : middle;
+  const lowest = window.height - space.l - wordsHeight;
+  const under = hole ? hole.y + hole.height + GAP : 0;
+  const over = hole ? hole.y - GAP - wordsHeight : 0;
+  const top = !hole
+    ? middle
+    : under <= lowest
+      ? under
+      : over >= space.l
+        ? over
+        : window.height - (hole.y + hole.height) >= hole.y
+          ? lowest
+          : space.l;
   const left = hole
     ? Math.max(space.l, Math.min(window.width - space.l - width, hole.x + hole.width / 2 - width / 2))
     : (window.width - width) / 2;
@@ -254,7 +266,7 @@ export function Tour({ steps, onDone }: { steps: TourStep[]; onDone: () => void 
           <Text style={{ color: colors.text, ...font.lead }}>{step.text}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, marginTop: space.xs }}>
             {/* Out, at the start of the row, away from the way on. */}
-            <View style={{ flex: 1, alignItems: "flex-start", marginLeft: -space.xl }}>
+            <View style={{ flex: 1, flexDirection: "row", marginLeft: -space.xl }}>
               {last ? null : <LinkButton kind="quiet" label="Skip" accessibilityLabel="Skip the tour" onPress={onDone} />}
             </View>
             {first ? null : <Button label="Back" onPress={back} />}

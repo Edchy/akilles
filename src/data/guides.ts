@@ -34,6 +34,15 @@ const g = (steps: string[], avoid: string): Guide => ({ steps, avoid });
 // ---- lifts ----
 
 const LIFTS: Record<string, Guide> = {
+  // Written for Home on 17 December 2026; no outside reference checked yet.
+  superman: g(
+    [
+      "Lie face down, arms long in front of you, legs straight, eyes on the floor.",
+      "Squeeze your glutes and lift your chest, arms and legs a little way off the floor, all together.",
+      "Hold a moment, then lower slowly. Keep your neck long; look at the floor the whole time.",
+    ],
+    "Throwing the head back and lifting as high as possible. Lift a little, with the neck in line.",
+  ),
   bench: g(
     [
       "Eyes under the bar, feet flat, shoulder blades pinched back and down.",
@@ -948,6 +957,7 @@ const MOBILITY: Record<string, Guide> = MOBILITY_GUIDES;
  * for the movement. Shown in its guide, and on the lift screen between sets.
  */
 const OWN: Record<string, string> = {
+  superman: "Pause at the top, glutes tight, eyes on the floor.",
   bench: "Pause with the bar on your chest. No bounce.",
   db_floor_press: "Rest your upper arms on the floor for a second.",
   kb_floor_press: "Rest your upper arms on the floor for a second.",
@@ -1075,6 +1085,7 @@ const HOLD: Record<string, string> = {
   pike_push_up: "Pause for {s} with your head just off the floor.",
   bw_split_squat: "Pause for {s} with the back knee just off the floor.",
   inverted_row: "Hold your chest at the bar for {s}.",
+  superman: "Hold at the top for {s}, eyes on the floor.",
   nordic_curl: "Pause halfway down for {s}, hips straight.",
   bench_dip: "Pause at the bottom for {s}, upper arms level.",
   hanging_leg_raise: "Hold the legs up for {s}. No swing.",

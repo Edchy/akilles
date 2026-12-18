@@ -197,6 +197,36 @@ test("holds stay within their bounds, and the last one stays", () => {
   assert.equal(conditioning.mobilityById("everyday").moves.length, 5);
 });
 
+test("a new routine can start as a copy of any routine, and keeps what that one says", () => {
+  let state = fresh();
+  const from = conditioning.mobilityById("daily_quick");
+  state = store.createRoutine(state, "m_copy", "My routine", "end", "daily_quick");
+  const copy = conditioning.mobilityById("m_copy");
+  assert.equal(copy.name, "My routine");
+  assert.deepEqual(plain(copy.moves.map((m) => [m.id, m.seconds, m.reps, !!m.perSide])), plain(from.moves.map((m) => [m.id, m.seconds, m.reps, !!m.perSide])));
+  // It goes where the one it was copied from goes: before lifting, or after.
+  assert.equal(conditioning.routineUse(copy), conditioning.routineUse(from));
+  // Changing the copy leaves the one it came from alone.
+  state = store.removeHold(state, "m_copy", copy.moves[0].id);
+  assert.equal(conditioning.mobilityById("daily_quick").moves.length, from.moves.length);
+});
+
+test("Undo puts a removed move, and a removed routine, back", () => {
+  let state = fresh();
+  const before = state;
+  const moves = conditioning.mobilityById("everyday").moves.length;
+  state = store.removeHold(state, "everyday", "couch");
+  assert.equal(conditioning.mobilityById("everyday").moves.length, moves - 1);
+  state = store.putBack(before);
+  assert.equal(conditioning.mobilityById("everyday").moves.length, moves);
+
+  const withMine = withRoutine(state);
+  state = store.removeConditioning(withMine, "m_mine");
+  assert.equal(conditioning.mobilityById("m_mine"), undefined);
+  state = store.putBack(withMine);
+  assert.equal(conditioning.mobilityById("m_mine").name, "Mine");
+});
+
 test("a removed machine falls back, and comes back when restored", () => {
   let state = fresh();
   state = store.chooseCardio(state, "legs", "close", "row");

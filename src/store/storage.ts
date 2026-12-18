@@ -38,6 +38,7 @@ import {
   GLUTE_IDS,
   PISTOL_IDS,
   SKILL_IDS,
+  FLOOR_BACK_IDS,
   byId,
   leanHiddenExercises,
   setCustomExercises,
@@ -71,6 +72,7 @@ import {
   isLift,
   key,
   resetToDefault,
+  shelfToPlans,
   type Item,
   type SessionState,
 } from "@/store/session";
@@ -252,7 +254,10 @@ export const keepAside = async (state: SessionState): Promise<void> => {
 // 34: the push-pull-legs plans are called PPL and PPL advanced, unless you
 //     named them yourself.
 // 35: the L-sit, the bridge and their levels start in the library — see `SKILL_IDS`.
-const VERSION = 35;
+// 36: the superman, the back from the floor, starts in the library — see `FLOOR_BACK_IDS`.
+// 37: a step the plan took by itself is kept, and no longer said: `growth.grew` is gone.
+// 38: gym lists put away on the shelf become plans of their own (see `shelfToPlans`).
+const VERSION = 38;
 
 /**
  * Version 14: lifts for training away from a gym. They start in the library
@@ -835,6 +840,14 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
     if (saved.version < 35) {
       migrated.hidden = [...migrated.hidden, ...SKILL_IDS.filter((id) => !migrated.hidden.includes(id))];
     }
+    if (saved.version < 36) {
+      migrated.hidden = [...migrated.hidden, ...FLOOR_BACK_IDS.filter((id) => !migrated.hidden.includes(id))];
+    }
+    if (saved.version < 37 && migrated.growth && "grew" in migrated.growth) {
+      const { grew: _said, ...growth } = migrated.growth as typeof migrated.growth & { grew?: unknown };
+      migrated = { ...migrated, growth };
+    }
+    if (saved.version < 38) migrated = shelfToPlans(migrated);
     if (saved.version < 34 && migrated.loops) {
       migrated = {
         ...migrated,

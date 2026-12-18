@@ -101,7 +101,7 @@ export function KitChooser({ kit, onChange }: { kit: Kit | undefined; onChange: 
  * Tick what you have. Dumbbells and kettlebells open a row of weights:
  * "Any weight" until you tick the ones that are there.
  */
-function KitPicker({ kit, onChange }: { kit: Kit; onChange: (kit: Kit) => void }) {
+export function KitPicker({ kit, onChange }: { kit: Kit; onChange: (kit: Kit) => void }) {
   const has = (g: Gear) => kit.gear.includes(g);
   const toggle = (g: Gear) => {
     const gear = has(g) ? kit.gear.filter((x) => x !== g) : [...kit.gear, g];

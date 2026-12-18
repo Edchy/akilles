@@ -1,3 +1,6 @@
+import { fullName, moveName } from "@/lib/exercise-name";
+import { GearIcon, symbolOf, type Pictured } from "@/components/gear-icon";
+import { dayName } from "@/lib/day-name";
 import { router, usePathname } from "expo-router";
 import { Button } from "@/components/buttons";
 import { EdgeFade, FADE } from "@/components/edge-fade";
@@ -11,7 +14,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBarSpace } from "@/components/bottom-bar";
 import { EasyWeek, easyWeekShowing } from "@/components/easy-week";
-import { GrowthOffer } from "@/components/growth-offer";
 import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { Column, COLUMN } from "@/components/screen";
@@ -38,7 +40,9 @@ import {
   upcomingWorkouts,
   upNext,
   useSession,
+  weekSoFar,
   workoutFamily,
+  workoutMinutes,
   workoutPreview,
   type Level as LevelOf,
 } from "@/store/session";
@@ -181,11 +185,12 @@ function Deck() {
     {
       target: "today-shapes",
       title: "They take turns",
-      text: `${workout.name || "This one"} is next. Each time you train, the next workout moves to the top by itself. The big shape shows which one you're on.`,
+      text: `${dayName(workout.name) || "This one"} is next. Each time you train, the next workout moves to the top by itself. The big shape shows which one you're on.`,
     },
     {
-      title: "Want another one today?",
-      text: "Swipe the card left or right to go through your workouts, as often as you like. Start trains the one on top, and the turns carry on from there.",
+      // Said as skipping (17 December 2026): "another one today" did not say the day could be passed over.
+      title: `Wanna skip ${dayName(workout.name) || "this one"}?`,
+      text: "Swipe it away! The next workout comes up, and you can swipe back too. Start trains the one on top, and the turns carry on from there.",
       // Shown as it is said: under the dim, the card on top slides a
       // little way off and back, again and again.
       onEnter: () => {
@@ -217,8 +222,7 @@ function Deck() {
         }}
       >
         {inProgress ? null : <EasyWeek />}
-        {/* Nothing grows in an easy week, or while one is on offer. */}
-        {inProgress || easyWeekShowing(state) ? null : <GrowthOffer />}
+        {inProgress ? null : <Week />}
         {/* The round as a deck, the one on top the day's: all one size, the
             room the screen has, so turning it moves only the card in your
             hand. The next two show their edges under it, in their colours;
@@ -275,7 +279,7 @@ function Deck() {
                 <Pressable
                   key={w.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Show ${w.name || "Untitled"}`}
+                  accessibilityLabel={`Show ${dayName(w.name) || "Untitled"}`}
                   {...selectedButton(lit)}
                   hitSlop={6}
                   onPress={() => goTo(round.findIndex((r) => r.id === w.id))}
@@ -300,12 +304,12 @@ function Deck() {
         </Column>
       </View>
       {touring ? <Tour steps={tourSteps} onDone={() => { setTouring(false); setState((s) => seeTip(s, "tour-today")); }} /> : null}
-      <Sheet visible={ending} title={workout.name} onClose={() => setEnding(false)}>
+      <Sheet visible={ending} title={dayName(workout.name)} onClose={() => setEnding(false)}>
         <View style={{ paddingTop: space.m, gap: space.l }}>
           <Text variant="body" style={{ color: colors.text }}>
             {didTrain(state.active)
               ? "What you logged counts. The rest is marked skipped and the cycle moves on."
-              : `Nothing logged yet, so ${workout.name} stays next.`}
+              : `Nothing logged yet, so ${dayName(workout.name)} stays next.`}
           </Text>
           <Button label="End workout" kind="primary" onPress={end} />
         </View>
@@ -396,6 +400,54 @@ function DeckSlot({
   );
 }
 
+/** A day of the week on Today: a circle's width, with room for its letter. */
+const DAY_DOT = 30;
+const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
+
+/**
+ * This week as seven circles, Monday first, as the first film draws it: a
+ * day you trained is filled in that workout's colour, today has the line of
+ * ink, the rest are faint; each has its day's letter in it. No count and no streak: what matters is that you
+ * went, and a day missed says nothing.
+ */
+function Week() {
+  const { state } = useSession();
+  const days = weekSoFar(state);
+  const went = days.filter((d) => d.workoutId).length;
+  const all = new Map([...state.workouts, ...state.removedWorkouts.map((r) => r.workout)].map((w) => [w.id, w]));
+  return (
+    <View
+      accessible
+      accessibilityLabel={went === 0 ? "This week: no workouts yet" : `This week: ${went} ${went === 1 ? "day" : "days"} trained`}
+      style={{ flexDirection: "row", justifyContent: "center", gap: space.s, marginBottom: -space.s }}
+    >
+      {days.map((d, i) => {
+        const workout = d.workoutId ? all.get(d.workoutId) : undefined;
+        const tone = workout ? CLAY_TONE[workoutFamily(state, workout)] : undefined;
+        const fill = !d.workoutId ? "transparent" : tone ? tone.card : colors.text;
+        const ink = !d.workoutId ? (d.today ? colors.text : colors.muted) : tone ? tone.ink : colors.ground;
+        return (
+          <View
+            key={i}
+            style={{
+              width: DAY_DOT,
+              height: DAY_DOT,
+              borderRadius: DAY_DOT / 2,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: fill,
+              borderWidth: stroke.outline,
+              borderColor: d.workoutId || d.today ? colors.text : colors.line,
+            }}
+          >
+            <Text ui style={{ color: ink, fontSize: font.caption.fontSize, fontWeight: "700" }}>{DAY_LETTERS[i]}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 // Drawn again only when what it shows changes, so turning the deck redraws nothing.
 export const DayCard = memo(function DayCard({ state, workout, inProgress = false }: {
   state: SessionState;
@@ -429,11 +481,12 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
           accessibilityRole="header"
           style={{ color: card.ink, fontFamily: fonts.display, ...font.display }}
         >
-          {workout.name || "Untitled"}
+          {dayName(workout.name) || "Untitled"}
         </Text>
-        {workout.subtitle ? (
-          <Text style={{ color: card.soft, ...font.lead }}>{workout.subtitle}</Text>
-        ) : null}
+        {/* What it trains and about how long it takes: what is asked before starting. */}
+        <Text style={{ color: card.soft, ...font.lead }}>
+          {[workout.subtitle, inProgress ? "" : `about ${workoutMinutes(state, workout)} min`].filter(Boolean).join(" · ")}
+        </Text>
       </View>
       <View style={{ flex: 1 }}>
       <ScrollView
@@ -482,15 +535,10 @@ const cardInk = (family: Family): CardInk => {
 };
 
 /**
- * A shape in a list, in its own family's colour (14 Dec 2026: one ink for all
- * hid what each row is), edged in the card's ink so it shows on any card,
- * its own family's too: a push triangle on Push's orange.
+ * The left column every row's symbol sits in, and the gap before the words.
+ * The symbol is what the row is done with (`symbolOf`), in the card's ink;
+ * until 17 December 2026 it was the family's shape in its colour.
  */
-function RowMark({ family, size, ink }: { family: Family; size: number; ink: CardInk }) {
-  return <Mark family={family} size={size} color={ink.ink} />;
-}
-
-/** The left column every shape sits in, and the gap before the words. */
 const MARKS = 22;
 const GAP = 14;
 
@@ -500,7 +548,7 @@ const ROW = 42;
 const isTimed = (r: PreviewRow): boolean => r.family === "cardio" || r.family === "mobility";
 
 /** One line of Today's list: a lift, or what opens or closes the workout. */
-type Line = { id: string; family: Family; name: string; figure?: string; changed?: boolean; lift: boolean; level?: LevelOf; label: string };
+type Line = { id: string; family: Family; symbol: Pictured; name: string; figure?: string; changed?: boolean; lift: boolean; level?: LevelOf; label: string };
 
 /**
  * Today's list is the lifts. What comes before them is one line, Warm-up,
@@ -523,18 +571,21 @@ const toLines = (rows: PreviewRow[]): Line[] => {
     return {
       id: r.id,
       family: r.family,
-      name: r.name,
+      symbol: symbolOf(r),
+      // Beside its tool's symbol a lift's name is the movement alone.
+      // A ladder is named for the step you are on, as its card will be.
+      name: timed ? r.name : moveName(r.level?.name || r.name),
       figure,
       changed: !!r.adjustmentLabel,
       lift: !timed,
       level: r.level,
-      label: [r.name, r.level ? `level ${r.level.at} of ${r.level.of}, ${r.level.name}` : undefined, timed ? r.amount : (r.weight ?? r.amount), r.adjustment].filter(Boolean).join(". "),
+      label: [fullName(r.name), r.level ? `level ${r.level.at} of ${r.level.of}, ${r.level.name}` : undefined, timed ? r.amount : (r.weight ?? r.amount), r.adjustment].filter(Boolean).join(". "),
     };
   };
   const together = (name: string, run: PreviewRow[]): Line[] =>
     run.length < 2
       ? run.map(one)
-      : [{ id: `${name}-${run[0].id}`, family: run[0].family, name, figure: `${run.length} parts`, lift: false, label: `${name}: ${run.map((r) => r.name).join(", ")}` }];
+      : [{ id: `${name}-${run[0].id}`, family: run[0].family, symbol: symbolOf(run[run.length - 1]), name, figure: `${run.length} parts`, lift: false, label: `${name}: ${run.map((r) => r.name).join(", ")}` }];
   if (first < 0) return rows.map(one);
   return [...together("Warm-up", rows.slice(0, first)), ...rows.slice(first, last + 1).map(one), ...together("To finish", rows.slice(last + 1))];
 };
@@ -552,7 +603,7 @@ function Preview({ rows, ink }: { rows: PreviewRow[]; ink: CardInk }) {
           style={{ flexDirection: "row", alignItems: "center", gap: GAP, minHeight: ROW }}
         >
           <View style={{ width: MARKS, alignItems: "center" }}>
-            <RowMark family={l.family} size={18} ink={ink} />
+            <GearIcon gear={l.symbol} size={MARKS} color={ink.ink} />
           </View>
           <Text style={{ flex: 1, color: ink.ink, fontFamily: l.lift ? fonts.medium : fonts.regular, ...font.body }}>
             {l.name}
@@ -612,7 +663,7 @@ function Progress({ ink }: { ink: CardInk }) {
     <View accessibilityRole="list" style={{ gap: space.xs }}>
       {active.items.map((it, i) => {
         const done = cardMark(state, i) === "done";
-        // The card's ink, as every shape on a card is (see `RowMark`).
+        // The card's ink, as every shape on a card is.
         const color = ink.ink;
         // Done is a band in its own colour with a tick, as in the workout's
         // own list (the pull-down): the same list, marked the same way.
@@ -622,7 +673,7 @@ function Progress({ ink }: { ink: CardInk }) {
             key={i}
             accessible
             role="listitem"
-            accessibilityLabel={`${cardName(state, i)}, ${done ? "done" : "not done"}`}
+            accessibilityLabel={`${fullName(cardName(state, i))}, ${done ? "done" : "not done"}`}
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -659,7 +710,7 @@ function Progress({ ink }: { ink: CardInk }) {
 
               }}
             >
-              {cardName(state, i)}
+              {fullName(cardName(state, i))}
             </Text>
             {done ? <Icon name="check" size={20} color={ink.ink} /> : null}
           </View>
@@ -679,14 +730,15 @@ function BigButton({
   primary?: Family;
   onPress: () => void;
 }) {
-  // Always solid ink: a pale grey day would make it look switched off.
+  // In the colour of the card on top, with its ink: the button belongs to
+  // the workout it starts, and changes with the deck as it is turned. A try
+  // (18 December 2026): until then it was solid ink, colour only on the cards.
   return (
     <Button
       label={label}
       kind={primary ? "primary" : "secondary"}
-      // Fresh Clay: colour lives only on the cards, so the page's one button is ink.
-      fill={primary ? colors.cloud : undefined}
-      onFill={primary ? colors.ink : colors.bg}
+      fill={primary ? CLAY_TONE[primary].card : undefined}
+      onFill={primary ? CLAY_TONE[primary].ink : colors.bg}
       // Start is the answer nearly every time, so it takes twice the room.
       flex={primary ? 2 : 1}
       size="large"

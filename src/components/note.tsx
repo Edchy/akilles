@@ -6,6 +6,7 @@ import { Icon } from "@/components/icon";
 import { Sheet, TextButton } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
 import { colors, fonts, font, space, radii, dimmed } from "@/constants/theme";
+import { needsOf } from "@/data/kit";
 import { NOTE_MAX, setNote, sessionNoteFor, useSession } from "@/store/session";
 
 /**
@@ -102,7 +103,8 @@ export function NoteField({
         onSubmitEditing={onDone}
         maxLength={NOTE_MAX}
         accessibilityLabel="Note"
-        placeholder="Seat 4, range 3 — settings to remember"
+        // A machine has settings to keep; anything else, whatever helps next time.
+        placeholder={kind === "lift" && needsOf({ id }).some((g) => g === "machine" || g === "cable") ? "Seat 4, range 3: settings to remember" : "Anything to remember next time"}
         placeholderTextColor={colors.faint}
         selectionColor={colors.text}
         style={{

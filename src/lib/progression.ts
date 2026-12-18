@@ -303,7 +303,43 @@ const cutWeight = (
   // less 10% is 54, so 55. A loaded lift floors at a single increment: there
   // is no such thing as negative weight on a bar.
   const nearest = Math.min(weight - step, Math.round((weight * (1 - fraction)) / step) * step);
+  // A weight that is not a multiple of the step (13 on a stack that goes
+  // 10, 13, 16) comes down whole steps from where it is, to 10, not to the
+  // nearest multiple, 12, which is not on the stack.
+  if (Math.abs(weight / step - Math.round(weight / step)) > 1e-6) {
+    const eased = weight - Math.max(1, Math.round((weight * fraction) / step)) * step;
+    return eased > 0 ? Math.round(eased * 100) / 100 : weight;
+  }
   return Math.min(weight, Math.max(step, nearest));
+};
+
+/**
+ * The step a lift's weight really moves in, learned from what you did: Klay
+ * offered one weight and you lifted another, heavier than last time. From
+ * 13 kg it offered 15.5 and you set 16: this stack goes in 3s, so 19 is
+ * next, not 18.5. Every gym's machines differ, so what you set outweighs
+ * the step a lift came with, and the latest jump is the one kept.
+ *
+ * Null when there is nothing to learn: the weight offered was the one
+ * lifted, there is no last time, it was not heavier than last time, or the
+ * jump is too big to be one step (four of the old ones, and over 10 kg: a
+ * strong day, not a stack). Only for lifts with weight on them and no rack
+ * of their own: dumbbells and kettlebells follow theirs (see `gymSteps`).
+ */
+export const learnedStep = (
+  exercise: Exercise,
+  /** The record as the session met it: its weight is what was offered. */
+  due: Pick<ExerciseState, "weight" | "lastPerformed">,
+  lifted: number,
+  /** The lift follows a list of weights here: nothing to learn. */
+  onRack: boolean,
+): number | null => {
+  if (onRack || exercise.holds || exercise.assistable || exercise.unloaded || !(exercise.increment > 0)) return null;
+  const last = due.lastPerformed?.weight;
+  if (last === undefined || lifted === due.weight || lifted <= last) return null;
+  const step = Math.round((lifted - last) * 100) / 100;
+  if (step === exercise.increment || step > Math.max(10, exercise.increment * 4)) return null;
+  return step;
 };
 
 const roundTo = (value: number, step: number) =>
@@ -496,8 +532,10 @@ export const applyResult = (
   reps: (number | null)[],
   now: number = Date.now(),
   weights: number[] | null = null,
+  /** The step to count in, when it was just learned from this session: see `learnedStep`. */
+  step?: number,
 ): ExerciseState => {
-  const after = applyCore(state, scheme, reps, now, weights);
+  const after = applyCore(state, scheme, reps, now, weights, step);
   // An old save's reps past the top are dropped: the ladder's top is the top.
   if (after.extra === undefined) return after;
   const { extra: _extra, ...rest } = after;
@@ -516,8 +554,10 @@ const applyCore = (
    * heavier the lift stays at the top. Absent means any weight.
    */
   weights: number[] | null = null,
+  step?: number,
 ): ExerciseState => {
-  const exercise = byId(state.exerciseId)!;
+  const known = byId(state.exerciseId)!;
+  const exercise = step ? { ...known, increment: step } : known;
   // Any weight on hand: dumbbells still come in the rack's steps.
   weights = weights ?? gymSteps(exercise);
   const ladder = ladderOf(exercise, scheme);

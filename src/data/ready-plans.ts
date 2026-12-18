@@ -1,13 +1,15 @@
 import type { Ready } from "@/store/session";
 
 /** The ready-made plans by name, as Plan and the first run both say them. */
-export const READY_NAME: Record<Ready, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
+// Two gym plans to start from (17 December 2026): Simple, and Advanced.
+// Until then there were three, "Beginner", "Intermediate" and "Advanced",
+// which sorted people more than plans. The middle one is no longer offered;
+// a phone already on it keeps it, as its Simple plan with more in it.
+export const READY_NAME: Record<Ready, string> = { beginner: "Simple", intermediate: "Simple", advanced: "Advanced" };
 
-/** What each ready-made plan is, in a line; how many lifts follows. */
+/** What each is, in a line. */
 export const READY_ABOUT: Record<Ready, string> = {
-  beginner: "A gentle start. Klay asks after one round if you want more.",
-  intermediate: "More lifts, with core work and cardio to finish.",
-  // Not "three sets of every lift": Intermediate has three sets too. What
-  // sets it apart is the lifts themselves and the long warm-up.
-  advanced: "Dumbbells and kettlebells, harder bodyweight moves and a longer warm-up.",
+  beginner: "Three lifts a day. A calm place to start.",
+  intermediate: "Five lifts a day, with core work.",
+  advanced: "Five or six lifts a day: dumbbells and kettlebells, harder bodyweight moves and a longer warm-up.",
 };

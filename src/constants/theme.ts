@@ -36,7 +36,8 @@ export const HUE: Record<Family, string> = {
   cardio: MINT,
   mobility: LILAC,
   goal: MARIGOLD,
-  full: COBALT,
+  // Graphite, not Pull's cobalt (until 18 December 2026): two Full body days read as two Pull days.
+  full: GRAPHITE,
 };
 
 /** Light words, for a dark card. */
@@ -57,7 +58,7 @@ export const CLAY_TONE: Record<Family, { card: string; deep: string; ink: string
   cardio: { card: MINT, deep: "#24AE70", ink: BLACK_INK },
   mobility: { card: LILAC, deep: "#9C7BF2", ink: BLACK_INK },
   goal: { card: MARIGOLD, deep: "#E89A22", ink: BLACK_INK },
-  full: { card: COBALT, deep: "#2741C4", ink: BONE_INK },
+  full: { card: GRAPHITE, deep: CORAL, ink: BONE_INK },
 };
 
 /** Navy or bone, whichever reads better on a colour. */
