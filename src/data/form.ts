@@ -20,7 +20,7 @@ export const FORM = {
     up: { mark: "↑", say: "up with control" },
   },
   /** The whole rule, in a sentence or two. */
-  rule: "Up with control, a one-second pause where it's hardest, and two seconds down. A squat starts with the way down, a pull-up with the way up. Breathe out as you push.",
+  rule: "Up with control, a one-second pause where it's hardest, and two seconds down. A squat starts with the way down, a pull-up with the way up. Breathe out a little as you push, never all your air: stomach and glutes stay tight the whole rep.",
   /** Which reps count. */
   clean: "Only count the clean reps: slow, paused and felt in the muscle. Fewer clean reps beat more sloppy ones.",
   /** Why, in one line. */

@@ -64,9 +64,8 @@ import { useHideBar } from "@/components/bar-actions";
 import { useBarSpace } from "@/components/bottom-bar";
 import { ClayField, Field, useColors } from "@/components/field";
 import { REST_CLOCK_HEIGHT, RestClock } from "@/components/rest-clock";
-import { AnyExerciseRow, SwapBrowser, tabOf } from "@/components/add-exercise";
+import { SwapBrowser } from "@/components/add-exercise";
 import { onlyAStep } from "@/data/chains";
-import { ShortList } from "@/components/short-list";
 import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { NoteLine, NoteSheet } from "@/components/note";
@@ -142,6 +141,8 @@ import {
   nextTime,
   asksFeel,
   asksFeelNow,
+  lighterToday,
+  setTodayOnly,
   feelNow,
   willAskFeel,
   setFeel,
@@ -1650,7 +1651,6 @@ function StepBody() {
   const trayTip = useContext(TrayTip);
   const onTop = useCardActive();
   const [swapping, setSwapping] = useState(false);
-  const [anywhere, setAnywhere] = useState(false);
   // An exercise looked at in the swap sheet before it is swapped in.
   const [peek, setPeek] = useState<string | null>(null);
   const [guiding, setGuiding] = useState(false);
@@ -1812,6 +1812,9 @@ function StepBody() {
   // And between sets, until one felt about right: the answer moves the
   // weight for the next set, today.
   const askingNow = !partner && asksFeelNow(state);
+  // Done lighter than it was due: for today only, or from now on?
+  const lighter = partner ? null : lighterToday(state);
+  const easing = lighter ? { todayOnly: lighter.todayOnly, onSay: (today: boolean) => setState((s) => setTodayOnly(s, today)) } : null;
   const result = verdict
     ? { ...verdict, quip: quipOf(state, verdict.say, `${active.startedAt}:${active.cursor}`).text }
     : null;
@@ -2095,6 +2098,7 @@ function StepBody() {
                       ? { said: undefined, now: true, onSay: (f) => setState((s) => feelNow(s, f)) }
                       : null
                 }
+                lighter={easing}
                 started={false}
                 compact={false}
                 tight
@@ -2167,6 +2171,7 @@ function StepBody() {
             prescription={p}
             result={logged ? result : null}
             feel={asking ? { said: item.feel, onSay: (f) => setState((s) => setFeel(s, f)) } : null}
+            lighter={easing}
             started={item.logged.some((r) => r !== null)}
             compact={!!partner}
             glow={motion?.big ? motion.id : null}
@@ -2238,13 +2243,10 @@ function StepBody() {
       ) : null}
       <Sheet
         visible={swapping}
-        title={anywhere ? "Any exercise" : "Swap"}
-        // From "Any exercise", the one way back to the similar ones: the header's.
-        onBack={anywhere ? () => setAnywhere(false) : undefined}
-        scrollKey={anywhere ? "anywhere" : "similar"}
+        title="Swap"
         // The rows are the pictures' white; looking at one, so is the page.
         background={peek ? PICTURE_WHITE : pictureList()}
-        onClose={() => { setSwapping(false); setAnywhere(false); setPeek(null); }}
+        onClose={() => { setSwapping(false); setPeek(null); }}
         over={peek ? (
           <ExercisePreview
             id={peek}
@@ -2255,7 +2257,6 @@ function StepBody() {
               onPress: () => {
                 const id = peek;
                 setSwapping(false);
-                setAnywhere(false);
                 setPeek(null);
                 setState((s) => swapForGood(s, id));
               },
@@ -2265,7 +2266,6 @@ function StepBody() {
             onPick={() => {
               const id = peek;
               setSwapping(false);
-              setAnywhere(false);
               setPeek(null);
               setState((s) => swapForSession(s, id));
             }}
@@ -2278,16 +2278,12 @@ function StepBody() {
             {`You've done ${setsIn} ${setsIn === 1 ? "set" : "sets"} of ${fullName(p.exercise.name)}. The new one starts from set 1, and ${setsIn === 1 ? "that set won't" : "those sets won't"} be saved.`}
           </Text>
         ) : null}
-        {anywhere ? (
-          <SwapBrowser
-            exercises={swapAnywhere(state).filter((e) => e.id !== item.exerciseId)}
-            inIt={currentTaken(state)}
-            start={tabOf(p.exercise)}
-            note={atGym(state) ? undefined : "Only what you have where you train with this plan. To change that, go to Plan and tap the plan's name."}
-            onPick={setPeek}
-          />
-        ) : (
-          <View style={{ gap: space.m }}>
+        <SwapBrowser
+          exercises={swapAnywhere(state).filter((e) => e.id !== item.exerciseId)}
+          inIt={currentTaken(state)}
+          note={atGym(state) ? undefined : "Only what you have where you train with this plan. To change that, go to Plan and tap the plan's name."}
+          onPick={setPeek}
+          similar={
             <SwapList
               // A ladder's in-between steps are reached through its goal.
               options={pool.filter((id) => id === item.exerciseId || !onlyAStep(id))}
@@ -2295,9 +2291,8 @@ function StepBody() {
               current={item.exerciseId}
               onPick={setPeek}
             />
-            <AnyExerciseRow onPress={() => setAnywhere(true)} />
-          </View>
-        )}
+          }
+        />
       </Sheet>
       {noteSheet}
       <WarmupSheet
@@ -4294,12 +4289,11 @@ function SwapList({
   current: string;
   onPick: (id: string) => void;
 }) {
-  // The common few first; the rest a tap away (see `ShortList`).
+  // All of them, the most common first: the search is above the list now,
+  // so there is nothing a long list pushes out of reach.
   return (
-    <ShortList
-      ids={options}
-      always={[current]}
-      render={(id) => (
+    <View style={{ gap: space.s }}>
+      {options.map((id) => (
         <ChoiceRow
           key={id}
           family={familyOf(byId(id))}
@@ -4313,8 +4307,8 @@ function SwapList({
           action="forward"
           onPress={() => onPick(id)}
         />
-      )}
-    />
+      ))}
+    </View>
   );
 }
 
@@ -5435,6 +5429,7 @@ function Why({
   prescription,
   result,
   feel = null,
+  lighter = null,
   started,
   compact,
   glow = null,
@@ -5448,6 +5443,12 @@ function Why({
    * next time's weight under the answer once it is given.
    */
   feel?: { said: Feel | undefined; onSay: (feel: Feel) => void; now?: boolean } | null;
+  /**
+   * Done lighter than the lift was due: whether that is for today only,
+   * asked in the remark's place, in the room the remark had, so nothing on
+   * the card moves. The line under it says what next time will be.
+   */
+  lighter?: { todayOnly: boolean; onSay: (todayOnly: boolean) => void } | null;
   /** A set is logged, so where the number came from has been read. */
   started: boolean;
   /** Sharing the screen with a superset: one line for the remark. */
@@ -5522,7 +5523,41 @@ function Why({
     const remark = { textAlign: "center", color: colors.text, opacity: 0.72, fontFamily: fonts.regular, ...font.body } as const;
     return (
       <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: space.s }}>
-        {compact ? (
+        {lighter ? (
+          <View accessibilityRole="radiogroup" accessibilityLabel="Lighter than last time" style={{ flexDirection: "row", alignSelf: "stretch", justifyContent: "center", gap: space.s }}>
+            {([true, false] as const).map((today) => {
+              const on = lighter.todayOnly === today;
+              return (
+                <Pressable
+                  key={String(today)}
+                  accessibilityRole="radio"
+                  aria-checked={on}
+                  onPress={() => {
+                    haptic.tick();
+                    lighter.onSay(today);
+                  }}
+                  style={({ pressed }) => ({
+                    flex: 1,
+                    maxWidth: FEEL_WIDEST * 1.5,
+                    minHeight: 44,
+                    paddingHorizontal: space.xs,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: radii.button,
+                    borderWidth: 2,
+                    borderColor: colors.text,
+                    backgroundColor: on ? colors.text : "transparent",
+                    opacity: pressed ? dimmed.pressed : 1,
+                  })}
+                >
+                  <Text style={{ textAlign: "center", color: on ? colors.bg : colors.text, fontFamily: fonts.uiMedium, fontSize: font.small.fontSize }}>
+                    {today ? "Lighter just today" : "Lighter from now on"}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : compact ? (
           <FitText least={0.75} style={remark}>
             {result.quip}
           </FitText>

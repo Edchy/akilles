@@ -11,9 +11,8 @@ import { Text, TextInput } from "@/components/text";
 import { router } from "expo-router";
 
 import { CardioChoices, CardioTarget } from "@/components/cardio-target";
-import { AddExerciseSheet, AnyExerciseRow, SwapBrowser, tabOf, type AddBlock } from "@/components/add-exercise";
+import { AddExerciseSheet, SwapBrowser, type AddBlock } from "@/components/add-exercise";
 import { onlyAStep } from "@/data/chains";
-import { ShortList } from "@/components/short-list";
 import { Count, Setting, Step } from "@/components/controls";
 import { DragList, type Drag } from "@/components/drag-list";
 import { useDraft } from "@/components/draft-scope";
@@ -1047,14 +1046,11 @@ export function SlotSheet({
 }) {
   const { state, setState } = useSession();
   const [choosing, setChoosing] = useState(false);
-  // "Any exercise": the whole library, not only this kind.
-  const [anywhere, setAnywhere] = useState(false);
   // A replacement looked at before it is picked: see `ExercisePreview`.
   const [peek, setPeek] = useState<string | null>(null);
 
   const close = () => {
     setChoosing(false);
-    setAnywhere(false);
     setPeek(null);
     onClose();
   };
@@ -1083,8 +1079,7 @@ export function SlotSheet({
 
   if (choosing || replacements) {
     const cancel = () => {
-      setAnywhere(false);
-      setPeek(null);
+        setPeek(null);
       if (replacements) onClose();
       else setChoosing(false);
     };
@@ -1095,43 +1090,32 @@ export function SlotSheet({
     const looking = peek ? (
       <ExercisePreview id={peek} verb="Swap to this" taken={taken.has(peek)} onBack={() => setPeek(null)} onPick={() => pick(peek)} />
     ) : undefined;
-    if (anywhere) {
-      return (
-        <Sheet embedded={embedded} visible onBack={() => setAnywhere(false)} scrollKey="anywhere" title={`Replace ${exercise ? fullName(exercise.name) : "exercise"}`} onClose={cancel} over={looking} background={peek ? PICTURE_WHITE : pictureList()}>
+    return (
+      <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title={`Replace ${exercise ? fullName(exercise.name) : "exercise"}`} onClose={cancel} over={looking} background={peek ? PICTURE_WHITE : pictureList()}>
+        <View style={{ paddingTop: space.s }}>
           <SwapBrowser
             exercises={everyExercise(state).filter((e) => e.id !== exerciseId)}
             inIt={taken}
-            start={tabOf(exercise)}
+            note="Choose a replacement for future sessions of this workout."
             onPick={setPeek}
+            similar={
+              <View style={{ gap: space.s }}>
+                {/* A ladder's in-between steps are reached through its goal. */}
+                {[...options, ...library.map((e) => e.id)].filter((id) => id !== exerciseId && !onlyAStep(id)).map((id) => (
+                  <Choice
+                    key={id}
+                    label={moveName(byId(id)!.name)}
+                    gear={toolOf(id)}
+                    spoken={fullName(byId(id)!.name)}
+                    picture={id}
+                    active={false}
+                    used={taken.has(id)}
+                    onPress={() => setPeek(id)}
+                  />
+                ))}
+              </View>
+            }
           />
-        </Sheet>
-      );
-    }
-    return (
-      <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title={`Replace ${exercise ? fullName(exercise.name) : "exercise"}`} onClose={cancel} over={looking} background={peek ? PICTURE_WHITE : pictureList()}>
-        <View style={{ gap: space.s, paddingTop: space.m }}>
-          <Text style={{ color: colors.muted, ...font.small, marginBottom: space.m }}>
-            Choose a replacement for future sessions of this workout.
-          </Text>
-          <ShortList
-            // A ladder's in-between steps are reached through its goal.
-            ids={[...options, ...library.map((e) => e.id)].filter((id) => id !== exerciseId && !onlyAStep(id))}
-            render={(id) => (
-              <Choice
-                key={id}
-                label={moveName(byId(id)!.name)}
-                gear={toolOf(id)}
-                spoken={fullName(byId(id)!.name)}
-                picture={id}
-                active={false}
-                used={taken.has(id)}
-                onPress={() => setPeek(id)}
-              />
-            )}
-          />
-          <View style={{ marginTop: space.m }}>
-            <AnyExerciseRow onPress={() => setAnywhere(true)} />
-          </View>
         </View>
       </Sheet>
     );

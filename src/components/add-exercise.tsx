@@ -3,12 +3,12 @@ import { fullName, moveName } from "@/lib/exercise-name";
 import { dayName } from "@/lib/day-name";
 import { ExercisePreview } from "@/components/exercise-preview";
 import { useState, type ReactNode } from "react";
-import { Button, ChoiceRow, PICTURE_WINDOW } from "@/components/buttons";
+import { Button, ChoiceRow } from "@/components/buttons";
 import { Pressable, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
-import { Sheet } from "@/components/sheet";
+import { SectionLabel, Sheet } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
 import { CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed, inkOver, stroke } from "@/constants/theme";
 import { categoriesOf, type Category, type Exercise } from "@/data/exercises";
@@ -113,68 +113,45 @@ export function AddExerciseSheet({
 type Mode = "add" | "edit" | "swap";
 
 /**
- * "Any exercise…": the last row of a swap list, for when the same kind of
- * exercise isn't what you want. Opens `SwapBrowser`.
- */
-export function AnyExerciseRow({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Any exercise: search the whole library"
-      onPress={onPress}
-      // A card like the exercises above it, in the page's white: the
-      // magnifier in the window their pictures have. (A dashed box, until
-      // 16 December 2026.)
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "stretch",
-        minHeight: 58,
-        overflow: "hidden",
-        borderRadius: radii.button,
-        borderCurve: "continuous",
-        backgroundColor: PICTURE_WHITE,
-        borderWidth: stroke.ink,
-        borderColor: CLAY_LOOK.ink,
-        boxShadow: inkOver(false, pressed),
-      })}
-    >
-      <View style={{ width: PICTURE_WINDOW, alignItems: "center", justifyContent: "center" }}>
-        <Icon name="search" size={20} color={colors.text} />
-      </View>
-      <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.m, paddingRight: space.l, paddingVertical: space.s }}>
-        <View style={{ flex: 1, gap: space.xxs }}>
-          <Text style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "600" }}>Any exercise</Text>
-          <Text style={{ color: colors.muted, ...font.small }}>Search the whole library</Text>
-        </View>
-        <Icon name="forward" size={18} color={colors.text} />
-      </View>
-    </Pressable>
-  );
-}
-
-/**
- * The whole library to swap from, the same browser as Add. `note` says
- * anything that narrows it — away from a full gym, only what is there. The
- * way back is the sheet's own back, in its header: never a second one here.
+ * Swapping an exercise, one page: a real search at the top, over the whole
+ * library; under it the four tabs; and, until you type or tap a tab, the
+ * exercises most like the one you are on (`similar`). `note` says anything
+ * that narrows it: away from a full gym, only what is there.
+ *
+ * (Until 19 December 2026 the similar ones were a page of their own, with
+ * "Any exercise" at the foot: a row drawn like a search field that was a
+ * button to a second page, where the search was.)
  */
 export function SwapBrowser({
   exercises,
   inIt,
   note,
-  start,
+  similar,
   onPick,
 }: {
   exercises: Exercise[];
   inIt: Set<string>;
   note?: string;
-  /** The tab it opens on: the one the exercise being swapped is under. */
-  start?: LibraryTab;
+  /** The exercises of the same kind, shown first. */
+  similar: ReactNode;
   onPick: (id: string) => void;
 }) {
   return (
-    <View style={{ gap: space.m, paddingTop: space.s }}>
+    <View style={{ gap: space.m }}>
       {note ? <Text style={{ color: colors.muted, ...font.small }}>{note}</Text> : null}
-      <LibraryBrowser mode="swap" exercises={exercises} start={start} inIt={inIt} onPick={onPick} />
+      <LibraryBrowser
+        mode="swap"
+        exercises={exercises}
+        inIt={inIt}
+        onPick={onPick}
+        placeholder="Search all exercises"
+        first={
+          <View style={{ gap: space.s }}>
+            <SectionLabel>Most like this one</SectionLabel>
+            {similar}
+          </View>
+        }
+      />
     </View>
   );
 }
@@ -223,7 +200,12 @@ export function LibraryBrowser({
   onPick,
   moves = [],
   onMove,
+  first,
+  placeholder = "Search: name, muscle or equipment",
 }: {
+  /** Shown in place of the A to Z list, while nothing is typed and no tab is on: a swap's similar exercises. */
+  first?: ReactNode;
+  placeholder?: string;
   mode: Mode;
   exercises: Exercise[];
   /** Tabs after the four, each with its own list: cardio, mobility. */
@@ -268,7 +250,7 @@ export function LibraryBrowser({
         borderColor: colors.line, backgroundColor: colors.bg }}>
         <Icon name="search" size={18} color={colors.muted} />
         <TextInput value={query} onChangeText={setQuery}
-          placeholder="Search: name, muscle or equipment"
+          placeholder={placeholder}
           placeholderTextColor={colors.muted} accessibilityLabel="Search exercises"
           autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" returnKeyType="search"
           style={{ flex: 1, minHeight: 54, color: colors.text, ...font.body }} />
@@ -295,7 +277,7 @@ export function LibraryBrowser({
         </Text>
       ) : null}
 
-      {block ? block.list : everything.length ? (
+      {block ? block.list : first && !typed && tab === null ? first : everything.length ? (
         <Rows list={everything} mode={mode} inIt={inIt} onPick={onPick} />
       ) : list.length === 0 && foundMoves.length === 0 ? (
         <Text style={{ color: colors.muted, ...font.body }}>{`Nothing called “${typed}”.`}</Text>

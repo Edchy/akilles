@@ -204,6 +204,13 @@ export type Item = Entry & {
   /** Skipped this session. Only written to history when the workout ends. */
   skipped?: boolean;
   /**
+   * The weight was lowered for today only: the session is logged as lifted,
+   * and the lift's record stays where it was, so next time opens at the
+   * weight you were due. Only means anything while the weight is lighter
+   * than that — see `lighterToday`.
+   */
+  todayOnly?: boolean;
+  /**
    * Put off once this session — the bench was taken — and come back after the
    * other lifts. It is not put off twice: skipped again, it is left out.
    */
@@ -2768,7 +2775,7 @@ const stepsUp = (state: SessionState, chain: Chain, at: number, scheme: Scheme):
 /** The same values, whatever order their keys are in; an `undefined` key is no key. */
 /** What a card holds of what you did to it: logged, weighed, swapped, put off, run. */
 const YOURS = [
-  "logged", "supersetLogged", "skipped", "later", "feel", "feltAt", "feelFound", "finished", "clock", "ran", "moves",
+  "logged", "supersetLogged", "skipped", "later", "feel", "feltAt", "feelFound", "todayOnly", "finished", "clock", "ran", "moves",
   "routineSteps", "distance", "seconds", "exerciseId", "weight", "supersetWith", "steppedUp", "placing",
 ] as const satisfies readonly (keyof Item)[];
 
@@ -3207,6 +3214,31 @@ export const willAskFeel = (state: SessionState): boolean => {
 export const setFeel = (state: SessionState, feel: Feel): SessionState =>
   patchItem(state, (it) => ({ ...it, feel: it.feel === feel ? undefined : feel }));
 
+/**
+ * A lift being done lighter than it was due, by your own hand: the weight
+ * you were due, and whether you said it is for today only. Null for anything
+ * else: a first time (there is nothing to go back to), a hold, assistance,
+ * a superset, an easy week.
+ *
+ * Asked once the sets are in (see the card's `Why`): "Just today" keeps the
+ * record where it was; "From now on", which is what happens unasked, makes
+ * the lighter weight the lift's own. (Until 19 December 2026 a lower weight
+ * always became the lift's weight, so easing back in after time away cost
+ * you the number you had.)
+ */
+export const lighterToday = (state: SessionState, item = state.active?.items[state.active.cursor]): { due: number; todayOnly: boolean } | null => {
+  if (!item || !isLift(item) || item.derive || item.skipped || item.supersetWith || state.active?.easy) return null;
+  const ex = byId(item.exerciseId);
+  if (!ex || ex.unloaded || ex.holds || ex.timed || ex.assistable) return null;
+  if (!Object.values(state.history).some((r) => r.exerciseId === item.exerciseId && r.lastTrainedAt)) return null;
+  const due = weightHere(state, ex, dueRecord(state, ex.id, item.scheme).weight);
+  return item.weight < due ? { due, todayOnly: !!item.todayOnly } : null;
+};
+
+/** Say whether today's lighter weight is for today only. */
+export const setTodayOnly = (state: SessionState, todayOnly: boolean): SessionState =>
+  patchItem(state, (it) => ({ ...it, todayOnly }));
+
 export const nextTime = (state: SessionState): Verdict | null => {
   const item = state.active?.items[state.active.cursor];
   return item ? verdictFor(state, item) : null;
@@ -3248,6 +3280,15 @@ export const stepsLearned = (state: SessionState): { name: string; step: string 
   });
 
 const verdictFor = (state: SessionState, item: Item): Verdict | null => {
+  const verdict = verdictPlain(state, item);
+  const lighter = verdict ? lighterToday(state, item) : null;
+  // Lighter for today only: nothing moves, and it says so. Never "up".
+  if (!verdict || !lighter?.todayOnly) return verdict;
+  const { up: _up, ...rest } = verdict;
+  return { ...rest, fact: `Back to ${weightLabel(byId(item.exerciseId)!, lighter.due)} next time.` };
+};
+
+const verdictPlain = (state: SessionState, item: Item): Verdict | null => {
   if (item.skipped || !isLift(item) || item.derive) return null;
   const exercise = byId(item.exerciseId)!;
   if (exercise.unloaded || item.logged.some((r) => r === null)) return null;
@@ -3789,9 +3830,18 @@ export const finishWorkout = (
     logged: (number | null)[],
     performed: boolean,
     feel?: Feel,
+    /** Lighter for today only (see `lighterToday`): logged, and the record left alone. */
+    todayOnly = false,
   ) => {
     const k = key(exerciseId, scheme);
     const prior = dueRecord({ ...state, history }, exerciseId, scheme);
+    if (todayOnly && performed) {
+      // You trained it, so the time away is over; the weight and the reps
+      // you were on are as you left them.
+      if (history[k]) history[k] = { ...history[k], lastTrainedAt: now };
+      entries.push({ kind: "lift", exerciseId, scheme, weight, reps: logged, outcome: null });
+      return;
+    }
     // An easy week moves no record, up or down, and a skip isn't held
     // against you either: only the log says what you did — and the record
     // that you trained, so the week never reads as time away.
@@ -3902,7 +3952,7 @@ export const finishWorkout = (
       continue;
     }
 
-    commit(item.exerciseId, item.scheme, item.weight, item.logged, performed, item.feel);
+    commit(item.exerciseId, item.scheme, item.weight, item.logged, performed, item.feel, !!lighterToday(state, item)?.todayOnly);
 
     const e = item.supersetEntry;
     if (e) {
@@ -5126,15 +5176,28 @@ export const toggleMute = (state: SessionState): SessionState =>
 // ---- easy weeks ----
 
 /**
- * Every three months or so of steady training, a week to recover: the same
- * workouts at about 60% of your weights and a set fewer, offered on Today
- * and only taken with a yes. Counted by training, not the calendar — at
- * least twelve weeks, and three dozen workouts, since the last one began
- * (or since you started). Nothing in it moves a record, so the week after,
- * every lift is where you left it.
+ * A week to recover, for someone who has earned one: the same workouts at
+ * about 60% of the weights and a set fewer, offered on Today and only taken
+ * with a yes. Nothing in it moves a record, so the week after, every lift
+ * is where you left it.
+ *
+ * Offered only after twelve weeks of training hard and steadily, all three:
+ * - twelve weeks since the last one began (or since you started);
+ * - three dozen real workouts in the last twelve weeks, a real one being at
+ *   least `HARD_LIFTS` lifts with every set done (see `trainedHard`): not a
+ *   couple of exercises logged, not an easy day;
+ * - and no long gaps: at least `EASY_STEADY_WEEKS` of those twelve weeks
+ *   with two real workouts or more.
+ *
+ * (Until 19 December 2026 it counted any finished workout, however short,
+ * and counted them from the start, so three dozen scattered over a year, or
+ * done in six weeks and then dropped, were offered a rest they had no need of.)
  */
 const EASY_EVERY_DAYS = 84;
 const EASY_SESSIONS = 36;
+const EASY_STEADY_WEEKS = 10;
+const EASY_WEEK_SESSIONS = 2;
+const HARD_LIFTS = 3;
 const EASY_DAYS = 7;
 const EASY_ASK_AGAIN_DAYS = 21;
 const EASY_WEIGHT = 0.6;
@@ -5169,8 +5232,23 @@ export const easyWeekOffer = (state: SessionState, now = Date.now()): boolean =>
   const base = easyBase(state);
   if (base === undefined || now - base < EASY_EVERY_DAYS * DAY_MS) return false;
   if (now < (state.recovery?.askAfter ?? 0)) return false;
-  return state.log.filter((l) => l.finishedAt > base).length >= EASY_SESSIONS;
+  // The last twelve weeks, and nothing from before the last easy week.
+  const since = Math.max(base, now - EASY_EVERY_DAYS * DAY_MS);
+  const hard = state.log.filter((l) => l.finishedAt > since && l.finishedAt <= now && trainedHard(l));
+  if (hard.length < EASY_SESSIONS) return false;
+  // Week by week back from today: most of them trained in.
+  const weeks = new Map<number, number>();
+  for (const l of hard) {
+    const week = Math.floor((now - l.finishedAt) / (7 * DAY_MS));
+    weeks.set(week, (weeks.get(week) ?? 0) + 1);
+  }
+  return [...weeks.values()].filter((n) => n >= EASY_WEEK_SESSIONS).length >= EASY_STEADY_WEEKS;
 };
+
+/** A real workout: not an easy one, and at least a few lifts with every set done. */
+const trainedHard = (log: SessionLog): boolean =>
+  !log.easy &&
+  log.entries.filter((e) => e.kind === "lift" && e.outcome !== "skipped" && e.reps.length > 0 && e.reps.every((r) => r !== null)).length >= HARD_LIFTS;
 
 /** Yes: the week starts today. */
 export const startEasyWeek = (state: SessionState, now = Date.now()): SessionState =>

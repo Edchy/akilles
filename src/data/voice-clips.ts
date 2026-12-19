@@ -17,7 +17,7 @@ export const CLIPS: Record<string, { source: number; ms: number }> = {
   "next:hip_ir": { source: require("../../assets/voice/next-hip-ir.mp3"), ms: 5840 },
   "form:0": { source: require("../../assets/voice/form-0.mp3"), ms: 4320 },
   "form:1": { source: require("../../assets/voice/form-1.mp3"), ms: 3840 },
-  "form:2": { source: require("../../assets/voice/form-2.mp3"), ms: 2240 },
+  "form:2": { source: require("../../assets/voice/form-2.mp3"), ms: 3360 },
   "form:3": { source: require("../../assets/voice/form-3.mp3"), ms: 2720 },
   "form:4": { source: require("../../assets/voice/form-4.mp3"), ms: 3520 },
   "switch:1": { source: require("../../assets/voice/switch-1.mp3"), ms: 1120 },

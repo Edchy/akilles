@@ -258,3 +258,50 @@ test("a weight you set over the one offered teaches the lift its step", () => {
   assert.equal(cut, 13, "13 is on the stack; 15 is not");
   exercises.setExerciseEdits({});
 });
+
+test("a weight lowered for today only is logged, and the lift opens where it was next time", () => {
+  const exercises = load("@/data/exercises");
+  const plain = (it) => {
+    const ex = exercises.byId(it.exerciseId);
+    return !it.derive && !ex.holds && !ex.assistable && !ex.unloaded && !ex.timed && !ex.bodyweight && it.weight > 0;
+  };
+  // Once through, so the lift has a weight to go back to.
+  let state = store.buildWorkout(store.setNextWorkout(store.resetToDefault(), "push"));
+  const id = lifts(state).find(plain).exerciseId;
+  const at = (s) => s.active.items.findIndex((it) => it.exerciseId === id);
+  const fill = (s, reps) => { const it = s.active.items[at(s)]; it.logged = it.logged.map(() => reps); return s; };
+  const record = (s) => Object.values(s.history).find((r) => r.exerciseId === id);
+  state = store.finishWorkout(fill(state, 6));
+  const due = record(state).weight;
+  const rung = record(state).rung;
+
+  const open = () => {
+    const s = store.buildWorkout(store.setNextWorkout(state, "push"));
+    return { ...s, active: { ...s.active, cursor: at(s) } };
+  };
+  // Nothing to ask while the weight is the one due.
+  let going = open();
+  assert.equal(store.lighterToday(going), null);
+  going = store.nudgeWeight(going, -1);
+  const lighter = going.active.items[at(going)].weight;
+  assert.ok(lighter < due);
+  assert.deepEqual({ ...store.lighterToday(going) }, { due, todayOnly: false });
+
+  // Just today: said before you move on, logged as lifted, nothing moved.
+  const today = fill(store.setTodayOnly(going, true), 6);
+  assert.match(store.nextTime(today).fact, /^Back to .* next time\.$/);
+  const after = store.finishWorkout(today);
+  assert.equal(record(after).weight, due);
+  assert.equal(record(after).rung, rung);
+  const logged = after.log[after.log.length - 1].entries.find((e) => e.exerciseId === id);
+  assert.equal(logged.weight, lighter);
+  assert.equal(lifts(store.buildWorkout(store.setNextWorkout(after, "push"))).find((it) => it.exerciseId === id).weight, due);
+
+  // From now on, which is what happens unasked: the lighter weight is the lift's.
+  const kept = store.finishWorkout(fill(going, 6));
+  assert.equal(record(kept).weight, lighter);
+
+  // Said, then the weight put back up: there is nothing lighter to keep to today.
+  const back = store.nudgeWeight(store.setTodayOnly(going, true), 1);
+  assert.equal(store.lighterToday(back), null);
+});

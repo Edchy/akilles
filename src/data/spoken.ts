@@ -168,7 +168,9 @@ export const LINES: Record<string, string> = {
   // slow part is always the weight coming down, whichever way you start.
   "form:0": "Lower the weight in two seconds. Pause where it's hardest.",
   "form:1": "No swinging, no bouncing. Just control.",
-  "form:2": "Breathe out as you push.",
+  // Not "breathe out" alone: emptied of air you go soft in the middle. A
+  // little air out through the effort, the trunk braced all the while.
+  "form:2": "Breathe out as you push, but stay tight.",
   "form:3": "Feel the muscle, not the weight.",
   "form:4": "Clean reps only. Leave the ego at the door.",
 };

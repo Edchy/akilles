@@ -38,32 +38,47 @@ export const byMovement = (a: Exercise, b: Exercise) =>
   relatedExerciseOrder(a) - relatedExerciseOrder(b);
 
 /**
+ * Whether `typed` (squashed) begins a word of `text`: "tri" finds Triceps
+ * and not hamsTRIngs; "pullup" finds Assisted pull-up, since the words of a
+ * name run together the way they are typed. (Until 19 December 2026 a match
+ * anywhere inside a word counted, so "tri" brought every hamstring curl.)
+ */
+const begins = (text: string, typed: string): boolean => {
+  const parts = text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return parts.some((_, i) => parts.slice(i).join("").startsWith(typed));
+};
+
+/**
  * Everything that matches what was typed, best first: a name that starts
- * with it, then one that has it, then an other name (an alias), then the
- * muscle or movement — "chest" finds every chest exercise.
+ * with it, or an exercise for the muscle it names ("tricep" puts Rope
+ * pushdown beside Triceps pushdown); then a name that has it, then an other
+ * name (an alias), then anything it says about the exercise: a muscle it
+ * also works, its movement, its equipment. Words match from their start.
  */
 export function searchExercises(all: Exercise[], typed: string): Exercise[] {
   const whole = singular(squash(typed));
   if (!whole) return [];
   const words = typed.split(/\s+/).map(squash).filter(Boolean).map(singular);
+  const wordsOf = (m: Muscle) => [m, MUSCLE_LABEL[m], ...(MUSCLE_ALIASES[m] ?? [])];
   const scored = all.flatMap((e) => {
-    const name = squash(e.name);
-    const aliases = (e.aliases ?? []).map(squash);
+    const aliases = e.aliases ?? [];
     const muscles = musclesOf(e);
     const kinds = [
-      ...movementsOf(e).map((p) => squash(MOVEMENT_LABEL[p])),
-      ...muscles.flatMap((m) => [squash(m), squash(MUSCLE_LABEL[m]), ...(MUSCLE_ALIASES[m] ?? []).map(squash)]),
-      ...exerciseTags(e).map(squash),
+      ...movementsOf(e).map((p) => MOVEMENT_LABEL[p]),
+      ...muscles.flatMap(wordsOf),
+      ...exerciseTags(e),
     ];
     const has = (hay: string[]) =>
-      hay.some((h) => h.includes(whole)) || words.every((w) => hay.some((h) => h.includes(w)));
-    const score = name.startsWith(whole)
+      hay.some((h) => begins(h, whole)) || words.every((w) => hay.some((h) => begins(h, w)));
+    // The muscle it is for: the first it lists.
+    const forIt = muscles.length > 0 && wordsOf(muscles[0]).some((h) => begins(h, whole));
+    const score = squash(e.name).startsWith(whole) || forIt
       ? 0
-      : has([name])
+      : has([e.name])
         ? 1
         : has(aliases)
           ? 2
-          : has([name, ...aliases, ...kinds])
+          : has([e.name, ...aliases, ...kinds])
             ? 3
             : -1;
     return score < 0 ? [] : [{ e, score }];

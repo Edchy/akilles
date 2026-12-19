@@ -255,3 +255,17 @@ test("body-area filters can be broad or refined by muscle and equipment", () => 
   assert.ok(thighs.some((e) => e.id === "db_rdl"));
   assert.ok(!thighs.some((e) => e.id === "leg_ext"));
 });
+
+test("search matches from the start of a word, and a muscle finds the exercises for it first", () => {
+  const found = (q) => find.searchExercises(EXERCISES, q);
+  // "tri" is triceps, never hamsTRIngs.
+  const tri = found("tri");
+  assert.ok(tri.length > 0);
+  assert.ok(!tri.some((e) => e.id === "ball_hamstring_curl"), "no hamstring curl for tri");
+  for (const e of tri.slice(0, 8)) assert.ok(tags.musclesOf(e)[0] === "triceps" || e.name.startsWith("Tri"), `${e.name} is a triceps exercise, or named Tri…`);
+  // One without the muscle in its name is up with the ones that have it.
+  const tricep = found("tricep").map((e) => e.id);
+  assert.ok(tricep.indexOf("rope_pushdown") >= 0 && tricep.indexOf("rope_pushdown") < 3, tricep.slice(0, 6).join());
+  // Words run together still find a hyphenated name.
+  assert.ok(found("pullup").some((e) => e.id === "pullup"));
+});
