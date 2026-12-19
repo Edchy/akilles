@@ -107,6 +107,21 @@ export function ExercisePreview({
               <Text style={{ color: colors.text, ...font.body }}>{guide.avoid}</Text>
             </View>
           ) : null}
+          {exercise?.combo ? (
+            <View style={{ gap: space.m, alignSelf: "stretch" }}>
+              <Text accessibilityRole="header" style={heading}>The moves</Text>
+              <Text style={{ color: colors.text, ...font.body }}>A combo: these are done one after the other, without resting. All of them together are one set.</Text>
+              {exercise.combo.moves.map((m, i) => (
+                <View key={m.id} style={{ flexDirection: "row", gap: space.m, alignItems: "flex-start" }}>
+                  <Text aria-hidden style={{ width: 20, color: colors.muted, ...font.body, fontWeight: "700" }}>{i + 1}</Text>
+                  <View style={{ flex: 1, gap: space.xxs }}>
+                    <Text style={{ color: colors.text, ...font.body, fontWeight: "700" }}>{m.name}</Text>
+                    <Text style={{ color: colors.muted, ...font.small }}>{m.line}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
           {ladder && steps.length > 1 ? (
             <View style={{ gap: space.m, alignSelf: "stretch" }}>
               <Text accessibilityRole="header" style={heading}>The levels</Text>

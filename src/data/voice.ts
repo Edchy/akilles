@@ -10,7 +10,7 @@
  *
  * Every line is paired on screen with the plain fact underneath, so the joke
  * can be skimmed past and nothing important lives only in the joke. Lines
- * after a lift share two short lines on screen, one on a superset: keep them
+ * after a lift share two short lines on screen: keep them
  * under about fifty characters.
  */
 

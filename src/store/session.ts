@@ -192,15 +192,6 @@ export type Item = Entry & {
   steppedUp?: boolean;
   /** The exercise currently filling this slot. */
   exerciseId: string;
-  /** Exercise id supersetted into this one, if any. */
-  supersetWith?: string;
-  /**
-   * The folded-in partner's own item, so it keeps its exercise, scheme and
-   * set count rather than inheriting this one's.
-   */
-  supersetEntry?: Item;
-  /** The partner's own set log, tracked and progressed just like the main one. */
-  supersetLogged?: (number | null)[];
   /** Skipped this session. Only written to history when the workout ends. */
   skipped?: boolean;
   /**
@@ -226,8 +217,6 @@ export type Item = Entry & {
    * then changed freely with +/- without touching the stored record.
    */
   weight: number;
-  /** Same, for a folded-in partner. */
-  supersetWeight?: number;
   /**
    * Reps logged per set. `null` means the circle is still empty.
    * Length is fixed at the set count when the workout is built.
@@ -812,12 +801,7 @@ export const setExerciseWeight = (
     ...state.active,
     items: state.active.items.map((it) => {
       if (!isLift(it) || it.derive) return it;
-      let next = it;
-      if (it.exerciseId === id && untouched(it.logged)) next = { ...next, weight: w };
-      if (it.supersetEntry?.exerciseId === id && untouched(it.supersetLogged)) {
-        next = { ...next, supersetWeight: w };
-      }
-      return next;
+      return it.exerciseId === id && untouched(it.logged) ? { ...it, weight: w } : it;
     }),
   };
   return { ...state, exerciseEdits, history, active };
@@ -2448,7 +2432,7 @@ export const createExerciseInWorkout = (
 /** Fewest and most sets a slot can be given. */
 export const SETS_RANGE = { min: 1, max: 10 } as const;
 
-/** Change how a slot is trained: its rep range, set count or superset flag. */
+/** Change how a slot is trained: its rep range or set count. */
 export const updateEntry = (
   state: SessionState,
   workoutId: string,
@@ -2775,8 +2759,8 @@ const stepsUp = (state: SessionState, chain: Chain, at: number, scheme: Scheme):
 /** The same values, whatever order their keys are in; an `undefined` key is no key. */
 /** What a card holds of what you did to it: logged, weighed, swapped, put off, run. */
 const YOURS = [
-  "logged", "supersetLogged", "skipped", "later", "feel", "feltAt", "feelFound", "todayOnly", "finished", "clock", "ran", "moves",
-  "routineSteps", "distance", "seconds", "exerciseId", "weight", "supersetWith", "steppedUp", "placing",
+  "logged", "skipped", "later", "feel", "feltAt", "feelFound", "todayOnly", "finished", "clock", "ran", "moves",
+  "routineSteps", "distance", "seconds", "exerciseId", "weight", "steppedUp", "placing",
 ] as const satisfies readonly (keyof Item)[];
 
 const same = (a: unknown, b: unknown): boolean => {
@@ -2853,9 +2837,9 @@ export const followPlan = (prev: SessionState, next: SessionState): SessionState
     return same(card, was.get(id)) ? was.get(id)! : card;
   });
 
-  // What the plan has that the session doesn't — not a partner folded into
-  // a superset — comes in after what comes before it in the plan.
-  const present = new Set([...head, ...tail].flatMap((it) => [it.id, ...(it.supersetEntry ? [it.supersetEntry.id] : [])]));
+  // What the plan has that the session doesn't comes in after what comes
+  // before it in the plan.
+  const present = new Set([...head, ...tail].map((it) => it.id));
   after.forEach((it, i) => {
     if (present.has(it.id)) return;
     let at = 0;
@@ -2937,20 +2921,6 @@ export const currentPrescription = (state: SessionState): Prescription | null =>
   return prescribe(servedAt(state, st, item.weight), item.scheme, setsFor(item));
 };
 
-/** The partner's prescription, when one has been folded in. */
-export const partnerPrescription = (state: SessionState): Prescription | null => {
-  const item = state.active?.items[state.active.cursor];
-  if (!item?.supersetEntry) return null;
-  const e = item.supersetEntry;
-  const st = dueRecord(state, e.exerciseId, e.scheme);
-  return prescribe(
-    { ...st, weight: item.supersetWeight ?? e.weight },
-    e.scheme,
-    setsFor(e),
-  );
-};
-
-
 /** Write a change to the on-screen exercise's session values. */
 const patchItem = (
   state: SessionState,
@@ -2981,9 +2951,8 @@ const patchItem = (
 export const tapSet = (
   state: SessionState,
   setIndex: number,
-  which: "main" | "partner" = "main",
 ): SessionState =>
-  writeSet(state, setIndex, which, (current, target, step) =>
+  writeSet(state, setIndex, (current, target, step) =>
     current === null ? target : current === 0 ? null : Math.max(0, current - step),
   );
 
@@ -2994,20 +2963,18 @@ export const tapSet = (
 export const skipSet = (
   state: SessionState,
   setIndex: number,
-  which: "main" | "partner" = "main",
-): SessionState => writeSet(state, setIndex, which, () => 0);
+): SessionState => writeSet(state, setIndex, () => 0);
 
 const writeSet = (
   state: SessionState,
   setIndex: number,
-  which: "main" | "partner",
   next: (current: number | null, target: number, step: number) => number | null,
 ): SessionState => {
   if (!state.active) return state;
-  const p = which === "main" ? currentPrescription(state) : partnerPrescription(state);
+  const p = currentPrescription(state);
   if (!p) return state;
   const { items, cursor } = state.active;
-  const log = which === "main" ? items[cursor].logged : items[cursor].supersetLogged;
+  const log = items[cursor].logged;
   if (!log) return state;
 
   const step = p.exercise.timed ? TIMED_SECONDS : 1;
@@ -3022,11 +2989,7 @@ const writeSet = (
       ...state.active,
       ...(newlyLogged ? { lastSetAt: Date.now() } : {}),
       items: items.map((it, i) =>
-        i === cursor
-          ? which === "main"
-            ? { ...it, logged: updated }
-            : { ...it, supersetLogged: updated }
-          : it,
+        i === cursor ? { ...it, logged: updated } : it,
       ),
     },
   };
@@ -3041,7 +3004,6 @@ const writeSet = (
 export type HoldClock = {
   /** The card it's on. */
   item: number;
-  which: "main" | "partner";
   set: number;
   /** When counting starts: the tap, plus `GET_READY`. */
   startAt: number;
@@ -3056,10 +3018,10 @@ export type HoldClock = {
 /** Seconds to get into position — hands on the bar, down on the floor — before a hold counts. */
 const GET_READY = 3;
 
-/** The running hold on the card on screen, for these circles, if there is one. */
-export const holdOn = (state: SessionState, which: HoldClock["which"]): HoldClock | null => {
+/** The running hold on the card on screen, if there is one. */
+export const holdOn = (state: SessionState): HoldClock | null => {
   const hold = state.active?.hold;
-  return hold && hold.item === state.active!.cursor && hold.which === which ? hold : null;
+  return hold && hold.item === state.active!.cursor ? hold : null;
 };
 
 /** Whole seconds a hold has counted at `now`; below zero while getting ready. */
@@ -3090,13 +3052,13 @@ export const holdPhase = (
  * Start a hold's clock on this card. A clock left running on another card
  * gives way — it's this one you're doing now.
  */
-export const startHold = (state: SessionState, which: HoldClock["which"], set: number, now: number, sides?: number): SessionState =>
+export const startHold = (state: SessionState, set: number, now: number, sides?: number): SessionState =>
   state.active
     ? {
         ...state,
         active: {
           ...state.active,
-          hold: { item: state.active.cursor, which, set, startAt: now + GET_READY * 1000, ...(sides ? { sides } : {}) },
+          hold: { item: state.active.cursor, set, startAt: now + GET_READY * 1000, ...(sides ? { sides } : {}) },
         },
       }
     : state;
@@ -3119,15 +3081,14 @@ export const stopHold = (state: SessionState, now: number): SessionState => {
   const phase = holdPhase(hold, now);
   const held = phase.side === "second" ? Math.min(phase.at, hold.sides!) : phase.side === "switch" ? 0 : phase.at;
   if (held < 1 || cleared.active!.cursor !== hold.item) return cleared;
-  return writeSet(cleared, hold.set, hold.which, () => held);
+  return writeSet(cleared, hold.set, () => held);
 };
 
-/** Every circle filled — including the partner's? Then it's logged, hit or miss. */
+/** Every circle filled? Then it's logged, hit or miss. */
 export const allSetsLogged = (state: SessionState): boolean => {
   const item = state.active?.items[state.active.cursor];
   if (!item || !isLift(item)) return false;
-  const filled = (log?: (number | null)[]) => !log || log.every((r) => r !== null);
-  return filled(item.logged) && filled(item.supersetLogged);
+  return item.logged.every((r) => r !== null);
 };
 
 /**
@@ -3204,7 +3165,7 @@ export const feelNow = (state: SessionState, feel: Feel): SessionState =>
  */
 export const willAskFeel = (state: SessionState): boolean => {
   const item = state.active?.items[state.active.cursor];
-  if (!item || !isLift(item) || item.derive || item.skipped || item.supersetWith) return false;
+  if (!item || !isLift(item) || item.derive || item.skipped) return false;
   const ex = byId(item.exerciseId);
   if (!ex || ex.bodyweight || ex.holds || ex.timed || ex.unloaded) return false;
   return !Object.values(state.history).some((r) => r.exerciseId === item.exerciseId && r.lastTrainedAt);
@@ -3218,7 +3179,7 @@ export const setFeel = (state: SessionState, feel: Feel): SessionState =>
  * A lift being done lighter than it was due, by your own hand: the weight
  * you were due, and whether you said it is for today only. Null for anything
  * else: a first time (there is nothing to go back to), a hold, assistance,
- * a superset, an easy week.
+ * an easy week.
  *
  * Asked once the sets are in (see the card's `Why`): "Just today" keeps the
  * record where it was; "From now on", which is what happens unasked, makes
@@ -3227,7 +3188,7 @@ export const setFeel = (state: SessionState, feel: Feel): SessionState =>
  * you the number you had.)
  */
 export const lighterToday = (state: SessionState, item = state.active?.items[state.active.cursor]): { due: number; todayOnly: boolean } | null => {
-  if (!item || !isLift(item) || item.derive || item.skipped || item.supersetWith || state.active?.easy) return null;
+  if (!item || !isLift(item) || item.derive || item.skipped || state.active?.easy) return null;
   const ex = byId(item.exerciseId);
   if (!ex || ex.unloaded || ex.holds || ex.timed || ex.assistable) return null;
   if (!Object.values(state.history).some((r) => r.exerciseId === item.exerciseId && r.lastTrainedAt)) return null;
@@ -3603,26 +3564,18 @@ export const currentTaken = (state: SessionState): Set<string> => {
   return new Set(
     items
       .filter((it, i) => i !== cursor && isLift(it))
-      .flatMap((it) => [it.exerciseId, ...(it.supersetWith ? [it.supersetWith] : [])]),
+      .map((it) => it.exerciseId),
   );
 };
 
-/**
- * How many exercises are in the session, and how many are behind you.
- *
- * Counted as *exercises*, not screens: a paired screen holds two, so
- * supersetting never changes the total — the work did not go anywhere, it
- * just moved onto one screen.
- */
+/** How many exercises are in the session, and how many are behind you. */
 export const exerciseCount = (
   state: SessionState,
   which: "total" | "done",
 ): number => {
   if (!state.active) return 0;
   const { items, cursor } = state.active;
-  const weigh = (it: Item) => (it.supersetWith ? 2 : 1);
-  const upTo = which === "done" ? cursor : items.length;
-  return items.slice(0, upTo).reduce((n, it) => n + weigh(it), 0);
+  return which === "done" ? cursor : items.length;
 };
 
 /** The ramp to show before the current exercise, if it still needs one. */
@@ -3652,13 +3605,9 @@ export const comesBack = (state: SessionState): boolean => {
  * Skip the exercise on screen and move to the next.
  *
  * A lift is put off rather than dropped, the first time (see `comesBack`):
- * it moves to after the last lift, with any superset partner it carries, and
+ * it moves to after the last lift, and
  * the next one takes its place on screen. Skipped again when it comes back,
  * it is left out like anything else.
- *
- * A folded-in superset partner is NOT skipped with its host — it goes back to
- * the end of the workout as its own exercise, so skipping bench doesn't also
- * drop the curls you had paired with it.
  *
  * Nothing is written to history here — the weight and rep ladder must come
  * back untouched, and a skip you undo with Back should leave no trace. The
@@ -3682,95 +3631,11 @@ export const skipExercise = (state: SessionState): SessionState => {
     };
   }
 
-  // Unpair the partner and re-queue it at the end, keeping anything already
-  // logged against it.
-  const released: Item[] = item.supersetEntry
-    ? [
-        {
-          ...item.supersetEntry,
-          weight: item.supersetWeight ?? item.supersetEntry.weight,
-          logged:
-            item.supersetLogged ??
-            Array<number | null>(setsFor(item.supersetEntry)).fill(null),
-        },
-      ]
-    : [];
-
-  const next = items.map((it, i) =>
-    i === cursor
-      ? {
-          ...it,
-          skipped: true,
-          supersetWith: undefined,
-          supersetEntry: undefined,
-          supersetLogged: undefined,
-          supersetWeight: undefined,
-        }
-      : it,
-  );
+  const next = items.map((it, i) => (i === cursor ? { ...it, skipped: true } : it));
 
   return {
     ...state,
-    active: { ...state.active, items: [...next, ...released], cursor: cursor + 1 },
-  };
-};
-
-/**
- * Undo a superset: the partner goes back to its own place in the workout,
- * keeping anything already logged against it.
- *
- * "Its own place" is the slot order of the module, not wherever it happened
- * to sit — so a partner released after one was already re-queued still lands
- * in the right order.
- */
-export const removeSuperset = (state: SessionState): SessionState => {
-  if (!state.active) return state;
-  const { items, cursor, workoutId } = state.active;
-  const item = items[cursor];
-  if (!item.supersetEntry) return state;
-
-  const released: Item = {
-    ...item.supersetEntry,
-    weight: item.supersetWeight ?? item.supersetEntry.weight,
-    logged:
-      item.supersetLogged ??
-      Array<number | null>(setsFor(item.supersetEntry)).fill(null),
-  };
-
-  const order = workoutById(state, workoutId)?.exercises.map((e) => e.id) ?? [];
-  const rank = (it: Item) => {
-    const i = order.indexOf(it.id);
-    return i === -1 ? order.length : i;
-  };
-
-  const unpaired = items.map((it, i) =>
-    i === cursor
-      ? {
-          ...it,
-          supersetWith: undefined,
-          supersetEntry: undefined,
-          supersetLogged: undefined,
-          supersetWeight: undefined,
-        }
-      : it,
-  );
-
-  // Insert after the last item that comes before it in slot order, and never
-  // before the cursor — you have already passed those.
-  let at = unpaired.length;
-  for (let i = cursor + 1; i < unpaired.length; i++) {
-    if (rank(unpaired[i]) > rank(released)) {
-      at = i;
-      break;
-    }
-  }
-
-  return {
-    ...state,
-    active: {
-      ...state.active,
-      items: [...unpaired.slice(0, at), released, ...unpaired.slice(at)],
-    },
+    active: { ...state.active, items: next, cursor: cursor + 1 },
   };
 };
 
@@ -3783,7 +3648,7 @@ export const didTrain = (active: SessionState["active"]): boolean =>
   (active?.items ?? []).some((item) => {
     if (item.skipped || isMobility(item)) return false;
     if (isCardio(item)) return cardioDone(item);
-    return [...item.logged, ...(item.supersetLogged ?? [])].some((r) => r !== null);
+    return item.logged.some((r) => r !== null);
   });
 
 /**
@@ -3953,17 +3818,6 @@ export const finishWorkout = (
     }
 
     commit(item.exerciseId, item.scheme, item.weight, item.logged, performed, item.feel, !!lighterToday(state, item)?.todayOnly);
-
-    const e = item.supersetEntry;
-    if (e) {
-      commit(
-        e.exerciseId,
-        e.scheme,
-        item.supersetWeight ?? e.weight,
-        item.supersetLogged ?? [],
-        performed && !!item.supersetLogged?.some((r) => r !== null),
-      );
-    }
   }
 
   const active = state.active!;
@@ -5142,10 +4996,7 @@ export const sessionNumbers = (
   const sets = active.items
     .filter(isLift)
     .reduce(
-      (n, it) =>
-        n +
-        it.logged.filter((r) => r !== null && r > 0).length +
-        (it.supersetLogged ?? []).filter((r) => r !== null && r > 0).length,
+      (n, it) => n + it.logged.filter((r) => r !== null && r > 0).length,
       0,
     );
   return { minutes: minutes > LONGEST_MINUTES ? null : minutes, sets, up: goingUp(state).length };

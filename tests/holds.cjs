@@ -244,7 +244,7 @@ test("a side plank logs its weaker side", () => {
   state = { ...state, active: { ...state.active, items: state.active.items.map((it, i) => (i === at ? { ...it, logged: it.logged.map(() => null) } : it)) } };
   assert.equal(exercises.byId("side_plank").sides, true);
   const T = 30;
-  const started = store.startHold(state, "main", 0, 0, T);
+  const started = store.startHold(state, 0, 0, T);
   const startAt = started.active.hold.startAt;
   const stopAt = (s) => store.stopHold(started, startAt + s * 1000).active.items[at].logged[0];
   // Second side held 20: 20.

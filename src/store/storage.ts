@@ -39,6 +39,7 @@ import {
   PISTOL_IDS,
   SKILL_IDS,
   FLOOR_BACK_IDS,
+  COMBO_IDS,
   byId,
   leanHiddenExercises,
   setCustomExercises,
@@ -257,7 +258,8 @@ export const keepAside = async (state: SessionState): Promise<void> => {
 // 36: the superman, the back from the floor, starts in the library — see `FLOOR_BACK_IDS`.
 // 37: a step the plan took by itself is kept, and no longer said: `growth.grew` is gone.
 // 38: gym lists put away on the shelf become plans of their own (see `shelfToPlans`).
-const VERSION = 38;
+// 39: the first combo, the shoulder triple, starts in the library — see `COMBO_IDS`.
+const VERSION = 39;
 
 /**
  * Version 14: lifts for training away from a gym. They start in the library
@@ -354,11 +356,7 @@ const toEvenRanges = (state: SessionState): SessionState => {
   const retuneItem = (it: Item): Item =>
     !isLift(it) || it.derive || it.scheme === "speed"
       ? it
-      : {
-          ...it,
-          scheme: DEFAULT_SCHEME,
-          supersetEntry: it.supersetEntry && retuneItem(it.supersetEntry),
-        };
+      : { ...it, scheme: DEFAULT_SCHEME };
 
   type Held = { k: string; scheme: Scheme; record: ExerciseState };
   const byExercise = new Map<string, Held[]>();
@@ -513,14 +511,6 @@ const toHolds = (state: SessionState): SessionState => {
   const item = (it: Item): Item => ({
     ...it,
     ...(ids.has(it.exerciseId) ? { weight: seconds(it.weight) } : {}),
-    ...(it.supersetEntry
-      ? {
-          supersetEntry: item(it.supersetEntry),
-          ...(it.supersetWeight !== undefined && ids.has(it.supersetEntry.exerciseId)
-            ? { supersetWeight: seconds(it.supersetWeight) }
-            : {}),
-        }
-      : {}),
   });
 
   return {
@@ -586,10 +576,7 @@ const oldLadder = (ex: Exercise, scheme: Scheme): number[] => {
 const toShorterRange = (state: SessionState): SessionState => {
   const moved = (scheme: Scheme): Scheme => (scheme === OLD_DEFAULT ? DEFAULT_SCHEME : scheme);
   const retune = <T extends Entry>(e: T): T => (e.scheme === OLD_DEFAULT ? { ...e, scheme: DEFAULT_SCHEME } : e);
-  const retuneItem = (it: Item): Item => ({
-    ...retune(it),
-    ...(it.supersetEntry ? { supersetEntry: retuneItem(it.supersetEntry) } : {}),
-  });
+  const retuneItem = (it: Item): Item => retune(it);
   const retuneWorkout = (w: Workout): Workout => ({ ...w, exercises: w.exercises.map(retune) });
 
   const history: SessionState["history"] = {};
@@ -842,6 +829,9 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
     }
     if (saved.version < 36) {
       migrated.hidden = [...migrated.hidden, ...FLOOR_BACK_IDS.filter((id) => !migrated.hidden.includes(id))];
+    }
+    if (saved.version < 39) {
+      migrated.hidden = [...migrated.hidden, ...COMBO_IDS.filter((id) => !migrated.hidden.includes(id))];
     }
     if (saved.version < 37 && migrated.growth && "grew" in migrated.growth) {
       const { grew: _said, ...growth } = migrated.growth as typeof migrated.growth & { grew?: unknown };

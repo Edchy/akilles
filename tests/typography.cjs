@@ -29,7 +29,7 @@ test("the last two words of a paragraph wrap together", () => {
 
 test("labels and long endings are left free to wrap", () => {
   assert.equal(noOrphan("stand."), "stand.");
-  assert.equal(noOrphan("Add superset"), "Add superset");
+  assert.equal(noOrphan("Add exercise"), "Add exercise");
   assert.equal(noOrphan(" kg"), " kg");
   assert.equal(noOrphan(""), "");
   const long = "Rest as long as you need between overwhelmingly demanding";

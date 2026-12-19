@@ -69,7 +69,8 @@ import { onlyAStep } from "@/data/chains";
 import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { NoteLine, NoteSheet } from "@/components/note";
-import { GuideButton, GuideSheet } from "@/components/guide";
+import { GuideSheet } from "@/components/guide";
+import { ComboGuideSheet, ComboSteps } from "@/components/combo";
 import { CardActiveContext, useCardActive, CardContext, useOnCard } from "@/components/card-context";
 import { FloatingTip, HINT_LABELS, firstUnseen, isHint, playedHint, tipText, useTipExpiry, type HintId } from "@/components/tips";
 import { GestureHint } from "@/components/hint";
@@ -154,8 +155,6 @@ import {
   picturesShown,
   workoutsThisWeek,
   nudgeWeight,
-  partnerPrescription,
-  removeSuperset,
   swapAnywhere,
   atGym,
   skipSet,
@@ -357,14 +356,13 @@ function StepsSheet({ visible, chain, at, onClose, onStep }: {
 /**
  * The lift screen's rhythm, top to bottom: the name, the weight, the circles
  * and a line on last time — the gaps between them, and each block's height.
- * Everything else about the lift (how-to, swap, a note, a superset) waits
+ * Everything else about the lift (how-to, swap, a note) waits
  * behind the ⋯ beside the name, so these four have the screen to themselves.
  *
  * Mid-workout you tap without really looking, so nothing may move under the
  * thumb: each block is sized for its largest case — a two-line remark, a
  * five-figure weight — and smaller content sits inside that space rather than
- * shrinking it. A superset folds a second lift in, so the same blocks are
- * drawn tighter to fit both above the bar.
+ * shrinking it.
  */
 /**
  * The unit under the weight rather than after it, so the figures stand alone
@@ -403,14 +401,8 @@ const LAYOUT = {
   // On its own, with more under the circles — the feel question and its
   // answers — or on a phone too short for the roomy one.
   tight: { weight: 26, number: 84, sets: 28, under: 84, underGap: 14 },
-  paired: { weight: 22, number: 64, sets: 22, under: 58, underGap: 10 },
 } as const;
 
-/**
- * Set circles: a lift on its own; the main lift once a partner is folded in,
- * a little smaller so both fit above the bar on a phone; and the partner,
- * smaller again so the main lift stays primary.
- */
 /**
  * The workout card's list: each row's height plus the gap under it. As many
  * rows as there are close up from the most to the least to fit; the least is
@@ -422,11 +414,8 @@ const LIST_FOOT = 12;
 /** The way out under the list: a 16-point gap, the 60-point button, 30 under it. */
 const LEAVE_AREA = 106;
 
-const CIRCLES = {
-  solo: { full: 104, gap: space.l, font: 56 },
-  main: { full: 86, gap: space.m, font: 46 },
-  partner: { full: 52, gap: space.m, font: 28 },
-} as const;
+/** Set circles: their full size, the gap between them and the number inside. */
+const CIRCLES = { full: 104, gap: space.l, font: 56 } as const;
 
 /** The first-time tip a tray card shows in its tray, rather than floating over it. */
 type TrayTipId = "short" | "warmup" | "begin" | "circles" | "sides";
@@ -446,9 +435,6 @@ const NEXT_ROOM = 32;
 const TRAY = {
   chrome: 320,
   tray: FEEL_ROOM,
-  /** A superset's partner block (see `Partner`), and its note line when it has one. */
-  partner: 190,
-  partnerNote: 28,
   sizes: [
     { number: 80, circle: 104, gap: space.l },
     { number: 72, circle: 86, gap: space.m },
@@ -765,7 +751,10 @@ function Deck() {
   // The first routine of moves, the same way: how it starts and runs.
   const stretching = !!onCard && isMobility(onCard);
   const routineTour = untouched && stretching && !seenTip(state, "tour-routine");
-  const tourDue = firstTour || liftTour || routineTour;
+  // The first combo: what the list is, and what one circle is on it.
+  const comboMoves = titled ? (sided?.combo?.moves.length ?? 0) : 0;
+  const comboTour = untouched && comboMoves > 0 && !seenTip(state, "tour-combo");
+  const tourDue = firstTour || liftTour || routineTour || comboTour;
   useLayoutEffect(() => {
     setTourDue(tourDue);
     return () => setTourDue(false);
@@ -805,6 +794,20 @@ function Deck() {
     },
     { target: "weight", title: "The weight", text: "This is the weight to use. Too heavy or too light? A tap on it opens it to change." },
   ];
+  const ofCombo: TourStep[] = comboMoves
+    ? [
+        {
+          target: "combo",
+          title: "This is a combo",
+          text: `${comboMoves === 2 ? "Two" : comboMoves === 3 ? "Three" : comboMoves} moves on one card. Do them one after the other, without resting in between. A tap on a move shows how it's done.`,
+        },
+        {
+          target: "circles",
+          title: "One circle, every move",
+          text: "Here a set is all of the moves, with both arms. When they're all done, a tap on the circle marks the set, and you rest.",
+        },
+      ]
+    : [];
   const moveCount = stretching ? (currentRoutine(state)?.moves.length ?? 0) : 0;
   // What matters most about a routine's card: it is a small stack inside
   // the big one, gone through with the arrows at its foot.
@@ -844,6 +847,7 @@ function Deck() {
         { title: "Your workout", text: "A workout is a stack of cards. Each card is one thing to do, and you do them one at a time." },
         ...ofCardio,
         ...ofLift,
+        ...ofCombo,
         ...ofRoutine,
         more,
         { target: "track", title: "Where you are", text: "Each dot is a card in today's workout. The ring is the card you're on." },
@@ -860,11 +864,11 @@ function Deck() {
             onLeave: upright,
           },
         ]
-      : ofLift;
+      : [...(liftTour ? ofLift : []), ...ofCombo];
   const endTour = () => {
     setTouring(false);
     // What the tour has said is not said again by a tip.
-    const said = [...(firstTour ? ["tour", "begin", "menu", "overview"] : []), ...(titled ? ["tour-lift", "circles"] : []), ...(stretching ? ["tour-routine", "routine"] : [])];
+    const said = [...(firstTour ? ["tour", "begin", "menu", "overview"] : []), ...(titled ? ["tour-lift", "circles"] : []), ...(comboMoves ? ["tour-combo"] : []), ...(stretching ? ["tour-routine", "routine"] : [])];
     setState((s) => said.reduce(seeTip, s));
   };
   const showing = !tourDue && tip && tip !== dismissed && !open && !menuOpen && !keyboardOpen && shut > 0 ? tip : undefined;
@@ -1654,6 +1658,9 @@ function StepBody() {
   // An exercise looked at in the swap sheet before it is swapped in.
   const [peek, setPeek] = useState<string | null>(null);
   const [guiding, setGuiding] = useState(false);
+  // A combo's move, opened from its row on the card: which one.
+  const [comboAt, setComboAt] = useState<number | null>(null);
+  const [comboShown, setComboShown] = useState(0);
   // How to warm up, opened from the line under the name.
   const [warming, setWarming] = useState(false);
   // A set just tapped is still settling: the tray keeps what it says until
@@ -1716,7 +1723,7 @@ function StepBody() {
   });
   // The weight, while it is being changed, closes on a tap anywhere else.
   const tapAway = useRef<TapAway>({ close: null, inside: false });
-  // The exercise whose note is open — this lift's, or its superset partner's.
+  // The exercise whose note is open.
   const [noting, setNoting] = useState<string | null>(null);
   // A chain's steps, all of them, with yours marked: one tap to go to any.
   const [stepsOpen, setStepsOpen] = useState(false);
@@ -1767,15 +1774,12 @@ function StepBody() {
   const colors = fieldColors(family);
 
   const p = currentPrescription(state)!;
-  const partner = item.supersetWith ? byId(item.supersetWith) : undefined;
-  // The partner keeps its own scheme, set count and set log when folded in.
-  const partnerP = partnerPrescription(state);
-  // Name, weight and circles fixed at the top — a superset's partner under
-  // them — and a tray at the foot for everything that changes (see `Tray`).
+  // Name, weight and circles fixed at the top, and a tray at the foot for
+  // everything that changes (see `Tray`).
   const tray = true;
   // A lift that will ask how it felt is drawn tight from its first set, so the
   // question arriving changes nothing else on the card.
-  const L = partner ? LAYOUT.paired : willAskFeel(state) || tightened ? LAYOUT.tight : LAYOUT.solo;
+  const L = willAskFeel(state) || tightened ? LAYOUT.tight : LAYOUT.solo;
 
   const warmup = currentWarmup(state);
   // Always offered — the library is in reach, so there is something to swap
@@ -1808,12 +1812,12 @@ function StepBody() {
   // you correct a circle.
   const verdict = nextTime(state);
   // A lift Klay is still learning: once every set is in, it asks how it felt.
-  const asking = !partner && asksFeel(state);
+  const asking = asksFeel(state);
   // And between sets, until one felt about right: the answer moves the
   // weight for the next set, today.
-  const askingNow = !partner && asksFeelNow(state);
+  const askingNow = asksFeelNow(state);
   // Done lighter than it was due: for today only, or from now on?
-  const lighter = partner ? null : lighterToday(state);
+  const lighter = lighterToday(state);
   const easing = lighter ? { todayOnly: lighter.todayOnly, onSay: (today: boolean) => setState((s) => setTodayOnly(s, today)) } : null;
   const result = verdict
     ? { ...verdict, quip: quipOf(state, verdict.say, `${active.startedAt}:${active.cursor}`).text }
@@ -1830,6 +1834,13 @@ function StepBody() {
     .filter(Boolean)
     .join(" · ");
 
+  // A combo's moves, listed under the name (see `ComboSteps`).
+  const combo = p.exercise.combo;
+  const openCombo = (at: number) => {
+    setComboShown(at);
+    setComboAt(at);
+  };
+
   // Opens the ⋯ menu under its button, in this screen's coordinates.
   const openMenu = (button: View) => {
     // Opened by a tap on the ⋯: learned, its hint never comes again.
@@ -1839,7 +1850,7 @@ function StepBody() {
     );
   };
   const tools: Tool[] = [
-    { icon: "info", label: "How to do it", onPress: () => setGuiding(true) },
+    { icon: "info", label: "How to do it", onPress: () => (p.exercise.combo ? openCombo(0) : setGuiding(true)) },
     // The lighter rounds before the first set. Until 16 December 2026 the
     // card said "Warm up first · How?" under the name; now nothing is said,
     // and the rounds wait here.
@@ -1857,7 +1868,7 @@ function StepBody() {
   ].filter((t): t is Tool => t !== null);
 
   // Before it is measured, a fair guess at what sits under the name.
-  const under = underName ?? (note ? 28 : 0) + (myNote ? 39 : 0) + (step ? 76 : 0);
+  const under = underName ?? (note ? 28 : 0) + (myNote ? 39 : 0) + (step ? 76 : 0) + (combo ? 40 + combo.moves.length * 50 : 0);
   // When the tight layout still does not fit, the parts that can give way —
   // the gaps and the weight — take a smaller real size, together, by just
   // enough; the circles and the words keep theirs. Laid out, never scaled as
@@ -1904,9 +1915,7 @@ function StepBody() {
 
   // The tray card's measures: the largest weight and circles that fit above
   // the tray on this phone, with what sits under the name allowed for.
-  // A superset's partner sits above the tray too, at its own fixed height.
-  const partnerRoom = partner ? TRAY.partner + (noteFor(state, partner.id) ? TRAY.partnerNote : 0) : 0;
-  const trayBody = screenHeight - TRAY.chrome - under - partnerRoom;
+  const trayBody = screenHeight - TRAY.chrome - under;
   const traySize =
     TRAY.sizes.find((z) => z.number + UNIT_ROOM + z.circle + 2 * z.gap + space.m <= trayBody - TRAY.tray) ?? TRAY.sizes[TRAY.sizes.length - 1];
   const holding = !!state.active?.hold;
@@ -1965,8 +1974,9 @@ function StepBody() {
           />
         ) : (
         <>
-          {note || myNote || step ? (
+          {note || myNote || step || combo ? (
             <View onLayout={(e) => setUnderName(e.nativeEvent.layout.height)}>
+              {combo ? <ComboSteps exercise={p.exercise} reps={p.reps} active={onTop} onOpen={openCombo} /> : null}
               {step ? (
                 <StepLine
                   chain={step.chain}
@@ -1995,7 +2005,7 @@ function StepBody() {
                 <View style={{ paddingTop: space.s }}>
                   <NoteLine
                     text={myNote}
-                    lines={partner ? 1 : 2}
+                    lines={2}
                     center
                     onPress={() => setNoting(p.exercise.id)}
                   />
@@ -2015,13 +2025,12 @@ function StepBody() {
                 <HoldSets
                   logged={item.logged}
                   target={p.reps}
-                  role={partner ? "main" : "solo"}
                   sides={!!p.exercise.sides}
                   size={traySize.circle}
                   cheer={motion?.id ?? null}
                   burst={motion?.big ? family : null}
-                  hold={holdOn(state, "main")}
-                  onStart={(i) => setState((s) => startHold(s, "main", i, Date.now(), p.exercise.sides ? p.reps : undefined))}
+                  hold={holdOn(state)}
+                  onStart={(i) => setState((s) => startHold(s, i, Date.now(), p.exercise.sides ? p.reps : undefined))}
                   onStop={() => setState((s) => stopHold(s, Date.now()))}
                   onCancel={() => setState((s) => cancelHold(s))}
                   onTap={(i) => setState((s) => tapSet(s, i))}
@@ -2031,7 +2040,6 @@ function StepBody() {
                 <Sets
                   logged={item.logged}
                   target={p.reps}
-                  role={partner ? "main" : "solo"}
                   sides={!!p.exercise.sides}
                   size={traySize.circle}
                   leading={onTop}
@@ -2043,29 +2051,6 @@ function StepBody() {
                 />
               )}
             </View>
-            {partner && partnerP && item.supersetLogged ? (
-              <Partner
-                id={partner.id}
-                name={partner.name}
-                cue={partner.cue}
-                weight={partner.unloaded ? "No weight" : weightLabel(partner, partnerP.weight)}
-                sets={partnerP.sets}
-                target={partnerP.reps}
-                timed={partner.timed}
-                note={noteFor(state, partner.id)}
-                onNote={() => setNoting(partner.id)}
-                logged={item.supersetLogged}
-                onTap={(i) => setState((s) => tapSet(s, i, "partner"))}
-                onReset={(i) => setState((s) => skipSet(s, i, "partner"))}
-                hold={{
-                  clock: holdOn(state, "partner"),
-                  onStart: (i) => setState((s) => startHold(s, "partner", i, Date.now())),
-                  onStop: () => setState((s) => stopHold(s, Date.now())),
-                  onCancel: () => setState((s) => cancelHold(s)),
-                }}
-                onRemove={() => setState((s) => removeSuperset(s))}
-              />
-            ) : null}
             <View style={{ height: traySize.gap }} />
             <Tray
               hold={adjusting}
@@ -2100,7 +2085,6 @@ function StepBody() {
                 }
                 lighter={easing}
                 started={false}
-                compact={false}
                 tight
                 glow={motion?.big ? motion.id : null}
               />
@@ -2130,12 +2114,11 @@ function StepBody() {
             <HoldSets
               logged={item.logged}
               target={p.reps}
-              role={partner ? "main" : "solo"}
               sides={!!p.exercise.sides}
               cheer={motion?.id ?? null}
               burst={motion?.big ? family : null}
-              hold={holdOn(state, "main")}
-              onStart={(i) => setState((s) => startHold(s, "main", i, Date.now(), p.exercise.sides ? p.reps : undefined))}
+              hold={holdOn(state)}
+              onStart={(i) => setState((s) => startHold(s, i, Date.now(), p.exercise.sides ? p.reps : undefined))}
               onStop={() => setState((s) => stopHold(s, Date.now()))}
               onCancel={() => setState((s) => cancelHold(s))}
               onTap={(i) => setState((s) => tapSet(s, i))}
@@ -2145,7 +2128,6 @@ function StepBody() {
             <Sets
               logged={item.logged}
               target={p.reps}
-              role={partner ? "main" : "solo"}
               sides={!!p.exercise.sides}
               cheer={motion?.id ?? null}
               burst={motion?.big ? family : null}
@@ -2166,41 +2148,17 @@ function StepBody() {
         {/* At least this tall, so a line arriving moves nothing — but never
             capped: a two-line remark and the next-time line under it must
             both show in full, never clipped. */}
-        <View style={{ minHeight: !partner && willAskFeel(state) ? FEEL_ROOM : L.under, marginTop: gives.under * squeeze + spread * SPREAD.under }}>
+        <View style={{ minHeight: willAskFeel(state) ? FEEL_ROOM : L.under, marginTop: gives.under * squeeze + spread * SPREAD.under }}>
           <Why
             prescription={p}
             result={logged ? result : null}
             feel={asking ? { said: item.feel, onSay: (f) => setState((s) => setFeel(s, f)) } : null}
             lighter={easing}
             started={item.logged.some((r) => r !== null)}
-            compact={!!partner}
             glow={motion?.big ? motion.id : null}
           />
         </View>
 
-        {partner && partnerP && item.supersetLogged ? (
-          <Partner
-            id={partner.id}
-            name={partner.name}
-            cue={partner.cue}
-            weight={partner.unloaded ? "No weight" : weightLabel(partner, partnerP.weight)}
-            sets={partnerP.sets}
-            target={partnerP.reps}
-            timed={partner.timed}
-            note={noteFor(state, partner.id)}
-            onNote={() => setNoting(partner.id)}
-            logged={item.supersetLogged}
-            onTap={(i) => setState((s) => tapSet(s, i, "partner"))}
-            onReset={(i) => setState((s) => skipSet(s, i, "partner"))}
-            hold={{
-              clock: holdOn(state, "partner"),
-              onStart: (i) => setState((s) => startHold(s, "partner", i, Date.now())),
-              onStop: () => setState((s) => stopHold(s, Date.now())),
-              onCancel: () => setState((s) => cancelHold(s)),
-            }}
-            onRemove={() => setState((s) => removeSuperset(s))}
-          />
-        ) : null}
           </View>
         </View>
         </>)}
@@ -2229,6 +2187,9 @@ function StepBody() {
         cue={p.exercise.cue}
         onClose={() => setGuiding(false)}
       />
+      {combo ? (
+        <ComboGuideSheet visible={comboAt !== null} exercise={p.exercise} at={comboShown} onAt={setComboShown} onClose={() => setComboAt(null)} />
+      ) : null}
       {step ? (
         <StepsSheet
           visible={stepsOpen}
@@ -2401,9 +2362,7 @@ function Header() {
         </View>
 
         {/* The day's shape: one segment per exercise in its family's colour,
-            filling in as you go and pale until you get there. Weighted — a
-            paired screen holds two exercises, so it is twice as wide and the
-            total never changes when you superset. On a white track, since
+            filling in as you go and pale until you get there. On a white track, since
             the family colours sit too close to each other to read on a
             field; on white each one keeps its hue and 3:1. */}
         <View
@@ -2414,7 +2373,7 @@ function Header() {
             <View
               key={i}
               style={{
-                flex: it.supersetWith ? 2 : 1,
+                flex: 1,
                 height: 4,
                 borderRadius: radii.pill,
                 backgroundColor: FAMILY[itemFamily(it)].mark,
@@ -2667,8 +2626,8 @@ function MuteButton() {
 }
 
 /**
- * What used to sit in round buttons around the lift — how-to, swap, a note,
- * a superset — in one small card off the ⋯. Each is wanted once a session at
+ * What used to sit in round buttons around the lift — how-to, swap, a note —
+ * in one small card off the ⋯. Each is wanted once a session at
  * most, so they wait a tap away rather than crowd the weight and circles.
  * White whatever the field, like the sheets they open; a tap anywhere else
  * closes it.
@@ -3234,7 +3193,6 @@ function HoldSets({
   logged,
   target,
   hold,
-  role,
   size,
   cheer = null,
   burst = null,
@@ -3251,7 +3209,6 @@ function HoldSets({
   hold: { set: number; startAt: number; sides?: number } | null;
   /** One side at a time: each circle's clock runs the first side, a switch, then the second. */
   sides?: boolean;
-  role?: keyof typeof CIRCLES;
   /** See `Sets`. */
   size?: number;
   cheer?: number | null;
@@ -3318,7 +3275,6 @@ function HoldSets({
         size={size}
         logged={logged}
         target={target}
-        role={role}
         seconds
         clocked
         sides={sides}
@@ -4372,7 +4328,6 @@ function Sets({
   target,
   onTap,
   onReset,
-  role = "solo",
   cheer = null,
   burst = null,
   seconds = false,
@@ -4388,8 +4343,6 @@ function Sets({
   onTap: (index: number) => void;
   /** Long press: back to the target in one go. */
   onReset: (index: number) => void;
-  /** Which lift these are for — see `CIRCLES`. */
-  role?: keyof typeof CIRCLES;
   /** A lift done well, just now: see `useCheer`. */
   cheer?: number | null;
   /** The heavier weight earned, too: the circles let loose this family's marks. */
@@ -4411,7 +4364,7 @@ function Sets({
 }) {
   const colors = useColors();
   // The tour's first stop, on the card on top (see `components/tour.tsx`).
-  const tourRef = useTourTarget("circles", useCardActive() && role !== "partner");
+  const tourRef = useTourTarget("circles", useCardActive());
   // On target: a ripple runs through the circles, left to right, each one
   // swelling a touch and sending a thin ring out that fades. A fresh value
   // per cheer, so it starts at rest-before rather than flashing.
@@ -4431,7 +4384,7 @@ function Sets({
   // when there are too many to fit across do they get smaller, and past
   // five they wrap.
   const [width, setWidth] = useState(0);
-  const base = CIRCLES[role];
+  const base = CIRCLES;
   const full = given ?? base.full;
   const { gap } = base;
   const font = Math.round((base.font * full) / base.full);
@@ -4972,7 +4925,7 @@ function useSpokenVerdict(state: ReturnType<typeof useSession>["state"]) {
   const verdict = lift && allSetsLogged(state) ? nextTime(state) : null;
   const key = active && item ? `${active.startedAt}:${active.cursor}` : "";
   const line = verdict ? quipOf(state, verdict.say, key).key : null;
-  const circles = item ? `${item.logged.join()}|${item.supersetLogged?.join() ?? ""}` : "";
+  const circles = item ? item.logged.join() : "";
   const spoken = useRef(new Set<string>());
   const arrived = useRef("");
   if (arrived.current !== key) {
@@ -5027,10 +4980,10 @@ function useCheer(state: ReturnType<typeof useSession>["state"]): {
   const good = say === "hit" || say === "owned";
   const big = say === "owned";
   const key = active && item ? `${active.startedAt}:${active.cursor}` : "";
-  // What the circles say now, the partner's too: any tap starts the wait again.
+  // What the circles say now: any tap starts the wait again.
   const circles =
     lift && item
-      ? `${item.logged.join()}|${item.supersetLogged?.join() ?? ""}`
+      ? item.logged.join()
       : "";
 
   const [track, setTrack] = useState<{
@@ -5431,7 +5384,6 @@ function Why({
   feel = null,
   lighter = null,
   started,
-  compact,
   glow = null,
   tight = false,
 }: {
@@ -5451,8 +5403,6 @@ function Why({
   lighter?: { todayOnly: boolean; onSay: (todayOnly: boolean) => void } | null;
   /** A set is logged, so where the number came from has been read. */
   started: boolean;
-  /** Sharing the screen with a superset: one line for the remark. */
-  compact?: boolean;
   /** The heavier weight earned, just now: its line lights up for a moment. */
   glow?: number | null;
   /** In the tray, which never grows: every line held to its count. */
@@ -5557,10 +5507,6 @@ function Why({
               );
             })}
           </View>
-        ) : compact ? (
-          <FitText least={0.75} style={remark}>
-            {result.quip}
-          </FitText>
         ) : (
           <Text style={remark}>
             {result.quip}
@@ -5592,7 +5538,7 @@ function Why({
       <View style={{ alignItems: "center", gap: space.s }}>
         {/* Every rep's rhythm, while the sets are going (data/form.ts). A hold
             is its own clock, so it has none. */}
-        {exercise.timed || compact ? null : <Tempo exercise={exercise} />}
+        {exercise.timed ? null : <Tempo exercise={exercise} />}
         <Text style={line}>
           <Text style={{ fontFamily: fonts.bold }}>Own it: </Text>
           {cue.charAt(0).toLowerCase() + cue.slice(1)}
@@ -5672,114 +5618,6 @@ function Why({
           </View>
         ))}
       </View>
-    </View>
-  );
-}
-
-/** The folded-in partner: its own weight, target and tappable circles. */
-function Partner({
-  id,
-  name,
-  cue,
-  weight,
-  sets,
-  target,
-  timed,
-  note,
-  onNote,
-  logged,
-  onTap,
-  onReset,
-  hold,
-  onRemove,
-}: {
-  id: string;
-  name: string;
-  cue?: string;
-  weight: string;
-  sets: number;
-  target: number;
-  timed?: boolean;
-  /** Your note on the partner, if you wrote one. */
-  note: string;
-  onNote: () => void;
-  logged: (number | null)[];
-  onTap: (index: number) => void;
-  onReset: (index: number) => void;
-  /** A timed partner's clock — see `HoldSets`. */
-  hold: {
-    clock: { set: number; startAt: number } | null;
-    onStart: (index: number) => void;
-    onStop: () => void;
-    onCancel: () => void;
-  };
-  /** Unpair it: goes back to its own place in the workout, keeping its sets. */
-  onRemove: () => void;
-}) {
-  const colors = useColors();
-  // Kept short — two rows over its circles — so a paired screen still fits
-  // above the bar without scrolling.
-  return (
-    <View
-      style={{
-        gap: space.s,
-        marginTop: space.m,
-        borderRadius: radii.button,
-        borderCurve: "continuous",
-        backgroundColor: colors.surface,
-        paddingHorizontal: space.l,
-        paddingTop: space.m,
-        paddingBottom: space.l,
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-        <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.italic, fontSize: font.body.fontSize }}>
-          Superset · {sets} sets of {target}
-          {timed ? " seconds" : ""}
-        </Text>
-        <GuideButton id={id} name={name} cue={cue} size={36} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Remove ${name} from this superset`}
-          onPress={onRemove}
-          hitSlop={4}
-          style={({ pressed }) => ({
-            width: 36,
-            height: 36,
-            marginRight: -space.s,
-            alignItems: "center",
-            justifyContent: "center",
-            opacity: pressed ? dimmed.pressedText : 1,
-          })}
-        >
-          <Icon name="close" size={16} color={colors.text} />
-        </Pressable>
-      </View>
-
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
-        <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
-          {name}
-        </Text>
-        <Text
-          style={{
-            color: colors.text,
-            fontFamily: fonts.semibold,
-            fontSize: font.heading.fontSize,
-            fontVariant: ["lining-nums", "tabular-nums"],
-          }}
-        >
-          {weight}
-        </Text>
-      </View>
-
-      {/* One line, and only when there is one: the pair still has to fit. */}
-      {note ? <NoteLine text={note} lines={1} size={15} onPress={onNote} /> : null}
-
-      {timed ? (
-        <HoldSets logged={logged} target={target} role="partner" hold={hold.clock} onStart={hold.onStart} onStop={hold.onStop} onCancel={hold.onCancel} onTap={onTap} onReset={onReset} />
-      ) : (
-        <Sets logged={logged} target={target} onTap={onTap} onReset={onReset} role="partner" />
-      )}
     </View>
   );
 }

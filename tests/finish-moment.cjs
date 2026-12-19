@@ -46,7 +46,7 @@ test("the moment after Finish counts minutes, sets and lifts going up", () => {
   const start = new Date(2026, 11, 2, 18, 0).getTime();
   const s = trained(start);
   const lifts = s.active.items.filter((it) => !it.kind || it.kind === "lift");
-  const sets = lifts.reduce((n, it) => n + it.logged.length + (it.supersetLogged?.length ?? 0), 0);
+  const sets = lifts.reduce((n, it) => n + it.logged.length, 0);
   const n = store.sessionNumbers(s, start + 52 * 60000);
   assert.equal(n.minutes, 52);
   assert.equal(n.sets, sets);

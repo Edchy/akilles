@@ -1,0 +1,74 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { test } = require("node:test");
+const ts = require("typescript");
+
+// The real store and data, without a native runtime.
+const modules = new Map();
+function load(name) {
+  if (name === "@react-native-async-storage/async-storage") return {};
+  if (!name.startsWith("@/")) return require(name);
+  const filename = path.resolve(__dirname, "../src", name.slice(2)) + ".ts";
+  if (modules.has(filename)) return modules.get(filename).exports;
+  const module = { exports: {} };
+  modules.set(filename, module);
+  const { outputText } = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  });
+  vm.runInNewContext(outputText, { module, exports: module.exports, require: load, process, console, Date }, { filename });
+  return module.exports;
+}
+
+const store = load("@/store/session");
+const exercises = load("@/data/exercises");
+const find = load("@/lib/find-exercise");
+const { REVIEWED_GUIDES } = load("@/data/reviewed-guides");
+
+test("a combo is one exercise with its moves in order, each with a sourced guide", () => {
+  for (const id of exercises.COMBO_IDS) {
+    const combo = exercises.byId(id);
+    assert.ok(combo?.combo, id);
+    assert.ok(combo.combo.moves.length >= 2);
+    assert.ok(REVIEWED_GUIDES[id]?.sources?.length, `${id} has a sourced guide`);
+    for (const move of combo.combo.moves) {
+      const guide = REVIEWED_GUIDES[move.id];
+      assert.ok(guide?.sources?.length, `${move.id} has a sourced guide`);
+      assert.ok(guide.steps.length <= 4, move.id);
+      assert.ok(guide.avoid, move.id);
+      // A move is not an exercise of its own: it is never offered alone.
+      assert.equal(exercises.byId(move.id), undefined);
+    }
+    assert.equal(exercises.comboNote(combo), `Combo: ${combo.combo.moves.length} moves, one set`);
+  }
+  assert.equal(exercises.comboNote(exercises.byId("bench")), undefined);
+});
+
+test("the shoulder triple starts in the library and is found by its moves' names", () => {
+  const s = store.resetToDefault();
+  assert.ok(s.hidden.includes("shoulder_triple"));
+  for (const typed of ["shoulder triple", "cable front raise", "cable reverse fly", "single arm cable lateral raise"]) {
+    assert.ok(find.searchExercises(exercises.EXERCISES, typed).some((e) => e.id === "shoulder_triple"), typed);
+  }
+  // The single move still comes first under its own name.
+  assert.equal(find.searchExercises(exercises.EXERCISES, "cable lateral raise")[0].id, "cable_lateral_raise");
+});
+
+test("in a workout a combo is one card: one weight, one circle a set, 10 of each move", () => {
+  let state = store.addExerciseToWorkout(store.resetToDefault(), "push", "shoulder_triple");
+  assert.ok(!state.hidden.includes("shoulder_triple"), "in use, it leaves the library");
+  state = store.buildWorkout(store.setNextWorkout(state, "push"));
+  const at = state.active.items.findIndex((it) => it.exerciseId === "shoulder_triple");
+  assert.ok(at >= 0);
+  state = store.goToCard(state, at);
+  const p = store.currentPrescription(state);
+  assert.equal(p.exercise.id, "shoulder_triple");
+  assert.equal(p.reps, 10);
+  assert.ok(p.weight > 0);
+  // One tap a set logs the whole set.
+  const sets = state.active.items[at].logged.length;
+  for (let i = 0; i < sets; i++) state = store.tapSet(state, i);
+  assert.deepEqual([...state.active.items[at].logged], Array(sets).fill(10));
+  assert.ok(store.allSetsLogged(state));
+});

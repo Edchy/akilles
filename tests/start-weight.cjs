@@ -273,7 +273,7 @@ test("from the card: a swap from now on changes the plan too, and Remove takes t
   assert.equal(gone.active.items.length, s.active.items.length - 1);
   assert.ok(!gone.active.items.some((i) => i.id === item.id));
   assert.ok(!gone.workouts.find((w) => w.id === workoutId).exercises.some((e) => e.id === item.id));
-  const begun = store.tapSet(s, 0, "main");
+  const begun = store.tapSet(s, 0);
   assert.equal(store.canRemoveHere(begun), false);
   assert.equal(store.removeForGood(begun), begun);
 });

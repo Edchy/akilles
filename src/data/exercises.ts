@@ -50,6 +50,18 @@ export type Group =
   | "core"
   | "explosive";
 
+/** One move of a combo — see `Exercise.combo`. */
+export type ComboMove = {
+  /** Its guide's id (`guideFor`): written for this combo, so its setup is the combo's. */
+  id: string;
+  /** What the move is called on its own: "Single-arm cable lateral raise". */
+  name: string;
+  /** The word for it on the card: "Side". */
+  short: string;
+  /** What changes for this move, in a line: the handle, the cable's height, which way to face. */
+  line: string;
+};
+
 export type Exercise = {
   id: string;
   name: string;
@@ -137,6 +149,14 @@ export type Exercise = {
   startWeight?: number;
   /** Shown once, on the first screen of the exercise. Keep it short. */
   cue?: string;
+  /**
+   * A combo: several moves done one after the other, without resting, as
+   * ONE set — a shoulder triple is side, front, rear. It is one exercise in
+   * every other way: one weight, one circle a set, one count logged (the
+   * lowest of its moves), one line of history. Its card lists the moves in
+   * order, and each opens how it is done (see `ComboSteps` in the workout).
+   */
+  combo?: { moves: ComboMove[] };
   /**
    * The reps this lift does its best work in, when that isn't the usual
    * 6–10: more for isolation work and swings, fewer for a heavy pull from the
@@ -457,6 +477,18 @@ export const EXERCISES: Exercise[] = [
     aliases: ["face pulls", "rope face pull"] },
   { id: "cable_lateral_raise", name: "Cable lateral raise", sides: true, patterns: ["shoulders"], increment: 2.5, cue: "One arm at a time, cable across the body.",
     aliases: ["cable side raise", "cable lat raise", "single arm cable lateral raise"] },
+  // A combo (see `Exercise.combo`): the three heads of the shoulder on one
+  // cable, back to back. Both arms do each move before the next, so the
+  // handle and the cable's height change once, before the last.
+  { id: "shoulder_triple", name: "Shoulder triple", sides: true, patterns: ["shoulders"], range: HIGH, autoSelect: false, increment: 2.5,
+    cue: "Three moves on one cable, back to back. Then rest.",
+    aliases: ["cable shoulder triple", "shoulder combo", "delt triple", "single arm cable lateral raise", "single arm cable front raise", "cable front raise",
+      "one arm cable reverse fly", "cable reverse fly", "side front rear", "3 way shoulder raise", "three way shoulder raise"],
+    combo: { moves: [
+      { id: "shoulder_triple_side", name: "Single-arm cable lateral raise", short: "Side", line: "D-handle, cable waist high. Lift out to the side." },
+      { id: "shoulder_triple_front", name: "Single-arm cable front raise", short: "Front", line: "Same handle and height. Back to the machine, lift forward." },
+      { id: "shoulder_triple_rear", name: "One-arm cable reverse fly", short: "Rear", line: "No handle, cable at shoulder height. Sweep out to the side." },
+    ] } },
   { id: "machine_lateral_raise", name: "Machine lateral raise", patterns: ["shoulders"], increment: 5,
     aliases: ["lateral raise machine", "side raise machine", "lateral delt machine"] },
   { id: "front_raise", name: "Front raise", patterns: ["shoulders"], increment: 2.5, perHand: true,
@@ -677,6 +709,13 @@ export const PISTOL_IDS = ["assisted_pistol", "rolling_pistol", "balance_pistol"
 
 /** Frozen batch: the back from the floor, new in save version 36. */
 export const FLOOR_BACK_IDS = ["superman"];
+
+/** What a list says under a combo's name, wherever it is offered. */
+export const comboNote = (exercise: Exercise | undefined): string | undefined =>
+  exercise?.combo ? `Combo: ${exercise.combo.moves.length} moves, one set` : undefined;
+
+/** Frozen batch: the first combo, new in save version 39. */
+export const COMBO_IDS = ["shoulder_triple"];
 
 /** Frozen batch: the steps to a pull-up, new in save version 21. */
 export const PULLUP_STEP_IDS = ["scap_pullup", "pullup_negative"];

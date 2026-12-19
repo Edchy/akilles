@@ -6,6 +6,7 @@ import { GearIcon, type Pictured } from "@/components/gear-icon";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { chainFor, ladderNote } from "@/data/chains";
+import { byId, comboNote } from "@/data/exercises";
 import { LevelsMark } from "@/components/levels-mark";
 import { useColors } from "@/components/field";
 import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, inkOver, lookNow, PICTURE_WHITE, radii, space, stroke, touch, type Palette } from "@/constants/theme";
@@ -434,7 +435,7 @@ export function ChoiceRow({
   const tone = picture ? { card: PICTURE_WHITE, ink: CLAY_LOOK.ink } : family ? CLAY_TONE[family] : { card: colors.surface, ink: colors.text };
   const inked = !!(family || picture);
   // A ladder's goal says it is a ladder, wherever it is offered.
-  const note = detail ?? (picture ? ladderNote(picture) : undefined);
+  const note = detail ?? (picture ? ladderNote(picture) ?? comboNote(byId(picture)) : undefined);
   const picked = !!current || !!selected;
   const blocked = !!taken && !current;
   const said = spoken ?? label;
@@ -480,8 +481,8 @@ export function ChoiceRow({
                 <LevelsMark count={ladder.steps.length} color={clay.ink} size={12} />
                 <Text ui variant="caption" style={{ color: clay.ink }}>{`${ladder.steps.length} levels`}</Text>
               </View>
-            ) : detail ? (
-              <Text ui variant="caption" style={{ color: clay.ink }}>{detail}</Text>
+            ) : note ? (
+              <Text ui variant="caption" style={{ color: clay.ink }}>{note}</Text>
             ) : null}
           </View>
           {current ? (

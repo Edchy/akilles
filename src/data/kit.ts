@@ -213,6 +213,7 @@ const NEEDS: Record<string, Gear[]> = {
   rear_delt_fly: ["dumbbells"],
   face_pull: ["cable"],
   cable_lateral_raise: ["cable"],
+  shoulder_triple: ["cable"],
   machine_lateral_raise: ["machine"],
   front_raise: ["dumbbells"],
   upright_row: ["barbell"],
