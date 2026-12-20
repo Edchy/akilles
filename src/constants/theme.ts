@@ -1,7 +1,13 @@
 import type { Family } from "@/data/families";
 
 /**
- * Fresh Clay (lab, 30 November 2026). Bright plasticine cards, lit from above
+ * Tempo (19 December 2026), from design/visual-studies/Klay-III: a cream
+ * page in one dark ink, every card's top a flat orange printed with track
+ * lines, its foot cream; names and numbers in a condensed extra bold, words
+ * in Archivo. Colour that says what something is — push, pull, legs, cardio —
+ * lives in the marks, not the cards.
+ *
+ * Until then: Fresh Clay (lab, 30 November 2026). Bright plasticine cards, lit from above
  * and sitting on a cool shadow, on a cool putty page, in one dark ink. Colour
  * lives only on the cards; the page, the bar and the buttons stay putty and
  * ink. Rubik throughout: 800 for names and numbers, 400 to 700 for the rest.
@@ -19,13 +25,19 @@ import type { Family } from "@/data/families";
  * has its own card in one of them (stretch a light slate from the same
  * family), so you see at once what is what.
  */
-const CORAL = "#FF7A59";
-/** Darker than the sketch's #4C6FFF so white words on it pass 4.5:1. */
-const COBALT = "#3D5BEB";
-const MARIGOLD = "#FFB547";
-const GRAPHITE = "#2B2D42";
+/** Tempo's orange: every card's top, the Start button, the tab you are on. */
+export const TEMPO_ORANGE = "#FF602C";
+const CORAL = TEMPO_ORANGE;
+const COBALT = "#7FB7F5";
+const MARIGOLD = "#E3C44B";
+/** Core: Clay's graphite, lightened so Tempo's ink reads on it. */
+const GRAPHITE = "#AAABB3";
+/** Cardio: Clay's mint. */
 const MINT = "#3CCB8A";
+/** Mobility: Clay's lilac. */
 const LILAC = "#B79CFF";
+/** Tempo's slate: a lift on the workout's track, whatever its day. */
+export const TEMPO_LIFT = "#2C3433";
 
 /** Each family's colour as a mark: the little shape for push, pull, legs and the rest. */
 export const HUE: Record<Family, string> = {
@@ -36,14 +48,14 @@ export const HUE: Record<Family, string> = {
   cardio: MINT,
   mobility: LILAC,
   goal: MARIGOLD,
-  // Graphite, not Pull's cobalt (until 18 December 2026): two Full body days read as two Pull days.
-  full: GRAPHITE,
+  // Slate: two Full body days must not read as two Pull days.
+  full: TEMPO_LIFT,
 };
 
 /** Light words, for a dark card. */
-const BONE_INK = "#F7F8FC";
-/** Dark words, for a light card. */
-const BLACK_INK = "#1C1D26";
+const BONE_INK = "#FFFDF5";
+/** Dark words, for a light card: Tempo's ink. */
+const BLACK_INK = "#171914";
 
 /**
  * Each family's card. `ink` is the words on it: navy on the light cards,
@@ -51,15 +63,21 @@ const BLACK_INK = "#1C1D26";
  * card, and salmon on a dark one, so it always stands out.
  */
 export const CLAY_TONE: Record<Family, { card: string; deep: string; ink: string }> = {
-  push: { card: CORAL, deep: "#E25A38", ink: BLACK_INK },
-  pull: { card: COBALT, deep: "#2741C4", ink: BONE_INK },
-  legs: { card: MARIGOLD, deep: "#E89A22", ink: BLACK_INK },
-  core: { card: GRAPHITE, deep: CORAL, ink: BONE_INK },
-  cardio: { card: MINT, deep: "#24AE70", ink: BLACK_INK },
-  mobility: { card: LILAC, deep: "#9C7BF2", ink: BLACK_INK },
-  goal: { card: MARIGOLD, deep: "#E89A22", ink: BLACK_INK },
-  full: { card: GRAPHITE, deep: CORAL, ink: BONE_INK },
+  // Tempo: a card's top is its own kind's colour — push orange, pull blue,
+  // legs yellow, core graphite, cardio mint, mobility lilac — in ink; a done
+  // set is filled with ink. A full-body day is orange.
+  push: { card: TEMPO_ORANGE, deep: BLACK_INK, ink: BLACK_INK },
+  pull: { card: COBALT, deep: BLACK_INK, ink: BLACK_INK },
+  legs: { card: MARIGOLD, deep: BLACK_INK, ink: BLACK_INK },
+  core: { card: GRAPHITE, deep: BLACK_INK, ink: BLACK_INK },
+  cardio: { card: MINT, deep: BLACK_INK, ink: BLACK_INK },
+  mobility: { card: LILAC, deep: BLACK_INK, ink: BLACK_INK },
+  goal: { card: TEMPO_ORANGE, deep: BLACK_INK, ink: BLACK_INK },
+  full: { card: TEMPO_ORANGE, deep: BLACK_INK, ink: BLACK_INK },
 };
+
+/** The colour of a card's top for this kind of card, or of a day's card on Today (see `CLAY_TONE`). */
+export const dayTop = (family: Family): string => CLAY_TONE[family].card;
 
 /** Navy or bone, whichever reads better on a colour. */
 function wordsOn(color: string): string {
@@ -80,21 +98,21 @@ export function contrast(a: string, b: string): number {
 const darkCard = (family: Family): boolean => CLAY_TONE[family].ink === BONE_INK;
 
 export const CLAY_LOOK = {
-  page: "#EEF0F4",
-  /** The near-white pressed into a card: a list, a number. */
-  well: "#F8F9FC",
-  ink: "#1C1D26",
+  page: "#F3F1E9",
+  /** The cream of a card's foot, a list, a number. */
+  well: "#FFFDF6",
+  ink: "#171914",
   // Ink (14 December 2026): everything flat on the page, drawn with a line
   // of ink round it, nothing floating or lit. The line is drawn inside the
   // edge, so it takes no room and nothing moves when it comes or goes.
   /** A card: a line of ink round it. */
-  puff: "inset 0 0 0 2.5px #1C1D26",
+  puff: "inset 0 0 0 1px rgba(22, 27, 19, 0.11)",
   /** A button, a row: the same line. */
-  bump: "inset 0 0 0 2.5px #1C1D26",
+  bump: "inset 0 0 0 1px rgba(22, 27, 19, 0.16)",
   /** Pressed: the line, and a shade of ink over it — never moved. */
-  dent: "inset 0 0 0 2.5px #1C1D26, inset 0 0 0 999px rgba(28, 29, 38, 0.14)",
+  dent: "inset 0 0 0 1px rgba(22, 27, 19, 0.16), inset 0 0 0 999px rgba(23, 25, 20, 0.12)",
   /** What lies over the screen for a moment — a menu, a tip: the same line. */
-  float: "inset 0 0 0 2.5px #1C1D26",
+  float: "0 10px 30px rgba(23, 25, 20, 0.18)",
 };
 
 /**
@@ -104,33 +122,33 @@ export const CLAY_LOOK = {
  * shade of a press.
  */
 export const inkOver = (on: boolean, pressed: boolean): string | undefined =>
-  [on && "inset 0 0 0 2px #1C1D26", pressed && "inset 0 0 0 999px rgba(28, 29, 38, 0.14)"].filter(Boolean).join(", ") || undefined;
+  [on && "inset 0 0 0 2px #171914", pressed && "inset 0 0 0 999px rgba(23, 25, 20, 0.12)"].filter(Boolean).join(", ") || undefined;
 
 /** The page and what sits on it, in sand and the warm ink. */
 export const colors = {
   /** Page background: sand. */
   bg: CLAY_LOOK.page,
   /** Raised panels and every secondary control. */
-  surface: "#E4E7EE",
+  surface: "#E7E5DA",
   /** A step above surface, for controls that sit on it. */
-  raised: "#DADEE7",
+  raised: "#DCD9CC",
   /** Hairlines and progress tracks. */
-  line: "#D3D7E0",
+  line: "#D5D2C6",
   /** A card that has to stand off the page: the workout card above the deck. */
   panel: CLAY_LOOK.well,
   panelEdge: CLAY_LOOK.ink,
   /** Primary text: the warm ink. */
   text: CLAY_LOOK.ink,
   /** Secondary text: targets, explanations, inactive tabs. Still 4.5:1 on sand. */
-  muted: "#545868",
+  muted: "#55564C",
   /** Hints. */
-  faint: "#545868",
+  faint: "#55564C",
   /** A placeholder — last time's number, shown as a starting point. */
-  dim: "#646878",
+  dim: "#6A6B60",
   /** The weight, a hit, the active thing. */
   rise: CLAY_LOOK.ink,
   /** A pressed row, a selected option. */
-  riseWash: "rgba(28, 29, 38, 0.06)",
+  riseWash: "rgba(23, 25, 20, 0.06)",
   /** Missed the target, or about to undo: information, not an error. */
   bend: CLAY_LOOK.ink,
   /** For what removes or deletes. Used sparingly. */
@@ -190,45 +208,64 @@ export const cardOf = (family: Family): { bg: string; ink: string } => ({ bg: CL
 /** Outlined geometry uses its family's ink, rather than a second colour. */
 export const MARK_EDGE = true;
 
-/** A workout card's palette: its family's clay, in the one warm ink; a done set pressed in, a shade deeper. */
+/**
+ * Tempo's card, measured from the study (design/visual-studies/Klay-III):
+ * the orange top printed with track lines (`top`, `print`), the cream foot
+ * the circles sit on (`foot`), a set not done yet a step darker (`blank`),
+ * the next set's dashed ring in red (`ring`), and the ink of everything.
+ */
+export const TEMPO = {
+  top: TEMPO_ORANGE,
+  print: "rgba(255, 226, 196, 0.55)",
+  foot: "#FFFDF6",
+  blank: "#EEEADE",
+  ring: "#CF3913",
+  ink: BLACK_INK,
+  onInk: BONE_INK,
+  /** The tab bar's tabs you are not on, on its ink. */
+  barQuiet: "#D9D9CF",
+  /** The tab you are on: a lozenge of orange, its words in ink. */
+  barOn: "#FF6939",
+  /** The pencil on a dark box: the orange lifted, to stand out on ink. */
+  pencil: "#FF7746",
+  /** The card's hairline edge. */
+  edge: "rgba(22, 27, 19, 0.11)",
+} as const;
+
+/** A workout card's palette: ink on the cream foot, a done set filled with ink. (The orange top is drawn behind: `TempoTop`.) */
 export function fieldColors(family: Family): Palette {
-  const { card, deep, ink } = CLAY_TONE[family];
-  const dark = darkCard(family);
-  // A step off the card, towards the light on a dark card and towards the
-  // ink on a light one.
-  const step = (n: number) => mix(card, dark ? "#FFFFFF" : ink, n);
+  void family;
+  const card = TEMPO.foot;
+  const ink = TEMPO.ink;
+  const step = (n: number) => mix(card, ink, n);
   return {
     bg: card,
-    surface: step(0.1),
-    raised: step(0.16),
-    line: mix(card, ink, 0.3),
-    panel: step(0.1),
+    surface: step(0.06),
+    raised: step(0.1),
+    line: mix(card, ink, 0.22),
+    panel: step(0.06),
     panelEdge: ink,
     text: ink,
-    // Close to the ink: secondary words on a card still read at 4.5:1 on
-    // every light family, on the card and on its panel.
-    muted: mix(ink, card, 0.12),
-    faint: mix(ink, card, 0.12),
-    dim: mix(ink, card, 0.32),
+    muted: colors.muted,
+    faint: colors.muted,
+    dim: mix(ink, card, 0.4),
     rise: ink,
-    riseWash: mix(card, ink, 0.1),
+    riseWash: mix(card, ink, 0.08),
     bend: ink,
-    danger: ink,
-    // Anything filled, and a done set: the card pressed deeper (salmon on a
-    // dark card), in whichever words read best on it.
-    cloud: deep,
-    ink: wordsOn(deep),
+    danger: colors.danger,
+    cloud: ink,
+    ink: TEMPO.onInk,
     white: colors.white,
     shade: colors.shade,
-    wash: deep,
-    blank: setBlank(family),
+    wash: ink,
+    blank: TEMPO.blank,
     ground: card,
   };
 }
 
 /** A not-yet-done set on a family's card: a lump a step lighter (or darker) than the card. */
-const setBlank = (family: Family): string =>
-  darkCard(family) ? mix(CLAY_TONE[family].card, "#FFFFFF", 0.14) : CLAY_LOOK.well;
+export const setBlank = (family: Family): string =>
+  darkCard(family) ? mix(CLAY_TONE[family].card, "#FFFFFF", 0.14) : TEMPO.blank;
 
 /** Mix two colours: `amount` of the way from one to the other. */
 export function mix(from: string, to: string, amount: number): string {
@@ -248,25 +285,25 @@ export function mix(from: string, to: string, amount: number): string {
  * ordinary `fontWeight`, so most text never names a face at all.
  */
 export const fonts = {
-  /** Names and headings. */
-  display: "Rubik_800ExtraBold",
-  /** Numbers: the weight, the circles, scores. */
-  displayBold: "Rubik_800ExtraBold",
+  /** Names and headings: Barlow Condensed's extra bold, set in capitals by the screens that want it. */
+  display: "BarlowCondensed_800ExtraBold",
+  /** Numbers: the weight, a target, a clock. */
+  displayBold: "BarlowCondensed_800ExtraBold",
   /** Klay talking. */
-  voice: "Rubik_500Medium",
-  regular: "Rubik_400Regular",
-  medium: "Rubik_500Medium",
-  semibold: "Rubik_700Bold",
-  bold: "Rubik_800ExtraBold",
-  italic: "Rubik_400Regular",
-  mediumItalic: "Rubik_500Medium",
-  semiboldItalic: "Rubik_700Bold",
+  voice: "Archivo_500Medium",
+  regular: "Archivo_500Medium",
+  medium: "Archivo_600SemiBold",
+  semibold: "Archivo_700Bold",
+  bold: "Archivo_800ExtraBold",
+  italic: "Archivo_500Medium",
+  mediumItalic: "Archivo_600SemiBold",
+  semiboldItalic: "Archivo_700Bold",
   /** The interface — tabs, buttons, chips, small labels. Reached with `<Text ui>`. */
-  ui: "Rubik_500Medium",
-  uiItalic: "Rubik_500Medium",
-  uiMedium: "Rubik_500Medium",
-  uiSemibold: "Rubik_600SemiBold",
-  uiBold: "Rubik_700Bold",
+  ui: "Archivo_600SemiBold",
+  uiItalic: "Archivo_600SemiBold",
+  uiMedium: "Archivo_600SemiBold",
+  uiSemibold: "Archivo_700Bold",
+  uiBold: "Archivo_800ExtraBold",
 };
 
 /**
@@ -284,20 +321,22 @@ export const radii = {
   /** A thin bar or track: a progress line, a slider's groove. */
   hair: 2,
   /** A small thing inside a card: a tag, a key, a little well. */
-  small: 12,
+  small: 6,
   /** A row in a list, a field you type in, a box on a card. */
-  row: 16,
+  row: 8,
   /** Buttons, chips and the bar. */
-  button: 20,
+  button: 9,
   /**
    * Every big shape shares one corner, so the cards, the big buttons and the
-   * bar read as one family: cards and the big rows of a list,
+   * bar read as one family (Tempo's 9): cards and the big rows of a list,
    */
-  card: 28,
+  card: 9,
   /** a card that fills the screen — the workout's card, Today's card — */
-  hero: 28,
-  /** and the big buttons you move on with: Start, Next, Done. The bar wears it too. */
-  action: 28,
+  hero: 9,
+  /** and the big buttons you move on with: Start, Next, Done. The bar is 12. */
+  action: 9,
+  /** Tempo's tab bar: a little rounder than a card. */
+  bar: 12,
   /** Round ends, whatever the height. */
   pill: 999,
 } as const;
@@ -361,6 +400,18 @@ export const font = {
   hero: { fontSize: 52, lineHeight: 58 },
   /** The one number a screen is about: what you have lifted in all, a cardio target. */
   numeral: { fontSize: 72, lineHeight: 78 },
+  /** Tempo: the small capitals over a card's name — Barbell, Cardio. */
+  kicker: { fontSize: 14, lineHeight: 19 },
+  /** Tempo: a cardio card's target, the biggest figures in the app. */
+  figure: { fontSize: 124, lineHeight: 120 },
+  /** Tempo: a card's name, in condensed capitals. */
+  name: { fontSize: 45, lineHeight: 43 },
+  /** Tempo: a day's name on Today's card. */
+  dayCard: { fontSize: 56, lineHeight: 56 },
+  /** Tempo: the words on a big button — Start, Continue — in condensed capitals. */
+  action: { fontSize: 28, lineHeight: 32 },
+  /** Tempo: the day's name over the workout's track. */
+  day: { fontSize: 26, lineHeight: 30 },
 } as const;
 export type FontRole = keyof typeof font;
 
@@ -394,7 +445,8 @@ export const dimmed = {
 } as const;
 
 /** Line widths: a hairline, an outline (the remove button, a picked chip), and the ink line the workout card is drawn in. */
-export const stroke = { hair: 1, outline: 2, ink: 2.5 } as const;
+/** Tempo draws in hairlines: `ink`, Clay's heavy outline, is now a fine line of ink. */
+export const stroke = { hair: 1, outline: 2, ink: 1.5 } as const;
 
 /**
  * The bottom bar: a floating white capsule, the same shape whether it

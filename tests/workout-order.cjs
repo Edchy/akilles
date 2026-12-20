@@ -89,6 +89,7 @@ test("Today has no Skip: picking another workout only looks, and Start begins th
     if (name === "@/components/gear-icon") return { GearIcon: "GearIcon", symbolOf: () => "bodyweight" };
     if (name === "@/components/card-clay") return { ClaySheen: "ClaySheen" };
     if (name === "@/components/edge-fade") return { EdgeFade: "EdgeFade", FADE: 64 };
+    if (name === "@/components/tempo-top") return { TempoTop: "TempoTop" };
     if (name === "@/components/place") return { PlaceLine: "PlaceLine" };
     return load(name);
   };

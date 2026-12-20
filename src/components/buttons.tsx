@@ -9,7 +9,7 @@ import { chainFor, ladderNote } from "@/data/chains";
 import { byId, comboNote } from "@/data/exercises";
 import { LevelsMark } from "@/components/levels-mark";
 import { useColors } from "@/components/field";
-import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, inkOver, lookNow, PICTURE_WHITE, radii, space, stroke, touch, type Palette } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, fonts, inkOver, lookNow, PICTURE_WHITE, radii, space, stroke, touch, type Palette } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { selectedButton } from "@/lib/a11y";
 import { Illustration } from "@/components/illustration";
@@ -124,7 +124,8 @@ export function Button({
         backgroundColor: bg,
         ...(raised && lookNow() !== "calm"
           ? // Ink: its own border is the line; a press shades it.
-            { borderWidth: stroke.ink, borderColor: CLAY_LOOK.ink, boxShadow: inkOver(false, pressed) }
+            // Tempo: a button filled with colour is flat, no line round it.
+            { borderWidth: stroke.ink, borderColor: kind === "primary" && fill ? fill : CLAY_LOOK.ink, boxShadow: inkOver(false, pressed) }
           : {
               borderWidth: stroke.outline,
               borderColor: kind === "primary" && fill ? fill : look.border,
@@ -134,7 +135,8 @@ export function Button({
       })}
     >
       {icon ? <Icon name={icon} size={18} color={text} /> : null}
-      <Text ui numberOfLines={1} style={{ flexShrink: 1, color: text, fontSize: (large ? font.lead : font.body).fontSize, fontWeight: "700" }}>
+      {/* Tempo: a big button's words in the condensed capitals; the rest in the interface's bold. */}
+      <Text ui numberOfLines={1} style={large ? { flexShrink: 1, color: text, fontFamily: fonts.display, ...font.action, textTransform: "uppercase" } : { flexShrink: 1, color: text, fontSize: font.body.fontSize, fontWeight: "700" }}>
         {label}
       </Text>
       {trailingIcon ? <Icon name={trailingIcon} size={large ? 20 : 18} color={text} /> : null}

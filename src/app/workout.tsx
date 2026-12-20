@@ -77,7 +77,10 @@ import { GestureHint } from "@/components/hint";
 import { Tour, setTourDue, useTourDue, useTourTarget, type TourStep } from "@/components/tour";
 import { ClayStretch, hasClay, inHalves } from "@/components/clay";
 import { Sheet } from "@/components/sheet";
-import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke } from "@/constants/theme";
+import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, dayTop } from "@/constants/theme";
+import { TempoTop } from "@/components/tempo-top";
+import { MoonRun } from "@/components/moon-run";
+import { GearArt, gearModel } from "@/components/gear-art";
 import { GearIcon, gearOf, symbolOf, toolOf, type Pictured } from "@/components/gear-icon";
 import { fullName, moveName } from "@/lib/exercise-name";
 import { ClayGround } from "@/components/clay-ground";
@@ -373,6 +376,10 @@ function StepsSheet({ visible, chain, at, onClose, onStep }: {
 const FORM_LINE_AFTER_MS = 1000;
 const UNIT_BELOW = true;
 const UNIT_ROOM = 40;
+/** A − or + step's touch area. */
+const STEP_TOUCH = 48;
+/** The study's card width, which the gear's place on a card is measured against (see `GearArt`). */
+const STUDY_CARD = 373;
 
 /**
  * The room under the circles on a lift that asks how it felt: the question,
@@ -436,10 +443,11 @@ const TRAY = {
   chrome: 320,
   tray: FEEL_ROOM,
   sizes: [
-    { number: 80, circle: 104, gap: space.l },
-    { number: 72, circle: 86, gap: space.m },
-    { number: 60, circle: 72, gap: space.s },
-    { number: 52, circle: 64, gap: space.s },
+    // Tempo's condensed figures are drawn bigger for the same width.
+    { number: 98, circle: 96, gap: space.l },
+    { number: 86, circle: 86, gap: space.m },
+    { number: 72, circle: 72, gap: space.s },
+    { number: 60, circle: 64, gap: space.s },
   ],
 } as const;
 
@@ -1217,73 +1225,43 @@ function CardDot({ mark, color, size = 14, current = false }: { mark: CardMark; 
 
 
 /**
- * Every card of the workout as a mark along the full width of the workout
- * card, threaded on a line like stops on a route: filled in its colour when
- * done, an outline while to do. The one you are on is unmistakable: larger,
- * inside a navy ring, and the line is drawn in navy up to it — the way you
- * have come. Spread evenly, however many there are.
+ * Every card of the workout as a stripe across the workout card, slanted like
+ * a lane mark, in the colour of what it is: solid once done, faint while to
+ * do. The one you are on is unmistakable: longer, taller and ringed in ink;
+ * for a routine it fills from the left as you go through it.
  */
-const TRACK = { mark: 18, here: 24, ring: 36 } as const;
+/** The track's stripes: their height, the one you are on, the row; how wide that one is, how faint the rest, its ring. */
+const TRACK = { mark: 9, here: 13, ring: 24, wide: 1.6, faint: 0.42, edge: 1.4 } as const;
 
-/**
- * The "you are here" ring on the track, for a routine: a pale ring, and the
- * navy one drawn round it from the top, clockwise, as far as you have got.
- */
-function ProgressRing({ size, fill }: { size: number; fill: number }) {
-  const stroke = 3;
-  const r = (size - stroke) / 2;
-  const around = 2 * Math.PI * r;
-  return (
-    <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, backgroundColor: colors.panel }]}>
-      <Svg width={size} height={size} style={{ transform: [{ rotate: "-90deg" }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.line} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={colors.text}
-          strokeWidth={stroke}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${around} ${around}`}
-          strokeDashoffset={around * (1 - Math.min(1, Math.max(0, fill)))}
-        />
-      </Svg>
+/** One stripe on the track (see `DeckTrack`). */
+function TrackStripe({ color, done, current, progress }: { color: string; done: boolean; current: boolean; progress: number | null }) {
+  const filling = current && progress !== null;
+  const stripe = (
+    <View
+      style={{
+        height: current ? TRACK.here : TRACK.mark,
+        borderRadius: radii.hair,
+        overflow: "hidden",
+        backgroundColor: color,
+        opacity: done || current ? 1 : TRACK.faint,
+      }}
+    >
+      {filling ? (
+        <>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.panel, opacity: 1 - TRACK.faint }]} />
+          <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%`, backgroundColor: color }} />
+        </>
+      ) : null}
     </View>
   );
-}
-
-/**
- * One mark on the track. Filled in its clay when its card is done — and the
- * moment it fills, it lands: a swell and a spring back, up where your eye
- * goes next. Every lift finished gets it, a short one as much as a record.
- */
-function TrackDot({ size, color, done }: { size: number; color: string; done: boolean }) {
-  const still = useReduceMotion();
-  const swell = useSharedValue(1);
-  const was = useRef(done);
-  useEffect(() => {
-    if (done && !was.current && !still) {
-      swell.value = withSequence(withTiming(1.5, { duration: duration.press }), withSpring(1, spring.bouncy));
-    }
-    was.current = done;
-  }, [done, still, swell]);
-  const landing = useAnimatedStyle(() => ({ transform: [{ scale: swell.value }] }));
   return (
-    <Reanimated.View
-      style={[
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          borderWidth: 2.5,
-          borderColor: color,
-          // Not done, it still hides the thread behind it.
-          backgroundColor: done ? color : colors.panel,
-        },
-        landing,
-      ]}
-    />
+    <View style={{ flex: current ? TRACK.wide : 1, transform: [{ skewX: "-20deg" }] }}>
+      {current ? (
+        <View style={{ padding: radii.hair, borderWidth: TRACK.edge, borderColor: colors.text, borderRadius: radii.hair }}>{stripe}</View>
+      ) : (
+        stripe
+      )}
+    </View>
   );
 }
 
@@ -1299,86 +1277,35 @@ function DeckTrack() {
   const visible = active.items.slice(start, start + 10);
   const count = visible.length;
   const here = active.cursor - start;
-  const { mark, ring } = TRACK;
   return (
     <View
       ref={tourRef}
       collapsable={false}
       aria-hidden
-      // The first and last marks sit on the same edges as the name above
-      // them and the arrow at its end: a cell is as wide as the ring, so the
-      // row is pulled out by what a plain mark has spare in it.
-      style={{ height: ring, marginTop: space.xs, marginHorizontal: -(ring - mark) / 2 }}
+      // Tempo: one slanted stripe a card, in the colour of what it is. Done,
+      // a stripe is solid; to come, faint; the one you are on is longer,
+      // taller and ringed in ink — and for a routine fills as you go.
+      style={{ height: TRACK.ring, marginTop: space.xs, flexDirection: "row", alignItems: "center", gap: space.s }}
     >
-      <View style={{ position: "absolute", top: 0, bottom: 0, left: ring / 2, right: ring / 2 }}>
-      {/* The thread, from the first mark's centre to the last's. */}
-      <View
-        style={{
-          position: "absolute",
-          top: ring / 2 - 1.5,
-          left: 0,
-          right: 0,
-          height: 3,
-          borderRadius: radii.pill,
-          backgroundColor: colors.line,
-        }}
-      />
-      {/* The way you have come: navy from the first mark to this one. */}
-      {here > 0 ? (
-        <View
-          style={{
-            position: "absolute",
-            top: ring / 2 - 1.5,
-            left: 0,
-            width: `${(100 * here) / Math.max(1, count - 1)}%`,
-            height: 3,
-            borderRadius: radii.pill,
-            backgroundColor: colors.text,
-          }}
-        />
-      ) : null}
-      </View>
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        {visible.map((it, offset) => {
-          const i = start + offset;
-          const done = cardMark(state, i) === "done";
-          const current = i === active.cursor;
-          const color = FAMILY[itemFamily(it)].mark;
-          const d = current ? TRACK.here : mark;
-          const dot = <TrackDot size={d} color={color} done={done} />;
-          return (
-            <View key={i} style={{ width: ring, alignItems: "center", height: ring, justifyContent: "center" }}>
-              {current && progress !== null ? (
-                // A routine: the ring round it fills as you go through it.
-                <View style={{ width: ring, height: ring, alignItems: "center", justifyContent: "center" }}>
-                  <ProgressRing size={ring} fill={progress} />
-                  {dot}
-                </View>
-              ) : current ? (
-                // You are here: a navy ring around the mark, a gap between.
-                <View
-                  style={{
-                    width: ring,
-                    height: ring,
-                    borderRadius: ring / 2,
-                    borderWidth: 3,
-                    borderColor: colors.text,
-                    backgroundColor: colors.panel,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {dot}
-                </View>
-              ) : (
-                dot
-              )}
-            </View>
-          );
-        })}
-      </View>
+      {visible.map((it, offset) => {
+        const i = start + offset;
+        return (
+          <TrackStripe
+            key={i}
+            color={trackColor(itemFamily(it))}
+            done={cardMark(state, i) === "done"}
+            current={i === active.cursor}
+            progress={i === active.cursor ? progress : null}
+          />
+        );
+      })}
     </View>
   );
+}
+
+/** A card's colour on the track: its own kind's, the colour of its top. */
+function trackColor(family: Family): string {
+  return dayTop(family);
 }
 
 /**
@@ -1503,7 +1430,7 @@ function WorkoutCard({
         style={({ pressed }) => ({ gap: space.xs, paddingTop: space.l, paddingBottom: space.l, paddingHorizontal: space.l, opacity: pressed ? dimmed.pressed : 1 })}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 30 }}>
-          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
+          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.display, ...font.day, textTransform: "uppercase" }}>
             {dayName(currentWorkout(state).name)}
           </Text>
           {/* The rest between sets, counted here rather than on the card
@@ -1651,7 +1578,7 @@ function StepBody() {
   const { state, setState } = useSession();
   const barSpace = useBarSpace();
   // The tray card's sizes come from the phone, never from measuring the card.
-  const { height: screenHeight } = useWindowDimensions();
+  const { height: screenHeight, width: screenWidth } = useWindowDimensions();
   const trayTip = useContext(TrayTip);
   const onTop = useCardActive();
   const [swapping, setSwapping] = useState(false);
@@ -1730,6 +1657,7 @@ function StepBody() {
   // What sits under the name — a word in italics, your note — measured, so
   // the gap above the weight gives way to it rather than the circles moving.
   const [underName, setUnderName] = useState<number | null>(null);
+  const [titleBottom, setTitleBottom] = useState<number | null>(null);
 
   const active = state.active;
   const done = !active || isComplete(state);
@@ -1890,12 +1818,12 @@ function StepBody() {
   // The weight: changed with − and +, or typed; shown alone when derived; a
   // line when there is none. The same in both layouts.
   const weightView = (size: number) => (p.exercise.unloaded ? (
-            <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.regular, fontSize: font.heading.fontSize }}>
+            <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: font.heading.fontSize }}>
               No weight — just the reps
             </Text>
           ) : item.derive ? (
             // Taken from the heavy day's weight, so there is nothing to edit.
-            <View style={{ alignItems: "center" }}>
+            <View style={{ alignItems: "flex-start" }}>
               <Weight weight={p.weight} unit={unitFor(p.exercise, p.weight)} size={size} />
             </View>
           ) : (
@@ -1918,6 +1846,9 @@ function StepBody() {
   const trayBody = screenHeight - TRAY.chrome - under;
   const traySize =
     TRAY.sizes.find((z) => z.number + UNIT_ROOM + z.circle + 2 * z.gap + space.m <= trayBody - TRAY.tray) ?? TRAY.sizes[TRAY.sizes.length - 1];
+  // Where the orange ends: under the name, past what sits under it, the
+  // weight and its unit, and half the gap down to the circles.
+  const orangeEnd = (titleBottom ?? 0) + (underName ?? 0) + space.m + traySize.number + UNIT_ROOM + Math.round(traySize.gap / 2);
   const holding = !!state.active?.hold;
   const begun = item.logged.some((r) => r !== null);
   const next = item.logged.findIndex((r) => r === null);
@@ -1940,13 +1871,37 @@ function StepBody() {
       }}
       style={{ flex: 1, backgroundColor: colors.ground }}
     >
+      {/* Tempo: the top of the card is orange, printed with track lines, down
+          to just under the weight; the gear stands in it on the right. */}
+      {titleBottom !== null ? (
+        <>
+          {/* The coloured top and the gear together, in one layer, so the gear
+              multiplies into the colour; clipped to the top, it bleeds off the
+              right edge, never into the cream. */}
+          <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: orangeEnd, overflow: "hidden" }}>
+            <TempoTop height={orangeEnd} color={dayTop(family)} />
+            {item.placing && step ? null : (
+              <GearArt
+                id={`gear${item.slot}`}
+                model={gearModel(p.exercise, p.weight)}
+                weight={p.exercise.unloaded || p.exercise.holds ? 0 : p.weight}
+                scale={Math.min(screenWidth - 2 * DECK.side, COLUMN) / STUDY_CARD}
+                room={orangeEnd}
+              />
+            )}
+          </View>
+        </>
+      ) : null}
       <Header />
 
       {/* The title row stays out of `Fit`: the name, the gear and the ⋯ are
           the same size, at the same edges, on every card. Only what is under
           them shrinks to fit. */}
       {item.placing && step ? null : (
-        <View style={{ paddingHorizontal: space.l, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>
+        <View
+          onLayout={(e) => setTitleBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+          style={{ paddingHorizontal: space.l, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}
+        >
           <LiftTitle family={family} name={p.exercise.name} gear={gearOf(p.exercise) ?? "bodyweight"} onMore={openMenu} style={{ marginTop: TITLE_TOP }} />
         </View>
       )}
@@ -2352,7 +2307,7 @@ function Header() {
     <View style={{ paddingTop: insets.top + space.s, paddingHorizontal: space.l }}>
       <Column>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, height: 32 }}>
-          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
+          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.display, ...font.day, textTransform: "uppercase" }}>
             {dayName(currentWorkout(state).name)}
             {"  "}
             <Text style={{ fontFamily: fonts.italic }}>
@@ -2395,8 +2350,17 @@ function Header() {
  */
 const moreButton: { measure: ((at: (x: number, y: number) => void) => void) | null } = { measure: null };
 
-/** A name on a card: the screen-name size, so a lift is named like a screen. */
-const TITLE_SIZE = font.title.fontSize;
+/** A name on a card: Tempo's condensed capitals. */
+const TITLE_SIZE = font.name.fontSize;
+
+/** What sits over a card's name in small capitals: the kind of thing it is. */
+function kindOf(family: Family, gear: Pictured | null): string {
+  if (family === "cardio" || gear === "cardio") return "Cardio";
+  if (family === "mobility" || gear === "stretch") return "Mobility";
+  // One machines category (19 Dec 2026): a cable lift is a machine, as its weight stack shows.
+  const KIND: Partial<Record<Pictured, string>> = { barbell: "Barbell", dumbbells: "Dumbbells", kettlebell: "Kettlebell", cable: "Machine", machine: "Machine" };
+  return (gear && KIND[gear]) || "Bodyweight";
+}
 /** The gear's icon at the start of a card's title row. */
 const GEAR_ICON = 24;
 /** The gear's ring: the ⋯'s size, both drawn in the same ink line. */
@@ -2455,49 +2419,24 @@ function LiftTitle({
     };
   }, [onCard, onTop, onMore, place]);
   if (onCard) {
-    // One row, on one centre line: the gear, the name, the ⋯. The gear's
-    // place is kept even when there is none, so the name stays centred.
+    // Tempo: the kind of thing it is in small capitals, level with the ⋯ in
+    // the corner; under them the name, in condensed capitals, from the left.
     // The name is always whole: a long one comes down in size, then takes
     // two lines, and the card's height never changes.
     return (
       <View style={style}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-          {/* The gear in the ⋯'s place, so the name stays centred, but quieter
-              than it: a label, not a button. A ring reads larger than a filled
-              circle the same size, so this one is drawn smaller, in a hairline,
-              and the ⋯ is the louder of the two. */}
-          <View style={{ width: MORE_BUTTON, height: MORE_BUTTON, alignItems: "center", justifyContent: "center" }}>
-            {gear ? (
-              <View
-                style={{
-                  width: GEAR_RING,
-                  height: GEAR_RING,
-                  borderRadius: GEAR_RING / 2,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderWidth: stroke.ink,
-                  borderColor: colors.text,
-                }}
-              >
-                <GearIcon gear={gear} size={GEAR_ICON} color={colors.text} />
-              </View>
-            ) : null}
-          </View>
-          {/* Centred on its line, which lines it up with the gear and the ⋯. */}
-          <View
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={fullName(name)}
-            style={{ flex: 1 }}
-          >
-            <WholeText
-              least={0.75}
-              style={{ textAlign: "center", color: colors.text, fontFamily: fonts.display, fontSize: size, lineHeight: Math.round(size * 1.2) }}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, minHeight: MORE_BUTTON }}>
+          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.s }}>
+            {family === "cardio" ? <Icon name="heart" size={18} color={colors.text} /> : null}
+            <Text
+              ui
+              numberOfLines={1}
+              style={{ flex: 1, color: colors.text, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}
             >
-              {gear && gear !== "stretch" && gear !== "cardio" ? moveName(name) : fullName(name)}
-            </WholeText>
+              {kindOf(family, gear)}
+            </Text>
           </View>
-          {/* A little bump of cream clay, the one way into the menu; pressed, it gives in. */}
+          {/* The one way into the menu: a disc of ink, its dots in cream. */}
           {onMore ? <Pressable
             ref={(view) => { more.current = view; moreTour.current = view; }}
             accessibilityRole="button"
@@ -2511,14 +2450,20 @@ function LiftTitle({
               borderRadius: MORE_BUTTON / 2,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: pressed ? colors.raised : CLAY_LOOK.well,
-              borderWidth: stroke.ink,
-              borderColor: CLAY_LOOK.ink,
+              backgroundColor: TEMPO.ink,
+              opacity: pressed ? dimmed.pressed : 1,
             })}
           >
-            {/* A near-white button in an ink line: its dots in the dark ink, whatever the card. */}
-            <Icon name="more" size={26} color={CLAY_LOOK.ink} />
+            <Icon name="more" size={26} color={TEMPO.onInk} />
           </Pressable> : <View style={{ width: MORE_BUTTON, height: MORE_BUTTON }} />}
+        </View>
+        <View accessible accessibilityRole="header" accessibilityLabel={fullName(name)}>
+          <WholeText
+            least={0.75}
+            style={{ color: colors.text, fontFamily: fonts.display, fontSize: size, lineHeight: Math.round(size * 0.96), textTransform: "uppercase", letterSpacing: 0.09 }}
+          >
+            {gear && gear !== "stretch" && gear !== "cardio" ? moveName(name) : fullName(name)}
+          </WholeText>
         </View>
         {children}
       </View>
@@ -2714,7 +2659,7 @@ function ToolsMenu({
           paddingVertical: space.s,
           borderRadius: radii.button,
           borderCurve: "continuous",
-          backgroundColor: colors.bg,
+          backgroundColor: TEMPO.foot,
           boxShadow: CLAY_LOOK.float,
           opacity: shown,
           transformOrigin: "top right",
@@ -2744,7 +2689,7 @@ function ToolsMenu({
               })}
             >
               <Icon name={tool.icon} size={20} color={colors.text} />
-              <Text style={{ color: colors.text, fontFamily: fonts.ui, fontSize: font.body.fontSize }}>
+              <Text ui style={{ color: colors.text, fontFamily: fonts.semibold, ...font.kicker, fontSize: font.small.fontSize, letterSpacing: 0.6, textTransform: "uppercase" }}>
                 {tool.label}
               </Text>
             </Pressable>
@@ -2818,17 +2763,17 @@ function Weight({
     // Spelled out, now it has a line of its own: "kg per hand", "seconds".
     const said = unit === "s hold" ? "seconds" : unit.replace("/ hand", "per hand");
     return (
-      <View style={{ alignItems: "center" }}>
+      <View style={{ alignItems: "flex-start" }}>
         <Underline size={fit} line={line} caret={caret}>
           <Rolling weight={weight} typing={!!caret} size={fit}>
             <Text
               style={{
                 color: colors.text,
                 opacity: faint ? 0.4 : 1,
-                fontFamily: fonts.semibold,
+                fontFamily: fonts.displayBold,
                 fontSize: fit,
                 lineHeight: fit,
-                letterSpacing: -fit * 0.02,
+                letterSpacing: -fit * 0.012,
                 fontVariant: ["lining-nums", "tabular-nums"],
               }}
             >
@@ -2836,7 +2781,7 @@ function Weight({
             </Text>
           </Rolling>
         </Underline>
-        <Text ui style={{ marginTop: Math.round(fit * 0.14), color: colors.text, opacity: 0.8, ...font.small }}>
+        <Text ui style={{ marginTop: Math.round(fit * 0.1), color: colors.text, fontFamily: fonts.semibold, ...font.small }}>
           {said}
         </Text>
       </View>
@@ -2957,6 +2902,11 @@ function Conditioning({ item }: { item: Item }) {
   const [noting, setNoting] = useState(false);
   const [guiding, setGuiding] = useState(false);
   const [menu, setMenu] = useState<Anchor | null>(null);
+  // Where the orange top ends: under the target, or under the name while the
+  // target is folded away for typing.
+  const [titleBottom, setTitleBottom] = useState(0);
+  const [targetBottom, setTargetBottom] = useState<number | null>(null);
+  const reduceMotion = useReduceMotion();
   const root = useRef<View>(null);
   const cardio = currentCardio(state);
   const pool = conditioningPool(state, item);
@@ -2980,12 +2930,25 @@ function Conditioning({ item }: { item: Item }) {
 
   return (
     <View ref={root} style={{ flex: 1, backgroundColor: colors.ground }}>
+      {titleBottom > 0 ? (
+        <>
+          <TempoTop height={(clockOnly ? null : targetBottom) ?? titleBottom + space.l} color={dayTop("cardio")} />
+          {/* The run, on the moon, in the orange to the right of the target. */}
+          {!clockOnly && targetBottom !== null ? (
+            <View pointerEvents="none" aria-hidden style={{ position: "absolute", top: titleBottom - space.xl, height: targetBottom - titleBottom + space.xl, right: 0, width: "64%" }}>
+              <MoonRun playing={onTop && !reduceMotion} />
+            </View>
+          ) : null}
+        </>
+      ) : null}
       <Header />
       <View style={{ flex: 1, paddingHorizontal: space.l, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>
         {/* Out of the scrolling area, so it sits where every card's title does. */}
+        <View onLayout={(e) => setTitleBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
         <LiftTitle family="cardio" name={cardio.name} gear="cardio" onMore={openMenu} style={{ marginTop: TITLE_TOP }}>
           {note ? <View style={{ paddingTop: space.s }}><NoteLine text={note} lines={1} center onPress={() => setNoting(true)} /></View> : null}
         </LiftTitle>
+        </View>
         <CardioKeyboardArea fade={colors.ground}>
 
           {clockOnly ? (
@@ -3006,16 +2969,17 @@ function Conditioning({ item }: { item: Item }) {
               {/* What to do, as one thing to read: the amount set large in ink,
                   its unit under it, like the weight's on a lift, and how hard,
                   in a line. No shape: no other card has one here. */}
-              <CardioTarget>
-              <View ref={targetTour} accessible accessibilityLabel={`Target: ${target}. ${effort}`} style={{ alignItems: "center", gap: space.s, paddingHorizontal: space.s }}>
-                <View style={{ alignItems: "center" }}>
-                  <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.numeral, fontVariant: ["lining-nums"] }}>
+              <CardioTarget onBottom={(y) => setTargetBottom(y)} within={root}>
+              {/* Tempo: the amount huge on the orange, from the left, its unit
+                  beside it in the same capitals; how hard, under the orange. */}
+              <View ref={targetTour} accessible accessibilityLabel={`Target: ${target}. ${effort}`} style={{ gap: space.l + space.l }}>
+                <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.s, paddingTop: space.s }}>
+                  <Text style={{ color: colors.text, fontFamily: fonts.displayBold, ...font.figure, fontVariant: ["lining-nums"] }}>
                     {amount.value}
                   </Text>
-                  {/* Snug under its figures, so the two read as one. */}
-                  <Text style={{ marginTop: -space.s, color: colors.muted, fontFamily: fonts.bold, ...font.lead }}>{amount.unit}</Text>
+                  <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.name, textTransform: "uppercase" }}>{amount.unit}</Text>
                 </View>
-                <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.italic, ...font.body }}>{effort}</Text>
+                <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.body }}>{effort}</Text>
               </View>
               </CardioTarget>
 
@@ -3057,10 +3021,31 @@ function Conditioning({ item }: { item: Item }) {
   );
 }
 
-/** The cardio target, folded away while the result is being written in: see `useCardioEditing`. */
-function CardioTarget({ children }: PropsWithChildren) {
-  return useCardioEditing() ? null : <>{children}</>;
+/**
+ * The cardio target, folded away while the result is being written in: see
+ * `useCardioEditing`. Says where the orange top under it should end — just
+ * under its figures — or null once it is folded away.
+ */
+function CardioTarget({ children, onBottom, within }: PropsWithChildren<{ onBottom: (y: number | null) => void; within: RefObject<View | null> }>) {
+  const editing = useCardioEditing();
+  const figures = useRef<View>(null);
+  useEffect(() => {
+    if (editing) onBottom(null);
+  }, [editing, onBottom]);
+  if (editing) return null;
+  const measure = () =>
+    figures.current?.measureInWindow((_x, y, _w, h) => within.current?.measureInWindow((_rx, ry) => onBottom(y - ry + h + space.l)));
+  return (
+    <View>
+      {/* The figures alone, measured: the orange ends under them. */}
+      <View ref={figures} onLayout={measure} pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: FIGURE_ROW }} />
+      {children}
+    </View>
+  );
 }
+
+/** The cardio target's row of figures: their line, and the room over them. */
+const FIGURE_ROW = font.figure.lineHeight + space.s;
 
 /**
  * The mobility routine: its name and ⋯ like any card, then its moves as a
@@ -4497,6 +4482,8 @@ function Sets({
               card={colors.bg}
               blank={colors.blank}
               line={colors.text}
+              edge="transparent"
+              ringColor={TEMPO.ring}
               active={lead === i}
               settling={settling?.index === i ? settling.key : null}
               settleMs={SETTLE_SET_MS}
@@ -4765,7 +4752,7 @@ function WeightControl({
   const half = Math.round(size * 0.5);
 
   return (
-    <View style={{ height: size + (UNIT_BELOW ? UNIT_ROOM : 0), alignItems: "center", justifyContent: "center" }}>
+    <View style={{ height: size + (UNIT_BELOW ? UNIT_ROOM : 0), alignItems: "flex-start", justifyContent: "center" }}>
       <View ref={tourRef} collapsable={false} onStartShouldSetResponderCapture={mine}>
         <Pressable
           accessibilityRole="adjustable"
@@ -4785,8 +4772,9 @@ function WeightControl({
                 style={{
                   color: colors.text,
                   opacity: editing ? 0.4 : 1,
-                  fontFamily: fonts.medium,
+                  fontFamily: fonts.display,
                   fontSize: half,
+                  textTransform: "uppercase",
                 }}
               >
                 Bodyweight
@@ -4840,7 +4828,8 @@ function WeightControl({
             position: "absolute",
             // Level with the figures, whatever hangs under them.
             top: (size - 48) / 2 + (UNIT_BELOW ? 4 : 0),
-            [direction < 0 ? "left" : "right"]: 0,
+            // Tempo: both at the right, over the gear; the number keeps the left.
+            right: direction < 0 ? STEP_TOUCH + space.s : 0,
             opacity: shown,
             pointerEvents: editing ? "auto" : "none",
           }}
@@ -4885,9 +4874,9 @@ function Step({ label, onPress }: { label: "−" | "+"; onPress: () => void }) {
           alignItems: "center",
           justifyContent: "center",
           borderRadius: radii.pill,
-          backgroundColor: "transparent",
+          backgroundColor: TEMPO.foot,
           borderWidth: 1.5,
-          borderColor: colors.line,
+          borderColor: TEMPO.ink,
         }}
       >
         <View style={{ opacity: 0.7 }}>

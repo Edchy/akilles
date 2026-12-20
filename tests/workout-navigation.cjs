@@ -114,7 +114,7 @@ test("the stretch card: one card a move, thrown away to move on, and a tap sets 
   assert.ok(finished);
 });
 
-test("twenty-card overview keeps every row scrollable and its current progress mark visible", () => {
+test("twenty-card overview keeps every row scrollable and its current progress stripe visible", () => {
   slots = [];
   state = addWorkout(store.resetToDefault(), "long", "Long");
   for (const ex of store.everyExercise(state).filter((e) => !e.restricted).slice(0, 20)) state = store.addExerciseToWorkout(state, "long", ex.id);
@@ -122,10 +122,9 @@ test("twenty-card overview keeps every row scrollable and its current progress m
   for (const cursor of [0, 9, 19]) {
     state = store.goToCard(state, cursor);
     const track = render(DeckTrack);
-    const circles = findAll(track, (n) => n.type?.name === "TrackDot");
-    assert.equal(circles.length, 10);
-    assert.equal(circles.filter((n) => n.props.size === 24).length, 1, "the current circle remains in the visible window");
-    assert.equal(findAll(track, (n) => n.props?.style?.borderWidth === 3).length, 1, "the current circle sits inside one navy ring");
+    const stripes = findAll(track, (n) => n.type?.name === "TrackStripe");
+    assert.equal(stripes.length, 10);
+    assert.equal(stripes.filter((n) => n.props.current).length, 1, "the current stripe remains in the visible window");
   }
   let picked;
   const list = { ref: {}, y: { value: 0 }, max: { value: 0 }, top: { value: 0 } };

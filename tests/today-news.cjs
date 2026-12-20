@@ -118,6 +118,7 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
     if (name === "@/components/icon") return { Icon: "Icon" };
     if (name === "@/components/card-clay") return { ClaySheen: "ClaySheen" };
     if (name === "@/components/edge-fade") return { EdgeFade: "EdgeFade", FADE: 64 };
+    if (name === "@/components/tempo-top") return { TempoTop: "TempoTop" };
     if (name === "@/components/easy-week") return { EasyWeek: "EasyWeek", easyWeekShowing: () => false };
     if (name === "@/lib/use-reduce-motion") return { useReduceMotion: () => true };
     if (name === "react-native-reanimated") return { __esModule: true, default: { View: "AnimatedView" }, useSharedValue: (v) => ({ value: v }), useAnimatedStyle: () => ({}), withSpring: (v) => v, withTiming: (v) => v, withRepeat: (v) => v, withSequence: (v) => v };

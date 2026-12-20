@@ -7,9 +7,10 @@
  * Used by `Text` (components/text.tsx); a font missing here is left alone.
  */
 export const LINE: Record<string, number> = {
-  Rubik_400Regular: 1.01,
-  Rubik_500Medium: 1.01,
-  Rubik_600SemiBold: 1.01,
-  Rubik_700Bold: 1.01,
-  Rubik_800ExtraBold: 1.013,
+  Archivo_400Regular: 0.961,
+  Archivo_500Medium: 0.961,
+  Archivo_600SemiBold: 0.961,
+  Archivo_700Bold: 0.962,
+  Archivo_800ExtraBold: 0.964,
+  BarlowCondensed_800ExtraBold: 0.957,
 };

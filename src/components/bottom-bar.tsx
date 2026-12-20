@@ -1,5 +1,3 @@
-import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
-import { usePathname } from "expo-router";
 import { createContext, useContext, type PropsWithChildren, type ReactNode } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
 import { useOnCard } from "@/components/card-context";
@@ -8,32 +6,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/icon";
 import { COLUMN } from "@/components/screen";
-import { CLAY_LOOK, BAR, colors, fieldColors, fonts, radii, space } from "@/constants/theme";
-import type { Family } from "@/data/families";
-import { isComplete, itemFamily, useSession } from "@/store/session";
+import { BAR, fonts, radii, space, TEMPO } from "@/constants/theme";
 
-/** Checked once: the phone either draws Liquid Glass or it doesn't. */
-const GLASS = isLiquidGlassAvailable();
-
-/**
- * What the bar is floating over: a family's field while you lift, white
- * everywhere else. The bar is mounted once, above every screen, so it works
- * this out for itself rather than being told.
- */
-function useGround(): Family | null {
-  const { state } = useSession();
-  const pathname = usePathname();
-  const active = state.active;
-  if (pathname !== "/workout" || !active || isComplete(state)) return null;
-  const item = active.items[active.cursor];
-  return item ? itemFamily(item) : null;
-}
-
-/** The bar's words and its pressed fill: the warm ink, on every ground (none is dark). */
+/** The bar's words and the current tab's fill. */
 type Ink = { ink: string; quiet: string; pressed: string };
-// The tabs you are not on are a quieter ink, so the one you are on stands
-// out at a glance, and they still read at 5:1 on white.
-const WHITE_INK: Ink = { ink: colors.text, quiet: `${colors.text}A6`, pressed: colors.surface };
+// Tempo: a bar of ink, the tabs you are not on in a pale grey, the one you
+// are on a lozenge of orange with its words in ink.
+const WHITE_INK: Ink = { ink: TEMPO.ink, quiet: TEMPO.barQuiet, pressed: TEMPO.barOn };
 const InkContext = createContext<Ink>(WHITE_INK);
 
 /** How far the capsule floats above the bottom edge of the screen. */
@@ -46,7 +25,7 @@ function useBarBottom() {
 
 /**
  * The room a screen leaves at its foot so its last line or its buttons sit
- * clear of the floating bar. Scrolling content still passes under the glass.
+ * clear of the floating bar. Scrolling content still passes under it.
  */
 export function useBarSpace() {
   const onCard = useOnCard();
@@ -56,25 +35,21 @@ export function useBarSpace() {
 }
 
 /**
- * The bar chrome: a capsule of Liquid Glass floating over the screen, so it
- * takes on whatever it sits over — white on Today, the family's colour while
- * you lift — with its words in that ground's ink. Mounted once for the life
- * of the app so it never animates with the screens; only its buttons change
- * as you navigate. Where the phone can't draw glass (older iOS, the web
- * preview) it is a white capsule on a soft shadow over white, and a tint of
- * the field over a field — never a white slab on colour.
+ * The bar chrome: Tempo's capsule of ink floating over the screen, the same
+ * over Today and over a card (until 19 December 2026 it was Liquid Glass,
+ * taking on what it sat over). Mounted once for the life of the app so it
+ * never animates with the screens; only its buttons change as you navigate.
  */
 export function BottomBar({ children }: PropsWithChildren) {
   const bottom = useBarBottom();
-  const ground = useGround();
   const ink = WHITE_INK;
 
   const capsule: ViewStyle = {
     width: "100%",
     maxWidth: COLUMN,
     height: BAR.height,
-    // The big shapes' one corner: the card's, which the big buttons share.
-    borderRadius: radii.hero,
+    // Tempo's bar: a little rounder than the cards.
+    borderRadius: radii.bar,
     padding: BAR.padding,
     flexDirection: "row",
   };
@@ -91,33 +66,8 @@ export function BottomBar({ children }: PropsWithChildren) {
       }}
     >
       <InkContext.Provider value={ink}>
-        {GLASS ? (
-          <GlassView
-            glassEffectStyle="regular"
-            colorScheme="light"
-            // Tinted with the field itself, so over orange it is orange glass
-            // rather than a frosted white or a smoked navy.
-            tintColor={ground ? `${fieldColors(ground).bg}B3` : undefined}
-            isInteractive
-            style={capsule}
-          >
-            {children}
-          </GlassView>
-        ) : ground ? (
-          <View style={[capsule, { backgroundColor: fieldColors(ground).raised }]}>{children}</View>
-        ) : (
-          <View
-            style={[
-              capsule,
-              {
-                backgroundColor: colors.white,
-                boxShadow: CLAY_LOOK.float,
-              },
-            ]}
-          >
-            {children}
-          </View>
-        )}
+        {/* Tempo: the same flat ink everywhere, over Today and over a card alike. */}
+        <View style={[capsule, { backgroundColor: TEMPO.ink }]}>{children}</View>
       </InkContext.Provider>
     </View>
   );
@@ -165,7 +115,7 @@ export function Slot({
       style={{
         flex: 1,
         // Inside the capsule, its curve less the inset: the two follow each other.
-        borderRadius: radii.hero - BAR.padding,
+        borderRadius: radii.bar - BAR.padding,
         alignItems: "center",
         justifyContent: "center",
         gap: space.xs,

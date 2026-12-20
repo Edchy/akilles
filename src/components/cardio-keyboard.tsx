@@ -110,8 +110,9 @@ export function CardioKeyboardArea({ fade, children }: PropsWithChildren<{
         onScroll={(event) => { offset.current = event.nativeEvent.contentOffset.y; setScrolled(offset.current > 2); }}
         onLayout={(event) => { setHeight(event.nativeEvent.layout.height); if (focused.current) reveal(); }}
         contentContainerStyle={{ flexGrow: 1, paddingBottom: inset }}>
-        {/* At rest, spread down the card; while writing, from the top, under the name. */}
-        <View style={{ minHeight: height, justifyContent: editing ? "flex-start" : "space-evenly", paddingTop: space.m, paddingBottom: space.l, gap: space.m }}>
+        {/* Tempo: from the top, under the name — the target on the orange, then
+            how hard and the result on the cream — at rest and while writing. */}
+        <View style={{ minHeight: height, justifyContent: "flex-start", paddingTop: space.xs, paddingBottom: space.l, gap: space.l }}>
           <Editing.Provider value={editing}>{children}</Editing.Provider>
         </View>
       </ScrollView>

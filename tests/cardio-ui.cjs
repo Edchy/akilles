@@ -20,6 +20,7 @@ function load(name) {
   if (name === "@/components/buttons") return { ChoiceRow: "ChoiceRow", Button: "Button" };
   if (name === "@/components/cardio-keyboard") return { CardioInput: "TextInput" };
   if (name === "@/components/text") return { Text: "Text", TextInput: "TextInput" };
+  if (name === "@/components/icon") return { Icon: "Icon" };
   if (!name.startsWith("@/")) return require(name);
   const base = path.resolve(__dirname, "../src", name.slice(2));
   const file = fs.existsSync(base + ".ts") ? base + ".ts" : base + ".tsx";

@@ -53,6 +53,8 @@ export function SetCircle({
   card,
   blank = CLAY_LOOK.well,
   line,
+  edge,
+  ringColor,
   active = false,
   settling = null,
   settleMs = 0,
@@ -76,6 +78,10 @@ export function SetCircle({
   blank?: string;
   /** The ink line round it, and its rings. */
   line: string;
+  /** The line round it, if not `line`: Tempo's circles have none (transparent). */
+  edge?: string;
+  /** The dashed ring of the set to do next, if not `line`: Tempo's red. */
+  ringColor?: string;
   /** The set to do next: a dashed ring turns round it. */
   active?: boolean;
   /** Changes each time a tap here starts its settling ring; null when none runs. */
@@ -228,7 +234,7 @@ export function SetCircle({
           style={[{ position: "absolute", left: -RING_OUT, top: -RING_OUT, width: ring, height: ring }, leading]}
         >
           <Svg width={ring} height={ring}>
-            <Circle cx={ring / 2} cy={ring / 2} r={r} fill="none" stroke={line} strokeWidth={stroke.ink} strokeDasharray={DASH} />
+            <Circle cx={ring / 2} cy={ring / 2} r={r} fill="none" stroke={ringColor ?? line} strokeWidth={stroke.ink} strokeDasharray={DASH} />
           </Svg>
         </Animated.View>
         {/* The settling ring, running down from the top. */}
@@ -258,7 +264,8 @@ export function SetCircle({
             borderRadius: size / 2,
             backgroundColor: zero ? card : blank,
             borderWidth: stroke.ink,
-            borderColor: line,
+            // A set not done (0) keeps its dashed line, whatever the edge.
+            borderColor: zero ? line : (edge ?? line),
             borderStyle: zero ? "dashed" : "solid",
             overflow: "hidden",
           }}

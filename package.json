@@ -13,11 +13,15 @@
     "typecheck": "tsc --noEmit",
     "audit:exercises": "node scripts/audit-exercise-library.cjs",
     "test": "node --test tests/*.cjs",
-    "voice-lines": "node scripts/voice-lines.mjs"
+    "voice-lines": "node scripts/voice-lines.mjs",
+    "postinstall": "setup-skia-web public"
   },
   "dependencies": {
+    "@expo-google-fonts/archivo": "^0.4.2",
+    "@expo-google-fonts/barlow-condensed": "^0.4.1",
     "@expo-google-fonts/rubik": "^0.4.2",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@shopify/react-native-skia": "2.6.2",
     "expo": "^57.0.19",
     "expo-asset": "~57.0.22",
     "expo-audio": "~57.0.5",

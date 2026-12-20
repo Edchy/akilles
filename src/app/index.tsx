@@ -20,7 +20,8 @@ import { Column, COLUMN } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { Tour, useTourTarget, type TourStep } from "@/components/tour";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
-import { CLAY_LOOK, CLAY_TONE, colors, fonts, mix, radii, font, space, stroke } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, FAMILY, fonts, mix, radii, font, space, stroke, TEMPO } from "@/constants/theme";
+import { TempoTop } from "@/components/tempo-top";
 import type { Family } from "@/data/families";
 import type { Workout } from "@/data/split";
 import type { PreviewRow, SessionState } from "@/store/session";
@@ -243,8 +244,8 @@ function Deck() {
                   borderRadius: radii.hero,
                   borderCurve: "continuous",
                   boxShadow: CLAY_LOOK.puff,
-                  // Its own clay, flat: a shade over it made a muddy band under the card.
-                  backgroundColor: CLAY_TONE[workoutFamily(state, w)].card,
+                  // Tempo: the edge of each card under it in its day's colour.
+                  backgroundColor: FAMILY[workoutFamily(state, w)].mark,
                 }}
               />
             );
@@ -423,9 +424,10 @@ function Week() {
     >
       {days.map((d, i) => {
         const workout = d.workoutId ? all.get(d.workoutId) : undefined;
-        const tone = workout ? CLAY_TONE[workoutFamily(state, workout)] : undefined;
-        const fill = !d.workoutId ? "transparent" : tone ? tone.card : colors.text;
-        const ink = !d.workoutId ? (d.today ? colors.text : colors.muted) : tone ? tone.ink : colors.ground;
+        // Tempo: a day trained is filled with its day's mark colour, in ink.
+        const mark = workout ? FAMILY[workoutFamily(state, workout)].mark : undefined;
+        const fill = !d.workoutId ? "transparent" : (mark ?? colors.text);
+        const ink = !d.workoutId ? (d.today ? colors.text : colors.muted) : mark ? TEMPO.ink : colors.ground;
         return (
           <View
             key={i}
@@ -463,28 +465,31 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
   const [box, setBox] = useState(0);
   const [content, setContent] = useState(0);
   const [atFoot, setAtFoot] = useState(false);
+  const [top, setTop] = useState(0);
   const overflows = box > 0 && content > box + 1;
-  // The list sits straight on the day's clay, in its ink, shapes and all.
-  const body: CardInk = { ...card, line: `${CLAY_TONE[family].ink}26` };
+  // Tempo: the list on the card's cream foot, in ink, a hairline between rows.
+  const body: CardInk = { field: TEMPO.foot, ink: TEMPO.ink, soft: colors.muted, line: TEMPO.edge };
   return (
     <View
       style={{
         flex: 1,
         borderRadius: radii.hero,
         borderCurve: "continuous",
-        backgroundColor: CLAY_TONE[family].card,
+        backgroundColor: TEMPO.foot,
         overflow: "hidden",
       }}
     >
-      <View style={{ paddingHorizontal: space.xl, paddingTop: space.l, paddingBottom: space.m }}>
+      {/* Tempo: the day's name on a top in the day's colour, printed with track lines. */}
+      {top > 0 ? <TempoTop height={top} color={CLAY_TONE[family].card} /> : null}
+      <View onLayout={(e) => setTop(e.nativeEvent.layout.height)} style={{ paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.l, marginBottom: space.s }}>
         <Text
           accessibilityRole="header"
-          style={{ color: card.ink, fontFamily: fonts.display, ...font.display }}
+          style={{ color: card.ink, fontFamily: fonts.display, ...font.dayCard, textTransform: "uppercase" }}
         >
           {dayName(workout.name) || "Untitled"}
         </Text>
         {/* What it trains and about how long it takes: what is asked before starting. */}
-        <Text style={{ color: card.soft, ...font.lead }}>
+        <Text style={{ color: card.ink, fontFamily: fonts.medium, ...font.small }}>
           {[workout.subtitle, inProgress ? "" : `about ${workoutMinutes(state, workout)} min`].filter(Boolean).join(" · ")}
         </Text>
       </View>
@@ -506,7 +511,7 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         ) : null}
       </ScrollView>
       {/* More below: the list fades into the card's foot, rather than being cut by its edge. */}
-      {overflows && !atFoot ? <EdgeFade color={CLAY_TONE[family].card} /> : null}
+      {overflows && !atFoot ? <EdgeFade color={TEMPO.foot} /> : null}
       </View>
       {/* The line of ink round the card, drawn last, over everything in it:
           under the list, the fade at the foot painted over it and the card's
@@ -593,19 +598,19 @@ const toLines = (rows: PreviewRow[]): Line[] => {
 /** The next workout: every line the same height and size, the lifts in a heavier hand. */
 function Preview({ rows, ink }: { rows: PreviewRow[]; ink: CardInk }) {
   return (
-    <View accessibilityRole="list" style={{ borderTopWidth: stroke.hair, borderTopColor: ink.line, paddingTop: space.xs }}>
-      {toLines(rows).map((l) => (
+    <View accessibilityRole="list">
+      {toLines(rows).map((l, i) => (
         <View
           key={l.id}
           accessible
           role="listitem"
           accessibilityLabel={l.label}
-          style={{ flexDirection: "row", alignItems: "center", gap: GAP, minHeight: ROW }}
+          style={{ flexDirection: "row", alignItems: "center", gap: GAP, minHeight: ROW, borderTopWidth: i ? stroke.hair : 0, borderTopColor: ink.line }}
         >
           <View style={{ width: MARKS, alignItems: "center" }}>
             <GearIcon gear={l.symbol} size={MARKS} color={ink.ink} />
           </View>
-          <Text style={{ flex: 1, color: ink.ink, fontFamily: l.lift ? fonts.medium : fonts.regular, ...font.body }}>
+          <Text style={{ flex: 1, color: ink.ink, fontFamily: fonts.medium, ...font.small }}>
             {l.name}
           </Text>
           {/* A ladder's step, as its pips: which level it is, beside the name. */}
@@ -616,8 +621,8 @@ function Preview({ rows, ink }: { rows: PreviewRow[]; ink: CardInk }) {
                 flexShrink: 0,
                 // A number that changed since last time is in full ink; the rest sit back.
                 color: l.changed ? ink.ink : ink.soft,
-                fontFamily: l.changed ? fonts.medium : fonts.regular,
-                ...font.small,
+                fontFamily: l.lift ? fonts.semibold : fonts.regular,
+                ...font.caption,
                 textAlign: "right",
                 fontVariant: ["lining-nums", "tabular-nums"],
               }}

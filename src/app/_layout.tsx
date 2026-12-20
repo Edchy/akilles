@@ -1,11 +1,12 @@
 import {
-  Rubik_400Regular,
-  Rubik_500Medium,
-  Rubik_600SemiBold,
-  Rubik_700Bold,
-  Rubik_800ExtraBold,
+  Archivo_400Regular,
+  Archivo_500Medium,
+  Archivo_600SemiBold,
+  Archivo_700Bold,
+  Archivo_800ExtraBold,
   useFonts,
-} from "@expo-google-fonts/rubik";
+} from "@expo-google-fonts/archivo";
+import { BarlowCondensed_800ExtraBold } from "@expo-google-fonts/barlow-condensed";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Stack, usePathname } from "expo-router";
 import Head from "expo-router/head";
@@ -29,7 +30,7 @@ import { Text } from "@/components/text";
 import { colors, fonts, font, space, wearLook } from "@/constants/theme";
 import { FROM_MAC } from "@/store/storage";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
-import { lookOf, SessionContext } from "@/store/session";
+import { SessionContext } from "@/store/session";
 import { TestModeContext, useTestMode, type TestModeValue } from "@/store/test-mode";
 import { useSaved } from "@/store/use-saved";
 import { setSoundLevel } from "@/lib/sound-level";
@@ -157,18 +158,22 @@ function Root() {
   useEffect(() => setSoundLevel(sound), [sound]);
   // The look is put on before anything below draws, and a change of look
   // draws everything again: the screens read the theme as they draw.
-  const look = lookOf(state);
+  // Tempo is the one look (19 December 2026). A Calm chosen before then is
+  // kept in the save, but no longer worn.
+  const look = "clay" as const;
   wearLook(look);
   // The face ships inside the bundle, so this is as quick as the read below.
   // A font that fails to load falls back to the system face rather than
   // holding the app on a blank screen.
   const [fontsLoaded, fontError] = useFonts({
-    // One family (see `fonts` in theme.ts).
-    Rubik_400Regular,
-    Rubik_500Medium,
-    Rubik_600SemiBold,
-    Rubik_700Bold,
-    Rubik_800ExtraBold,
+    // Tempo's two faces (see `fonts` in theme.ts): Archivo for words, and
+    // Barlow Condensed's extra bold for names and numbers.
+    Archivo_400Regular,
+    Archivo_500Medium,
+    Archivo_600SemiBold,
+    Archivo_700Bold,
+    Archivo_800ExtraBold,
+    BarlowCondensed_800ExtraBold,
   });
   // The web page's clay K (see `+html.tsx`) stays until there is something
   // to show in its place.

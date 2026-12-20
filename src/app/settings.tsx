@@ -16,7 +16,7 @@ import { Text } from "@/components/text";
 import { colors, fonts, font, space, screenEdge } from "@/constants/theme";
 import { ChoiceRow } from "@/components/buttons";
 import { SOUND_CHOICES } from "@/data/sound";
-import { canStartOver, forgetBody, loopInUse, lookOf, planTitle, startOver, picturesShown, setLook, setPicturesShown, setSound, soundOf, useSession } from "@/store/session";
+import { canStartOver, forgetBody, loopInUse, planTitle, startOver, picturesShown, setPicturesShown, setSound, soundOf, useSession } from "@/store/session";
 
 
 /**
@@ -30,7 +30,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { state, setState } = useSession();
   const openIntro = useOpenIntro();
-  const [sheet, setSheet] = useState<"backup" | "test" | "body" | "sound" | "sound-log" | "pictures" | "look" | "over" | null>(null);
+  const [sheet, setSheet] = useState<"backup" | "test" | "body" | "sound" | "sound-log" | "pictures" | "over" | null>(null);
 
   // Said at the start, for first weights only: shown so it can be taken back.
   const body =
@@ -66,11 +66,6 @@ export default function SettingsScreen() {
           title="Sound"
           detail={SOUND_CHOICES.find((c) => c.sound === soundOf(state))!.label}
           onPress={() => setSheet("sound")}
-        />
-        <OpenRow
-          title="Look"
-          detail={lookOf(state) === "calm" ? "Calm" : "Clay"}
-          onPress={() => setSheet("look")}
         />
         <OpenRow
           title="Stretch pictures"
@@ -165,28 +160,6 @@ export default function SettingsScreen() {
               setSheet(null);
             }}
           />
-        </View>
-      </Sheet>
-      <Sheet
-        visible={sheet === "look"}
-        title="Look"
-        closeLabel="Done"
-        onClose={() => setSheet(null)}
-      >
-        <View style={{ gap: space.m, paddingTop: space.s }}>
-          {([
-            { look: "clay", label: "Clay", detail: "Coloured cards, soft and round" },
-            { look: "calm", label: "Calm", detail: "White cards, sharper corners, colour only on the marks" },
-          ] as const).map((c) => (
-            <ChoiceRow
-              key={c.look}
-              label={c.label}
-              detail={c.detail}
-              selected={lookOf(state) === c.look}
-              selectionMode="single"
-              onPress={() => setState((s) => setLook(s, c.look))}
-            />
-          ))}
         </View>
       </Sheet>
       <Sheet
