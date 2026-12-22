@@ -1,9 +1,6 @@
 import {
-  Archivo_400Regular,
   Archivo_500Medium,
-  Archivo_600SemiBold,
   Archivo_700Bold,
-  Archivo_800ExtraBold,
   useFonts,
 } from "@expo-google-fonts/archivo";
 import { BarlowCondensed_800ExtraBold } from "@expo-google-fonts/barlow-condensed";
@@ -27,7 +24,7 @@ import { TabButtons } from "@/components/tab-bar";
 import { TestStrip } from "@/components/test-mode";
 import { Button } from "@/components/buttons";
 import { Text } from "@/components/text";
-import { colors, fonts, font, space, wearLook } from "@/constants/theme";
+import { colors, fonts, font, space } from "@/constants/theme";
 import { FROM_MAC } from "@/store/storage";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { SessionContext } from "@/store/session";
@@ -156,23 +153,14 @@ function Root() {
   // once, mid-line included (see `lib/chime.ts`).
   const sound = state.sound ?? "voice";
   useEffect(() => setSoundLevel(sound), [sound]);
-  // The look is put on before anything below draws, and a change of look
-  // draws everything again: the screens read the theme as they draw.
-  // Tempo is the one look (19 December 2026). A Calm chosen before then is
-  // kept in the save, but no longer worn.
-  const look = "clay" as const;
-  wearLook(look);
   // The face ships inside the bundle, so this is as quick as the read below.
   // A font that fails to load falls back to the system face rather than
   // holding the app on a blank screen.
   const [fontsLoaded, fontError] = useFonts({
     // Tempo's two faces (see `fonts` in theme.ts): Archivo for words, and
     // Barlow Condensed's extra bold for names and numbers.
-    Archivo_400Regular,
     Archivo_500Medium,
-    Archivo_600SemiBold,
     Archivo_700Bold,
-    Archivo_800ExtraBold,
     BarlowCondensed_800ExtraBold,
   });
   // The web page's clay K (see `+html.tsx`) stays until there is something
@@ -211,7 +199,7 @@ function Root() {
           {/* The intro, when it is wanted, covers everything — the bar too. */}
           <IntroProvider>
             <BarActionsProvider>
-              <Shell key={look} />
+              <Shell />
             </BarActionsProvider>
           </IntroProvider>
         </SessionContext.Provider>
@@ -227,11 +215,11 @@ function Root() {
  */
 function Newer({ testing, onLeave }: { testing: boolean; onLeave: () => void }) {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center", padding: space.xxl, gap: space.l }}>
-      <Text style={{ color: colors.text, ...font.title, fontFamily: fonts.medium }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center", padding: space.l, gap: space.m }}>
+      <Text style={{ color: colors.text, ...font.title, fontFamily: fonts.strong }}>
         {testing ? "This test is from a newer version." : "Your training is safe."}
       </Text>
-      <Text style={{ color: colors.text, ...font.lead }}>
+      <Text style={{ color: colors.text, ...font.body }}>
         {testing
           ? "This version of Klay is older than the test it found, so it leaves the test alone."
           : "It was saved by a newer version of Klay than this one. Nothing has been changed."}

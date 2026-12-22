@@ -5,7 +5,7 @@ import { useCardActive } from "@/components/card-context";
 import { ClayStretch, hasClay, isCutout } from "@/components/clay";
 import { EdgeMelt } from "@/components/edge-fade";
 import { Icon } from "@/components/icon";
-import { colors, font, space } from "@/constants/theme";
+import { colors, font, space, iconSize } from "@/constants/theme";
 
 /** Whether there is a picture: the clay figure's. */
 export const hasIllustration = (id: string): boolean => hasClay(id);
@@ -57,18 +57,18 @@ export function Illustration({
         {
           alignItems: "center",
           justifyContent: "center",
-          gap: space.m,
+          gap: space.s,
           backgroundColor: colors.raised,
         },
         style,
       ]}
     >
-      <Icon name="stretch" size={compact ? 20 : 56} color={colors.line} />
+      <Icon name="stretch" size={compact ? iconSize.m : 56} color={colors.line} />
       {compact ? null : (
         <Text
           style={{
             color: colors.faint,
-            fontSize: font.small.fontSize,
+            ...font.caption,
             fontStyle: "italic",
           }}
         >

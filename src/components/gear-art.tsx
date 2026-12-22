@@ -271,7 +271,7 @@ function Cast({ x, y, size, text, sq = 0.6, fill }: { x: number; y: number; size
       y={0}
       transform={`translate(${x} ${y}) scale(${sq} 1)`}
       fontSize={size}
-      fontFamily={fonts.bold}
+      fontFamily={fonts.strong}
       fill={fill ?? iron.cast}
       textAnchor="middle"
       alignmentBaseline="central"
@@ -431,7 +431,7 @@ function BodyweightArt({ id }: { id: string }) {
           <Rect x={8} y={8} width={side - 16} height={side - 16} rx={r - 7} fill="none" stroke={iron.line} strokeOpacity={0.25} strokeWidth={2} />
           {/* The display: a small window at the top. */}
           <Rect x={side / 2 - 36} y={20} width={72} height={30} rx={6} fill={iron.deep} />
-          <Text x={side / 2} y={35} fontSize={17} fontFamily={fonts.bold} fill={iron.shine} textAnchor="middle" alignmentBaseline="central" letterSpacing={2}>
+          <Text x={side / 2} y={35} fontSize={17} fontFamily={fonts.strong} fill={iron.shine} textAnchor="middle" alignmentBaseline="central" letterSpacing={2}>
             YOU
           </Text>
           {/* Where you stand: two ribbed pads, one for each foot. */}

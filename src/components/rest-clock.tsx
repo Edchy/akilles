@@ -4,7 +4,7 @@ import { AppState, View } from "react-native";
 import { useColors } from "@/components/field";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { fonts, space, font } from "@/constants/theme";
+import { fonts, space, font, iconSize } from "@/constants/theme";
 
 /**
  * Past this it is a break, not a rest — a workout left and come back to
@@ -78,13 +78,13 @@ export function RestClock({ since, big = false, bar = false }: {
       }
       style={{ height: big ? BIG_HEIGHT : HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: bar ? space.xs : space.s }}
     >
-      <Icon name="timer" size={big ? 24 : 22} color={colors.text} />
+      <Icon name="timer" size={big ? iconSize.l : iconSize.m} color={colors.text} />
       <Text
         style={{
           color: colors.text,
           // In the bar it is the loudest thing: read from arm's length between sets
           // (until 17 December 2026 it was set like the name beside it, and missed).
-          fontFamily: long ? fonts.medium : fonts.bold,
+          fontFamily: fonts.strong,
           fontSize: long ? font.body.fontSize : big ? BIG_DIGITS : font.heading.fontSize,
           fontVariant: ["tabular-nums"],
         }}

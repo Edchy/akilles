@@ -7,7 +7,7 @@ import { GuideVideo } from "@/components/guide-video";
 import { Icon } from "@/components/icon";
 import { hasIllustration, Illustration } from "@/components/illustration";
 import { Sheet } from "@/components/sheet";
-import { CLAY_LOOK, colors, fonts, PICTURE_WHITE, radii, font, space, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, colors, fonts, PICTURE_WHITE, radii, font, space, dimmed, iconSize, touch } from "@/constants/theme";
 import { guideFor } from "@/data/guides";
 import { fullName } from "@/lib/exercise-name";
 
@@ -103,17 +103,17 @@ export function Guide({
   const guide = guideFor(id);
 
   return (
-    <View style={{ gap: space.xl, paddingTop: space.s, width: "100%", maxWidth: 640, alignSelf: "center" }}>
+    <View style={{ gap: space.l, paddingTop: space.s, width: "100%", maxWidth: 640, alignSelf: "center" }}>
       {hasIllustration(picture) ? <Illustration
         id={picture}
         melt={onWhite ? PICTURE_WHITE : undefined}
-        style={{ height: 240, borderRadius: radii.card, borderCurve: "continuous", ...(onWhite ? { backgroundColor: PICTURE_WHITE } : {}) }}
+        style={{ height: 240, borderRadius: radii.corner, borderCurve: "continuous", ...(onWhite ? { backgroundColor: PICTURE_WHITE } : {}) }}
       /> : guide?.demonstration ? <ReferenceDemonstration key={`demo:${id}`} source={guide.demonstration} /> : null}
 
       <GuideVideo key={`video:${id}`} id={id} />
 
       {guide ? <GuideInstructions key={`steps:${id}`} id={id} /> : (
-        <Text style={{ color: colors.muted, ...font.small }}>
+        <Text style={{ color: colors.muted, ...font.caption }}>
           {cue ?? "No guide for this one yet."}
         </Text>
       )}
@@ -126,15 +126,15 @@ function ReferenceDemonstration({ source }: { source: { title: string; url: stri
   return <View style={{ gap: space.s }}>
     <Pressable accessibilityRole="link" accessibilityLabel={`See the movement: ${source.title}. Opens in your browser.`}
       onPress={() => { setFailed(false); void Linking.openURL(source.url).catch(() => setFailed(true)); }}
-      style={({ pressed }) => ({ minHeight: 64, padding: space.xl, borderRadius: radii.button, backgroundColor: colors.surface,
-        flexDirection: "row", alignItems: "center", gap: space.l, opacity: pressed ? dimmed.pressed : 1 })}>
+      style={({ pressed }) => ({ minHeight: touch.row, padding: space.l, borderRadius: radii.corner, backgroundColor: colors.surface,
+        flexDirection: "row", alignItems: "center", gap: space.m, opacity: pressed ? dimmed.pressed : 1 })}>
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>See the movement</Text>
+        <Text ui style={{ color: colors.text, ...font.body, fontFamily: fonts.strong }}>See the movement</Text>
         <Text ui style={{ color: colors.muted, ...font.caption }}>{source.title} · Opens in browser</Text>
       </View>
-      <Icon name="forward" size={20} color={colors.text} />
+      <Icon name="forward" size={iconSize.m} color={colors.text} />
     </Pressable>
-    {failed ? <Text ui accessibilityRole="alert" style={{ color: colors.danger, fontSize: font.caption.fontSize }}>Couldn’t open the demonstration. Please try again.</Text> : null}
+    {failed ? <Text ui accessibilityRole="alert" style={{ color: colors.danger, ...font.caption }}>Couldn’t open the demonstration. Please try again.</Text> : null}
   </View>;
 }
 
@@ -145,45 +145,45 @@ export function GuideInstructions({ id }: { id: string }) {
   const [sourceError, setSourceError] = useState(false);
   if (!guide) return null;
   return (
-    <View style={{ gap: space.xl }}>
+    <View style={{ gap: space.l }}>
       {/* Each step a card of its own, like Own it below: one look for the whole guide. */}
-      <View style={{ gap: space.m }}>
+      <View style={{ gap: space.s }}>
         {guide.steps.map((step, i) => (
-          <View key={i} style={{ flexDirection: "row", gap: space.l, alignItems: "flex-start", padding: space.xl,
-            borderRadius: radii.button, borderCurve: "continuous", backgroundColor: colors.surface }}>
-            <Text aria-hidden style={{ width: 30, color: colors.text, fontFamily: fonts.bold, ...font.display }}>{i + 1}</Text>
+          <View key={i} style={{ flexDirection: "row", gap: space.m, alignItems: "flex-start", padding: space.l,
+            borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.surface }}>
+            <Text aria-hidden style={{ width: 30, color: colors.text, fontFamily: fonts.strong, ...font.display }}>{i + 1}</Text>
             <View style={{ flex: 1, gap: space.xs }}>
-              {guide.stepTitles?.[i] ? <Text ui style={{ color: colors.text, ...font.body, fontWeight: "700" }}>{guide.stepTitles[i]}</Text> : null}
-              <Text style={{ color: colors.text, ...font.body, fontWeight: guide.stepTitles?.[i] ? "400" : "700" }}>{step}</Text>
+              {guide.stepTitles?.[i] ? <Text ui style={{ color: colors.text, ...font.body, fontFamily: fonts.strong }}>{guide.stepTitles[i]}</Text> : null}
+              <Text style={{ color: colors.text, ...font.body, fontFamily: guide.stepTitles?.[i] ? fonts.text : fonts.strong }}>{step}</Text>
             </View>
           </View>
         ))}
       </View>
       {guide.own ? (
-        <View style={{ gap: space.s, padding: space.xl, borderRadius: radii.button, borderCurve: "continuous", backgroundColor: colors.surface }}>
-          <Text ui accessibilityRole="header" style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>Own it</Text>
+        <View style={{ gap: space.s, padding: space.l, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.surface }}>
+          <Text ui accessibilityRole="header" style={{ color: colors.text, ...font.body, fontFamily: fonts.strong }}>Own it</Text>
           <Text style={{ color: colors.text, ...font.body }}>{guide.own}</Text>
         </View>
       ) : null}
-      <View style={{ gap: space.m, borderRadius: radii.button, borderCurve: "continuous", backgroundColor: colors.text, padding: space.xl }}>
-        <Text ui accessibilityRole="header" style={{ color: colors.white, fontSize: font.body.fontSize, fontWeight: "700" }}>Watch out</Text>
+      <View style={{ gap: space.s, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.text, padding: space.l }}>
+        <Text ui accessibilityRole="header" style={{ color: colors.white, ...font.body, fontFamily: fonts.strong }}>Watch out</Text>
         <Text style={{ color: colors.white, ...font.body }}>{guide.avoid}</Text>
       </View>
       {guide.sources?.length ? (
         <View style={{ gap: space.xs }}>
           <Pressable accessibilityRole="button" aria-expanded={sourcesOpen}
-            onPress={() => setSourcesOpen((open) => !open)} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.m }}>
-            <Text ui style={{ color: colors.muted, fontSize: font.small.fontSize, fontWeight: "600" }}>Technique sources</Text>
-            <Icon name={sourcesOpen ? "minus" : "plus"} color={colors.muted} size={18} />
+            onPress={() => setSourcesOpen((open) => !open)} style={{ minHeight: touch.min, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.s }}>
+            <Text ui style={{ color: colors.muted, ...font.caption, fontFamily: fonts.strong }}>Technique sources</Text>
+            <Icon name={sourcesOpen ? "minus" : "plus"} color={colors.muted} size={iconSize.m} />
           </Pressable>
           {sourcesOpen ? <>
             {guide.own ? <Text ui style={{ color: colors.muted, ...font.caption }}>The pause and control cues are Klay’s coaching approach.</Text> : null}
             {guide.sources.map((source) => <Pressable key={source.url} accessibilityRole="link" accessibilityLabel={`Open ${source.title}`}
               onPress={() => { setSourceError(false); void Linking.openURL(source.url).catch(() => setSourceError(true)); }}
-              style={{ minHeight: 44, justifyContent: "center", paddingVertical: space.s }}>
-              <Text ui style={{ color: colors.rise, ...font.small, textDecorationLine: "underline" }}>{source.title}</Text>
+              style={{ minHeight: touch.min, justifyContent: "center", paddingVertical: space.s }}>
+              <Text ui style={{ color: colors.rise, ...font.caption, textDecorationLine: "underline" }}>{source.title}</Text>
             </Pressable>)}
-            {sourceError ? <Text ui accessibilityRole="alert" style={{ color: colors.danger, fontSize: font.caption.fontSize }}>Couldn’t open the source. Please try again.</Text> : null}
+            {sourceError ? <Text ui accessibilityRole="alert" style={{ color: colors.danger, ...font.caption }}>Couldn’t open the source. Please try again.</Text> : null}
           </> : null}
         </View>
       ) : null}

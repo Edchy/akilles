@@ -4,7 +4,7 @@ import { AppState, Pressable, View } from "react-native";
 import { useColors } from "@/components/field";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { fonts, radii, font, space, dimmed } from "@/constants/theme";
+import { fonts, radii, font, space, dimmed, iconSize, touch } from "@/constants/theme";
 import { cue } from "@/lib/chime";
 import { haptic } from "@/lib/haptics";
 
@@ -85,13 +85,13 @@ export function CardioClock({
 
   return (
     // Tempo: the minutes from the left, as large as a cardio target's figure.
-    <View style={{ alignItems: "flex-start", gap: space.l + space.l }}>
+    <View style={{ alignItems: "flex-start", gap: space.m + space.m }}>
       <Text
         accessibilityLabel={done ? `${minutes} minutes done` : spoken}
         accessibilityLiveRegion={done ? "polite" : "none"}
         style={{
           color: colors.text,
-          fontFamily: fonts.displayBold,
+          fontFamily: fonts.display,
           ...font.numeral,
           paddingTop: space.s,
           fontVariant: ["lining-nums", "tabular-nums"],
@@ -115,19 +115,19 @@ export function CardioClock({
         }}
         style={({ pressed }) => ({
           alignSelf: "stretch",
-          minHeight: 72,
+          minHeight: touch.button,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: space.m,
-          borderRadius: radii.card,
+          gap: space.s,
+          borderRadius: radii.corner,
           borderCurve: "continuous",
           backgroundColor: colors.surface,
           opacity: pressed ? dimmed.pressed : 1,
         })}
       >
-        <Icon name={done ? "check" : running ? "pause" : "play"} size={22} color={colors.text} />
-        <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.action }}>
+        <Icon name={done ? "check" : running ? "pause" : "play"} size={iconSize.m} color={colors.text} />
+        <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.title }}>
           {done ? `Done · ${minutes} min` : label}
         </Text>
       </Pressable>

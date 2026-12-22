@@ -8,7 +8,7 @@ import { Button } from "@/components/buttons";
 import { Icon } from "@/components/icon";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
-import { colors, FILM_WHITE, fonts, font, radii, space, dimmed } from "@/constants/theme";
+import { colors, FILM_WHITE, fonts, font, radii, space, dimmed, touch } from "@/constants/theme";
 import { Onboarding } from "@/components/onboarding";
 import { seeIntro, useSession, wantsIntro, wantsOnboarding } from "@/store/session";
 
@@ -62,14 +62,14 @@ function Intro({ visible, again, onDone }: { visible: boolean; again: boolean; o
   return (
     <Modal visible={visible} animationType={again ? "slide" : "fade"} presentationStyle="fullScreen" onRequestClose={onDone} aria-label="How Klay works">
       <View style={{ flex: 1, backgroundColor: FILM_WHITE, paddingTop: insets.top }}>
-        <View style={{ height: 44, paddingHorizontal: space.l, alignItems: "flex-end", justifyContent: "center" }}>
+        <View style={{ height: 44, paddingHorizontal: space.m, alignItems: "flex-end", justifyContent: "center" }}>
           <Pressable
             accessibilityRole="button"
             onPress={onDone}
-            hitSlop={8}
-            style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
+            hitSlop={touch.slop}
+            style={({ pressed }) => ({ minWidth: 44, minHeight: touch.min, justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
           >
-            <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: font.body.fontSize }}>{again ? "Close" : "Skip"}</Text>
+            <Text style={{ color: colors.muted, fontFamily: fonts.text, ...font.body }}>{again ? "Close" : "Skip"}</Text>
           </Pressable>
         </View>
         {visible ? <IntroFilm /> : null}
@@ -78,9 +78,9 @@ function Intro({ visible, again, onDone }: { visible: boolean; again: boolean; o
             width: "100%",
             maxWidth: COLUMN,
             alignSelf: "center",
-            paddingHorizontal: space.xl,
+            paddingHorizontal: space.l,
             paddingTop: space.m,
-            paddingBottom: Math.max(insets.bottom, space.l),
+            paddingBottom: Math.max(insets.bottom, space.m),
           }}
         >
           <MainButton label={again ? "Done" : "Get started"} onPress={onDone} />
@@ -169,11 +169,11 @@ export function IntroFilm({ source = FILM }: { /** Another film to play the same
           under a veil and one round button sits in its middle. A tap
           anywhere plays, the button included. */}
       {ended || paused ? (
-        <View pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", gap: space.m, backgroundColor: FILM_VEIL }}>
+        <View pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", gap: space.s, backgroundColor: FILM_VEIL }}>
           <View style={{ width: PLAY, height: PLAY, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", backgroundColor: colors.text }}>
             <Icon name="play" size={PLAY / 2.5} color={colors.white} />
           </View>
-          {ended ? <Text style={{ color: colors.text, fontFamily: fonts.bold, ...font.lead }}>Watch again</Text> : null}
+          {ended ? <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body }}>Watch again</Text> : null}
         </View>
       ) : null}
     </View>
@@ -271,7 +271,7 @@ export function FilmRun({ source, chapters, onDone }: { source: number; chapters
       <View
         accessible
         accessibilityLabel={`Part ${at + 1} of ${chapters.length}`}
-        style={{ flexDirection: "row", gap: space.xs, paddingHorizontal: space.xl, paddingBottom: space.s }}
+        style={{ flexDirection: "row", gap: space.xs, paddingHorizontal: space.l, paddingBottom: space.s }}
       >
         {chapters.map((_, i) => (
           <View key={i} style={{ flex: 1, height: RUN_MARK, borderRadius: radii.pill, overflow: "hidden", backgroundColor: colors.line }}>

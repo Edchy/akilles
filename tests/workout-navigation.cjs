@@ -10,7 +10,7 @@ const cache = new Map();
 let store;
 function load(name) {
   if (name === "react") return react;
-  if (name === "react-native") return { View: "View", Pressable: "Pressable", ScrollView: "ScrollView", Animated: {}, StyleSheet: { create: (v) => v } };
+  if (name === "react-native") return { Platform: { OS: "ios" }, View: "View", Pressable: "Pressable", ScrollView: "ScrollView", Animated: {}, StyleSheet: { create: (v) => v } };
   if (name === "react-native-reanimated") return {
     __esModule: true, default: { View: "AnimatedView", ScrollView: "ScrollView" }, useAnimatedStyle: (fn) => fn(),
     useSharedValue: (value) => ({ value }),

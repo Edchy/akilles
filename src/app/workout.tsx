@@ -1,7 +1,7 @@
 import { dayName } from "@/lib/day-name";
 import { Redirect, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Button, ChoiceRow, ConfirmStep } from "@/components/buttons";
+import { Button, Chip, ChoiceRow, ConfirmStep, LinkButton } from "@/components/buttons";
 import { RING_OUT, SetCircle } from "@/components/set-circle";
 import {
   memo,
@@ -30,6 +30,7 @@ import {
   View,
   type TextInput as NativeTextInput,
   type ViewStyle,
+  Platform,
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Reanimated, {
@@ -58,7 +59,6 @@ import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg"
 import { CardioInput, CardioKeyboardArea, useCardioEditing } from "@/components/cardio-keyboard";
 import { CardioClock } from "@/components/cardio-clock";
 import { CardioResult } from "@/components/cardio-result";
-import { CardioChoices } from "@/components/cardio-target";
 import { Column, COLUMN } from "@/components/screen";
 import { useHideBar } from "@/components/bar-actions";
 import { useBarSpace } from "@/components/bottom-bar";
@@ -77,7 +77,7 @@ import { GestureHint } from "@/components/hint";
 import { Tour, setTourDue, useTourDue, useTourTarget, type TourStep } from "@/components/tour";
 import { ClayStretch, hasClay, inHalves, isCutout, mobilityArt } from "@/components/clay";
 import { Sheet } from "@/components/sheet";
-import { MOVE, CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, dayTop, cardTop, cardArt, cardPrint, topColors } from "@/constants/theme";
+import { MOVE, CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, dayTop, cardTop, cardArt, cardPrint, topColors, iconSize, touch, kicker } from "@/constants/theme";
 import { TempoTop } from "@/components/tempo-top";
 import { GearArt, gearModel } from "@/components/gear-art";
 import { CardHeight, FootPrint } from "@/components/card-pattern";
@@ -112,6 +112,8 @@ import {
   pictureOf,
   setupOf,
   timeLabel,
+  cardioById,
+  mobilityById,
   type MobilityMove,
   type MobilityRoutine,
   toStep,
@@ -156,6 +158,7 @@ import {
   setFeel,
   sessionNoteFor as noteFor,
   bestsToday,
+  routineMinutes,
   changesNextTime,
   type Change,
   workoutMinutes,
@@ -220,20 +223,20 @@ function PlaceOnChain({ chain, family, onPlace }: { chain: Chain; family: Family
   const colors = useColors();
   const [ask, setAsk] = useState<Placement>(chain.place);
   return (
-    <View style={{ flex: 1, justifyContent: "center", gap: space.xl, paddingVertical: space.xl }}>
-      <View style={{ alignItems: "center", gap: space.m }}>
-        <Mark family={family} size={26} color={colors.text} />
+    <View style={{ flex: 1, justifyContent: "center", gap: space.l, paddingVertical: space.l }}>
+      <View style={{ alignItems: "center", gap: space.s }}>
+        <Mark family={family} size={iconSize.l} color={colors.text} />
         <Text accessibilityRole="header" style={{ textAlign: "center", color: colors.text, fontFamily: fonts.display, ...font.display }}>
           {chain.name}
         </Text>
-        <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, fontSize: font.lead.fontSize }}>
+        <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.text, ...font.body }}>
           First time. Let's find where you start.
         </Text>
       </View>
-      <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.regular, ...font.heading }}>
+      <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.text, ...font.heading }}>
         {ask.question}
       </Text>
-      <View style={{ gap: space.m }}>
+      <View style={{ gap: space.s }}>
         {ask.answers.map((a) => (
           <Button
             key={a.label}
@@ -244,7 +247,7 @@ function PlaceOnChain({ chain, family, onPlace }: { chain: Chain; family: Family
           />
         ))}
       </View>
-      <Text style={{ textAlign: "center", color: colors.text, opacity: 0.8, fontFamily: fonts.italic, fontSize: font.body.fontSize }}>
+      <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.text, ...font.body }}>
         Not sure? Pick the lower one. Harder is one tap away.
       </Text>
     </View>
@@ -274,10 +277,10 @@ function StepLine({ chain, at, owned, up, onAll, onStep }: {
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${byId(chain.steps[to].exerciseId)?.name ?? ""}`}
       onPress={() => onStep(to)}
-      hitSlop={6}
+      hitSlop={touch.slop}
       style={({ pressed }) => ({
-        minHeight: 40,
-        paddingHorizontal: space.l,
+        minHeight: touch.min,
+        paddingHorizontal: space.m,
         alignItems: "center",
         justifyContent: "center",
         borderRadius: radii.pill,
@@ -286,7 +289,7 @@ function StepLine({ chain, at, owned, up, onAll, onStep }: {
         backgroundColor: strong ? colors.text : pressed ? colors.surface : "transparent",
       })}
     >
-      <Text style={{ color: strong ? colors.bg : colors.text, fontFamily: fonts.medium, fontSize: font.body.fontSize }}>{label}</Text>
+      <Text style={{ color: strong ? colors.bg : colors.text, fontFamily: fonts.strong, ...font.body }}>{label}</Text>
     </Pressable>
   );
   return (
@@ -297,16 +300,16 @@ function StepLine({ chain, at, owned, up, onAll, onStep }: {
         accessibilityLabel={`${up ? "New level: you owned the last one. " : offer ? "You own this level. " : ""}${chain.name}, level ${at + 1} of ${chain.steps.length}`}
         accessibilityHint="Shows every level."
         onPress={onAll}
-        hitSlop={8}
+        hitSlop={touch.slop}
         style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s }}
       >
-        <LevelsMark count={chain.steps.length} at={at} color={colors.text} size={16} />
-        <Text style={{ flexShrink: 1, textAlign: "center", color: colors.text, fontFamily: fonts.medium, fontSize: font.body.fontSize }}>
+        <LevelsMark count={chain.steps.length} at={at} color={colors.text} size={iconSize.s} />
+        <Text style={{ flexShrink: 1, textAlign: "center", color: colors.text, fontFamily: fonts.strong, ...font.body }}>
           {up ? "New level: you owned the last one. " : offer ? "You own this level. " : ""}
           {chain.name}, level {at + 1} of {chain.steps.length}
         </Text>
       </Pressable>
-      <View style={{ flexDirection: "row", gap: space.m }}>
+      <View style={{ flexDirection: "row", gap: space.s }}>
         {at > 0 ? pill("‹ Easier", at - 1) : null}
         {at < last ? pill(offer ? "Try harder ›" : "Harder ›", at + 1, offer) : null}
       </View>
@@ -324,7 +327,7 @@ function StepsSheet({ visible, chain, at, onClose, onStep }: {
 }) {
   return (
     <Sheet visible={visible} title={`${chain.name}, step by step`} closeLabel="Done" onClose={onClose}>
-      <View style={{ gap: space.m, paddingTop: space.s }}>
+      <View style={{ gap: space.s, paddingTop: space.s }}>
         {chain.steps.map((st, i) => {
           const ex = byId(st.exerciseId);
           const here = i === at;
@@ -336,9 +339,9 @@ function StepsSheet({ visible, chain, at, onClose, onStep }: {
               onPress={() => onStep(i)}
               style={({ pressed }) => ({
                 flexDirection: "row",
-                gap: space.l,
-                padding: space.l,
-                borderRadius: radii.card,
+                gap: space.m,
+                padding: space.m,
+                borderRadius: radii.corner,
                 borderCurve: "continuous",
                 borderWidth: 1.5,
                 borderColor: here ? paper.text : paper.line,
@@ -346,15 +349,15 @@ function StepsSheet({ visible, chain, at, onClose, onStep }: {
               })}
             >
               <View style={{ width: 32, height: 32, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", backgroundColor: here ? paper.text : paper.surface }}>
-                <Text style={{ color: here ? paper.bg : paper.text, fontFamily: fonts.medium, fontSize: font.body.fontSize }}>{i + 1}</Text>
+                <Text style={{ color: here ? paper.bg : paper.text, fontFamily: fonts.strong, ...font.body }}>{i + 1}</Text>
               </View>
               <View style={{ flex: 1, gap: space.xs }}>
-                <Text style={{ color: paper.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>
+                <Text style={{ color: paper.text, fontFamily: fonts.strong, ...font.body }}>
                   {ex?.name}
-                  {here ? <Text style={{ fontFamily: fonts.italic, color: paper.muted }}>{"  "}you are here</Text> : null}
+                  {here ? <Text style={{ fontFamily: fonts.text, color: paper.muted }}>{"  "}you are here</Text> : null}
                 </Text>
-                <Text style={{ color: paper.muted, fontFamily: fonts.regular, ...font.small }}>{st.why}</Text>
-                {ex?.cue ? <Text style={{ color: paper.text, fontFamily: fonts.italic, ...font.small }}>{ex.cue}</Text> : null}
+                <Text style={{ color: paper.muted, fontFamily: fonts.text, ...font.caption }}>{st.why}</Text>
+                {ex?.cue ? <Text style={{ color: paper.text, fontFamily: fonts.text, ...font.caption }}>{ex.cue}</Text> : null}
               </View>
             </Pressable>
           );
@@ -397,7 +400,7 @@ const FIGURE_CAP = 0.7;
 /** From the figures' baseline to their dashes. */
 const DASH_GAP = 5;
 /** From the name down to the top of the weight's figures. */
-const NAME_GAP = space.xl;
+const NAME_GAP = space.l;
 const weightHigh = (size: number) => Math.round(size * FIGURE_CAP) + UNIT_ROOM;
 /** A − or + step's touch area. */
 const STEP_TOUCH = 48;
@@ -445,7 +448,7 @@ const LIST_FOOT = 12;
 const LEAVE_AREA = 106;
 
 /** Set circles: their full size, the gap between them and the number inside. */
-const CIRCLES = { full: 104, gap: space.l, font: 56 } as const;
+const CIRCLES = { full: 104, gap: space.m, font: 56 } as const;
 /** Between three or four circles: the next set's dashed ring (`RING_OUT`) just clears its neighbour. */
 const CIRCLE_GAP_TIGHT = 10;
 /**
@@ -453,7 +456,7 @@ const CIRCLE_GAP_TIGHT = 10;
  * as far as it can with the dashed ring round the first or last circle still
  * inside the card (the padding less `RING_OUT`, and a little air).
  */
-const CIRCLES_REACH = space.l - RING_OUT - 2;
+const CIRCLES_REACH = space.m - RING_OUT - 2;
 
 /** The first-time tip a tray card shows in its tray, rather than floating over it. */
 type TrayTipId = "short" | "warmup" | "begin" | "circles" | "sides";
@@ -462,7 +465,7 @@ const TrayTip = createContext<TrayTipId | undefined>(undefined);
 /** The quiet Next line at the foot of every lift and cardio card, always there. */
 const NEXT_ROOM = 28;
 /** The line over the circles of a lift done one side at a time, and the gap under it. */
-const EACH_SIDE = font.kicker.lineHeight + space.l;
+const EACH_SIDE = font.caption.lineHeight + space.m;
 
 /**
  * The tray card's measures. `chrome` is everything on screen besides the
@@ -481,9 +484,9 @@ const TRAY = {
     // there to the circles, so neither sits on the edge.
     // `circle`: the most a circle may be; two or three are as big as the
     // card's width allows, up to it, and four are a little smaller.
-    { number: 84, circle: 150, gap: space.xl },
-    { number: 76, circle: 128, gap: space.l },
-    { number: 66, circle: 108, gap: space.m },
+    { number: 84, circle: 150, gap: space.l },
+    { number: 76, circle: 128, gap: space.m },
+    { number: 66, circle: 108, gap: space.s },
     { number: 56, circle: 88, gap: space.s },
   ],
 } as const;
@@ -496,7 +499,7 @@ const TRAY = {
  * `flick` points a second, and it goes — sooner, and it comes back.
  */
 /** The space down each side of a card, inside it: what is on the card keeps clear of its edge. */
-const CARD_SIDE = space.xl;
+const CARD_SIDE = space.l;
 const DECK = { side: 2, peek: 10, shrink: 0.045, corner: 14, travel: 0.8, away: 0.28, flick: 600, shade: 0.07 };
 /**
  * The card leaving, under the thumb (22 Dec 2026). It stays whole: never
@@ -1257,7 +1260,7 @@ function DeckCard({
           right: EDGE,
           bottom: EDGE,
           overflow: "hidden",
-          borderRadius: radii.hero,
+          borderRadius: radii.corner,
           borderCurve: "continuous",
           backgroundColor: ground ?? colors.bg,
         }}
@@ -1267,7 +1270,7 @@ function DeckCard({
           never part of its layout: a border of the card's own takes its
           width from what is on it, and the card shifts as it comes to
           the top. */}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radii.hero, borderCurve: "continuous", borderWidth: stroke.ink, borderColor: TEMPO.ink }]} />
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radii.corner, borderCurve: "continuous", borderWidth: stroke.ink, borderColor: TEMPO.ink }]} />
       </View>
     </Reanimated.View>
   );
@@ -1439,7 +1442,7 @@ function trackColor(family: Family): string {
  * The two cards' sizes: the room between them, and how much of the deck
  * still shows, as a strip at the foot, while the workout card is big.
  */
-const MENU = { gap: space.m, strip: 92 } as const;
+const MENU = { gap: space.s, strip: 92 } as const;
 
 /**
  * The workout card, above the deck: small, it is the workout's name, how
@@ -1536,7 +1539,7 @@ function WorkoutCard({
           left: DECK.side,
           right: DECK.side,
           overflow: "hidden",
-          borderRadius: radii.hero,
+          borderRadius: radii.corner,
           borderCurve: "continuous",
           // Tempo: the header is the page itself, no box round it, as in the
           // study; opened, the list it shows lies on the page too.
@@ -1552,10 +1555,10 @@ function WorkoutCard({
         onPress={onToggle}
         onLayout={(e) => onShut(e.nativeEvent.layout.height)}
         // Kept close, so the cards under it have the room.
-        style={({ pressed }) => ({ gap: space.xs, paddingTop: space.l, paddingBottom: space.l, paddingHorizontal: space.l, opacity: pressed ? dimmed.pressed : 1 })}
+        style={({ pressed }) => ({ gap: space.xs, paddingTop: space.m, paddingBottom: space.m, paddingHorizontal: space.m, opacity: pressed ? dimmed.pressed : 1 })}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 30 }}>
-          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.display, ...font.day, textTransform: "uppercase" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.display, ...font.title, textTransform: "uppercase" }}>
             {dayName(currentWorkout(state).name)}
           </Text>
           {/* The rest between sets, counted here rather than on the card
@@ -1564,7 +1567,7 @@ function WorkoutCard({
           {resting ? <RestClock since={active.lastSetAt} bar /> : null}
           <MuteButton />
           <Reanimated.View style={turnChevron}>
-            <Icon name="expand" size={20} color={colors.text} />
+            <Icon name="expand" size={iconSize.m} color={colors.text} />
           </Reanimated.View>
         </View>
         <DeckTrack />
@@ -1631,7 +1634,7 @@ function WorkoutCard({
         </Reanimated.View>
         </View>
         {/* Always clear of the list: a fixed gap above the way out. */}
-        <View style={{ paddingHorizontal: space.s, paddingTop: space.l, paddingBottom: space.xxl, height: LEAVE_AREA }}>
+        <View style={{ paddingHorizontal: space.s, paddingTop: space.m, paddingBottom: space.l, height: LEAVE_AREA }}>
           <Button kind="primary" size="large" label="Leave for now" onPress={onLeave} />
         </View>
       </Reanimated.View>
@@ -1905,7 +1908,7 @@ function StepBody() {
   // The weight: changed with − and +, or typed; shown alone when derived; a
   // line when there is none. The same in both layouts.
   const weightView = (size: number) => (p.exercise.unloaded ? (
-            <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: font.heading.fontSize }}>
+            <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.heading }}>
               No weight — just the reps
             </Text>
           ) : item.derive ? (
@@ -1914,7 +1917,7 @@ function StepBody() {
               <Weight weight={p.weight} unit={unitFor(p.exercise, p.weight)} size={size} />
             </View>
           ) : (
-            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.m }}>
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.s }}>
               <WeightControl
                 key={item.slot}
                 weight={p.weight}
@@ -2047,8 +2050,8 @@ function StepBody() {
                     marginTop: space.xs,
                     textAlign: "left",
                     color: topColors(family).text,
-                    fontFamily: fonts.italic,
-                    fontSize: font.lead.fontSize,
+                    fontFamily: fonts.text,
+                    ...font.body,
                   }}
                 >
                   {note}
@@ -2078,9 +2081,9 @@ function StepBody() {
               {/* A combo's moves, on the foot just over the circles they make up. */}
               <View style={{ gap: traySize.gap }}>
               {combo ? <ComboSteps exercise={p.exercise} reps={p.reps} active={onTop} onOpen={(move) => openCombo(move + 1)} /> : null}
-              <View style={{ gap: space.l }}>
+              <View style={{ gap: space.m }}>
               {eachSide ? (
-                <Text ui accessibilityLiveRegion="polite" style={{ color: colors.text, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}>
+                <Text ui accessibilityLiveRegion="polite" style={{ color: colors.text, ...kicker }}>
                   {holdBusy ? "Stop the running hold first" : p.exercise.timed ? (p.exercise.sides ? "Seconds · each side" : "Seconds") : "Reps · each side"}
                 </Text>
               ) : null}
@@ -2160,7 +2163,7 @@ function StepBody() {
         {/* The lift itself — weight, sets, what they mean — sits in the
             middle of what the card has left, rather than hanging off the name. */}
         <View
-          style={{ flex: 1, justifyContent: "center", paddingBottom: space.l }}
+          style={{ flex: 1, justifyContent: "center", paddingBottom: space.m }}
           onLayout={(e) => setRoom(e.nativeEvent.layout.height - 16)}
         >
           {/* What the lift needs, measured apart from the room it is given. */}
@@ -2235,7 +2238,7 @@ function StepBody() {
       {/* The way on: a swipe, or this small line saying where to. On every
           card from the start, done or not, so no card has it while another
           doesn't, and it arriving moves nothing. */}
-      <View style={{ height: NEXT_ROOM, paddingHorizontal: space.xl, alignItems: "center", justifyContent: "center", marginBottom: barSpace + space.s }}>
+      <View style={{ height: NEXT_ROOM, paddingHorizontal: space.l, alignItems: "center", justifyContent: "center", marginBottom: barSpace + space.s }}>
         <NextButton
           next={after}
           onPress={() => setState((s) => (s.active ? seeTip(goToCard(s, s.active.cursor + 1), "swipe") : s))}
@@ -2299,7 +2302,7 @@ function StepBody() {
       >
         {setsIn > 0 ? (
           // On the sheet's white, so the app's own navy, not this field's.
-          <Text style={{ color: paper.text, ...font.body, paddingBottom: space.l }}>
+          <Text style={{ color: paper.text, ...font.body, paddingBottom: space.m }}>
             {`You've done ${setsIn} ${setsIn === 1 ? "set" : "sets"} of ${fullName(p.exercise.name)}. The new one starts from set 1, and ${setsIn === 1 ? "that set won't" : "those sets won't"} be saved.`}
           </Text>
         ) : null}
@@ -2353,23 +2356,23 @@ function WarmupSheet({
   const what = (weight: number) => (exercise.perHand ? `${weight} kg per hand` : `${weight} kg`);
   return (
     <Sheet visible={visible} title="Warm up first" closeLabel="Done" onClose={onClose} swipeToDismiss>
-      <View style={{ gap: space.xl, paddingTop: space.s }}>
-        <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
+      <View style={{ gap: space.l, paddingTop: space.s }}>
+        <Text style={{ color: colors.text, fontFamily: fonts.text, ...font.body }}>
           Before your first real round, do {sets.length === 2 ? "two" : sets.length === 3 ? "three" : "a few"} lighter
           ones. They wake up the muscles and let you feel the movement. They don&apos;t count, so don&apos;t tap a circle.
         </Text>
-        <View style={{ gap: space.m }}>
+        <View style={{ gap: space.s }}>
           {sets.map((w, i) => (
             <View
               key={i}
-              style={{ flexDirection: "row", alignItems: "baseline", gap: space.l, paddingVertical: space.m, paddingHorizontal: space.l, borderRadius: radii.row, backgroundColor: colors.surface }}
+              style={{ flexDirection: "row", alignItems: "baseline", gap: space.m, paddingVertical: space.m, paddingHorizontal: space.m, borderRadius: radii.corner, backgroundColor: colors.surface }}
             >
-              <Text style={{ color: colors.text, fontFamily: fonts.semibold, fontSize: font.lead.fontSize }}>{what(w.weight)}</Text>
-              <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, fontSize: font.lead.fontSize }}>{w.reps} times</Text>
+              <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body }}>{what(w.weight)}</Text>
+              <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.text, ...font.body }}>{w.reps} times</Text>
             </View>
           ))}
         </View>
-        <Text style={{ color: colors.muted, fontFamily: fonts.italic, ...font.body }}>
+        <Text style={{ color: colors.muted, fontFamily: fonts.text, ...font.body }}>
           Rest a moment between them. Then start your real rounds.
         </Text>
       </View>
@@ -2413,13 +2416,13 @@ function Header() {
   if (!active || onCard) return null;
 
   return (
-    <View style={{ paddingTop: insets.top + space.s, paddingHorizontal: space.l }}>
+    <View style={{ paddingTop: insets.top + space.s, paddingHorizontal: space.m }}>
       <Column>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, height: 32 }}>
-          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.display, ...font.day, textTransform: "uppercase" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, height: 32 }}>
+          <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.display, ...font.title, textTransform: "uppercase" }}>
             {dayName(currentWorkout(state).name)}
             {"  "}
-            <Text style={{ fontFamily: fonts.italic }}>
+            <Text style={{ fontFamily: fonts.text }}>
               {exerciseCount(state, "done") + 1}/{exerciseCount(state, "total")}
             </Text>
           </Text>
@@ -2431,7 +2434,7 @@ function Header() {
             field; on white each one keeps its hue and 3:1. */}
         <View
           aria-hidden
-          style={{ flexDirection: "row", gap: space.xxs, marginTop: space.m, padding: space.xxs, borderRadius: radii.hair, backgroundColor: colors.white }}
+          style={{ flexDirection: "row", gap: space.xs, marginTop: space.m, padding: space.xs, borderRadius: radii.hair, backgroundColor: colors.white }}
         >
           {active.items.map((it, i) => (
             <View
@@ -2460,7 +2463,7 @@ function Header() {
 const moreButton: { measure: ((at: (x: number, y: number) => void) => void) | null } = { measure: null };
 
 /** A name on a card: Tempo's condensed capitals. */
-const TITLE_SIZE = font.name.fontSize;
+const TITLE_SIZE = font.display.fontSize;
 
 /** What sits over a card's name in small capitals: the kind of thing it is. */
 function kindOf(family: Family, gear: Pictured | null): string {
@@ -2475,7 +2478,7 @@ const GEAR_RING = 52;
 /** The round ⋯ button in the card's top-right corner. */
 const MORE_BUTTON = 44;
 /** How far below the card's top edge every title row sits: lift, cardio and routine alike. */
-const TITLE_TOP = space.l;
+const TITLE_TOP = space.m;
 /** How much the ⋯ and the label over the name stand above the title's top: their tops level. */
 const TITLE_LIFT = space.xs;
 /** The ⋯'s disc: the card's colour, a shade darker. */
@@ -2548,7 +2551,7 @@ function LiftTitle({
             <Text
               ui
               numberOfLines={1}
-              style={{ flex: 1, color: top.text, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}
+              style={{ flex: 1, color: top.text, ...kicker }}
             >
               {kind ?? kindOf(family, gear)}
             </Text>
@@ -2573,7 +2576,7 @@ function LiftTitle({
             accessibilityRole="button"
             accessibilityLabel={`More for ${name}`}
             accessibilityHint="How to do it, swap it, a note and more."
-            hitSlop={12}
+            hitSlop={touch.slop}
             onPress={() => more.current && onMore(more.current)}
             style={({ pressed }) => ({
               position: "absolute",
@@ -2588,7 +2591,7 @@ function LiftTitle({
               opacity: pressed ? dimmed.pressed : 1,
             })}
           >
-            <Icon name="more" size={24} color={top.text} />
+            <Icon name="more" size={iconSize.l} color={top.text} />
           </Pressable> : null}
       </View>
     );
@@ -2603,9 +2606,9 @@ function LiftTitle({
         accessibilityHint="Opens more for this exercise."
         disabled={!onMore}
         onPress={() => more.current && onMore?.(more.current)}
-        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.m, minHeight: 44, borderRadius: radii.card, backgroundColor: pressed ? colors.surface : "transparent" })}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s, minHeight: touch.min, borderRadius: radii.corner, backgroundColor: pressed ? colors.surface : "transparent" })}
       >
-        <Mark family={family} size={24} color={colors.text} />
+        <Mark family={family} size={iconSize.l} color={colors.text} />
         <WholeText
           accessibilityRole="header"
           style={{
@@ -2618,7 +2621,7 @@ function LiftTitle({
         >
           {name}
         </WholeText>
-        {onMore ? <Icon name="more" size={20} color={colors.text} /> : null}
+        {onMore ? <Icon name="more" size={iconSize.m} color={colors.text} /> : null}
       </Pressable>
       {children}
     </View>
@@ -2636,7 +2639,7 @@ function NextButton({ next, onPress }: { next: string | null | undefined; onPres
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={next ? `Next: ${fullName(next)}` : "Finish the workout"}
-        hitSlop={12}
+        hitSlop={touch.slop}
         onPress={() => {
           haptic.tick();
           onPress();
@@ -2648,14 +2651,14 @@ function NextButton({ next, onPress }: { next: string | null | undefined; onPres
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: space.xxs,
+          gap: space.xs,
           opacity: pressed ? dimmed.pressedText : 1,
         })}
       >
-        <WholeText style={{ flexShrink: 1, color: colors.text, fontFamily: fonts.semibold, fontSize: font.caption.fontSize }}>
+        <WholeText style={{ flexShrink: 1, color: colors.text, fontFamily: fonts.strong, ...font.caption }}>
           {next ? `Next: ${inSentence(fullName(next))}` : "Finish"}
         </WholeText>
-        <Icon name="open" size={13} color={colors.text} />
+        <Icon name="open" size={iconSize.s} color={colors.text} />
       </Pressable>
     </View>
   );
@@ -2684,10 +2687,10 @@ function MuteButton() {
         haptic.tick();
         setState((s) => toggleMute(s));
       }}
-      hitSlop={10}
+      hitSlop={touch.slop}
       style={({ pressed }) => ({ width: 36, height: 30, alignItems: "center", justifyContent: "center", opacity: pressed ? dimmed.pressed : 1 })}
     >
-      <Icon name={off ? "muted" : "sound"} size={20} color={off ? colors.muted : colors.text} />
+      <Icon name={off ? "muted" : "sound"} size={iconSize.m} color={off ? colors.muted : colors.text} />
     </Pressable>
   );
 }
@@ -2765,9 +2768,9 @@ function ToolsMenu({
   // in the condensed capitals, and a line under it saying what it does, so
   // nothing has to be tried to be understood. The card dims behind it.
   const field = useColors();
-  const width = Math.min(screen - 2 * space.l, 310);
+  const width = Math.min(screen - 2 * space.m, 310);
   // Its right edge on the button's, kept inside the screen's margins.
-  const left = Math.max(space.l, Math.min(screen - space.l - width, anchor.x + anchor.width - width));
+  const left = Math.max(space.m, Math.min(screen - space.m - width, anchor.x + anchor.width - width));
   const onInk = TEMPO.onInk;
   const quiet = mix(TEMPO.ink, onInk, 0.68);
   const rule = mix(TEMPO.ink, onInk, 0.16);
@@ -2805,7 +2808,7 @@ function ToolsMenu({
             transform: [{ rotate: "45deg" }],
           }}
         />
-        <View style={{ overflow: "hidden", borderRadius: radii.card, borderCurve: "continuous", backgroundColor: TEMPO.ink }}>
+        <View style={{ overflow: "hidden", borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: TEMPO.ink }}>
           {tools.map((tool, i) => {
             const hint = TOOL_HINTS[tool.label];
             // Each row a moment after the one over it.
@@ -2813,7 +2816,7 @@ function ToolsMenu({
             const along = shown.interpolate({ inputRange: [from, Math.min(1, from + 0.5)], outputRange: [0, 1], extrapolate: "clamp" });
             return (
               <Animated.View key={tool.label} style={{ opacity: along, transform: [{ translateY: along.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
-                {i > 0 ? <View style={{ height: StyleSheet.hairlineWidth, marginLeft: space.l + MENU_DISC + space.m, backgroundColor: rule }} /> : null}
+                {i > 0 ? <View style={{ height: StyleSheet.hairlineWidth, marginLeft: space.m + MENU_DISC + space.m, backgroundColor: rule }} /> : null}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={tool.label}
@@ -2825,19 +2828,19 @@ function ToolsMenu({
                   style={({ pressed }) => ({
                     flexDirection: "row",
                     alignItems: "center",
-                    gap: space.m,
-                    minHeight: 68,
+                    gap: space.s,
+                    minHeight: touch.row,
                     paddingVertical: space.m,
-                    paddingHorizontal: space.l,
+                    paddingHorizontal: space.m,
                     backgroundColor: pressed ? rule : undefined,
                   })}
                 >
                   <View style={{ width: MENU_DISC, height: MENU_DISC, borderRadius: MENU_DISC / 2, alignItems: "center", justifyContent: "center", backgroundColor: field.blank }}>
-                    <Icon name={tool.icon} size={22} color={TEMPO.ink} />
+                    <Icon name={tool.icon} size={iconSize.m} color={TEMPO.ink} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text ui style={{ color: onInk, fontFamily: fonts.display, ...font.tile, textTransform: "uppercase" }}>{tool.label}</Text>
-                    {hint ? <Text style={{ color: quiet, fontFamily: fonts.regular, ...font.small }}>{hint}</Text> : null}
+                    <Text ui style={{ color: onInk, fontFamily: fonts.display, ...font.heading, textTransform: "uppercase" }}>{tool.label}</Text>
+                    {hint ? <Text style={{ color: quiet, fontFamily: fonts.text, ...font.caption }}>{hint}</Text> : null}
                   </View>
                 </Pressable>
               </Animated.View>
@@ -2914,9 +2917,9 @@ function WeightChange({ up, from, drop }: { up: boolean; from: string; drop: num
       style={{ marginTop: Math.max(0, drop), height: CHANGE_HIGH, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.m, borderRadius: radii.pill, backgroundColor: up ? MOVE.up : MOVE.down }}
     >
       <View style={{ transform: [{ rotate: up ? "-90deg" : "90deg" }] }}>
-        <Icon name="forward" size={12} color={TEMPO.onInk} />
+        <Icon name="forward" size={iconSize.s} color={TEMPO.onInk} />
       </View>
-      <Text ui style={{ color: TEMPO.onInk, fontFamily: fonts.semibold, ...font.kicker }}>{`from ${from}`}</Text>
+      <Text ui style={{ color: TEMPO.onInk, fontFamily: fonts.strong, ...font.caption }}>{`from ${from}`}</Text>
     </View>
   );
 }
@@ -2964,7 +2967,7 @@ function Weight({
                 marginBottom: -fit * 0.2,
                 color: colors.text,
                 opacity: faint ? 0.4 : 1,
-                fontFamily: fonts.displayBold,
+                fontFamily: fonts.display,
                 fontSize: fit,
                 letterSpacing: -fit * 0.012,
                 fontVariant: ["lining-nums", "tabular-nums"],
@@ -2978,11 +2981,11 @@ function Weight({
             baseline (0.878 of its size down its line, Archivo's ascent) on
             the figures' (their cap height down), and what it qualifies under it. */}
         <View style={{ marginTop: fit * FIGURE_CAP - u * 0.878 }}>
-          <Text ui style={{ color: colors.text, fontFamily: fonts.semibold, fontSize: u }}>
+          <Text ui style={{ color: colors.text, fontFamily: fonts.strong, fontSize: u }}>
             {said}
           </Text>
           {rest.length ? (
-            <Text ui style={{ marginTop: DASH_GAP - u * 0.21, color: colors.text, fontFamily: fonts.semibold, ...font.kicker }}>
+            <Text ui style={{ marginTop: DASH_GAP - u * 0.21, color: colors.text, fontFamily: fonts.strong, ...font.caption }}>
               {rest.join(" ")}
             </Text>
           ) : null}
@@ -2991,14 +2994,14 @@ function Weight({
     );
   }
   return (
-    <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
+    <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.s }}>
       <Underline size={fit} line={line} caret={caret}>
         <Rolling weight={weight} typing={!!caret} size={fit}>
           <Text
             style={{
               color: colors.text,
               opacity: faint ? 0.4 : 1,
-              fontFamily: fonts.semibold,
+              fontFamily: fonts.strong,
               fontSize: fit,
               letterSpacing: -fit * 0.02,
               fontVariant: ["lining-nums", "tabular-nums"],
@@ -3008,7 +3011,7 @@ function Weight({
           </Text>
         </Rolling>
       </Underline>
-      <Text style={{ color: colors.text, fontFamily: fonts.regular, fontSize: font.heading.fontSize }}>{unit}</Text>
+      <Text style={{ color: colors.text, fontFamily: fonts.text, ...font.heading }}>{unit}</Text>
     </View>
   );
 }
@@ -3133,7 +3136,7 @@ function Conditioning({ item }: { item: Item }) {
   };
   const tools: Tool[] = [
     { icon: "info", label: "How to do it", onPress: () => setGuiding(true) },
-    ...(pool.length > 1 ? [{ icon: "swap" as const, label: "Swap for today", onPress: () => setSwapping(true) }] : []),
+    ...(pool.length > 1 ? [{ icon: "swap" as const, label: "Swap", onPress: () => setSwapping(true) }] : []),
     ...(!note ? [{ icon: "note" as const, label: "Add a note", onPress: () => setNoting(true) }] : []),
   ];
 
@@ -3142,7 +3145,7 @@ function Conditioning({ item }: { item: Item }) {
       <FootPrint family="cardio" />
       {titleBottom > 0 ? (
         <>
-          <TempoTop height={targetBottom ?? titleBottom + space.l} color={cardTop("cardio")} print={cardPrint("cardio")} family="cardio" />
+          <TempoTop height={targetBottom ?? titleBottom + space.m} color={cardTop("cardio")} print={cardPrint("cardio")} family="cardio" />
           {/* The machine, in shades of the card's colour as a lift's gear is:
               low and right behind the target, clear on a first go, fainter
               once last time and best are written over it. */}
@@ -3176,7 +3179,7 @@ function Conditioning({ item }: { item: Item }) {
               onPause={() => setState((s) => pauseClock(s, Date.now()))}
               onFinish={() => setState((s) => finishClock(s))}
             >
-              <Text style={{ color: topColors("cardio").text, fontFamily: fonts.semibold, ...font.body }}>{effort}</Text>
+              <Text style={{ color: topColors("cardio").text, fontFamily: fonts.strong, ...font.body }}>{effort}</Text>
             </CardioClock>
             </FieldTop>
             </CardioTarget>
@@ -3201,7 +3204,7 @@ function Conditioning({ item }: { item: Item }) {
                   </Underline>
                   {/* The unit as on a lift: small, in the text face, its
                       baseline on the figures'. */}
-                  <Text ui style={{ marginTop: TARGET.size * FIGURE_CAP - TARGET.unit * 0.878, color: topColors("cardio").text, fontFamily: fonts.semibold, fontSize: TARGET.unit }}>{amount.unit}</Text>
+                  <Text ui style={{ marginTop: TARGET.size * FIGURE_CAP - TARGET.unit * 0.878, color: topColors("cardio").text, fontFamily: fonts.strong, fontSize: TARGET.unit }}>{amount.unit}</Text>
                   <CardioBefore cardio={cardio} item={item} record={cardioRecord(state, item)} />
                 </View>
               </View>
@@ -3220,14 +3223,14 @@ function Conditioning({ item }: { item: Item }) {
                   under the name, its label with it, over the keyboard. */}
               <AtRest>
                 <View style={{ flex: 1 }} />
-                <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.lead, textAlign: "center" }}>{effort}</Text>
+                <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body, textAlign: "center" }}>{effort}</Text>
               </AtRest>
             </>
           )}
         </CardioKeyboardArea>
       </View>
 
-      <View style={{ paddingHorizontal: CARD_SIDE, paddingBottom: barSpace + space.l }}>
+      <View style={{ paddingHorizontal: CARD_SIDE, paddingBottom: barSpace + space.m }}>
         {/* No Done: what you entered decides that it's done, and a swipe
             moves on. The small line every card has says where to, and works
             as a tap, for anyone who doesn't swipe. */}
@@ -3239,12 +3242,7 @@ function Conditioning({ item }: { item: Item }) {
         </View>
       </View>
 
-      <Sheet visible={swapping} title="Swap for today" onClose={() => setSwapping(false)}>
-        <CardioChoices options={pool} current={item.exerciseId} onPick={(id) => {
-          setSwapping(false);
-          if (id !== item.exerciseId) setState((s) => swapConditioning(s, id));
-        }} />
-      </Sheet>
+      <ConditioningSwapSheet visible={swapping} kind="cardio" options={pool} current={item.exerciseId} onClose={() => setSwapping(false)} onPick={(id) => setState((s) => swapConditioning(s, id))} />
       <GuideSheet visible={guiding} id={cardio.id} name={cardio.name} cue={cardio.cue} onClose={() => setGuiding(false)} />
       {menu ? <ToolsMenu anchor={menu} tools={tools} onClose={() => setMenu(null)} /> : null}
       <NoteSheet visible={noting} id={cardio.id} kind="cardio" name={cardio.name} onClose={() => setNoting(false)} />
@@ -3269,7 +3267,7 @@ function TargetFigure({ value, unit, whole, onSet }: { value: string; unit: stri
     const n = Number(text.trim().replace(",", "."));
     return text.trim() && Number.isFinite(n) && n > 0 && (!whole || Number.isInteger(n)) ? n : null;
   };
-  const style = { color: colors.text, fontFamily: fonts.displayBold, fontSize: TARGET.size, fontVariant: ["lining-nums" as const] };
+  const style = { color: colors.text, fontFamily: fonts.display, fontSize: TARGET.size, fontVariant: ["lining-nums" as const] };
   // The font's own line, trimmed to the figures (see `WeightFigure`): the
   // box is the figures alone, top of the caps to the baseline.
   const over = TARGET.size * (1 - FIGURE_CAP);
@@ -3308,7 +3306,7 @@ function CardioTarget({ children, onBottom, within, row = FIGURE_ROW, at }: Prop
     if (editing) onBottom(null);
   }, [editing, onBottom]);
   const measure = () =>
-    figures.current?.measureInWindow((_x, y, _w, h) => within.current?.measureInWindow((_rx, ry) => onBottom(y - ry + h + space.l)));
+    figures.current?.measureInWindow((_x, y, _w, h) => within.current?.measureInWindow((_rx, ry) => onBottom(y - ry + h + space.m)));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!editing) requestAnimationFrame(measure); }, [at, editing]);
   if (editing) return null;
@@ -3346,7 +3344,7 @@ function CardioBefore({ cardio, item, record }: { cardio: NonNullable<ReturnType
     <View pointerEvents="none" style={{ position: "absolute", right: 0, top: space.s + TARGET.over + TARGET.size * FIGURE_CAP - BEFORE_HEIGHT, height: BEFORE_HEIGHT, justifyContent: "space-between", paddingLeft: space.m, borderLeftWidth: stroke.ink, borderLeftColor: top.raised }}>
       {rows.map((row) => (
         <View key={row.word}>
-          <Text ui style={{ color: top.muted, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}>{row.word}</Text>
+          <Text ui style={{ color: top.muted, ...kicker }}>{row.word}</Text>
           <Text style={{ color: row.color, fontFamily: fonts.display, ...font.title, lineHeight: font.title.fontSize, fontVariant: ["lining-nums", "tabular-nums"] }}>{row.value}</Text>
         </View>
       ))}
@@ -3354,7 +3352,7 @@ function CardioBefore({ cardio, item, record }: { cardio: NonNullable<ReturnType
   );
 }
 /** Two rows of a label and a number, and a gap between them. */
-const BEFORE_HEIGHT = 2 * (font.kicker.lineHeight + font.title.fontSize) + space.s;
+const BEFORE_HEIGHT = 2 * (font.caption.lineHeight + font.title.fontSize) + space.s;
 
 const TARGET = { size: font.figure.fontSize, unit: Math.round(font.figure.fontSize * UNIT_SIZE), over: 22, under: 11 };
 /** The cardio target's row of figures: their line, and the room over them. */
@@ -3392,14 +3390,14 @@ function Mobility({ item }: { item: Item }) {
   // The same menu as a lift's: how to do the move on top, and a swap.
   const tools: Tool[] = [
     ...(shown ? [{ icon: "info" as const, label: "How to do it", onPress: () => setGuiding(true) }] : []),
-    ...(pool.length > 1 ? [{ icon: "swap" as const, label: "Swap for today", onPress: () => setSwapping(true) }] : []),
+    ...(pool.length > 1 ? [{ icon: "swap" as const, label: "Swap", onPress: () => setSwapping(true) }] : []),
   ];
 
   return (
     <View ref={root} style={{ flex: 1, backgroundColor: colors.ground }}>
       {/* Tempo: the routine's title on lilac, printed like every card's top. */}
       <FootPrint family="mobility" />
-      {titleBottom > 0 ? <TempoTop height={titleBottom + space.l} color={cardTop("mobility")} print={cardPrint("mobility")} family="mobility" /> : null}
+      {titleBottom > 0 ? <TempoTop height={titleBottom + space.m} color={cardTop("mobility")} print={cardPrint("mobility")} family="mobility" /> : null}
       <Header />
 
       {/* The same title row as every card, smaller and higher: the routine
@@ -3408,7 +3406,7 @@ function Mobility({ item }: { item: Item }) {
         <Column>
           <LiftTitle family="mobility" name={routine.name} gear="stretch" size={font.title.fontSize} onMore={tools.length ? openMenu : undefined} style={{ marginTop: TITLE_TOP }}>
             {shown ? (
-              <WholeText style={{ marginTop: space.xxs, marginBottom: space.s, color: topColors("mobility").text, fontFamily: fonts.semibold, ...font.heading }}>
+              <WholeText style={{ marginTop: space.xs, marginBottom: space.s, color: topColors("mobility").text, fontFamily: fonts.strong, ...font.heading }}>
                 {shown.name}
               </WholeText>
             ) : null}
@@ -3416,16 +3414,7 @@ function Mobility({ item }: { item: Item }) {
         </Column>
       </View>
 
-      <Sheet visible={swapping} title="Swap for today" onClose={() => setSwapping(false)}>
-        <ConditioningSwap
-          options={pool}
-          current={item.exerciseId}
-          onPick={(id) => {
-            setSwapping(false);
-            setState((s) => swapConditioning(s, id));
-          }}
-        />
-      </Sheet>
+      <ConditioningSwapSheet visible={swapping} kind="mobility" options={pool} current={item.exerciseId} onClose={() => setSwapping(false)} onPick={(id) => setState((s) => swapConditioning(s, id))} />
 
       {/* Keyed by routine and its holds: a swap, or an edit in Plan, deals a
           fresh deck with fresh timers. */}
@@ -3471,7 +3460,7 @@ function PausedOver({ onResume }: { onResume: () => void }) {
         style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.xs, backgroundColor: PAUSED_BACKDROP }}
       >
         <Text style={{ color: paper.bg, fontFamily: fonts.display, ...font.display }}>PAUSED</Text>
-        <Text style={{ color: paper.bg, fontFamily: fonts.regular, ...font.lead }}>Tap to resume</Text>
+        <Text style={{ color: paper.bg, fontFamily: fonts.text, ...font.body }}>Tap to resume</Text>
       </Pressable>
     </View>
   );
@@ -4116,17 +4105,20 @@ function MobilityDeck({
   // it says so — and offers another round.
   if ((finished || completed?.every(Boolean)) && !again && moves.length) {
     return (
-      <View style={{ flex: 1, paddingHorizontal: CARD_SIDE, paddingTop: space.s, paddingBottom: barSpace + space.l }}>
-        <Column style={{ flex: 1, gap: space.l }}>
-          <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: space.m }}>
+      <View style={{ flex: 1, paddingHorizontal: CARD_SIDE, paddingTop: space.s, paddingBottom: barSpace + space.m }}>
+        <Column style={{ flex: 1, gap: space.m }}>
+          <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: space.s }}>
             <Icon name="check" size={44} color={colors.text} />
-            <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: font.title.fontSize }}>Done</Text>
-            <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.regular, ...font.body }}>
+            <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.title }}>Done</Text>
+            <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.text, ...font.body }}>
               {moves.map((m) => m.name).join(" · ")}
             </Text>
           </View>
           <View style={{ flexDirection: "row" }}>
-            <Action
+            <Button
+              kind="secondary"
+              size="large"
+              flex={1}
               label="Do it again"
               onPress={() => {
                 setAt(moves.map((m) => ({ side: 0, left: holdOf(m) })));
@@ -4145,7 +4137,7 @@ function MobilityDeck({
     );
   }
 
-  if (!moves.length) return <View style={{ flex: 1, justifyContent: "center", padding: space.xl }}><Text style={{ color: colors.text, fontSize: font.heading.fontSize }}>No movements in this routine.</Text><Action label="Continue" fill onPress={onFinish} /></View>;
+  if (!moves.length) return <View style={{ flex: 1, justifyContent: "center", padding: space.l }}><Text style={{ color: colors.text, ...font.heading }}>No movements in this routine.</Text><Button kind="primary" size="large" label="Continue" onPress={onFinish} /></View>;
 
   // What a tap on the card does now. The arrows at its foot go back and on.
   const tap = running || waiting
@@ -4187,7 +4179,8 @@ function MobilityDeck({
               <MoveSheet key={i} index={i} topAt={topAt} lift={lift} height={height} onTop={i === page}>
                 <Pressable
                   disabled={i !== page}
-                  accessibilityRole="button"
+                  // On the web a button may not hold the Previous and Next buttons inside it, so there it is a plain box that takes the tap.
+                  accessibilityRole={Platform.OS === "web" ? undefined : "button"}
                   accessibilityLabel={`${moves[i].name}${moves[i].perSide ? `, ${at[i].side === 0 ? "left side" : "right side"}` : ""}`}
                   accessibilityHint={i === page ? tap.hint : undefined}
                   accessibilityActions={[
@@ -4205,7 +4198,7 @@ function MobilityDeck({
                     setPeek(true);
                   }}
                   onPressOut={() => setPeek(false)}
-                  style={{ flex: 1, paddingBottom: barSpace + space.l }}
+                  style={{ flex: 1, paddingBottom: barSpace + space.m }}
                 >
                   <MobilityCard
                     move={moves[i]}
@@ -4379,10 +4372,10 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
             {picture}
           </View>
 
-          <View ref={clockTour} style={{ alignItems: "center", gap: space.xxs, paddingHorizontal: space.xl }}>
+          <View ref={clockTour} style={{ alignItems: "center", gap: space.xs, paddingHorizontal: space.l }}>
             {/* The move's name is up top, under the routine's: here, its side. */}
             {side ? (
-              <Text style={{ color: colors.text, fontFamily: turned ? fonts.medium : fonts.italic, fontSize: font.body.fontSize, opacity: turned ? 1 : 0.75 }}>
+              <Text style={{ color: colors.text, fontFamily: turned ? fonts.strong : fonts.text, ...font.body, opacity: turned ? 1 : 0.75 }}>
                 {side}
               </Text>
             ) : null}
@@ -4401,14 +4394,14 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
                 words changing move nothing. */}
             <Text
               accessibilityLiveRegion="polite"
-              style={{ height: 26, textAlign: "center", color: colors.text, fontFamily: status && turned ? fonts.medium : fonts.italic, fontSize: font.lead.fontSize }}
+              style={{ height: 26, textAlign: "center", color: colors.text, fontFamily: status && turned ? fonts.strong : fonts.text, ...font.body }}
             >
               {status || (breath === "inhale" ? "Breathe in" : breath === "exhale" ? "Breathe out" : "")}
             </Text>
             {/* The pace, for a move done for reps: every move runs on a clock;
                 the reps are a pace, not a count. How to do it is under the ⋯. */}
             {move.reps ? (
-              <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.small }}>
+              <Text style={{ color: colors.muted, fontFamily: fonts.text, ...font.caption }}>
                 About {move.reps} slow reps{side ? " each side" : ""}
               </Text>
             ) : null}
@@ -4419,10 +4412,10 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
           <View
             accessible
             accessibilityLabel={`Move ${number} of ${count}${side ? `, ${side.toLowerCase()}` : ""}`}
-            style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.m, paddingHorizontal: CARD_SIDE }}
+            style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.s, paddingHorizontal: CARD_SIDE }}
           >
             {side ? (
-              <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.lead, opacity: turned ? 1 : 0.75 }}>
+              <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body, opacity: turned ? 1 : 0.75 }}>
                 {side}
               </Text>
             ) : null}
@@ -4439,22 +4432,22 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
             </Text>
             <Text
               accessibilityLiveRegion="polite"
-              style={{ minHeight: font.lead.lineHeight, textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.lead }}
+              style={{ minHeight: font.body.lineHeight, textAlign: "center", color: colors.text, fontFamily: fonts.strong, ...font.body }}
             >
               {status}
             </Text>
             {move.reps ? (
-              <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.body }}>
+              <Text style={{ color: colors.muted, fontFamily: fonts.text, ...font.body }}>
                 About {move.reps} slow reps{side ? " each side" : ""}
               </Text>
             ) : null}
             {move.cue ? (
-              <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
+              <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.text, ...font.body }}>
                 {move.cue}
               </Text>
             ) : null}
           </View>
-          <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.regular, ...font.small }}>
+          <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.text, ...font.caption }}>
             Hold to see the move
           </Text>
         </>
@@ -4463,7 +4456,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
           clock still moves on by itself when a move is done. */}
       <View ref={movesTour} style={{ marginTop: space.s, paddingHorizontal: CARD_SIDE, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <MoveArrow icon="previous" label="Previous move" onPress={onBack} />
-        <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.body, fontVariant: ["tabular-nums"] }}>
+        <Text style={{ color: colors.text, fontFamily: fonts.text, ...font.body, fontVariant: ["tabular-nums"] }}>
           {number} of {count}
         </Text>
         <MoveArrow icon="open" label={number === count ? "Finish" : "Next move"} onPress={onNext} />
@@ -4499,7 +4492,7 @@ function MoveArrow({ icon, label, onPress }: { icon: "previous" | "open"; label:
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={8}
+      hitSlop={touch.slop}
       onPress={() => {
         haptic.tick();
         onPress();
@@ -4515,27 +4508,57 @@ function MoveArrow({ icon, label, onPress }: { icon: "previous" | "open"; label:
         borderColor: CLAY_LOOK.ink,
       })}
     >
-      <Icon name={icon} size={30} color={CLAY_LOOK.ink} />
+      <Icon name={icon} size={iconSize.l} color={CLAY_LOOK.ink} />
     </Pressable>
   );
 }
 
 /** The machines or routines this block could use instead. */
-function ConditioningSwap({
-  options,
-  current,
-  onPick,
-}: {
+/**
+ * Swapping a cardio machine or a mobility routine, made as a lift's swap
+ * is: the sheet called "Swap", a list of what can take its place, each row
+ * opening that one to look at first (`ExercisePreview`), and "Swap for
+ * today" held at the foot of that page. The one in use now is marked, and
+ * can be looked at but not picked.
+ */
+function ConditioningSwapSheet({ visible, kind, options, current, onClose, onPick }: {
+  visible: boolean;
+  kind: "cardio" | "mobility";
   options: { id: string; name: string }[];
   current: string;
+  onClose: () => void;
   onPick: (id: string) => void;
 }) {
+  const [peek, setPeek] = useState<string | null>(null);
+  const close = () => { onClose(); setPeek(null); };
+  const seen = peek ? options.find((o) => o.id === peek) : undefined;
+  const routine = kind === "mobility" && peek ? mobilityById(peek) : undefined;
   return (
-    <View style={{ gap: space.s }}>
-      {options.map((o) => (
-        <ChoiceRow key={o.id} label={toolOf(o.id) ? moveName(o.name) : fullName(o.name)} gear={toolOf(o.id)} spoken={fullName(o.name)} current={o.id === current} action="swap" onPress={() => onPick(o.id)} />
-      ))}
-    </View>
+    <Sheet
+      visible={visible}
+      title="Swap"
+      background={peek ? PICTURE_WHITE : undefined}
+      onClose={close}
+      over={peek && seen ? (
+        <ExercisePreview
+          id={peek}
+          name={fullName(seen.name)}
+          cue={kind === "cardio" ? cardioById(peek)?.cue : routine ? `${routine.moves.length} ${routine.moves.length === 1 ? "move" : "moves"}, about ${routineMinutes(routine)} min.` : undefined}
+          moves={routine?.moves.map((m) => ({ id: m.id, name: m.name, line: m.reps ? `${m.reps} reps${m.perSide ? " each side" : ""}` : `${toStep(m.seconds)} s${m.perSide ? " each side" : ""}` }))}
+          verb="Swap for today"
+          taken={peek === current}
+          takenNote="This is the one you are on."
+          onBack={() => setPeek(null)}
+          onPick={() => { const id = peek; close(); onPick(id); }}
+        />
+      ) : undefined}
+    >
+      <View style={{ gap: space.s }}>
+        {options.map((o) => (
+          <ChoiceRow key={o.id} family={kind} label={toolOf(o.id) ? moveName(o.name) : fullName(o.name)} gear={toolOf(o.id)} spoken={fullName(o.name)} current={o.id === current} action="forward" onPress={() => setPeek(o.id)} />
+        ))}
+      </View>
+    </Sheet>
   );
 }
 
@@ -4865,7 +4888,7 @@ function Sets({
                   marginTop: -Math.round(fontSize * 0.08) - (captioned ? Math.round(size * 0.1) : 0),
                   // On a done set, solid ink, the number is in the card's colour.
                   color: filled && !zero ? colors.bg : colors.text,
-                  fontFamily: fonts.semibold,
+                  fontFamily: fonts.strong,
                   // Made room for under it when the circle says each side.
                   fontSize: big,
                   fontVariant: ["lining-nums", "tabular-nums"],
@@ -4882,7 +4905,7 @@ function Sets({
                     position: "absolute",
                     bottom: Math.round(size * 0.15),
                     color: colors.text,
-                    fontFamily: fonts.semibold,
+                    fontFamily: fonts.strong,
                     fontSize: note,
                   }}
                 >
@@ -5100,7 +5123,7 @@ function WeightControl({
           accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
           onAccessibilityAction={(e) => onNudge(e.nativeEvent.actionName === "increment" ? 1 : -1)}
           onPress={() => (editing ? close() : start())}
-          hitSlop={12}
+          hitSlop={touch.slop}
           style={({ pressed }) => ({ opacity: pressed && !editing ? dimmed.pressedText : 1 })}
         >
           {label ? (
@@ -5195,7 +5218,7 @@ function Step({ label, onPress }: { label: "−" | "+"; onPress: () => void }) {
         haptic.tick();
         onPress();
       }}
-      hitSlop={9}
+      hitSlop={touch.slop}
       style={({ pressed }) => ({
         width: 48,
         height: 48,
@@ -5216,8 +5239,8 @@ function Step({ label, onPress }: { label: "−" | "+"; onPress: () => void }) {
           borderColor: TEMPO.ink,
         }}
       >
-        <View style={{ opacity: 0.7 }}>
-          <Icon name={label === "+" ? "plus" : "minus"} size={16} color={colors.text} />
+        <View style={{ opacity: dimmed.quiet }}>
+          <Icon name={label === "+" ? "plus" : "minus"} size={iconSize.s} color={colors.text} />
         </View>
       </View>
     </Pressable>
@@ -5494,7 +5517,7 @@ function Glow() {
         bottom: -3,
         left: -14,
         right: -14,
-        borderRadius: radii.button,
+        borderRadius: radii.corner,
         backgroundColor: colors.white,
         opacity: t.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.26, 0] }),
         transform: [
@@ -5541,14 +5564,14 @@ function Tempo({ exercise }: { exercise: Exercise }) {
     <View
       accessible
       accessibilityLabel={`Every rep: ${steps.map((t) => t.say).join(", ")}.`}
-      style={{ flexDirection: "row", alignItems: "center", gap: space.m }}
+      style={{ flexDirection: "row", alignItems: "center", gap: space.s }}
     >
       {steps.map((t, i) => {
         const lit = still || i === at;
         return (
           <View key={t.say} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, opacity: lit ? 1 : dimmed.unlit }}>
-            <Text style={{ color: colors.text, fontFamily: fonts.bold, ...font.body }}>{t.mark}</Text>
-            <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.small }}>{t.say}</Text>
+            <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body }}>{t.mark}</Text>
+            <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.caption }}>{t.say}</Text>
           </View>
         );
       })}
@@ -5602,30 +5625,22 @@ function Tray({
   // The warm-up's tip is what the tray says before set 1 anyway: it shows
   // that, with its How?, rather than covering it with the tip.
   const now: TraySays = tip && tip !== "warmup" ? "tip" : says;
-  const small = { textAlign: "center", color: colors.text, fontFamily: fonts.regular, ...font.body } as const;
+  const small = { textAlign: "center", color: colors.text, fontFamily: fonts.text, ...font.body } as const;
 
   const content = (() => {
     switch (now) {
       case "tip":
         return (
           // A long tip is set smaller, never cut.
-          <Text style={{ ...small, fontFamily: fonts.medium, ...(tipText(tip!).length > 110 ? font.small : null) }}>
+          <Text style={{ ...small, fontFamily: fonts.strong, ...(tipText(tip!).length > 110 ? font.caption : null) }}>
             {tipText(tip!)}
           </Text>
         );
       case "warmup":
         return (
           <View style={{ alignItems: "center", gap: space.s }}>
-            <Text style={{ color: colors.text, fontFamily: fonts.bold, ...font.lead }}>Warm up first</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="How to warm up"
-              hitSlop={8}
-              onPress={onHowWarm}
-              style={({ pressed }) => ({ minHeight: 32, justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
-            >
-              <Text style={{ color: colors.text, fontFamily: fonts.semibold, fontSize: font.body.fontSize, textDecorationLine: "underline" }}>How?</Text>
-            </Pressable>
+            <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body }}>Warm up first</Text>
+            <LinkButton label="How?" accessibilityLabel="How to warm up" onPress={onHowWarm} />
           </View>
         );
       case "rest":
@@ -5634,7 +5649,7 @@ function Tray({
             {/* Which set is next, the circles already show (its dashed ring):
                 only what they can't — last time's count for it. */}
             {next >= 0 && last && last[next] !== undefined ? (
-              <Text style={{ ...small, fontFamily: fonts.medium }}>Last time {last[next]}</Text>
+              <Text style={{ ...small, fontFamily: fonts.strong }}>Last time {last[next]}</Text>
             ) : null}
             <Text style={small}>{cue}</Text>
           </View>
@@ -5642,7 +5657,7 @@ function Tray({
       case "holding":
         return (
           <Text style={small}>
-            <Text style={{ fontFamily: fonts.bold }}>Own it: </Text>
+            <Text style={{ fontFamily: fonts.strong }}>Own it: </Text>
             {cue.charAt(0).toLowerCase() + cue.slice(1)}
           </Text>
         );
@@ -5693,7 +5708,7 @@ function Tray({
             box.current.y = e.nativeEvent.contentOffset.y;
             look();
           }}
-          contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "flex-start", paddingHorizontal: CARD_SIDE, paddingTop: space.s, paddingBottom: space.l }}
+          contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "flex-start", paddingHorizontal: CARD_SIDE, paddingTop: space.s, paddingBottom: space.m }}
         >
           {shown.current.content}
         </ScrollView>
@@ -5738,21 +5753,21 @@ function Why({
   // A tour's words sit over this line: unseen meanwhile, its room kept.
   const touring = useTourDue();
   if (!prescription) return null;
-  const line = { textAlign: "center", color: colors.text, fontFamily: fonts.regular, ...font.lead, opacity: touring ? 0 : 1 } as const;
+  const line = { textAlign: "center", color: colors.text, fontFamily: fonts.text, ...font.body, opacity: touring ? 0 : 1 } as const;
 
   // Between sets (`now`) there is no result yet: the answer changes the
   // weight on the card, which says it for itself.
   if (feel && (result || feel.now)) {
     return (
-      <View accessibilityLiveRegion="polite" style={{ alignSelf: "stretch", alignItems: "center", gap: space.m }}>
+      <View accessibilityLiveRegion="polite" style={{ alignSelf: "stretch", alignItems: "center", gap: space.s }}>
         {/* One line over the answers, in one place: the question, and once
             it is answered, what the answer means for next time. Never a
             third row under them: the tray has no room for it, and it sat
             out of sight until scrolled to (21 Dec 2026). */}
         {feel.said && result ? (
-          <Text style={{ ...line, fontFamily: fonts.medium, minHeight: font.heading.lineHeight }}>{result.fact}</Text>
+          <Text style={{ ...line, fontFamily: fonts.strong, minHeight: font.heading.lineHeight }}>{result.fact}</Text>
         ) : (
-          <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, ...font.heading }}>
+          <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.text, ...font.heading }}>
             How did that feel?
           </Text>
         )}
@@ -5762,32 +5777,8 @@ function Why({
           {(Object.keys(FEEL_LABEL) as Feel[]).map((f) => {
             const on = feel.said === f;
             return (
-              <Pressable
-                key={f}
-                accessibilityRole="radio"
-                aria-checked={on}
-                onPress={() => {
-                  haptic.tick();
-                  feel.onSay(f);
-                }}
-                style={({ pressed }) => ({
-                  flex: 1,
-                  maxWidth: FEEL_WIDEST,
-                  minHeight: 44,
-                  paddingHorizontal: space.xs,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: radii.button,
-                  borderWidth: 2,
-                  borderColor: colors.text,
-                  backgroundColor: on ? colors.text : "transparent",
-                  opacity: pressed ? dimmed.pressed : 1,
-                })}
-              >
-                <Text style={{ textAlign: "center", color: on ? colors.bg : colors.text, fontFamily: fonts.uiMedium, fontSize: font.small.fontSize }}>
-                  {FEEL_LABEL[f]}
-                </Text>
-              </Pressable>
+              <Chip key={f} radio outline on={on} label={FEEL_LABEL[f]} style={{ flex: 1, maxWidth: FEEL_WIDEST }}
+                onPress={() => { haptic.tick(); feel.onSay(f); }} />
             );
           })}
         </View>
@@ -5799,7 +5790,7 @@ function Why({
     // Two voices, told apart by weight and strength, not by a box: the
     // fact that matters — what happens next time — in bold, and Klay's
     // remark over it, lighter and softer.
-    const remark = { textAlign: "center", color: colors.text, opacity: 0.72, fontFamily: fonts.regular, ...font.body } as const;
+    const remark = { textAlign: "center", color: colors.muted, fontFamily: fonts.text, ...font.body } as const;
     return (
       <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: space.s }}>
         {lighter ? (
@@ -5807,32 +5798,8 @@ function Why({
             {([true, false] as const).map((today) => {
               const on = lighter.todayOnly === today;
               return (
-                <Pressable
-                  key={String(today)}
-                  accessibilityRole="radio"
-                  aria-checked={on}
-                  onPress={() => {
-                    haptic.tick();
-                    lighter.onSay(today);
-                  }}
-                  style={({ pressed }) => ({
-                    flex: 1,
-                    maxWidth: FEEL_WIDEST * 1.5,
-                    minHeight: 44,
-                    paddingHorizontal: space.xs,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderRadius: radii.button,
-                    borderWidth: 2,
-                    borderColor: colors.text,
-                    backgroundColor: on ? colors.text : "transparent",
-                    opacity: pressed ? dimmed.pressed : 1,
-                  })}
-                >
-                  <Text style={{ textAlign: "center", color: on ? colors.bg : colors.text, fontFamily: fonts.uiMedium, fontSize: font.small.fontSize }}>
-                    {today ? "Lighter just today" : "Lighter from now on"}
-                  </Text>
-                </Pressable>
+                <Chip key={String(today)} radio outline on={on} label={today ? "Lighter just today" : "Lighter from now on"} style={{ flex: 1, maxWidth: FEEL_WIDEST * 1.5 }}
+                  onPress={() => { haptic.tick(); lighter.onSay(today); }} />
               );
             })}
           </View>
@@ -5843,7 +5810,7 @@ function Why({
         )}
         <View>
           {glow !== null ? <Glow key={glow} /> : null}
-          <FitText least={0.8} style={{ textAlign: "center", color: colors.text, fontFamily: fonts.bold, fontSize: font.lead.fontSize }}>
+          <FitText least={0.8} style={{ textAlign: "center", color: colors.text, fontFamily: fonts.strong, ...font.body }}>
             {result.fact}
           </FitText>
         </View>
@@ -5869,7 +5836,7 @@ function Why({
             is its own clock, so it has none. */}
         {exercise.timed ? null : <Tempo exercise={exercise} />}
         <Text style={line}>
-          <Text style={{ fontFamily: fonts.bold }}>Own it: </Text>
+          <Text style={{ fontFamily: fonts.strong }}>Own it: </Text>
           {cue.charAt(0).toLowerCase() + cue.slice(1)}
         </Text>
       </View>
@@ -5918,11 +5885,11 @@ function Why({
     <View
       accessible
       accessibilityLabel={`Last time: ${weight}, ${last.reps.join(", ")} reps`}
-      style={{ alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 44, paddingTop: space.s, borderTopWidth: 1, borderTopColor: colors.line }}
+      style={{ alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: space.s, minHeight: touch.min, paddingTop: space.s, borderTopWidth: 1, borderTopColor: colors.line }}
     >
-      <Text ui style={{ flex: 1, color: colors.text, opacity: 0.7, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}>Last time</Text>
+      <Text ui style={{ flex: 1, color: colors.muted, ...kicker }}>Last time</Text>
       {last.weight > 0 ? (
-        <Text style={{ color: colors.text, fontFamily: fonts.semibold, ...font.body, fontVariant: ["lining-nums", "tabular-nums"] }}>{shortWeight(exercise, last.weight)}</Text>
+        <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body, fontVariant: ["lining-nums", "tabular-nums"] }}>{shortWeight(exercise, last.weight)}</Text>
       ) : null}
       <View style={{ flexDirection: "row", gap: space.xs }}>
         {last.reps.map((r, i) => (
@@ -5939,9 +5906,9 @@ function Why({
           >
             <Text
               style={{
-                marginTop: -space.xxs,
+                marginTop: 0,
                 color: r < last.target ? colors.text : colors.ink,
-                fontFamily: fonts.semibold,
+                fontFamily: fonts.strong,
                 fontSize: Math.round(mini * 0.56),
                 fontVariant: ["lining-nums", "tabular-nums"],
               }}
@@ -5955,39 +5922,6 @@ function Why({
   );
 }
 
-/**
- * The way on: a full-width slab under the thumb. Waiting, it is a soft tint
- * with its label held back; ready, it turns solid — white or navy on a
- * field, blue on white — with an arrow.
- */
-function Action({
-  label,
-  onPress,
-  fill,
-  arrow,
-  disabled,
-}: {
-  label: string;
-  onPress: () => void;
-  /** The affirmative action: solid once it can be pressed. */
-  fill?: boolean;
-  /** Points on to what comes next. */
-  arrow?: boolean;
-  disabled?: boolean;
-}) {
-  // The shared big button, in the card's colours: see `Button`.
-  return (
-    <Button
-      label={label}
-      kind={fill ? "primary" : "secondary"}
-      size="large"
-      flex={1}
-      trailingIcon={arrow && fill && !disabled ? "forward" : undefined}
-      disabled={disabled}
-      onPress={onPress}
-    />
-  );
-}
 
 /**
  * The deck's last card, made like the others: a dark top in the day's
@@ -6028,17 +5962,16 @@ function EndCard({ family, left, nothing, quip, minutes, planned, sets, changes,
     Math.abs(off) >= 3 ? `${Math.abs(off)} min ${off > 0 ? "quicker" : "longer"} than planned` : null,
     sets > 0 ? `${sets} ${sets === 1 ? "set" : "sets"}` : null,
   ].filter(Boolean).join(" · ");
-  const kicker = { fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" as const };
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
-      <View style={{ backgroundColor: cardTop(family), paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.l }}>
+      <View style={{ backgroundColor: cardTop(family), paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.m }}>
         <Text ui style={{ color: top.text, ...kicker }}>
           {`${dayName(currentWorkout(state).name) || "Workout"} · ${nothing ? "end of workout" : "done"}`}
         </Text>
         {nothing ? (
           <>
             <Text accessibilityRole="header" style={{ color: top.text, fontFamily: fonts.display, ...font.hero, textTransform: "uppercase" }}>Nothing done yet</Text>
-            <Text style={{ color: top.text, fontFamily: fonts.regular, ...font.body }}>
+            <Text style={{ color: top.text, fontFamily: fonts.text, ...font.body }}>
               Swipe back to start, or end it here. It won't count, and {dayName(currentWorkout(state).name) || "this workout"} stays next.
             </Text>
           </>
@@ -6047,13 +5980,13 @@ function EndCard({ family, left, nothing, quip, minutes, planned, sets, changes,
             {minutes !== null ? (
               <View accessible accessibilityRole="header" accessibilityLabel={`${minutes} minutes`} style={{ flexDirection: "row", alignItems: "baseline", gap: space.s }}>
                 <Text style={{ color: top.text, fontFamily: fonts.display, ...font.numeral, fontVariant: ["lining-nums", "tabular-nums"] }}>{minutes}</Text>
-                <Text style={{ color: top.text, fontFamily: fonts.semibold, ...font.lead }}>min</Text>
+                <Text style={{ color: top.text, fontFamily: fonts.strong, ...font.body }}>min</Text>
               </View>
             ) : (
               <Text accessibilityRole="header" style={{ color: top.text, fontFamily: fonts.display, ...font.hero, textTransform: "uppercase" }}>Done</Text>
             )}
-            {under ? <Text style={{ color: top.text, fontFamily: fonts.medium, ...font.small }}>{under}</Text> : null}
-            <Text style={{ color: top.text, fontFamily: fonts.italic, ...font.body, paddingTop: space.xs }}>{quip}</Text>
+            {under ? <Text style={{ color: top.text, fontFamily: fonts.strong, ...font.caption }}>{under}</Text> : null}
+            <Text style={{ color: top.text, fontFamily: fonts.text, ...font.body, paddingTop: space.xs }}>{quip}</Text>
           </>
         )}
       </View>
@@ -6091,10 +6024,10 @@ function EndCard({ family, left, nothing, quip, minutes, planned, sets, changes,
                   style={({ pressed }) => ({
                     flexDirection: "row",
                     alignItems: "center",
-                    gap: space.m,
-                    minHeight: 48,
-                    paddingHorizontal: space.l,
-                    borderRadius: radii.button,
+                    gap: space.s,
+                    minHeight: touch.min,
+                    paddingHorizontal: space.m,
+                    borderRadius: radii.corner,
                     borderCurve: "continuous",
                     // The card's own colour, whole: not done, and whose it is.
                     backgroundColor: FAMILY[itemFamily(items[i])].mark,
@@ -6103,8 +6036,8 @@ function EndCard({ family, left, nothing, quip, minutes, planned, sets, changes,
                     opacity: pressed ? dimmed.pressed : 1,
                   })}
                 >
-                  <WholeText style={{ flex: 1, color: TEMPO.ink, fontFamily: fonts.semibold, ...font.body }}>{fullName(cardName(state, i))}</WholeText>
-                  <Icon name="back" size={15} color={TEMPO.ink} />
+                  <WholeText style={{ flex: 1, color: TEMPO.ink, fontFamily: fonts.strong, ...font.body }}>{fullName(cardName(state, i))}</WholeText>
+                  <Icon name="back" size={iconSize.s} color={TEMPO.ink} />
                 </Pressable>
               ))}
             </View>
@@ -6112,7 +6045,7 @@ function EndCard({ family, left, nothing, quip, minutes, planned, sets, changes,
         ) : null}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: space.l, paddingBottom: space.xl, paddingTop: space.s }}>
+      <View style={{ paddingHorizontal: space.m, paddingBottom: space.l, paddingTop: space.s }}>
         <Button
           kind="primary"
           // In the card's own ink, not its clay pressed deeper: the one button here was the quietest thing on it.
@@ -6137,9 +6070,9 @@ const END_MARK = 22;
 function EndPart({ title, wash = 0, children }: PropsWithChildren<{ title: string; wash?: number }>) {
   const colors = useColors();
   return (
-    <View style={{ paddingHorizontal: space.xl, paddingTop: space.m, paddingBottom: space.s }}>
+    <View style={{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.s }}>
       {wash > 0 ? <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: TEMPO.foot, opacity: wash }} /> : null}
-      <Text ui accessibilityRole="header" style={{ color: colors.text, opacity: 0.7, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}>{title}</Text>
+      <Text ui accessibilityRole="header" style={{ color: colors.muted, ...kicker }}>{title}</Text>
       {children}
     </View>
   );
@@ -6157,19 +6090,19 @@ function EndRow({ mark, name, from, to, quiet, label }: { mark: "up" | "down" | 
   const was = from && unit(from) === unit(to) ? from.split(" ")[0] : from;
   const fill = mark === "up" ? MOVE.up : mark === "down" ? MOVE.down : mark === "best" ? TEMPO.ink : undefined;
   return (
-    <View accessible accessibilityLabel={label ?? name} style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 44, paddingVertical: space.xs }}>
+    <View accessible accessibilityLabel={label ?? name} style={{ flexDirection: "row", alignItems: "center", gap: space.s, minHeight: touch.min, paddingVertical: space.xs }}>
       <View style={{ width: END_MARK, height: END_MARK, borderRadius: END_MARK / 2, alignItems: "center", justifyContent: "center", backgroundColor: fill, borderWidth: fill ? 0 : TRACK.hollow, borderColor: colors.text, opacity: quiet ? 0.7 : 1 }}>
         {mark === "up" || mark === "down" ? (
           <View style={{ transform: [{ rotate: mark === "up" ? "-90deg" : "90deg" }] }}>
-            <Icon name="forward" size={13} color={TEMPO.onInk} />
+            <Icon name="forward" size={iconSize.s} color={TEMPO.onInk} />
           </View>
         ) : mark === "best" ? (
-          <Icon name="check" size={13} color={TEMPO.onInk} />
+          <Icon name="check" size={iconSize.s} color={TEMPO.onInk} />
         ) : null}
       </View>
-      <WholeText style={{ flex: 1, color: colors.text, opacity: quiet ? 0.7 : 1, fontFamily: fonts.medium, ...font.body }}>{name}</WholeText>
-      {was ? <Text style={{ color: colors.text, opacity: 0.6, fontFamily: fonts.regular, ...font.small, fontVariant: ["tabular-nums"] }}>{was}</Text> : null}
-      {to ? <Text style={{ color: colors.text, fontFamily: fonts.bold, ...font.body, fontVariant: ["tabular-nums"] }}>{to}</Text> : null}
+      <WholeText style={{ flex: 1, color: colors.text, opacity: quiet ? 0.7 : 1, fontFamily: fonts.strong, ...font.body }}>{name}</WholeText>
+      {was ? <Text style={{ color: colors.muted, fontFamily: fonts.text, ...font.caption, fontVariant: ["tabular-nums"] }}>{was}</Text> : null}
+      {to ? <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body, fontVariant: ["tabular-nums"] }}>{to}</Text> : null}
     </View>
   );
 }
@@ -6229,15 +6162,15 @@ function FinishMomentBody({ moment }: { moment: Moment }) {
       style={{
         flex: 1,
         backgroundColor: colors.ground,
-        paddingTop: insets.top + space.xxl,
-        paddingHorizontal: space.xl,
-        paddingBottom: insets.bottom + space.xl,
+        paddingTop: insets.top + space.l,
+        paddingHorizontal: space.l,
+        paddingBottom: insets.bottom + space.l,
         justifyContent: "space-between",
       }}
     >
-      <View style={{ gap: space.xl }}>
+      <View style={{ gap: space.l }}>
         <Reanimated.View entering={arrive(0)} style={{ gap: space.s }}>
-          <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600" }}>
+          <Text ui style={{ color: colors.muted, ...font.caption, fontFamily: fonts.strong }}>
             {moment.name}
           </Text>
           <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, ...font.hero }}>
@@ -6246,28 +6179,28 @@ function FinishMomentBody({ moment }: { moment: Moment }) {
         </Reanimated.View>
         {moment.mood !== "done" ? (
           <Reanimated.View entering={arrive(1)}>
-            <Text style={{ color: colors.text, fontFamily: fonts.voice, ...font.heading }}>{moment.quip}</Text>
+            <Text style={{ color: colors.text, fontFamily: fonts.text, ...font.heading }}>{moment.quip}</Text>
           </Reanimated.View>
         ) : null}
         {numbers.length > 0 ? (
-          <Reanimated.View entering={arrive(2)} style={{ flexDirection: "row", gap: space.xl, paddingTop: space.s }}>
+          <Reanimated.View entering={arrive(2)} style={{ flexDirection: "row", gap: space.l, paddingTop: space.s }}>
             {numbers.map((n) => (
-              <View key={n.label} accessible accessibilityLabel={`${n.value} ${n.label}`} style={{ gap: space.xxs }}>
-                <Text style={{ color: colors.text, fontFamily: fonts.displayBold, ...font.display, fontVariant: ["tabular-nums"] }}>
+              <View key={n.label} accessible accessibilityLabel={`${n.value} ${n.label}`} style={{ gap: space.xs }}>
+                <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.display, fontVariant: ["tabular-nums"] }}>
                   {n.value}
                 </Text>
-                <Text style={{ color: colors.text, opacity: 0.85, fontFamily: fonts.regular, ...font.body }}>{n.label}</Text>
+                <Text style={{ color: colors.muted, fontFamily: fonts.text, ...font.body }}>{n.label}</Text>
               </View>
             ))}
           </Reanimated.View>
         ) : null}
         <Reanimated.View entering={arrive(3)} style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.m }}>
-          <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
+          <Text style={{ color: colors.text, fontFamily: fonts.text, ...font.body }}>
             This week: {week} {week === 1 ? "workout" : "workouts"}.
           </Text>
           {/* You set another weight than the one offered: said once, as it is learned. */}
           {moment.steps.map((l) => (
-            <Text key={l.name} style={{ color: colors.text, opacity: 0.85, fontFamily: fonts.regular, paddingTop: space.s, ...font.body }}>
+            <Text key={l.name} style={{ color: colors.muted, fontFamily: fonts.text, paddingTop: space.s, ...font.body }}>
               {`${fullName(l.name)} now goes up ${l.step} at a time, as you set it. Change it under Exercises.`}
             </Text>
           ))}
@@ -6364,12 +6297,12 @@ function Finished({
         justifyContent: "space-between",
         backgroundColor: colors.bg,
         paddingTop: insets.top + 90,
-        paddingHorizontal: space.xl,
+        paddingHorizontal: space.l,
         // The floating bar sits over the foot of the screen; clear it.
-        paddingBottom: barSpace + space.l,
+        paddingBottom: barSpace + space.m,
       }}
     >
-      <Column style={{ gap: space.m }}>
+      <Column style={{ gap: space.s }}>
         <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.hero }}>
           Done.
         </Text>
@@ -6378,20 +6311,20 @@ function Finished({
             <Text
               style={{
                 color: mood === "perfect" ? colors.rise : colors.text,
-                fontFamily: fonts.italic,
+                fontFamily: fonts.text,
                 ...font.title,
               }}
             >
               {quip}
             </Text>
-            <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.lead }}>
+            <Text style={{ color: colors.muted, fontFamily: fonts.text, ...font.body }}>
               {facts.join(" ")}
             </Text>
           </>
         ) : null}
       </Column>
       <Column>
-        <Action label="Close" fill onPress={close} />
+        <Button kind="primary" size="large" flex={1} trailingIcon="forward" label="Close" onPress={close} />
       </Column>
     </View>
   );

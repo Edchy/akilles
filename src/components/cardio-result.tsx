@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { useColors } from "@/components/field";
 import { Text } from "@/components/text";
 import { CardioInput } from "@/components/cardio-keyboard";
-import { fonts, radii, font, space } from "@/constants/theme";
+import { fonts, radii, font, space, kicker } from "@/constants/theme";
 import { distanceLabel, parseTime, timeLabel, type CardioExercise } from "@/data/conditioning";
 import { cardioRecord, isTimed, scoreOf, type Item } from "@/store/session";
 
@@ -59,7 +59,7 @@ export function CardioResult({ cardio, item, record, onSet }: {
     // with dashes under them to say they are yours to write. No box: a box
     // of ink here was a card inside the card.
     <View style={{ gap: space.xs }}>
-      <Text ui style={{ color: ink, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}>
+      <Text ui style={{ color: ink, ...kicker }}>
         {/* The unit in the label, where it is read before writing: not left beside the number. */}
         {timed ? "Your time" : counted ? "Reps completed" : `Your distance (${cardio.metric.unit})`}
       </Text>
@@ -74,18 +74,18 @@ export function CardioResult({ cardio, item, record, onSet }: {
           // Past what fits at full size, they come down rather than be cut.
           // Tall enough for the whole of the figures: shorter, and iOS cuts
           // their foot off.
-          style={{ minWidth: 0, height: FIGURE_ROOM, paddingVertical: 0, paddingHorizontal: 0, color: ink, fontFamily: fonts.displayBold, fontSize: size, fontVariant: ["lining-nums", "tabular-nums"], textAlign: "left" }} />
+          style={{ minWidth: 0, height: FIGURE_ROOM, paddingVertical: 0, paddingHorizontal: 0, color: ink, fontFamily: fonts.display, fontSize: size, fontVariant: ["lining-nums", "tabular-nums"], textAlign: "left" }} />
         {/* As wide as the figures, unseen, to carry the dashes under them. */}
         <View aria-hidden pointerEvents="none" style={{ alignSelf: "flex-start" }}>
-          <Text style={{ height: 0, opacity: 0, fontFamily: fonts.displayBold, fontSize: size, fontVariant: ["lining-nums", "tabular-nums"] }}>{draft || blank}</Text>
+          <Text style={{ height: 0, opacity: 0, fontFamily: fonts.display, fontSize: size, fontVariant: ["lining-nums", "tabular-nums"] }}>{draft || blank}</Text>
           <Dashes color={ink} />
         </View>
       </View>
-      {invalid ? <Text style={{ color: ink, fontSize: font.small.fontSize }}>
+      {invalid ? <Text style={{ color: ink, ...font.caption }}>
         {timed ? "Enter a valid time." : "Enter a result greater than zero."}
       </Text> : null}
       {record ? (
-        <Text style={{ paddingTop: space.s, color: ink, fontFamily: fonts.regular, fontSize: font.body.fontSize }}>
+        <Text style={{ paddingTop: space.s, color: ink, fontFamily: fonts.text, ...font.body }}>
           Last time: {label(record.last)}
           {` · ${timed ? "Fastest" : counted ? "Most reps" : "Furthest"}: ${label(record.best)}`}
         </Text>

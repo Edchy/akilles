@@ -1,11 +1,12 @@
+import { LinkButton } from "@/components/buttons";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { useColors } from "@/components/field";
 import { Icon } from "@/components/icon";
-import { Sheet, TextButton } from "@/components/sheet";
+import { Sheet } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { colors, fonts, font, space, radii, dimmed } from "@/constants/theme";
+import { colors, fonts, font, space, radii, dimmed, touch } from "@/constants/theme";
 import { needsOf } from "@/data/kit";
 import { NOTE_MAX, setNote, sessionNoteFor, useSession } from "@/store/session";
 
@@ -38,7 +39,7 @@ export function NoteLine({
       accessibilityRole="button"
       accessibilityLabel={`Your note: ${text}. Tap to change it`}
       onPress={onPress}
-      hitSlop={6}
+      hitSlop={touch.slop}
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "flex-start",
@@ -55,7 +56,7 @@ export function NoteLine({
         style={{
           ...(center ? { flexShrink: 1 } : { flex: 1 }),
           color: field.text,
-          fontFamily: fonts.regular,
+          fontFamily: fonts.text,
           fontSize: size,
           lineHeight: size * 1.35,
         }}
@@ -88,7 +89,7 @@ export function NoteField({
   const [draft, setDraft] = useState(() => sessionNoteFor(state, id, kind));
 
   return (
-    <View style={{ gap: space.m }}>
+    <View style={{ gap: space.s }}>
       <TextInput
         value={draft}
         onChangeText={(text) => {
@@ -108,14 +109,14 @@ export function NoteField({
         placeholderTextColor={colors.faint}
         selectionColor={colors.text}
         style={{
-          minHeight: 96,
-          paddingHorizontal: space.l,
-          paddingTop: space.l,
-          paddingBottom: space.l,
-          borderRadius: radii.row,
+          minHeight: font.body.lineHeight * 4,
+          paddingHorizontal: space.m,
+          paddingTop: space.m,
+          paddingBottom: space.m,
+          borderRadius: radii.corner,
           backgroundColor: colors.surface,
           color: colors.text,
-          ...font.lead,
+          ...font.body,
           textAlignVertical: "top",
         }}
       />
@@ -148,7 +149,7 @@ export function NoteSheet({
     <Sheet visible={visible} title={name} closeLabel="Done" onClose={onClose}>
       {/* Mounted only while open, so the field starts from the note as it is now. */}
       {visible ? (
-        <View style={{ gap: space.m, paddingTop: space.s }}>
+        <View style={{ gap: space.s, paddingTop: space.s }}>
           <NoteField
             id={id}
             kind={kind}
@@ -157,7 +158,7 @@ export function NoteSheet({
             onDone={onClose}
           />
           {has ? (
-            <TextButton
+            <LinkButton kind="quiet"
               label="Delete note"
               onPress={() => {
                 setState((s) => setNote(s, id, "", kind));

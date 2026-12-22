@@ -4,7 +4,7 @@ import { Animated, Easing, Modal, useWindowDimensions, View } from "react-native
 import { Button, LinkButton } from "@/components/buttons";
 import { useFitPlace } from "@/components/fit";
 import { Text } from "@/components/text";
-import { CLAY_LOOK, colors, font, radii, space, stroke } from "@/constants/theme";
+import { CLAY_LOOK, colors, font, radii, space, stroke, fonts } from "@/constants/theme";
 
 /**
  * A guided first look at a screen, one thing at a time: the screen dims,
@@ -88,7 +88,7 @@ export type TourStep = {
 /** The screen under the tour, dimmed: ink, most of the way. */
 const DIM = "rgba(28, 29, 38, 0.72)";
 /** Between the cut-out and the words. */
-const GAP = space.l;
+const GAP = space.m;
 /** The words' card is never wider than this. */
 const WORDS_WIDTH = 340;
 
@@ -165,31 +165,31 @@ export function Tour({ steps, onDone }: { steps: TourStep[]; onDone: () => void 
   const pad = step.pad ?? space.s;
   const rect = lit.rect;
   const hole = rect ? { x: rect.x - pad, y: rect.y - pad, width: rect.width + 2 * pad, height: rect.height + 2 * pad } : null;
-  const round = hole ? Math.min(step.round ?? radii.card, hole.width / 2, hole.height / 2) : 0;
+  const round = hole ? Math.min(step.round ?? radii.corner, hole.width / 2, hole.height / 2) : 0;
   // One view draws the whole dim: a frame so thick it covers the screen,
   // whose inside edge is the cut-out, corners and all.
   const thick = Math.max(window.width, window.height);
-  const width = Math.min(WORDS_WIDTH, window.width - 2 * space.l);
+  const width = Math.min(WORDS_WIDTH, window.width - 2 * space.m);
   // The words go under the cut-out when there is room, else over it. With
   // room on neither side they still go to the side with more of it, held at
   // the screen's edge, so they cover an end of the lit thing and never its
   // middle. (Until 17 December 2026 they went to the middle of the screen,
   // right over what they were about.) Nothing lit: the middle.
   const middle = (window.height - wordsHeight) / 2;
-  const lowest = window.height - space.l - wordsHeight;
+  const lowest = window.height - space.m - wordsHeight;
   const under = hole ? hole.y + hole.height + GAP : 0;
   const over = hole ? hole.y - GAP - wordsHeight : 0;
   const top = !hole
     ? middle
     : under <= lowest
       ? under
-      : over >= space.l
+      : over >= space.m
         ? over
         : window.height - (hole.y + hole.height) >= hole.y
           ? lowest
-          : space.l;
+          : space.m;
   const left = hole
-    ? Math.max(space.l, Math.min(window.width - space.l - width, hole.x + hole.width / 2 - width / 2))
+    ? Math.max(space.m, Math.min(window.width - space.m - width, hole.x + hole.width / 2 - width / 2))
     : (window.width - width) / 2;
   return (
     <Modal transparent visible statusBarTranslucent animationType="fade" onRequestClose={onDone}>
@@ -249,9 +249,9 @@ export function Tour({ steps, onDone }: { steps: TourStep[]; onDone: () => void 
             top,
             left,
             width,
-            gap: space.m,
-            padding: space.xl,
-            borderRadius: radii.card,
+            gap: space.s,
+            padding: space.l,
+            borderRadius: radii.corner,
             borderCurve: "continuous",
             backgroundColor: colors.bg,
             borderWidth: stroke.ink,
@@ -259,14 +259,14 @@ export function Tour({ steps, onDone }: { steps: TourStep[]; onDone: () => void 
             opacity: wordsHeight ? 1 : 0,
           }}
         >
-          <View style={{ gap: space.xxs }}>
-            <Text style={{ color: colors.muted, ...font.small }}>{`${lit.at + 1} of ${found.length}`}</Text>
-            <Text accessibilityRole="header" style={{ color: colors.text, ...font.heading, fontWeight: "700" }}>{step.title}</Text>
+          <View style={{ gap: space.xs }}>
+            <Text style={{ color: colors.muted, ...font.caption }}>{`${lit.at + 1} of ${found.length}`}</Text>
+            <Text accessibilityRole="header" style={{ color: colors.text, ...font.heading, fontFamily: fonts.strong }}>{step.title}</Text>
           </View>
-          <Text style={{ color: colors.text, ...font.lead }}>{step.text}</Text>
+          <Text style={{ color: colors.text, ...font.body }}>{step.text}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, marginTop: space.xs }}>
             {/* Out, at the start of the row, away from the way on. */}
-            <View style={{ flex: 1, flexDirection: "row", marginLeft: -space.xl }}>
+            <View style={{ flex: 1, flexDirection: "row", marginLeft: -space.l }}>
               {last ? null : <LinkButton kind="quiet" label="Skip" accessibilityLabel="Skip the tour" onPress={onDone} />}
             </View>
             {first ? null : <Button label="Back" onPress={back} />}

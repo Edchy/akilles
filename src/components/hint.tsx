@@ -17,7 +17,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import Svg, { Path, Rect } from "react-native-svg";
 
 import { Text } from "@/components/text";
-import { CLAY_LOOK, colors, font, space, radii, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, colors, font, space, radii, dimmed, touch, fonts } from "@/constants/theme";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 
 /**
@@ -209,7 +209,7 @@ export function GestureHint({
             transform: [{ translateX: labelAt.x }],
           }}
         >
-          <Text ui style={{ color: colors.text, fontSize: font.caption.fontSize, fontWeight: "700" }}>
+          <Text ui style={{ color: colors.text, ...font.caption, fontFamily: fonts.strong }}>
             {label}
           </Text>
         </View>
@@ -245,10 +245,10 @@ export function Callout({
       <View
         style={{
           backgroundColor: colors.bg,
-          borderRadius: radii.row,
+          borderRadius: radii.corner,
           borderCurve: "continuous",
-          paddingLeft: space.l,
-          paddingRight: onClose ? space.xxxl : space.l,
+          paddingLeft: space.m,
+          paddingRight: onClose ? space.xl : space.m,
           paddingVertical: space.m,
           boxShadow: CLAY_LOOK.float,
         }}
@@ -268,7 +268,7 @@ export function Callout({
             }}
           />
         ) : null}
-        <Text ui style={{ color: colors.text, ...font.small }}>
+        <Text ui style={{ color: colors.text, ...font.caption }}>
           {children}
         </Text>
         {foot}
@@ -277,7 +277,7 @@ export function Callout({
             accessibilityRole="button"
             accessibilityLabel="Close"
             onPress={onClose}
-            hitSlop={8}
+            hitSlop={touch.slop}
             style={({ pressed }) => ({
               position: "absolute",
               right: 6,
@@ -302,14 +302,14 @@ export function Callout({
 /** Steps under a callout told one point at a time: a dot for each, and Next or Done. */
 export function CalloutSteps({ at, count, onNext }: { at: number; count: number; onNext: () => void }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.m, marginRight: -space.xxl }}>
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.m, marginRight: -space.l }}>
       <View style={{ flexDirection: "row", gap: space.xs }} accessible accessibilityRole="image" accessibilityLabel={`${at + 1} of ${count}`}>
         {Array.from({ length: count }, (_, i) => (
           <View key={i} style={{ width: 6, height: 6, borderRadius: radii.pill, backgroundColor: i === at ? colors.text : colors.line }} />
         ))}
       </View>
-      <Pressable accessibilityRole="button" onPress={onNext} hitSlop={10} style={({ pressed }) => ({ paddingVertical: space.xs, paddingHorizontal: space.xs, opacity: pressed ? dimmed.pressedText : 1 })}>
-        <Text ui style={{ color: colors.text, fontSize: font.small.fontSize, fontWeight: "700" }}>
+      <Pressable accessibilityRole="button" onPress={onNext} hitSlop={touch.slop} style={({ pressed }) => ({ paddingVertical: space.xs, paddingHorizontal: space.xs, opacity: pressed ? dimmed.pressedText : 1 })}>
+        <Text ui style={{ color: colors.text, ...font.caption, fontFamily: fonts.strong }}>
           {at < count - 1 ? "Next" : "Done"}
         </Text>
       </Pressable>

@@ -64,7 +64,7 @@ const cache = new Map();
 function load(name) {
   if (name === "react") return react;
   if (name === "react/jsx-runtime") return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: "Fragment" };
-  if (name === "react-native") return { View: "View", Pressable: "Pressable", ScrollView: "ScrollView", Animated: {}, StyleSheet: { create: (v) => v }, AccessibilityInfo: { isReduceMotionEnabled: () => ({ then() {} }), addEventListener: () => ({ remove() {} }) } };
+  if (name === "react-native") return { Platform: { OS: "ios" }, View: "View", Pressable: "Pressable", ScrollView: "ScrollView", Animated: {}, StyleSheet: { create: (v) => v }, AccessibilityInfo: { isReduceMotionEnabled: () => ({ then() {} }), addEventListener: () => ({ remove() {} }) } };
   if (name === "react-native-reanimated") return {
     __esModule: true, default: { View: "AnimatedView", ScrollView: "ScrollView" }, useAnimatedStyle: (fn) => fn(),
     useSharedValue: (value) => { const r = react.useRef(null); return (r.current ??= { value }); },

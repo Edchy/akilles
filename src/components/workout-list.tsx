@@ -64,19 +64,19 @@ export function WorkoutRow({ name, color, done = false, current = false, height,
       </View>
       <WholeText
         least={0.8}
-        style={{ flex: 1, color: done && !current ? quiet : ink, fontFamily: current ? fonts.semibold : fonts.regular, ...font.body }}
+        style={{ flex: 1, color: done && !current ? quiet : ink, fontFamily: current ? fonts.strong : fonts.text, ...font.body }}
       >
         {name}
       </WholeText>
       {children}
       {detail ? (
-        <Text style={{ flexShrink: 0, color: strong ? ink : quiet, fontFamily: strong ? fonts.semibold : fonts.regular, ...font.small, textAlign: "right", fontVariant: ["lining-nums", "tabular-nums"] }}>
+        <Text style={{ flexShrink: 0, color: strong ? ink : quiet, fontFamily: strong ? fonts.strong : fonts.text, ...font.caption, textAlign: "right", fontVariant: ["lining-nums", "tabular-nums"] }}>
           {detail}
         </Text>
       ) : null}
     </>
   );
-  const laid = { flexDirection: "row", alignItems: "center", gap: space.m, height } as const;
+  const laid = { flexDirection: "row", alignItems: "center", gap: space.s, height } as const;
   if (!onPress) {
     return (
       <View accessible role="listitem" accessibilityLabel={accessibilityLabel} style={laid}>

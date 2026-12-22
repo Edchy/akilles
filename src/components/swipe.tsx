@@ -12,7 +12,7 @@ import Animated, {
 
 import { Text } from "@/components/text";
 import { spring } from "@/constants/motion";
-import { colors, font, space, radii, dimmed } from "@/constants/theme";
+import { colors, font, space, radii, dimmed, fonts, touch } from "@/constants/theme";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 
@@ -88,14 +88,14 @@ export function Swipe({ label, disabled = false, radius, onAction, actions, chil
               disabled={!open || disabled || action.disabled}
               onPress={() => { if (action.destructive) haptic.warn(); close(); action.onPress(); }}
               style={({ pressed }) => ({
-                flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center",
-                borderRadius: buttons.length > radii.hair ? Math.min(radius, radii.row) : radius,
+                flex: 1, minHeight: touch.min, alignItems: "center", justifyContent: "center",
+                borderRadius: buttons.length > radii.hair ? Math.min(radius, radii.corner) : radius,
                 borderCurve: "continuous",
                 backgroundColor: action.destructive ? colors.danger : colors.raised,
                 opacity: action.disabled ? dimmed.disabled : pressed ? dimmed.pressed : 1,
               })}
             >
-              <Text ui numberOfLines={1} style={{ color: action.destructive ? colors.white : colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>{action.label}</Text>
+              <Text ui numberOfLines={1} style={{ color: action.destructive ? colors.white : colors.text, ...font.caption, fontFamily: fonts.strong }}>{action.label}</Text>
             </Pressable>
           ))}
         </ActionTray>

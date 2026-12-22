@@ -5,12 +5,12 @@ import { useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 
 import { KitChooser, kitName, WeightChips } from "@/components/place";
-import { ChoiceRow, ConfirmRemove, UndoLine } from "@/components/buttons";
+import { AddRow, ChoiceRow, ConfirmRemove, UndoLine, Button, LinkButton } from "@/components/buttons";
 import { Icon } from "@/components/icon";
-import { BigButton, OpenRow, SectionLabel, Sheet, TextButton } from "@/components/sheet";
+import { OpenRow, SectionLabel, Sheet } from "@/components/sheet";
 import { Swipe, swipedRecently } from "@/components/swipe";
 import { Text, TextInput } from "@/components/text";
-import { CLAY_LOOK, colors, fonts, radii, font, space, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, colors, fonts, radii, font, space, dimmed, iconSize, touch } from "@/constants/theme";
 import { byId } from "@/data/exercises";
 import type { Kit } from "@/data/kit";
 import { PLAN_ABOUT, PLAN_IDS, PLAN_NAME, type PlanId } from "@/data/plans";
@@ -78,16 +78,16 @@ const countLine = (n: number) =>
  */
 function InProgress({ what, onGo }: { what: string; onGo: () => void }) {
   return (
-    <View style={{ gap: space.m, padding: space.l, borderRadius: radii.row, borderCurve: "continuous", backgroundColor: colors.surface }}>
+    <View style={{ gap: space.s, padding: space.m, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.surface }}>
       <View style={{ gap: space.xs }}>
-        <Text style={{ color: colors.text, ...font.body, fontWeight: "600" }}>
+        <Text style={{ color: colors.text, ...font.body, fontFamily: fonts.strong }}>
           A workout is under way.
         </Text>
         <Text style={{ color: colors.text, ...font.body }}>
           {`Finish it, or end it, and then you can ${what}.`}
         </Text>
       </View>
-      <BigButton label="Go to the workout" onPress={onGo} />
+      <Button kind="primary" label="Go to the workout" onPress={onGo} />
     </View>
   );
 }
@@ -104,11 +104,11 @@ function Changes({ planId, kit }: { planId: string; kit: Kit | undefined }) {
   const workouts = [...new Set(changes.map((c) => c.workout))];
   const name = (id: string) => fullName(byId(id)?.name ?? id);
   return (
-    <View style={{ gap: space.m, padding: space.l, borderRadius: radii.row, borderCurve: "continuous", backgroundColor: colors.surface }}>
+    <View style={{ gap: space.s, padding: space.m, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.surface }}>
       <SectionLabel>What changes in your workouts</SectionLabel>
       {workouts.map((w) => (
         <View key={w} style={{ gap: space.xs }}>
-          <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: font.heading.fontSize }}>{w}</Text>
+          <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.heading }}>{w}</Text>
           {changes
             .filter((c) => c.workout === w)
             .map((c) => (
@@ -116,7 +116,7 @@ function Changes({ planId, kit }: { planId: string; kit: Kit | undefined }) {
                 <Text style={{ color: colors.text, ...font.body }}>
                   {`${name(c.from)} → ${c.to ? name(c.to) : "left out"}`}
                 </Text>
-                {c.why ? <Text style={{ color: colors.muted, ...font.small }}>{c.why}</Text> : null}
+                {c.why ? <Text style={{ color: colors.muted, ...font.caption }}>{c.why}</Text> : null}
               </View>
             ))}
         </View>
@@ -139,11 +139,11 @@ function PlanCard({ name, detail, inUse, onPress }: { name: string; detail: stri
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
-        gap: space.m,
-        minHeight: 96,
-        paddingHorizontal: space.xl,
-        paddingVertical: space.l,
-        borderRadius: radii.card,
+        gap: space.s,
+        minHeight: touch.button,
+        paddingHorizontal: space.l,
+        paddingVertical: space.m,
+        borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: inUse ? colors.text : colors.surface,
         boxShadow: pressed ? CLAY_LOOK.dent : inUse ? CLAY_LOOK.puff : CLAY_LOOK.bump,
@@ -153,14 +153,14 @@ function PlanCard({ name, detail, inUse, onPress }: { name: string; detail: stri
       <View style={{ flex: 1, gap: space.xs }}>
         {inUse ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-            <Icon name="check" size={14} color={ink} />
-            <Text ui style={{ color: ink, fontSize: font.caption.fontSize, fontWeight: "700" }}>In use</Text>
+            <Icon name="check" size={iconSize.s} color={ink} />
+            <Text ui style={{ color: ink, ...font.caption, fontFamily: fonts.strong }}>In use</Text>
           </View>
         ) : null}
         <Text style={{ color: ink, fontFamily: fonts.display, ...font.title }}>{name}</Text>
-        <Text ui style={{ color: ink, opacity: inUse ? 0.85 : 1, ...font.small }}>{detail}</Text>
+        <Text style={{ color: ink, ...font.caption }}>{detail}</Text>
       </View>
-      <Icon name="open" size={15} color={ink} />
+      <Icon name="open" size={iconSize.s} color={ink} />
     </Pressable>
   );
 }
@@ -225,8 +225,8 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
         { start: "empty", label: "Empty", detail: "Nothing in it. Add your own workouts." },
       ];
       return (
-        <View style={{ gap: space.l, paddingTop: space.s }}>
-          <Text style={{ color: colors.text, ...font.lead }}>
+        <View style={{ gap: space.m, paddingTop: space.s }}>
+          <Text style={{ color: colors.text, ...font.body }}>
             What should it start as? Your weights and history are the same in every plan.
           </Text>
           <View style={{ gap: space.s }}>
@@ -234,7 +234,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
               <ChoiceRow key={c.start} label={c.label} detail={c.detail} action="forward" onPress={() => make(c.start)} />
             ))}
           </View>
-          <TextButton label="Cancel" onPress={() => go({ at: "list" })} />
+          <LinkButton kind="quiet" label="Cancel" onPress={() => go({ at: "list" })} />
         </View>
       );
     }
@@ -246,8 +246,8 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
         go({ at: "plan", id: step.id });
       };
       return (
-        <View style={{ gap: space.xl, paddingTop: space.s }}>
-          <Text style={{ color: colors.text, ...font.lead }}>A new name for this plan.</Text>
+        <View style={{ gap: space.l, paddingTop: space.s }}>
+          <Text style={{ color: colors.text, ...font.body }}>A new name for this plan.</Text>
           <TextInput
             value={name}
             onChangeText={setName}
@@ -257,16 +257,16 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
             returnKeyType="done"
             onSubmitEditing={save}
             style={{
-              minHeight: 52,
-              paddingHorizontal: space.l,
-              borderRadius: radii.row,
+              minHeight: touch.row,
+              paddingHorizontal: space.m,
+              borderRadius: radii.corner,
               backgroundColor: colors.surface,
               color: colors.text,
-              fontSize: font.lead.fontSize,
+              ...font.body,
             }}
           />
-          <BigButton label="Save" disabled={!name.trim()} onPress={save} />
-          <TextButton label="Cancel" onPress={() => go({ at: "plan", id: step.id })} />
+          <Button kind="primary" label="Save" disabled={!name.trim()} onPress={save} />
+          <LinkButton kind="quiet" label="Cancel" onPress={() => go({ at: "plan", id: step.id })} />
         </View>
       );
     }
@@ -278,15 +278,15 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
         go({ at: "plan", id: step.id });
       };
       return (
-        <View style={{ gap: space.xl, paddingTop: space.s }}>
+        <View style={{ gap: space.l, paddingTop: space.s }}>
           {inUse && training ? <InProgress onGo={toWorkout} what="change what this plan has" /> : null}
-          <Text style={{ color: colors.text, ...font.lead }}>
+          <Text style={{ color: colors.text, ...font.body }}>
             What will you train with? Klay picks exercises you can do with it, and the Library shows only those.
           </Text>
           <KitChooser kit={kit} onChange={setKit} />
           <Changes planId={step.id} kit={kit} />
-          <BigButton label="Save" disabled={inUse && training} onPress={save} />
-          <TextButton label="Cancel" onPress={() => go({ at: "plan", id: step.id })} />
+          <Button kind="primary" label="Save" disabled={inUse && training} onPress={save} />
+          <LinkButton kind="quiet" label="Cancel" onPress={() => go({ at: "plan", id: step.id })} />
         </View>
       );
     }
@@ -299,9 +299,9 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
       // Changing the bells of the plan in use waits for the workout to end, as any equipment does.
       const blocked = training && (step.use || plan.inUse);
       return (
-        <View style={{ gap: space.xl, paddingTop: space.s }}>
+        <View style={{ gap: space.l, paddingTop: space.s }}>
           {blocked ? <InProgress onGo={toWorkout} what={step.use ? "switch plan" : "change what this plan has"} /> : null}
-          <Text style={{ color: colors.text, ...font.heading, fontWeight: "700" }}>
+          <Text style={{ color: colors.text, ...font.heading, fontFamily: fonts.strong }}>
             Which kettlebells do you have?
           </Text>
           <Text style={{ color: colors.text, ...font.body }}>
@@ -319,7 +319,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
             bare
           />
           <Changes planId={plan.id} kit={bellKit(bells, pairs)} />
-          <BigButton
+          <Button kind="primary"
             label={step.use ? "Use this plan" : "Save"}
             disabled={blocked}
             onPress={() => {
@@ -333,7 +333,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
               }
             }}
           />
-          <TextButton label="Back" onPress={() => go({ at: "plan", id: plan.id })} />
+          <LinkButton kind="quiet" label="Back" onPress={() => go({ at: "plan", id: plan.id })} />
         </View>
       );
     }
@@ -344,9 +344,9 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
       const blocked = plan.inUse && training;
       const changes = restoreChanges(state, plan.id);
       return (
-        <View style={{ gap: space.xl, paddingTop: space.s }}>
+        <View style={{ gap: space.l, paddingTop: space.s }}>
           {blocked ? <InProgress onGo={toWorkout} what="restore this plan" /> : null}
-          <Text style={{ color: colors.text, ...font.heading, fontWeight: "700" }}>
+          <Text style={{ color: colors.text, ...font.heading, fontFamily: fonts.strong }}>
             Restore {plan.name} to how Klay made it?
           </Text>
           <Text style={{ color: colors.text, ...font.body }}>
@@ -354,17 +354,17 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
             {plan.id === "ppl" ? ", and so does everything it has grown" : ""}.
           </Text>
           {changes.length > 0 ? (
-            <View style={{ gap: space.m, padding: space.l, borderRadius: radii.row, borderCurve: "continuous", backgroundColor: colors.surface }}>
+            <View style={{ gap: space.s, padding: space.m, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.surface }}>
               <SectionLabel>What changes</SectionLabel>
               {changes.map((c, i) => (
-                <View key={i} style={{ gap: space.xxs }}>
-                  <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: font.heading.fontSize }}>{c.workout}</Text>
+                <View key={i} style={{ gap: space.xs }}>
+                  <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.heading }}>{c.workout}</Text>
                   <Text style={{ color: colors.text, ...font.body }}>{fullName(c.what)}</Text>
                 </View>
               ))}
             </View>
           ) : null}
-          <BigButton
+          <Button kind="primary"
             label="Restore plan"
             disabled={blocked}
             onPress={() => {
@@ -372,7 +372,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
               go({ at: "plan", id: plan.id });
             }}
           />
-          <TextButton label="Cancel" onPress={() => go({ at: "plan", id: plan.id })} />
+          <LinkButton kind="quiet" label="Cancel" onPress={() => go({ at: "plan", id: plan.id })} />
         </View>
       );
     }
@@ -381,10 +381,10 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
       const plan = plans.find((p) => p.id === step.id);
       if (!plan) return null;
       return (
-        <View style={{ gap: space.xl, paddingTop: space.s }}>
+        <View style={{ gap: space.l, paddingTop: space.s }}>
           {!plan.inUse && training ? <InProgress onGo={toWorkout} what="switch plan" /> : null}
-          <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: font.title.fontSize }}>{plan.name}</Text>
-          <Text style={{ color: colors.text, ...font.lead }}>
+          <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.title }}>{plan.name}</Text>
+          <Text style={{ color: colors.text, ...font.body }}>
             {plan.inUse
               ? "The plan you are on. Its workouts are the ones on Today and Plan."
               : plan.workouts.length === 0
@@ -392,7 +392,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
                 : "Use it and its workouts take over on Today and Plan, where it left off. The plan you are on waits exactly as it is. Your weights and history stay the same in every plan."}
           </Text>
           {plan.inUse ? null : (
-            <BigButton
+            <Button kind="primary"
               label="Use this plan"
               disabled={training}
               onPress={() => {
@@ -454,7 +454,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
             />
           )}
           {/* Not beside Delete and Keep it: three ways out of one question read as a muddle. */}
-          {deleting ? null : <TextButton label="Back" onPress={() => go({ at: "list" })} />}
+          {deleting ? null : <LinkButton kind="quiet" label="Back" onPress={() => go({ at: "list" })} />}
         </View>
       );
     }
@@ -464,7 +464,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
     const about = (p: (typeof plans)[number]) =>
       `${isBuiltIn(p.id) && p.name === PLAN_NAME[p.id] ? PLAN_ABOUT[p.id] : `${countLine(p.workouts.length)}.`} ${equipmentLine(kitOfLoop(state, p.id), p.id)}.`;
     return (
-      <View style={{ gap: space.m, paddingTop: space.s }}>
+      <View style={{ gap: space.s, paddingTop: space.s }}>
         {training ? <InProgress onGo={toWorkout} what="switch plan" /> : null}
         {current ? (
           <>
@@ -479,7 +479,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
             {others.map((p) => (
               <Swipe
                 key={p.id}
-                radius={radii.card}
+                radius={radii.corner}
                 actions={[
                   {
                     label: "Delete",
@@ -508,31 +508,11 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
             }}
           />
         ) : others.length > 0 ? (
-          <Text style={{ color: colors.muted, ...font.small }}>Swipe a plan to the left to delete it.</Text>
+          <Text style={{ color: colors.muted, ...font.caption }}>Swipe a plan to the left to delete it.</Text>
         ) : null}
         <View style={{ height: 8 }} />
         {/* Not a plan: an outline with a +, so it never reads as one. */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint="Another plan, without losing this one"
-          onPress={() => go({ at: "new" })}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: space.m,
-            minHeight: 64,
-            borderRadius: radii.card,
-            borderCurve: "continuous",
-            borderWidth: 2,
-            borderStyle: "dashed",
-            borderColor: colors.muted,
-            opacity: pressed ? dimmed.pressedText : 1,
-          })}
-        >
-          <Icon name="plus" size={18} color={colors.text} />
-          <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>New plan</Text>
-        </Pressable>
+        <AddRow label="New plan" accessibilityHint="Another plan, without losing this one" onPress={() => go({ at: "new" })} />
       </View>
     );
   })();

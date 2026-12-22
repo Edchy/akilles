@@ -5,7 +5,7 @@ import { EXAMPLES } from "@/lib/plan-advice";
 import { READY_ABOUT, READY_NAME } from "@/data/ready-plans";
 import { ExercisePreview } from "@/components/exercise-preview";
 import { useEffect, useState, type ReactNode } from "react";
-import { Button, ChoiceRow, ConfirmRemove, ROW_GEAR, UndoLine } from "@/components/buttons";
+import { AddRow, Button, ChoiceRow, ConfirmRemove, ROW_GEAR, UndoLine, LinkButton } from "@/components/buttons";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 import { router } from "expo-router";
@@ -22,16 +22,10 @@ import { WholeText } from "@/components/fit-text";
 import { Illustration } from "@/components/illustration";
 import { Swipe, swipedRecently } from "@/components/swipe";
 import { useTourTarget } from "@/components/tour";
-import {
-  BigButton,
-  OpenRow,
-  SectionLabel,
-  Sheet,
-  TextButton,
-} from "@/components/sheet";
+import { OpenRow, SectionLabel, Sheet } from "@/components/sheet";
 import { NoteField } from "@/components/note";
 import { WeightField } from "@/components/weight-field";
-import { CLAY_LOOK, cardOf, clayCardOf, colors, fonts, inkOver, lookNow, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, flat } from "@/constants/theme";
+import { CLAY_LOOK, cardOf, colors, fonts, inkOver, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, flat, iconSize, kicker, touch, rowBox } from "@/constants/theme";
 import { TempoTop } from "@/components/tempo-top";
 import {
   cardioPool,
@@ -49,8 +43,7 @@ import {
   setsFor,
   type Entry,
   type EntryPart,
-  type Workout,
-} from "@/data/split";
+  type Workout, PART_NAME } from "@/data/split";
 import { ownRange, repBounds, schemeOf } from "@/lib/progression";
 import {
   SETS_RANGE,
@@ -173,9 +166,9 @@ export function Modules({ onDragChange }: { onDragChange: (dragging: boolean) =>
   };
 
   return (
-    <View style={{ gap: space.l }}>
+    <View style={{ gap: space.m }}>
       {state.workouts.length === 0 ? (
-        <Text style={{ color: colors.text, ...font.lead }}>No workouts here yet.</Text>
+        <Text style={{ color: colors.text, ...font.body }}>No workouts here yet.</Text>
       ) : null}
       <View style={{ gap: TURN_GAP }}>
         <DragList
@@ -209,16 +202,16 @@ export function Modules({ onDragChange }: { onDragChange: (dragging: boolean) =>
               alignItems: "center",
               justifyContent: "center",
               gap: space.s,
-              minHeight: 64,
-              borderRadius: radii.card,
+              minHeight: touch.row,
+              borderRadius: radii.corner,
               borderCurve: "continuous",
               // Tempo: a flat button of ink.
               backgroundColor: TEMPO.ink,
               opacity: pressed ? dimmed.pressed : 1,
             })}
           >
-            <Icon name="plus" size={18} color={TEMPO.onInk} />
-            <Text ui style={{ color: TEMPO.onInk, fontSize: font.body.fontSize, fontWeight: "700" }}>Add a workout</Text>
+            <Icon name="plus" size={iconSize.m} color={TEMPO.onInk} />
+            <Text ui style={{ color: TEMPO.onInk, ...font.body, fontFamily: fonts.strong }}>Add a workout</Text>
           </Pressable>
         }
       </View>
@@ -279,7 +272,7 @@ export function AddButton({ bottom, label, onPress }: { bottom: number; label: s
           opacity: pressed ? dimmed.pressed : 1,
         })}
       >
-        <Icon name="plus" size={24} color={colors.white} />
+        <Icon name="plus" size={iconSize.l} color={colors.white} />
       </Pressable>
     </View>
   );
@@ -291,18 +284,12 @@ export function NewWorkoutOptions({ onKind, onCopy }: { onKind: (kind: WorkoutKi
   const [copying, setCopying] = useState(false);
   const sources = planWorkouts(state);
   const row = (key: string, label: string, detail: string, onPress: () => void, mark?: Family) => (
-    <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${label}. ${detail}`} onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 60, flexDirection: "row", alignItems: "center", gap: space.l, paddingHorizontal: space.l, paddingVertical: space.m, borderRadius: radii.row, borderCurve: "continuous", backgroundColor: colors.surface, opacity: pressed ? dimmed.pressedText : 1 })}>
-      <View style={{ width: 20, alignItems: "center" }}>{mark ? <Mark family={mark} size={18} /> : <Icon name="plus" size={16} color={colors.muted} />}</View>
-      <View style={{ flex: 1, gap: space.xxs }}>
-        <Text style={{ color: colors.text, fontSize: font.lead.fontSize }}>{label}</Text>
-        <Text style={{ color: colors.muted, fontSize: font.small.fontSize, fontStyle: "italic" }}>{detail}</Text>
-      </View>
-    </Pressable>
+    <OpenRow key={key} title={label} detail={detail} onPress={onPress}
+      mark={mark ? <Mark family={mark} size={iconSize.m} /> : <Icon name="plus" size={iconSize.m} color={colors.muted} />} />
   );
 
   return (
-    <View style={{ gap: space.m, paddingTop: space.m }}>
+    <View style={{ gap: space.s, paddingTop: space.m }}>
       <SectionLabel>{copying ? "Copy which workout?" : "What kind of workout?"}</SectionLabel>
       {copying
         ? sources.map((w) => row(w.id, dayName(w.name) || "Untitled", `${w.exercises.length} exercise${w.exercises.length === 1 ? "" : "s"}`, () => onCopy(w.id), workoutFamily(state, w)))
@@ -310,7 +297,7 @@ export function NewWorkoutOptions({ onKind, onCopy }: { onKind: (kind: WorkoutKi
       {!copying && sources.length > 0 ? (
         <Button icon="copy" label="Copy a workout" onPress={() => setCopying(true)} />
       ) : null}
-      {copying ? <TextButton label="Back" onPress={() => setCopying(false)} /> : null}
+      {copying ? <LinkButton kind="quiet" label="Back" onPress={() => setCopying(false)} /> : null}
     </View>
   );
 }
@@ -370,14 +357,13 @@ function WorkoutRow({
   // alone wears its colour in Calm. No second ring of ink round it: with
   // the card's own outline it read as a mistake. Every card is the same height.
   const now = isNext && !paused;
-  const calm = lookNow() === "calm";
-  const fill = now && calm ? clayCardOf(family) : cardOf(family);
+  const fill = cardOf(family);
   const ink = paused ? colors.text : fill.ink;
   const [tall, setTall] = useState(0);
   const about = [paused ? "Paused" : "", workout.subtitle, `${count} exercise${count === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
   return (
     <Swipe
-      radius={radii.card}
+      radius={radii.corner}
       disabled={drag.active}
       actions={[
         { label: paused ? "Resume" : "Pause", onPress: onPause },
@@ -391,8 +377,8 @@ function WorkoutRow({
       style={{
         flexDirection: "row",
         alignItems: "stretch",
-        minHeight: 84,
-        borderRadius: radii.card,
+        minHeight: touch.button,
+        borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: paused ? colors.surface : fill.bg,
         // Tempo: flat, no line round it; a line of ink only while it is dragged.
@@ -416,7 +402,7 @@ function WorkoutRow({
           style={{ width: EDIT_SLOT, alignItems: "center", justifyContent: "center" }}
         >
           <View style={{ opacity: paused ? dimmed.disabled : 1 }}>
-            <Icon name="grip" size={20} color={ink} />
+            <Icon name="grip" size={iconSize.m} color={ink} />
           </View>
         </Pressable>
       }
@@ -432,20 +418,20 @@ function WorkoutRow({
           flex: 1,
           flexDirection: "row",
           alignItems: "center",
-          gap: space.l,
-          paddingRight: space.xl,
-          paddingVertical: space.l,
+          gap: space.m,
+          paddingRight: space.l,
+          paddingVertical: space.m,
           opacity: pressed && !drag.active ? dimmed.pressed : 1,
         })}
       >
-        <View style={{ flex: 1, gap: space.xxs, opacity: paused ? dimmed.disabled : 1 }}>
-          <Text style={{ color: ink, fontFamily: fonts.display, ...font.planName }}>{name}</Text>
-          <Text style={{ color: paused ? colors.muted : ink, fontFamily: fonts.medium, fontSize: font.small.fontSize }}>{about}</Text>
+        <View style={{ flex: 1, gap: space.xs, opacity: paused ? dimmed.disabled : 1 }}>
+          <Text style={{ color: ink, fontFamily: fonts.display, ...font.title }}>{name}</Text>
+          <Text style={{ color: paused ? colors.muted : ink, fontFamily: fonts.strong, ...font.caption }}>{about}</Text>
         </View>
         {now ? (
-          <Text ui style={{ color: ink, fontSize: font.small.fontSize, fontWeight: "800" }}>{nextWord(state)}</Text>
+          <Text ui style={{ color: ink, ...font.caption, fontFamily: fonts.strong }}>{nextWord(state)}</Text>
         ) : paused ? null : (
-          <Icon name="open" size={15} color={ink} />
+          <Icon name="open" size={iconSize.s} color={ink} />
         )}
       </Pressable>
     </View>
@@ -636,9 +622,9 @@ export function WorkoutSheet({
     <Sheet embedded={embedded} visible full title={draft?.isNew ? "New workout" : "Edit workout"} closeLabel="Done" scrollEnabled={!dragging} onClose={close}
       page={entry ? <SlotSheet key={entry.id} embedded workoutId={workout.id} entry={entry} onClose={() => setSlot(null)} /> : undefined}
     >
-      <View style={{ gap: space.xxl, paddingTop: space.xs }}>
+      <View style={{ gap: space.l, paddingTop: space.xs }}>
         {/* The name, and what it trains, ready to type in: no Rename step. */}
-        <View style={{ gap: space.m }}>
+        <View style={{ gap: space.s }}>
           <Field
             value={workout.name}
             // Klay's own days are said "Push day": that is what you start typing from.
@@ -667,7 +653,7 @@ export function WorkoutSheet({
           {part("main")}
           {addButton("main")}
           {balanceNotes(state, workout).map((note) => (
-            <Text key={note} style={{ color: colors.text, ...font.small, fontStyle: "italic" }}>{note}</Text>
+            <Text key={note} style={{ color: colors.text, ...font.caption, fontStyle: "italic" }}>{note}</Text>
           ))}
         </Part>
 
@@ -679,10 +665,10 @@ export function WorkoutSheet({
         {/* Pausing and deleting the workout itself: its own part at the foot,
             set well apart from the exercises. Both are a swipe on Plan too. */}
         {draft?.isNew ? null : (
-          <View style={{ marginTop: space.xxl, paddingTop: space.xl, gap: space.l, borderTopWidth: stroke.hair, borderTopColor: colors.line }}>
+          <View style={{ marginTop: space.l, paddingTop: space.l, gap: space.m, borderTopWidth: stroke.hair, borderTopColor: colors.line }}>
             <View style={{ gap: space.xs }}>
               <SectionLabel>This workout</SectionLabel>
-              <Text style={{ color: colors.muted, ...font.small }}>
+              <Text style={{ color: colors.muted, ...font.caption }}>
                 {state.active?.workoutId === workout.id
                   ? "You're training it right now. Finish it first."
                   : state.workouts.length <= 1
@@ -741,37 +727,8 @@ export function WorkoutSheet({
  * warm, then the lifts, then something to finish on — but that is yours to
  * decide, so the names don't say it.
  */
-const BLOCK_NAME: Record<EntryPart | "main", string> = { start: "Start", main: "Main", finish: "Finish" };
+const BLOCK_NAME = PART_NAME;
 
-/**
- * "+ Add" where a list you edit ends: a dashed row the list's own width. A
- * workout's blocks, and a routine's moves.
- */
-export function AddRow({ label = "Add", accessibilityLabel, onPress }: { label?: string; accessibilityLabel?: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: space.s,
-        minHeight: 52,
-        borderRadius: radii.card,
-        borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderStyle: "dashed",
-        borderColor: colors.muted,
-        opacity: pressed ? dimmed.pressedText : 1,
-      })}
-    >
-      <Icon name="plus" size={16} color={colors.text} />
-      <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>{label}</Text>
-    </Pressable>
-  );
-}
 
 /** One part of a workout: its name, small, and what is in it. */
 export function Part({ label, children }: { label: string; children: ReactNode }) {
@@ -816,7 +773,7 @@ export function Row({
   const fill = cardOf(family);
   const ink = fill.ink;
   return (
-    <Swipe actions={[{ label: "Remove", onPress: onRemove, destructive: true }]} disabled={lifted} radius={radii.card}>
+    <Swipe actions={[{ label: "Remove", onPress: onRemove, destructive: true }]} disabled={lifted} radius={radii.corner}>
       <Pressable
         accessibilityRole="button"
         accessibilityActions={[{ name: "remove", label: "Remove" }]}
@@ -828,42 +785,32 @@ export function Row({
         delayLongPress={250}
         unstable_pressDelay={90}
         style={({ pressed }) => ({
-          flexDirection: "row",
-          alignItems: "center",
-          gap: space.m,
-          minHeight: 64,
-          paddingLeft: drag ? space.m : space.l,
-          paddingRight: space.l,
-          paddingVertical: space.m,
-          borderRadius: radii.card,
-          borderCurve: "continuous",
+          ...rowBox,
           backgroundColor: fill.bg,
-          ...(lookNow() === "calm"
-            ? { borderWidth: 1.5, borderColor: lifted ? colors.text : "transparent", boxShadow: CLAY_LOOK.bump, opacity: pressed && !lifted ? dimmed.pressedText : 1 }
-            : flat(lifted, pressed && !lifted)),
+          ...flat(lifted, pressed && !lifted),
           overflow: "hidden",
         })}
       >
-        {drag ? <Icon name="grip" size={16} color={ink} /> : null}
+        {drag ? <Icon name="grip" size={iconSize.s} color={ink} /> : null}
         {picture ? (
-          <View aria-hidden style={{ width: ROW_WINDOW, height: ROW_WINDOW, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: radii.small, borderCurve: "continuous", backgroundColor: PICTURE_WHITE }}>
+          <View aria-hidden style={{ width: ROW_WINDOW, height: ROW_WINDOW, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: PICTURE_WHITE }}>
             <Illustration id={picture} compact style={{ width: ROW_WINDOW, height: ROW_WINDOW }} />
           </View>
         ) : (
-          <View style={{ width: ROW_GEAR, alignItems: "center" }}><Mark family={family} size={16} color={ink} /></View>
+          <View style={{ width: ROW_GEAR, alignItems: "center" }}><Mark family={family} size={iconSize.s} color={ink} /></View>
         )}
-        <View style={{ flex: 1, gap: space.xxs }}>
+        <View style={{ flex: 1, gap: space.xs }}>
           {/* What it is done with, in words over the name, as a lift card says it (21 December 2026: was an icon). */}
           {gear ? (
-            <Text ui style={{ color: ink, fontFamily: fonts.semibold, fontSize: font.caption.fontSize, lineHeight: font.caption.fontSize + 3, letterSpacing: 0.6, textTransform: "uppercase", marginBottom: -space.xxs }}>
+            <Text ui style={{ color: ink, ...kicker, marginBottom: 0 }}>
               {kindWord(gear)}
             </Text>
           ) : null}
           {/* An exercise's name is never cut: it comes down a little, then wraps. */}
-          <WholeText least={0.85} style={{ color: ink, fontSize: font.lead.fontSize }}>{title}</WholeText>
-          {detail ? <Text ui style={{ color: ink, opacity: 0.85, fontSize: font.small.fontSize }}>{detail}</Text> : null}
+          <WholeText least={0.85} style={{ color: ink, ...font.body, fontFamily: fonts.strong }}>{title}</WholeText>
+          {detail ? <Text style={{ color: ink, opacity: dimmed.quiet, ...font.caption }}>{detail}</Text> : null}
         </View>
-        <Icon name="open" size={14} color={ink} />
+        <Icon name="open" size={iconSize.s} color={ink} />
       </Pressable>
     </Swipe>
   );
@@ -942,14 +889,14 @@ function CardioSheet({
     <Sheet visible title={choosing ? "Choose cardio" : "Cardio"} closeLabel="Done"
       onBack={choosing ? () => setChoosing(false) : undefined} onClose={close}>
       {choosing ? (
-        <View style={{ gap: space.m, paddingTop: space.m }}>
+        <View style={{ gap: space.s, paddingTop: space.m }}>
           <CardioChoices options={cardioPool()} current={plan.machine.id} onPick={(id) => {
             setState((s) => chooseCardio(restoreConditioning(s, id), workout.id, where, id));
             setChoosing(false);
           }} />
         </View>
       ) : (
-        <View style={{ gap: space.xxl, paddingTop: space.m }}>
+        <View style={{ gap: space.l, paddingTop: space.m }}>
           <OpenRow title={plan.machine.name} detail="Swap for another" onPress={() => setChoosing(true)} />
           <CardioTarget
             exercise={plan.machine}
@@ -959,7 +906,7 @@ function CardioSheet({
           <Text style={{ color: colors.muted, ...font.body }}>
             Changes here are for {dayName(workout.name) || "this workout"} only.
           </Text>
-          <BigButton label="Remove from this workout" quiet onPress={() => { setState((s) => setCardio(s, workout.id, where, null)); close(); }} />
+          <Button kind="remove" label="Remove from this workout" onPress={() => { setState((s) => setCardio(s, workout.id, where, null)); close(); }} />
         </View>
       )}
     </Sheet>
@@ -994,11 +941,12 @@ function MobilitySheet({
 
   return (
     <Sheet visible title="Mobility" closeLabel="Done" onClose={onClose}>
-      <View style={{ gap: space.xxl, paddingTop: space.m }}>
+      <View style={{ gap: space.l, paddingTop: space.m }}>
         <View style={{ gap: space.s }}>
           {routinesFor(state, use).map((m) => (
             <Choice
               key={m.id}
+              family="mobility"
               label={m.name}
               detail={`${plural(m.moves.length, "move", "moves")} · about ${routineMinutes(m)} min`}
               active={m.id === routine?.id}
@@ -1010,9 +958,9 @@ function MobilitySheet({
           To change the moves in a routine, open it in the Library, under Mobility.
         </Text>
         {routine ? (
-          <BigButton
+          <Button kind="remove"
             label="Remove from this workout"
-            quiet
+           
             onPress={() => {
               setState((s) => chooseRoutine(s, workout.id, where, null));
               onClose();
@@ -1098,15 +1046,15 @@ export function SlotSheet({
       cancel();
     };
     const looking = peek ? (
-      <ExercisePreview id={peek} verb="Swap to this" taken={taken.has(peek)} onBack={() => setPeek(null)} onPick={() => pick(peek)} />
+      <ExercisePreview id={peek} verb="Swap from now on" taken={taken.has(peek)} onBack={() => setPeek(null)} onPick={() => pick(peek)} />
     ) : undefined;
     return (
-      <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title={`Replace ${exercise ? fullName(exercise.name) : "exercise"}`} onClose={cancel} over={looking} background={peek ? PICTURE_WHITE : pictureList()}>
+      <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title="Swap" onClose={cancel} over={looking} background={peek ? PICTURE_WHITE : pictureList()}>
         <View style={{ paddingTop: space.s }}>
           <SwapBrowser
             exercises={everyExercise(state).filter((e) => e.id !== exerciseId)}
             inIt={taken}
-            note="Choose a replacement for future sessions of this workout."
+            note={`In place of ${exercise ? fullName(exercise.name) : "this exercise"}, from now on.`}
             onPick={setPeek}
             similar={
               <View style={{ gap: space.s }}>
@@ -1118,6 +1066,7 @@ export function SlotSheet({
                     gear={toolOf(id)}
                     spoken={fullName(byId(id)!.name)}
                     picture={id}
+                    family={familyOf(byId(id))}
                     active={false}
                     used={taken.has(id)}
                     onPress={() => setPeek(id)}
@@ -1133,22 +1082,22 @@ export function SlotSheet({
 
   return (
     <Sheet embedded={embedded} visible onBack={close} scrollKey="settings" title={exercise ? fullName(exercise.name) : "Exercise"} closeLabel="Done" onClose={close}>
-      <View style={{ gap: space.xxxl, paddingTop: space.m }}>
-        <View style={{ flexDirection: "row", gap: space.m }}>
-          <Action icon="swap" label="Swap exercise" onPress={() => embedded ? router.push({ pathname: "/plan-editor/replacements", params: { id: workoutId, slot: entry.id } }) : setChoosing(true)} />
-          <Action icon="info" label="How to do it" onPress={() => preview(exerciseId)} />
+      <View style={{ gap: space.xl, paddingTop: space.m }}>
+        <View style={{ flexDirection: "row", gap: space.s }}>
+          <Button kind="secondary" flex={1} icon="swap" label="Swap" onPress={() => embedded ? router.push({ pathname: "/plan-editor/replacements", params: { id: workoutId, slot: entry.id } }) : setChoosing(true)} />
+          <Button kind="secondary" flex={1} icon="info" label="How to do it" onPress={() => preview(exerciseId)} />
         </View>
 
         {entry.derive ? null : <WeightField key={exerciseId} exerciseId={exerciseId} />}
 
-        <View style={{ gap: space.m }}>
+        <View style={{ gap: space.s }}>
           <SectionLabel>Sets and reps</SectionLabel>
           <View
             style={{
-              borderRadius: radii.card,
+              borderRadius: radii.corner,
               borderCurve: "continuous",
               backgroundColor: colors.surface,
-              paddingHorizontal: space.l,
+              paddingHorizontal: space.m,
               paddingVertical: space.s,
             }}
           >
@@ -1170,7 +1119,7 @@ export function SlotSheet({
 
             {fixedRange ? (
               <Setting label="Reps" last>
-                <Text style={{ color: colors.faint, fontSize: font.small.fontSize }}>
+                <Text style={{ color: colors.faint, ...font.caption }}>
                   {repLabel(entry.scheme)}, fast
                 </Text>
               </Setting>
@@ -1222,7 +1171,7 @@ export function SlotSheet({
 
         {/* The exercise's own note: the one the Library edits and the
             workout shows under the name. */}
-        <View style={{ gap: space.m }}>
+        <View style={{ gap: space.s }}>
           <SectionLabel>Note</SectionLabel>
           <NoteField key={exerciseId} id={exerciseId} hint="Remember machine settings or technique for next time. Saved for this exercise in every workout." />
         </View>
@@ -1242,9 +1191,6 @@ export function SlotSheet({
 }
 
 /** The two related actions for a lift; removal stays below its settings. */
-function Action({ icon, label, onPress }: { icon: "swap" | "info"; label: string; onPress: () => void }) {
-  return <Button icon={icon} label={label} kind="secondary" flex={1} onPress={onPress} />;
-}
 
 
 /**
@@ -1257,12 +1203,15 @@ function Choice({
   active,
   used = false,
   picture,
+  family,
   gear,
   spoken,
   onPress,
   onPreview,
 }: {
   label: string;
+  /** Its family's colour, as a swap inside a workout draws it. */
+  family?: Family;
   gear?: Pictured | null;
   spoken?: string;
   detail?: string;
@@ -1281,6 +1230,7 @@ function Choice({
         label={label}
         detail={detail}
         picture={picture}
+        family={family}
         gear={gear}
         spoken={spoken}
         action={picture ? "forward" : undefined}
@@ -1310,7 +1260,7 @@ function Choice({
           opacity: pressed ? dimmed.pressed : 1,
         })}
       >
-        <Icon name="info" size={22} color={colors.text} />
+        <Icon name="info" size={iconSize.m} color={colors.text} />
       </Pressable>
     </View>
   );
@@ -1350,12 +1300,12 @@ export function Field({
       returnKeyType="done"
       style={{
         minHeight: size ? 64 : 52,
-        paddingHorizontal: space.l,
-        borderRadius: radii.row,
+        paddingHorizontal: space.m,
+        borderRadius: radii.corner,
         backgroundColor: colors.surface,
         color: colors.text,
-        fontSize: size ? font.title.fontSize : font.small.fontSize,
-        fontWeight: size ? "700" : "600",
+        fontSize: size ? font.title.fontSize : font.caption.fontSize,
+        fontFamily: fonts.strong,
       }}
     />
   );

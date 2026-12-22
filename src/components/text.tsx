@@ -29,22 +29,13 @@ type Face = { weight: TextStyle["fontWeight"]; italic: boolean; ui: boolean };
 /** What a nested `Text` inherits when it says nothing about weight or slant. */
 const Parent = createContext<Face | null>(null);
 
-function familyFor({ weight, italic, ui }: Face): string {
-  const w = Number(weight === "bold" ? 700 : weight === "normal" || weight === undefined ? 400 : weight);
-  // The interface face, weight for weight; its italic only comes regular.
-  if (ui) {
-    if (italic) return fonts.uiItalic;
-    if (w >= 700) return fonts.uiBold;
-    if (w >= 600) return fonts.uiSemibold;
-    if (w >= 500) return fonts.uiMedium;
-    return fonts.ui;
-  }
-  // A step lighter than asked: the app's labels were set heavy for the
-  // system face, and the rounded face's boldest weights are heavy for small text.
-  if (w >= 900) return italic ? fonts.semiboldItalic : fonts.bold;
-  if (w >= 700) return italic ? fonts.semiboldItalic : fonts.semibold;
-  if (w >= 500) return italic ? fonts.mediumItalic : fonts.medium;
-  return italic ? fonts.italic : fonts.regular;
+function familyFor({ weight, ui }: Face): string {
+  // Two weights of words: what you read, and what carries weight. The
+  // interface (a button, a tab, a chip, a label) is in the strong one unless
+  // it asks for less.
+  if (weight === undefined) return ui ? fonts.strong : fonts.text;
+  const w = Number(weight === "bold" ? 700 : weight === "normal" ? 400 : weight);
+  return w >= 600 ? fonts.strong : fonts.text;
 }
 
 function serif(

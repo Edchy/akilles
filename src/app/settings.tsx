@@ -43,12 +43,12 @@ export default function SettingsScreen() {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{
         paddingTop: insets.top + screenEdge.top,
-        paddingHorizontal: space.xl,
+        paddingHorizontal: space.l,
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
         paddingBottom: barSpace + screenEdge.bottom,
-        gap: space.xl, // as History and Exercises, so the heading sits where theirs does
+        gap: space.l, // as History and Exercises, so the heading sits where theirs does
       }}
     >
       <BackButton accessibilityLabel="Back to You" onPress={() => router.back()} />
@@ -121,7 +121,7 @@ export default function SettingsScreen() {
         closeLabel="Done"
         onClose={() => setSheet(null)}
       >
-        <View style={{ gap: space.m, paddingTop: space.s }}>
+        <View style={{ gap: space.s, paddingTop: space.s }}>
           {SOUND_CHOICES.map((c) => (
             <ChoiceRow
               key={c.sound}
@@ -132,7 +132,7 @@ export default function SettingsScreen() {
               onPress={() => setState((s) => setSound(s, c.sound))}
             />
           ))}
-          <Text variant="small" style={{ color: colors.muted, paddingHorizontal: space.s }}>
+          <Text variant="caption" style={{ color: colors.muted }}>
             Klay lowers your music while it speaks or chimes, and brings it back after a few quiet seconds.
           </Text>
         </View>
@@ -147,7 +147,7 @@ export default function SettingsScreen() {
       </Sheet>
       {/* Here, not on Plan: rarely wanted, and not worth room on the screen you train from. */}
       <Sheet visible={sheet === "over"} title="Start plan over" closeLabel="Close" onClose={() => setSheet(null)}>
-        <View style={{ gap: space.l, paddingTop: space.s }}>
+        <View style={{ gap: space.m, paddingTop: space.s }}>
           <Text style={{ color: colors.text, ...font.body }}>
             {`Puts ${planTitle(state, loopInUse(state))} back as Klay made it: its workouts and what is in them. Your weights and history stay.`}
           </Text>
@@ -168,7 +168,7 @@ export default function SettingsScreen() {
         closeLabel="Done"
         onClose={() => setSheet(null)}
       >
-        <View style={{ gap: space.m, paddingTop: space.s }}>
+        <View style={{ gap: space.s, paddingTop: space.s }}>
           {[
             { shown: true, label: "Show pictures", detail: "Each move with its picture, to follow along" },
             { shown: false, label: "Hide pictures", detail: "For when you know the moves: a bigger clock, and room for the words" },
@@ -182,7 +182,7 @@ export default function SettingsScreen() {
               onPress={() => setState((s) => setPicturesShown(s, c.shown))}
             />
           ))}
-          <Text variant="small" style={{ color: colors.muted, paddingHorizontal: space.s }}>
+          <Text variant="caption" style={{ color: colors.muted }}>
             With pictures hidden, press and hold a move to see its picture.
           </Text>
         </View>
@@ -201,8 +201,8 @@ export default function SettingsScreen() {
         closeLabel="Done"
         onClose={() => setSheet(null)}
       >
-        <View style={{ gap: space.xl, paddingTop: space.s }}>
-          <Text variant="lead" style={{ color: colors.text }}>
+        <View style={{ gap: space.l, paddingTop: space.s }}>
+          <Text variant="body" style={{ color: colors.text }}>
             {[
               state.lifter?.bodyweight !== undefined ? `${state.lifter.bodyweight} kg` : null,
               state.lifter?.sex ? (state.lifter.sex === "woman" ? "Female" : "Male") : null,
@@ -211,7 +211,7 @@ export default function SettingsScreen() {
               .filter(Boolean)
               .join(" · ")}
           </Text>
-          <Text variant="lead" style={{ color: colors.text }}>
+          <Text variant="body" style={{ color: colors.text }}>
             Klay uses these only to guess the weight for an exercise you have never done. They stay
             on your phone. Once you have trained, your own weights matter more.
           </Text>

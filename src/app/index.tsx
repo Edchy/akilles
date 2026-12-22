@@ -1,3 +1,4 @@
+import { PART_NAME } from "@/data/split";
 import { fullName } from "@/lib/exercise-name";
 import { dayName } from "@/lib/day-name";
 import { router, usePathname } from "expo-router";
@@ -19,7 +20,7 @@ import { Column, COLUMN } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { Tour, useTourTarget, type TourStep } from "@/components/tour";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
-import { cardPrint, cardTop, CLAY_LOOK, CLAY_TONE, colors, FAMILY, fieldColors, fonts, mix, radii, font, space, stroke, TEMPO, topColors } from "@/constants/theme";
+import { cardPrint, cardTop, CLAY_LOOK, CLAY_TONE, colors, FAMILY, fieldColors, fonts, mix, radii, font, space, stroke, TEMPO, topColors, touch, kicker, iconSize } from "@/constants/theme";
 import { TempoTop } from "@/components/tempo-top";
 import { WorkoutRow } from "@/components/workout-list";
 import { CardHeight, FootPrint } from "@/components/card-pattern";
@@ -70,12 +71,12 @@ function EmptyPlan() {
   const insets = useSafeAreaInsets();
   const barSpace = useBarSpace();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + space.l, paddingHorizontal: space.xl, paddingBottom: barSpace + space.l }}>
-      <Column style={{ flex: 1, justifyContent: "center", gap: space.l }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + space.m, paddingHorizontal: space.l, paddingBottom: barSpace + space.m }}>
+      <Column style={{ flex: 1, justifyContent: "center", gap: space.m }}>
         <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, ...font.display }}>
           {loopName(state, loopInUse(state))}
         </Text>
-        <Text style={{ color: colors.text, ...font.lead }}>
+        <Text style={{ color: colors.text, ...font.body }}>
           There are no workouts in this plan yet. Add your first one, and it will be here, ready to start.
         </Text>
       </Column>
@@ -221,12 +222,12 @@ function Deck() {
       <View
         style={{
           flex: 1,
-          paddingTop: insets.top + space.l,
-          paddingHorizontal: space.xl,
+          paddingTop: insets.top + space.m,
+          paddingHorizontal: space.l,
           width: "100%",
           maxWidth: COLUMN,
           alignSelf: "center",
-          gap: space.xl,
+          gap: space.l,
         }}
       >
         {inProgress ? null : <EasyWeek />}
@@ -248,7 +249,7 @@ function Deck() {
                   bottom: -EDGE.down * depth,
                   left: EDGE.in * depth,
                   right: EDGE.in * depth,
-                  borderRadius: radii.hero,
+                  borderRadius: radii.corner,
                   borderCurve: "continuous",
                   boxShadow: CLAY_LOOK.puff,
                   // Tempo: the edge of each card under it in its day's colour.
@@ -289,12 +290,12 @@ function Deck() {
                   accessibilityRole="button"
                   accessibilityLabel={`Show ${dayName(w.name) || "Untitled"}`}
                   {...selectedButton(lit)}
-                  hitSlop={6}
+                  hitSlop={touch.slop}
                   onPress={() => goTo(round.findIndex((r) => r.id === w.id))}
                   style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
                 >
                   {/* Size alone says which: faded, the others read as switched off. */}
-                  <Mark family={workoutFamily(state, w)} size={lit ? 22 : 12} />
+                  <Mark family={workoutFamily(state, w)} size={lit ? iconSize.m : iconSize.s} />
                 </Pressable>
               );
             })}
@@ -303,9 +304,9 @@ function Deck() {
       </View>
 
       {/* Always a clear gap between the card and the buttons. */}
-      <View style={{ paddingHorizontal: space.xl, paddingTop: space.m, paddingBottom: barSpace + space.l }}>
-        <Column style={{ gap: space.m }}>
-          <View style={{ flexDirection: "row", gap: space.m }}>
+      <View style={{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: barSpace + space.m }}>
+        <Column style={{ gap: space.s }}>
+          <View style={{ flexDirection: "row", gap: space.s }}>
             {inProgress ? <BigButton label="End" onPress={() => setEnding(true)} /> : null}
             <BigButton label={inProgress ? "Continue" : "Start"} primary={family} onPress={start} />
           </View>
@@ -313,7 +314,7 @@ function Deck() {
       </View>
       {touring ? <Tour steps={tourSteps} onDone={() => { setTouring(false); setState((s) => seeTip(s, "tour-today")); }} /> : null}
       <Sheet visible={ending} title={dayName(workout.name)} onClose={() => setEnding(false)}>
-        <View style={{ paddingTop: space.m, gap: space.l }}>
+        <View style={{ paddingTop: space.m, gap: space.m }}>
           <Text variant="body" style={{ color: colors.text }}>
             {didTrain(state.active)
               ? "What you logged counts. The rest is marked skipped and the cycle moves on."
@@ -400,7 +401,7 @@ function DeckSlot({
         pointerEvents="none"
         style={[
           { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: colors.shade },
-          { borderRadius: radii.hero, borderCurve: "continuous" },
+          { borderRadius: radii.corner, borderCurve: "continuous" },
           shade,
         ]}
       />
@@ -449,7 +450,7 @@ function Week() {
               borderColor: d.workoutId || d.today ? colors.text : colors.line,
             }}
           >
-            <Text ui style={{ color: ink, fontSize: font.caption.fontSize, fontWeight: "700" }}>{DAY_LETTERS[i]}</Text>
+            <Text ui style={{ color: ink, ...font.caption, fontFamily: fonts.strong }}>{DAY_LETTERS[i]}</Text>
           </View>
         );
       })}
@@ -489,7 +490,7 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
       onLayout={(e) => setWhole(e.nativeEvent.layout.height)}
       style={{
         flex: 1,
-        borderRadius: radii.hero,
+        borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: foot,
         overflow: "hidden",
@@ -497,19 +498,19 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
     >
       <FootPrint family={family} />
       {top > 0 ? <TempoTop height={top} color={cardTop(family)} print={cardPrint(family)} family={family} /> : null}
-      <View onLayout={(e) => setTop(e.nativeEvent.layout.height)} style={{ paddingHorizontal: space.xl, paddingTop: space.l, paddingBottom: space.l }}>
+      <View onLayout={(e) => setTop(e.nativeEvent.layout.height)} style={{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.m }}>
         {/* About how long it takes: what is asked before starting, said first and small. */}
         {length ? (
-          <Text ui style={{ color: onTop, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}>{length}</Text>
+          <Text ui style={{ color: onTop, ...kicker }}>{length}</Text>
         ) : null}
         <Text
           accessibilityRole="header"
-          style={{ color: onTop, fontFamily: fonts.display, ...font.dayCard, textTransform: "uppercase" }}
+          style={{ color: onTop, fontFamily: fonts.display, ...font.hero, textTransform: "uppercase" }}
         >
           {dayName(workout.name) || "Untitled"}
         </Text>
         {/* What it trains. */}
-        {workout.subtitle ? <Text style={{ color: onTop, fontFamily: fonts.medium, ...font.small }}>{workout.subtitle}</Text> : null}
+        {workout.subtitle ? <Text style={{ color: onTop, fontFamily: fonts.strong, ...font.caption }}>{workout.subtitle}</Text> : null}
       </View>
       <View style={{ flex: 1 }}>
       <ScrollView
@@ -519,11 +520,11 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         onScroll={(e) => setAtFoot(e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height >= e.nativeEvent.contentSize.height - 4)}
         scrollEventThrottle={32}
         // Room under the last row, so it can be scrolled clear of the fade.
-        contentContainerStyle={{ paddingBottom: overflows ? FADE : space.m, gap: space.m }}
+        contentContainerStyle={{ paddingBottom: overflows ? FADE : space.m, gap: space.s }}
       >
         {inProgress ? <Progress ink={body} /> : <Preview rows={rows} ink={body} />}
         {missing.length > 0 ? (
-          <Text style={{ color: body.soft, ...font.small, paddingHorizontal: space.xl }}>
+          <Text style={{ color: body.soft, ...font.caption, paddingHorizontal: space.l }}>
             {missingLine(missing.map((e) => e.slot))}
           </Text>
         ) : null}
@@ -536,7 +537,7 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
           edge came and went (14 Dec 2026). */}
       <View
         pointerEvents="none"
-        style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, borderRadius: radii.hero, borderCurve: "continuous", boxShadow: CLAY_LOOK.puff }}
+        style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, borderRadius: radii.corner, borderCurve: "continuous", boxShadow: CLAY_LOOK.puff }}
       />
     </View>
     </CardHeight.Provider>
@@ -544,7 +545,7 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
 });
 
 /** The three parts of a workout, as Today's list sets them out. */
-const PARTS = ["Warm-up and mobility", "Lifts", "Cool-down and stretch"] as const;
+const PARTS = [PART_NAME.start, PART_NAME.main, PART_NAME.finish] as const;
 /** How much lighter each part's band is than the card's foot: each its own ground, all the card's colour. */
 const PART_WASH = [0.42, 0, 0.22] as const;
 
@@ -557,7 +558,7 @@ const PART_WASH = [0.42, 0, 0.22] as const;
 function Parts({ rows, ink }: { rows: { lift: boolean; minutes: number; row: ReactNode }[]; ink: CardInk }) {
   const first = rows.findIndex((r) => r.lift);
   const last = rows.findLastIndex((r) => r.lift);
-  if (first < 0) return <View accessibilityRole="list" style={{ paddingHorizontal: space.xl, paddingTop: space.xs }}>{rows.map((r) => r.row)}</View>;
+  if (first < 0) return <View accessibilityRole="list" style={{ paddingHorizontal: space.l, paddingTop: space.xs }}>{rows.map((r) => r.row)}</View>;
   const parts = [rows.slice(0, first), rows.slice(first, last + 1), rows.slice(last + 1)];
   return (
     <View accessibilityRole="list">
@@ -565,9 +566,9 @@ function Parts({ rows, ink }: { rows: { lift: boolean; minutes: number; row: Rea
         if (part.length === 0) return null;
         const minutes = Math.round(part.reduce((n, r) => n + r.minutes, 0));
         return (
-          <View key={k} style={{ paddingHorizontal: space.xl, paddingTop: space.m, paddingBottom: space.xs }}>
+          <View key={k} style={{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.xs }}>
             <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: TEMPO.foot, opacity: PART_WASH[k] }} />
-            <Text ui accessibilityRole="header" style={{ color: ink.soft, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}>
+            <Text ui accessibilityRole="header" style={{ color: ink.soft, ...kicker }}>
               {minutes > 0 ? `${PARTS[k]} · ${minutes} min` : PARTS[k]}
             </Text>
             {part.map((r) => r.row)}

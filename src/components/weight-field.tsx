@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 
 import { SectionLabel } from "@/components/sheet";
-import { colors, font, space, radii } from "@/constants/theme";
+import { colors, font, space, radii, fonts, touch } from "@/constants/theme";
 import { HOLD_MAX } from "@/lib/progression";
 import { lookup, nextWeight, setExerciseWeight, useSession } from "@/store/session";
 
@@ -43,9 +43,9 @@ export function WeightField({ exerciseId }: { exerciseId: string }) {
     : `What you will lift next time${perDumbbell}.`;
 
   return (
-    <View style={{ gap: space.m }}>
+    <View style={{ gap: space.s }}>
       <SectionLabel>{holds ? "Hold" : "Current weight"}</SectionLabel>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
         <TextInput
           value={text}
           onChangeText={(next) => {
@@ -61,16 +61,18 @@ export function WeightField({ exerciseId }: { exerciseId: string }) {
           selectionColor={colors.text}
           style={{
             flex: 1,
-            minHeight: 64,
-            paddingHorizontal: space.l,
-            borderRadius: radii.row,
+            // A text field on the web is as wide as twenty characters unless told otherwise, and pushed the unit off the screen.
+            minWidth: 0,
+            minHeight: touch.row,
+            paddingHorizontal: space.m,
+            borderRadius: radii.corner,
             backgroundColor: colors.surface,
             color: colors.text,
-            fontSize: font.heading.fontSize,
-            fontWeight: "700",
+            ...font.heading,
+            fontFamily: fonts.strong,
           }}
         />
-        <Text style={{ color: colors.muted, fontSize: font.body.fontSize }}>
+        <Text style={{ flexShrink: 0, color: colors.muted, ...font.body }}>
           {holds ? "s" : exercise.perHand ? "kg per hand" : "kg"}
         </Text>
       </View>

@@ -1,7 +1,7 @@
+import { Button, LinkButton } from "@/components/buttons";
 import { useEffect, useState } from "react";
 import { Platform, Share, View } from "react-native";
 
-import { BigButton, TextButton } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { colors, font, space } from "@/constants/theme";
 import { clearSoundLog, onSoundLog, soundEvents, soundLogText } from "@/lib/sound-log";
@@ -22,21 +22,21 @@ export function SoundLog() {
   const mono = Platform.select({ ios: "Menlo", default: "monospace" });
 
   return (
-    <View style={{ gap: space.l, paddingTop: space.s }}>
-      <Text variant="small" style={{ color: colors.muted }}>
+    <View style={{ gap: space.m, paddingTop: space.s }}>
+      <Text variant="caption" style={{ color: colors.muted }}>
         Everything the voice and the chimes did since the app was opened: {events.length} moments. Do a
         routine, then send it: Copy in the list that opens puts it on the clipboard. Closing the app clears it.
       </Text>
-      <BigButton
+      <Button kind="primary"
         label="Send or copy the log"
         disabled={!events.length}
         onPress={() => Share.share({ message: soundLogText() }).catch(() => {})}
       />
-      <TextButton label="Clear" disabled={!events.length} onPress={clearSoundLog} />
+      <LinkButton kind="quiet" label="Clear" disabled={!events.length} onPress={clearSoundLog} />
       {shown.length ? (
-        <View style={{ gap: space.xxs }}>
+        <View style={{ gap: space.xs }}>
           {events.length > SHOWN ? (
-            <Text variant="small" style={{ color: colors.muted }}>
+            <Text variant="caption" style={{ color: colors.muted }}>
               … {events.length - SHOWN} earlier, in the shared text
             </Text>
           ) : null}
@@ -48,7 +48,7 @@ export function SoundLog() {
           ))}
         </View>
       ) : (
-        <Text variant="small" style={{ color: colors.muted }}>Nothing yet. Start a routine with the voice on.</Text>
+        <Text variant="caption" style={{ color: colors.muted }}>Nothing yet. Start a routine with the voice on.</Text>
       )}
     </View>
   );

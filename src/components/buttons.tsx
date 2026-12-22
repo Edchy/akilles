@@ -1,6 +1,6 @@
 import Animated from "react-native-reanimated";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type ViewStyle } from "react-native";
 
 import { kindWord, type Pictured } from "@/components/gear-icon";
 import { Icon, type IconName } from "@/components/icon";
@@ -9,7 +9,7 @@ import { chainFor, ladderNote } from "@/data/chains";
 import { byId, comboNote } from "@/data/exercises";
 import { LevelsMark } from "@/components/levels-mark";
 import { useColors } from "@/components/field";
-import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, fonts, inkOver, lookNow, PICTURE_WHITE, radii, space, stroke, touch, flat, type Palette } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, fonts, inkOver, PICTURE_WHITE, radii, space, stroke, touch, flat, type Palette, iconSize, kicker, rowBox } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { selectedButton } from "@/lib/a11y";
 import { Illustration } from "@/components/illustration";
@@ -117,12 +117,12 @@ export function Button({
         alignItems: "center",
         justifyContent: "center",
         gap: space.s,
-        minHeight: touch.button,
-        paddingHorizontal: space.l,
-        borderRadius: large ? radii.action : radii.button,
+        minHeight: large ? touch.button : touch.row,
+        paddingHorizontal: space.m,
+        borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: bg,
-        ...(raised && lookNow() !== "calm"
+        ...(raised
           ? // Ink: its own border is the line; a press shades it.
             // Tempo: a button filled with colour is flat, no line round it.
             { borderWidth: stroke.ink, borderColor: kind === "primary" && fill ? fill : CLAY_LOOK.ink, boxShadow: inkOver(false, pressed) }
@@ -134,12 +134,12 @@ export function Button({
         opacity: disabled ? dimmed.disabled : pressed && (!raised || (kind === "primary" && !fill)) ? dimmed.pressed : 1,
       })}
     >
-      {icon ? <Icon name={icon} size={18} color={text} /> : null}
+      {icon ? <Icon name={icon} size={iconSize.m} color={text} /> : null}
       {/* Tempo: a big button's words in the condensed capitals; the rest in the interface's bold. */}
-      <Text ui numberOfLines={1} style={large ? { flexShrink: 1, color: text, fontFamily: fonts.display, ...font.action, textTransform: "uppercase" } : { flexShrink: 1, color: text, fontSize: font.body.fontSize, fontWeight: "700" }}>
+      <Text ui numberOfLines={1} style={large ? { flexShrink: 1, color: text, fontFamily: fonts.display, ...font.title, textTransform: "uppercase" } : { flexShrink: 1, color: text, ...font.body, fontFamily: fonts.strong }}>
         {label}
       </Text>
-      {trailingIcon ? <Icon name={trailingIcon} size={large ? 20 : 18} color={text} /> : null}
+      {trailingIcon ? <Icon name={trailingIcon} size={iconSize.m} color={text} /> : null}
       {children}
     </Pressable>
     </Animated.View>
@@ -170,51 +170,68 @@ export function LinkButton({
       accessibilityLabel={accessibilityLabel}
       aria-disabled={disabled}
       disabled={disabled}
-      hitSlop={6}
+      hitSlop={touch.slop}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: "row",
         alignItems: "center",
         alignSelf: quiet ? "center" : "flex-start",
         gap: space.s,
-        minHeight: touch.link,
-        paddingHorizontal: quiet ? space.xl : 0,
+        minHeight: touch.min,
+        paddingHorizontal: quiet ? space.l : 0,
         opacity: disabled ? dimmed.disabled : pressed ? dimmed.pressedText : 1,
       })}
     >
-      {kind === "add" ? <Icon name="plus" size={15} color={tint} /> : null}
-      {kind === "back" ? <Icon name="previous" size={15} color={tint} /> : null}
-      <Text ui style={{ color: tint, fontSize: quiet ? font.small.fontSize : font.body.fontSize, fontWeight: "700" }}>
+      {kind === "add" ? <Icon name="plus" size={iconSize.s} color={tint} /> : null}
+      {kind === "back" ? <Icon name="previous" size={iconSize.s} color={tint} /> : null}
+      <Text ui style={{ color: tint, ...(quiet ? font.caption : font.body), fontFamily: fonts.strong }}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
+/**
+ * One thing you turn on in a short run of them: a filter, an answer. Filled
+ * with ink while on. `outline` is for a chip on a card's colour, where the
+ * page's surface would not sit; `radio` says only one of the run is on.
+ */
 export function Chip({
   label,
   on,
+  outline = false,
+  radio = false,
+  style,
   onPress,
 }: {
   label: string;
   on: boolean;
+  outline?: boolean;
+  radio?: boolean;
+  /** Its place in the run: a share of the width, a widest. */
+  style?: ViewStyle;
   onPress: () => void;
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
-      {...selectedButton(on)}
+      accessibilityRole={radio ? "radio" : "button"}
+      accessibilityLabel={label}
+      {...(radio ? { "aria-checked": on } : selectedButton(on))}
       onPress={onPress}
       style={({ pressed }) => ({
+        alignItems: "center",
         justifyContent: "center",
         minHeight: touch.min,
-        paddingHorizontal: space.l,
-        borderRadius: radii.button,
-        backgroundColor: on ? colors.text : colors.surface,
+        paddingHorizontal: outline ? space.xs : space.m,
+        borderRadius: radii.corner,
+        borderCurve: "continuous",
+        ...(outline ? { borderWidth: stroke.outline, borderColor: colors.text } : null),
+        backgroundColor: on ? colors.text : outline ? "transparent" : colors.surface,
         opacity: pressed ? dimmed.pressed : 1,
+        ...style,
       })}
     >
-      <Text ui style={{ color: on ? colors.white : colors.text, fontSize: font.small.fontSize, fontWeight: on ? "600" : "400" }}>
+      <Text style={{ textAlign: "center", color: on ? colors.bg : colors.text, ...font.caption, fontFamily: fonts.strong }}>
         {label}
       </Text>
     </Pressable>
@@ -300,7 +317,7 @@ export function ConfirmStep({
   onKeep: () => void;
 }) {
   return (
-    <View style={{ gap: space.m }}>
+    <View style={{ gap: space.s }}>
       {warning ? (
         <Text variant="body" style={{ color: colors.text }}>
           {warning}
@@ -343,8 +360,8 @@ export function BackButton({
         opacity: pressed ? dimmed.pressedText : 1,
       })}
     >
-      <Icon name="back" size={18} color={color} />
-      <Text ui variant="body" style={{ color, fontWeight: "700" }}>
+      <Icon name="back" size={iconSize.m} color={color} />
+      <Text ui variant="body" style={{ color, fontFamily: fonts.strong }}>
         Back
       </Text>
     </Pressable>
@@ -359,7 +376,7 @@ export function BackButton({
  */
 export function UndoLine({ text, onUndo }: { text: string; onUndo: () => void }) {
   return (
-    <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
       <Text variant="body" style={{ flex: 1, color: colors.text }}>
         {text}
       </Text>
@@ -370,7 +387,7 @@ export function UndoLine({ text, onUndo }: { text: string; onUndo: () => void })
         onPress={onUndo}
         style={({ pressed }) => ({ minHeight: touch.min, justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
       >
-        <Text ui variant="body" style={{ color: colors.text, fontWeight: "700" }}>
+        <Text ui variant="body" style={{ color: colors.text, fontFamily: fonts.strong }}>
           Undo
         </Text>
       </Pressable>
@@ -395,9 +412,35 @@ export const PICTURE_WINDOW = 64;
 /** A row's gear, over its name: in words and small capitals, as a lift card's is. */
 function GearLine({ gear, color }: { gear: Pictured; color: string }) {
   return (
-    <Text ui style={{ color, fontFamily: fonts.semibold, fontSize: font.caption.fontSize, lineHeight: font.caption.fontSize + 3, letterSpacing: 0.6, textTransform: "uppercase" }}>
+    <Text ui style={{ color, ...kicker }}>
       {kindWord(gear)}
     </Text>
+  );
+}
+
+/**
+ * "+ Add" where a list you edit ends: a dashed row the list's own width. A
+ * workout's blocks, a routine's moves, your plans.
+ */
+export function AddRow({ label = "Add", accessibilityLabel, accessibilityHint, onPress }: { label?: string; accessibilityLabel?: string; accessibilityHint?: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        ...rowBox,
+        justifyContent: "center",
+        borderWidth: 1.5,
+        borderStyle: "dashed",
+        borderColor: colors.muted,
+        opacity: pressed ? dimmed.pressedText : 1,
+      })}
+    >
+      <Icon name="plus" size={iconSize.s} color={colors.text} />
+      <Text ui style={{ color: colors.text, ...font.body, fontFamily: fonts.strong }}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -463,12 +506,12 @@ export function ChoiceRow({
         disabled={blocked}
         onPress={onPress}
         style={({ pressed }) => ({
-          flexDirection: "row",
+          ...rowBox,
           alignItems: "stretch",
-          minHeight: touch.row,
+          gap: 0,
+          paddingHorizontal: 0,
+          paddingVertical: 0,
           overflow: "hidden",
-          borderRadius: radii.button,
-          borderCurve: "continuous",
           backgroundColor: clay.card,
           ...flat(false, pressed),
           ...(blocked ? { opacity: dimmed.disabled } : null),
@@ -477,34 +520,34 @@ export function ChoiceRow({
         <View aria-hidden style={{ width: PICTURE_WINDOW, alignItems: "center", justifyContent: "center", backgroundColor: PICTURE_WHITE }}>
           <Illustration id={picture} compact style={{ width: ROW_PICTURE, height: ROW_PICTURE }} />
         </View>
-        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s }}>
+        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.s, paddingHorizontal: space.m, paddingVertical: space.s }}>
           <View style={{ flex: 1, gap: space.xs }}>
             <View>
               {gear ? <GearLine gear={gear} color={clay.ink} /> : null}
-              <Text variant="body" style={{ color: clay.ink, fontWeight: picked ? "800" : "600" }}>
+              <Text variant="body" style={{ color: clay.ink, fontFamily: fonts.strong }}>
                 {label}
               </Text>
             </View>
             {ladder ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-                <LevelsMark count={ladder.steps.length} color={clay.ink} size={12} />
+                <LevelsMark count={ladder.steps.length} color={clay.ink} size={iconSize.s} />
                 <Text ui variant="caption" style={{ color: clay.ink }}>{`${ladder.steps.length} levels`}</Text>
               </View>
             ) : note ? (
-              <Text ui variant="caption" style={{ color: clay.ink }}>{note}</Text>
+              <Text variant="caption" style={{ color: clay.ink }}>{note}</Text>
             ) : null}
           </View>
           {current ? (
-            <Text ui variant="small" style={{ color: clay.ink, fontWeight: "800" }}>Now</Text>
+            <Text ui variant="caption" style={{ color: clay.ink, fontFamily: fonts.strong }}>Now</Text>
           ) : selected ? (
-            <Icon name="check" size={18} color={clay.ink} />
+            <Icon name="check" size={iconSize.s} color={clay.ink} />
           ) : blocked ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-              <Icon name="check" size={16} color={clay.ink} />
+              <Icon name="check" size={iconSize.s} color={clay.ink} />
               <Text ui variant="caption" style={{ color: clay.ink }}>Already in</Text>
             </View>
           ) : action ? (
-            <Icon name={action} size={18} color={clay.ink} />
+            <Icon name={action} size={iconSize.s} color={clay.ink} />
           ) : null}
         </View>
       </Pressable>
@@ -519,18 +562,11 @@ export function ChoiceRow({
       disabled={blocked}
       onPress={onPress}
       style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.m,
-        minHeight: note ? touch.row : touch.choice,
-        paddingHorizontal: space.l,
-        paddingVertical: space.s,
-        borderRadius: radii.button,
-        borderCurve: "continuous",
+        ...rowBox,
         backgroundColor: tone.card,
         // A family's row is drawn in ink: its border the line, picked a
         // second line inside it, pressed a shade of ink.
-        ...(inked && lookNow() !== "calm"
+        ...(inked
           ? flat(picked, pressed)
           : {
               borderWidth: stroke.outline,
@@ -545,34 +581,34 @@ export function ChoiceRow({
           <Illustration id={picture} compact style={{ width: ROW_PICTURE, height: ROW_PICTURE }} />
         </View>
       ) : null}
-      <View style={{ flex: 1, gap: space.xxs }}>
+      <View style={{ flex: 1, gap: space.xs }}>
         <View>
           {gear ? <GearLine gear={gear} color={tone.ink} /> : null}
-          <Text variant="body" style={{ color: tone.ink, fontWeight: picked ? "800" : "600" }}>
+          <Text variant="body" style={{ color: tone.ink, fontFamily: fonts.strong }}>
             {label}
           </Text>
         </View>
         {note ? (
-          <Text ui variant="caption" style={{ color: tone.ink, opacity: 0.8 }}>
+          <Text variant="caption" style={{ color: tone.ink, opacity: dimmed.quiet }}>
             {note}
           </Text>
         ) : null}
       </View>
       {current ? (
-        <Text ui variant="small" style={{ color: tone.ink, fontWeight: "800" }}>
+        <Text ui variant="caption" style={{ color: tone.ink, fontFamily: fonts.strong }}>
           Now
         </Text>
       ) : selected ? (
-        <Icon name="check" size={18} color={tone.ink} />
+        <Icon name="check" size={iconSize.s} color={tone.ink} />
       ) : blocked ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-          <Icon name="check" size={16} color={tone.ink} />
+          <Icon name="check" size={iconSize.s} color={tone.ink} />
           <Text ui variant="caption" style={{ color: tone.ink }}>
             Already in
           </Text>
         </View>
       ) : action ? (
-        <Icon name={action} size={18} color={tone.ink} />
+        <Icon name={action} size={iconSize.s} color={tone.ink} />
       ) : null}
     </Pressable>
   );

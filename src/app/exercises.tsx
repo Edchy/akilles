@@ -25,12 +25,12 @@ export default function ExercisesScreen() {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{
         paddingTop: insets.top + screenEdge.top,
-        paddingHorizontal: space.xl,
+        paddingHorizontal: space.l,
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
         paddingBottom: barSpace + screenEdge.bottom,
-        gap: space.xl,
+        gap: space.l,
       }}
     >
       <BackButton accessibilityLabel="Back to You" onPress={() => (router.canGoBack() ? router.back() : router.replace("/profile"))} />

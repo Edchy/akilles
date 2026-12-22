@@ -224,6 +224,9 @@ export type Workout = {
 /** The three blocks of a workout, in the order you do them. */
 export type Block = EntryPart | "main";
 
+/** What each block is called, wherever it is named: Today's card, Plan's sheet, the first run. */
+export const PART_NAME: Record<Block, string> = { start: "Warm-up and mobility", main: "Lifts", finish: "Cool-down and stretch" };
+
 /** A cardio block or a routine added to a workout: one or the other. */
 export type Extra = {
   id: string;

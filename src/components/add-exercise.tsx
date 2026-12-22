@@ -3,17 +3,17 @@ import { fullName, moveName } from "@/lib/exercise-name";
 import { dayName } from "@/lib/day-name";
 import { ExercisePreview } from "@/components/exercise-preview";
 import { useState, type ReactNode } from "react";
-import { Button, ChoiceRow } from "@/components/buttons";
+import { AddRow, Button, Chip, ChoiceRow } from "@/components/buttons";
 import { Pressable, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { SectionLabel, Sheet } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed, inkOver, stroke, flat } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed, inkOver, stroke, flat, iconSize, fonts, touch } from "@/constants/theme";
 import { categoriesOf, type Category, type Exercise } from "@/data/exercises";
 import { familyOf, type Family } from "@/data/families";
-import { newId, type EntryPart, type Workout } from "@/data/split";
+import { newId, PART_NAME, type EntryPart, type Workout } from "@/data/split";
 import { onlyAStep } from "@/data/chains";
 import { filterExercises, hasName } from "@/lib/find-exercise";
 import { kindOf, type WorkoutKind } from "@/data/kinds";
@@ -89,7 +89,7 @@ export function AddExerciseSheet({
   return (
     <Sheet
       visible={visible}
-      title={part === "start" ? "Add to Start" : part === "finish" ? "Add to Finish" : `Add to ${name}`}
+      title={part ? `Add to ${PART_NAME[part].toLowerCase()}` : `Add to ${name}`}
       onClose={close}
       background={peek ? PICTURE_WHITE : pictureList()}
       over={peek ? <ExercisePreview id={peek} verb="Add this" taken={inIt.has(peek)} onBack={() => setPeek(null)} onPick={() => add(peek)} /> : undefined}
@@ -137,8 +137,8 @@ export function SwapBrowser({
   onPick: (id: string) => void;
 }) {
   return (
-    <View style={{ gap: space.m }}>
-      {note ? <Text style={{ color: colors.muted, ...font.small }}>{note}</Text> : null}
+    <View style={{ gap: space.s }}>
+      {note ? <Text style={{ color: colors.muted, ...font.caption }}>{note}</Text> : null}
       <LibraryBrowser
         mode="swap"
         exercises={exercises}
@@ -249,18 +249,17 @@ export function LibraryBrowser({
 
   const row = TABS.length + blocks.length === 4 ? 4 : 3;
   return (
-    <View style={{ gap: space.l, paddingTop: space.s }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 54,
-        paddingHorizontal: space.l, borderRadius: radii.pill, borderWidth: 1.5,
-        borderColor: colors.line, backgroundColor: colors.bg }}>
-        <Icon name="search" size={18} color={colors.muted} />
+    <View style={{ gap: space.m, paddingTop: space.s }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, minHeight: touch.row,
+        paddingHorizontal: space.m, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.surface }}>
+        <Icon name="search" size={iconSize.m} color={colors.muted} />
         {/* A set height and no line height: with one, iOS sets typed text
             low in the field (as it was until 21 December 2026). */}
         <TextInput value={query} onChangeText={setQuery}
           placeholder={placeholder}
           placeholderTextColor={colors.muted} accessibilityLabel="Search exercises"
           autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" returnKeyType="search"
-          style={{ flex: 1, height: 54, paddingVertical: 0, color: colors.text, fontSize: font.body.fontSize }} />
+          style={{ flex: 1, height: touch.row, paddingVertical: 0, color: colors.text, ...font.body }} />
       </View>
 
       {/* Six equal buttons, each with its shape: Push, Pull, Legs, Core,
@@ -282,12 +281,12 @@ export function LibraryBrowser({
       {block || gears.length < 2 ? null : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }} accessibilityRole="radiogroup" accessibilityLabel="Equipment">
           {gears.map((g) => (
-            <GearChip key={g} label={g} on={gear === g} onPress={() => setGear(gear === g ? null : g)} />
+            <Chip key={g} radio label={g} on={gear === g} onPress={() => setGear(gear === g ? null : g)} />
           ))}
         </View>
       )}
       {typed ? (
-        <Text style={{ color: colors.muted, ...font.small }}>
+        <Text style={{ color: colors.muted, ...font.caption }}>
           {gear
             ? `${list.length + foundMoves.length} found, ${gear.toLowerCase()} only`
             : `${list.length + foundMoves.length} found in all exercises`}
@@ -338,75 +337,26 @@ function FamilyButton({ label, family, on = false, role = "button", row = 3, onP
         gap: row === 4 ? space.xs : space.s,
         minHeight: FAMILY_BUTTON,
         paddingHorizontal: row === 4 ? space.xs : space.s,
-        borderRadius: radii.button,
+        borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: on ? tone.card : colors.surface,
         ...flat(false, pressed),
       })}
     >
-      <Mark family={family} size={16} color={ink} />
-      <Text style={{ color: ink, fontSize: font.small.fontSize, fontWeight: on ? "700" : "600" }}>{label}</Text>
+      <Mark family={family} size={iconSize.s} color={ink} />
+      <Text style={{ color: ink, ...font.caption, fontFamily: fonts.strong }}>{label}</Text>
     </Pressable>
   );
 }
-const FAMILY_BUTTON = 48;
+const FAMILY_BUTTON = touch.min;
 
-/** One kind of gear to narrow the list to: a word in a pill, filled in ink while on. Tapped again, it lets go. */
-function GearChip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      aria-checked={on}
-      onPress={onPress}
-      hitSlop={{ top: 6, bottom: 6 }}
-      style={({ pressed }) => ({
-        minHeight: 36,
-        justifyContent: "center",
-        paddingHorizontal: space.m,
-        borderRadius: radii.pill,
-        borderWidth: 1.5,
-        borderColor: on ? colors.text : colors.line,
-        backgroundColor: on ? colors.text : "transparent",
-        opacity: pressed ? dimmed.pressed : 1,
-      })}
-    >
-      <Text ui style={{ color: on ? colors.bg : colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>{label}</Text>
-    </Pressable>
-  );
-}
 
-/** Stretches and mobility moves found by a search: in the stretch's pink, the name, an arrow. */
+/** Stretches and mobility moves found by a search: in mobility’s colour, the name, an arrow. */
 function MoveRows({ list, onPick }: { list: { id: string; name: string }[]; onPick: (id: string) => void }) {
-  const tone = CLAY_TONE.mobility;
   return (
     <View style={{ gap: space.s }}>
       {list.map((m) => (
-        <Pressable
-          key={m.id}
-          accessibilityRole="button"
-          accessibilityLabel={fullName(m.name)}
-          onPress={() => onPick(m.id)}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            gap: space.m,
-            minHeight: 64,
-            paddingHorizontal: space.l,
-            paddingVertical: space.m,
-            borderRadius: radii.button,
-            borderCurve: "continuous",
-            backgroundColor: tone.card,
-            boxShadow: CLAY_LOOK.bump,
-            opacity: pressed ? dimmed.pressed : 1,
-          })}
-        >
-          <View style={{ flex: 1, gap: space.xxs }}>
-            <Text style={{ color: tone.ink, fontSize: font.body.fontSize, fontWeight: "600" }}>{fullName(m.name)}</Text>
-            <Text style={{ color: tone.ink, opacity: 0.75, fontSize: font.caption.fontSize }}>Stretch</Text>
-          </View>
-          <Icon name="forward" size={18} color={tone.ink} />
-        </Pressable>
+        <ChoiceRow key={m.id} family="mobility" label={fullName(m.name)} detail="Stretch" action="forward" onPress={() => onPick(m.id)} />
       ))}
     </View>
   );
@@ -462,9 +412,9 @@ function AskForIt({ typed }: { typed: string }) {
   const [what, setWhat] = useState(typed);
   return (
     <>
-      <CreateButton label={typed ? `Missing “${typed}”? Ask for it` : "Missing something? Ask for it"} onPress={() => { setWhat(typed); setOpen(true); }} />
+      <AddRow label={typed ? `Missing “${typed}”? Ask for it` : "Missing something? Ask for it"} onPress={() => { setWhat(typed); setOpen(true); }} />
       <Sheet visible={open} title="Ask for an exercise" onClose={() => setOpen(false)}>
-        <View style={{ gap: space.l, paddingTop: space.m }}>
+        <View style={{ gap: space.m, paddingTop: space.m }}>
           <Text style={{ color: colors.text, ...font.body }}>
             Tell us what is missing, and we add it for everyone — with pictures, a guide and a video — in an update.
           </Text>
@@ -475,38 +425,13 @@ function AskForIt({ typed }: { typed: string }) {
             accessibilityLabel="What is missing"
             placeholderTextColor={colors.faint}
             multiline
-            style={{ minHeight: 96, padding: space.l, borderRadius: radii.row, backgroundColor: colors.surface, color: colors.text, ...font.body, textAlignVertical: "top" }}
+            style={{ minHeight: font.body.lineHeight * 4, padding: space.m, borderRadius: radii.corner, backgroundColor: colors.surface, color: colors.text, ...font.body, textAlignVertical: "top" }}
           />
           <Button label="Send" kind="primary" disabled onPress={() => setOpen(false)} />
-          <Text style={{ color: colors.muted, ...font.small, textAlign: "center" }}>Sending isn't working yet.</Text>
+          <Text style={{ color: colors.muted, ...font.caption, textAlign: "center" }}>Sending isn't working yet.</Text>
         </View>
       </Sheet>
     </>
   );
 }
 
-/** A dashed button, the same as the workout editor's + Add. */
-function CreateButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: space.s,
-        minHeight: 54,
-        borderRadius: radii.card,
-        borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderStyle: "dashed",
-        borderColor: colors.muted,
-        opacity: pressed ? dimmed.pressedText : 1,
-      })}
-    >
-      <Icon name="plus" size={16} color={colors.text} />
-      <Text style={{ color: colors.text, fontSize: font.lead.fontSize, fontWeight: "600" }}>{label}</Text>
-    </Pressable>
-  );
-}

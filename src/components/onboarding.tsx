@@ -1,3 +1,4 @@
+import { PART_NAME } from "@/data/split";
 import { router } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Asset } from "expo-asset";
@@ -19,7 +20,7 @@ import { FilmRun, IntroFilm, MainButton } from "@/components/intro";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
 import { TempoTop } from "@/components/tempo-top";
-import { CLAY_LOOK, CLAY_TONE, colors, FILM_WHITE, fonts, radii, font, space, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, FILM_WHITE, fonts, radii, font, space, dimmed, iconSize, touch, kicker } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { Mark } from "@/components/mark";
 import { kindOf } from "@/data/kinds";
@@ -165,7 +166,7 @@ function Steps({
         return (
           <View style={{ flex: 1 }}>
             <IntroFilm />
-            <View style={{ paddingHorizontal: space.xl, paddingTop: space.m }}>
+            <View style={{ paddingHorizontal: space.l, paddingTop: space.m }}>
               <MainButton label="Let's go" onPress={afterFilm} />
             </View>
           </View>
@@ -179,7 +180,7 @@ function Steps({
         return (
           <View style={{ flex: 1 }}>
             <FilmRun source={FIRST_FILM} chapters={FIRST_CHAPTERS} onDone={() => go("plan")} />
-            <View style={{ width: "100%", maxWidth: COLUMN, alignSelf: "center", paddingHorizontal: space.xl, paddingTop: space.m }}>
+            <View style={{ width: "100%", maxWidth: COLUMN, alignSelf: "center", paddingHorizontal: space.l, paddingTop: space.m }}>
               <MainButton label="See your plan" onPress={() => go("plan")} />
             </View>
           </View>
@@ -206,7 +207,7 @@ function Steps({
             />
             {/* A new row for each plan, so it starts again at the first day. */}
             <Days key={level} plans={plans(level)} />
-            <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.body }}>
+            <Text style={{ color: colors.muted, fontFamily: fonts.text, ...font.body }}>
               {`${READY_ABOUT[level]} Every day, exercise, set and weight can be changed later, and you can add your own.`}
             </Text>
           </Page>
@@ -235,7 +236,7 @@ function Steps({
                 accessibilityRole="button"
                 accessibilityLabel="Back"
                 onPress={back}
-                hitSlop={8}
+                hitSlop={touch.slop}
                 style={({ pressed }) => ({
                   width: 44,
                   height: 44,
@@ -244,7 +245,7 @@ function Steps({
                   opacity: pressed ? dimmed.pressedText : 1,
                 })}
               >
-                <Icon name="back" size={20} color={colors.text} />
+                <Icon name="back" size={iconSize.m} color={colors.text} />
               </Pressable>
             ) : null}
           </View>
@@ -258,14 +259,14 @@ function Steps({
                 accessibilityRole="button"
                 accessibilityLabel={step === "film" ? "Skip the film" : "Skip the films"}
                 onPress={step === "film" ? afterFilm : () => go("plan")}
-                hitSlop={8}
+                hitSlop={touch.slop}
                 style={({ pressed }) => ({
-                  minHeight: 44,
+                  minHeight: touch.min,
                   justifyContent: "center",
                   opacity: pressed ? dimmed.pressedText : 1,
                 })}
               >
-                <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: font.body.fontSize }}>
+                <Text style={{ color: colors.muted, fontFamily: fonts.text, ...font.body }}>
                   Skip
                 </Text>
               </Pressable>
@@ -376,7 +377,7 @@ function HomeScreen({ place, onNext }: { place: Where; onNext: () => void }) {
   return (
     <Page title={say.title} body={say.body} action={{ label: say.next, onPress: onNext }}>
       {say.steps.map((line, i) => (
-        <View key={i} style={{ flexDirection: "row", gap: space.l, alignItems: "flex-start" }}>
+        <View key={i} style={{ flexDirection: "row", gap: space.m, alignItems: "flex-start" }}>
           <View
             style={{
               width: 34,
@@ -387,9 +388,9 @@ function HomeScreen({ place, onNext }: { place: Where; onNext: () => void }) {
               backgroundColor: colors.surface,
             }}
           >
-            <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>{i + 1}</Text>
+            <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body }}>{i + 1}</Text>
           </View>
-          <Text style={{ flex: 1, paddingTop: space.xs, color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
+          <Text style={{ flex: 1, paddingTop: space.xs, color: colors.text, fontFamily: fonts.text, ...font.body }}>
             {line}
           </Text>
         </View>
@@ -401,19 +402,19 @@ function HomeScreen({ place, onNext }: { place: Where; onNext: () => void }) {
           onPress={copy}
           style={({ pressed }) => ({
             marginTop: space.s,
-            minHeight: 60,
-            paddingHorizontal: space.l,
+            minHeight: touch.row,
+            paddingHorizontal: space.m,
             flexDirection: "row",
             alignItems: "center",
-            gap: space.m,
-            borderRadius: radii.row,
+            gap: space.s,
+            borderRadius: radii.corner,
             borderCurve: "continuous",
             backgroundColor: copied ? colors.riseWash : colors.surface,
             opacity: pressed ? dimmed.pressed : 1,
           })}
         >
-          <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: font.lead.fontSize }}>{link}</Text>
-          <Text style={{ color: colors.text, fontFamily: fonts.italic, fontSize: font.body.fontSize }}>
+          <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.strong, ...font.body }}>{link}</Text>
+          <Text style={{ color: colors.text, fontFamily: fonts.text, ...font.body }}>
             {copied ? "Copied" : "Copy link"}
           </Text>
         </Pressable>
@@ -471,11 +472,11 @@ function Welcome({ onBegin, onFilm }: { onBegin: () => void; onFilm: () => void 
           width: "100%",
           maxWidth: COLUMN,
           alignSelf: "center",
-          paddingHorizontal: space.xl,
-          paddingBottom: space.l,
+          paddingHorizontal: space.l,
+          paddingBottom: space.m,
         }}
       >
-        <View style={{ alignSelf: "center", width: side, height: tall, marginHorizontal: -space.xl }}>
+        <View style={{ alignSelf: "center", width: side, height: tall, marginHorizontal: -space.l }}>
           <Image aria-hidden source={TOGETHER} style={{ position: "absolute", width: side, height: tall }} />
           <Text
             accessibilityRole="header"
@@ -500,24 +501,24 @@ function Welcome({ onBegin, onFilm }: { onBegin: () => void; onFilm: () => void 
         <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.display, textAlign: "center", marginTop: space.m }}>
           Get in shape.
         </Text>
-        <Text style={{ color: colors.muted, fontFamily: fonts.regular, ...font.lead, textAlign: "center", marginTop: space.xs }}>
+        <Text style={{ color: colors.muted, fontFamily: fonts.text, ...font.body, textAlign: "center", marginTop: space.xs }}>
           The gym app that shows you what to do.
         </Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.m, marginTop: space.xl }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s, marginTop: space.l }}>
           {PITCH.map((p) => (
             <Tile key={p.family} {...p} />
           ))}
         </View>
       </ScrollView>
-      <View style={{ width: "100%", maxWidth: COLUMN, alignSelf: "center", paddingHorizontal: space.xl, paddingTop: space.m }}>
+      <View style={{ width: "100%", maxWidth: COLUMN, alignSelf: "center", paddingHorizontal: space.l, paddingTop: space.m }}>
         <Button kind="primary" size="large" label="Begin" trailingIcon="forward" onPress={onBegin} />
         <Pressable
           accessibilityRole="button"
           onPress={onFilm}
-          hitSlop={4}
-          style={({ pressed }) => ({ minHeight: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
+          hitSlop={touch.slop}
+          style={({ pressed }) => ({ minHeight: touch.min, alignItems: "center", justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}
         >
-          <Text style={{ color: colors.muted, fontFamily: fonts.medium, ...font.body }}>Watch the film first</Text>
+          <Text style={{ color: colors.muted, fontFamily: fonts.strong, ...font.body }}>Watch the film first</Text>
         </Pressable>
       </View>
     </>
@@ -532,19 +533,19 @@ function Tile({ family, big, line }: { family: Family; big: string; line: string
       style={{
         flexBasis: "45%",
         flexGrow: 1,
-        padding: space.l,
-        borderRadius: radii.card,
+        padding: space.m,
+        borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: tone.card,
         overflow: "hidden",
       }}
     >
       <TempoTop color={tone.card} />
-      <View aria-hidden style={{ position: "absolute", top: space.l, right: space.l }}>
-        <Mark family={family} size={14} color={tone.ink} plain />
+      <View aria-hidden style={{ position: "absolute", top: space.m, right: space.m }}>
+        <Mark family={family} size={iconSize.s} color={tone.ink} plain />
       </View>
       <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.title }}>{big}</Text>
-      <Text style={{ color: tone.ink, fontFamily: fonts.medium, ...font.small, marginTop: space.xxs }}>{line}</Text>
+      <Text style={{ color: tone.ink, fontFamily: fonts.strong, ...font.caption, marginTop: space.xs }}>{line}</Text>
     </View>
   );
 }
@@ -557,7 +558,7 @@ function Tile({ family, big, line }: { family: Family; big: string; line: string
  * of plan differ most.
  */
 /** How much of the next workout's card shows at the edge, to say there is one. */
-const PEEK = space.xxl;
+const PEEK = space.l;
 
 /**
  * The plan's workouts side by side, one card at a time with the next one
@@ -568,7 +569,7 @@ const PEEK = space.xxl;
  */
 function Days({ plans }: { plans: { workout: Workout; rows: PreviewRow[] }[] }) {
   const { width } = useWindowDimensions();
-  const card = Math.min(width, COLUMN) - space.xl * 2 - PEEK;
+  const card = Math.min(width, COLUMN) - space.l * 2 - PEEK;
   return (
     <ScrollView
       horizontal
@@ -577,8 +578,8 @@ function Days({ plans }: { plans: { workout: Workout; rows: PreviewRow[] }[] }) 
       decelerationRate="fast"
       accessibilityLabel="The plan's workouts"
       // To the screen's edges, past the page's own margin, so a card slides out of sight and not into a gap.
-      style={{ marginHorizontal: -space.xl, flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.s }}
+      style={{ marginHorizontal: -space.l, flexGrow: 0 }}
+      contentContainerStyle={{ paddingHorizontal: space.l, gap: space.s }}
     >
       {plans.map(({ workout, rows }, i) => (
         <View key={workout.id} style={{ width: card }}>
@@ -602,11 +603,11 @@ function Day({ day, workout, rows }: { /** Which day of the plan it is, from 1: 
   const last = rows.findLastIndex((r) => !timed(r));
   const parts = (
     first < 0
-      ? [{ label: "Warm-up", rows }]
+      ? [{ label: PART_NAME.start, rows }]
       : [
-          { label: "Warm-up", rows: rows.slice(0, first) },
-          { label: "Lifts", rows: rows.slice(first, last + 1) },
-          { label: "Finish", rows: rows.slice(last + 1) },
+          { label: PART_NAME.start, rows: rows.slice(0, first) },
+          { label: PART_NAME.main, rows: rows.slice(first, last + 1) },
+          { label: PART_NAME.finish, rows: rows.slice(last + 1) },
         ]
   ).filter((part) => part.rows.length > 0);
   return (
@@ -615,28 +616,28 @@ function Day({ day, workout, rows }: { /** Which day of the plan it is, from 1: 
       accessibilityLabel={`Workout ${day}, ${dayName(workout.name)}: ${rows.map((r) => `${fullName(r.name)}, ${r.amount}`).join(". ")}`}
       style={{
         flex: 1,
-        padding: space.l,
+        padding: space.m,
         gap: space.xs,
-        borderRadius: radii.card,
+        borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: tone.card,
         overflow: "hidden",
       }}
     >
       <TempoTop color={tone.card} />
-      <View aria-hidden style={{ position: "absolute", top: space.l, right: space.l }}>
-        <Mark family={family} size={14} color={tone.ink} plain />
+      <View aria-hidden style={{ position: "absolute", top: space.m, right: space.m }}>
+        <Mark family={family} size={iconSize.s} color={tone.ink} plain />
       </View>
-      <Text style={{ color: tone.ink, fontFamily: fonts.medium, ...font.small }}>{`Workout ${day}`}</Text>
+      <Text style={{ color: tone.ink, ...kicker }}>{`Workout ${day}`}</Text>
       <Text style={{ color: tone.ink, fontFamily: fonts.display, ...font.title }}>{dayName(workout.name)}</Text>
       {parts.map((part) => (
         <View key={part.label} style={{ gap: space.xs, marginTop: space.s }}>
-          <Text style={{ color: tone.ink, fontFamily: fonts.regular, ...font.caption }}>{part.label}</Text>
+          <Text style={{ color: tone.ink, ...kicker }}>{part.label}</Text>
           {part.rows.map((r) => (
             <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-              <GearIcon gear={symbolOf(r)} size={font.heading.fontSize} color={tone.ink} />
-              <Text style={{ flex: 1, color: tone.ink, fontFamily: fonts.medium, ...font.body }}>{moveName(r.name)}</Text>
-              <Text style={{ color: tone.ink, fontFamily: fonts.regular, ...font.small, fontVariant: ["lining-nums", "tabular-nums"] }}>{amount(r)}</Text>
+              <GearIcon gear={symbolOf(r)} size={iconSize.m} color={tone.ink} />
+              <Text style={{ flex: 1, color: tone.ink, fontFamily: fonts.strong, ...font.body }}>{moveName(r.name)}</Text>
+              <Text style={{ color: tone.ink, fontFamily: fonts.text, ...font.caption, fontVariant: ["lining-nums", "tabular-nums"] }}>{amount(r)}</Text>
             </View>
           ))}
         </View>
@@ -675,10 +676,10 @@ function Page({
           width: "100%",
           maxWidth: COLUMN,
           alignSelf: "center",
-          paddingHorizontal: space.xl,
-          paddingTop: art ? space.s : space.xl,
-          paddingBottom: space.xl,
-          gap: space.m,
+          paddingHorizontal: space.l,
+          paddingTop: art ? space.s : space.l,
+          paddingBottom: space.l,
+          gap: space.s,
         }}
       >
         {art}
@@ -691,9 +692,9 @@ function Page({
         <Text
           style={{
             color: colors.text,
-            fontFamily: fonts.regular,
-            ...font.lead,
-            marginBottom: space.xl,
+            fontFamily: fonts.text,
+            ...font.body,
+            marginBottom: space.l,
           }}
         >
           {body}
@@ -706,7 +707,7 @@ function Page({
             width: "100%",
             maxWidth: COLUMN,
             alignSelf: "center",
-            paddingHorizontal: space.xl,
+            paddingHorizontal: space.l,
             paddingTop: space.m,
             gap: space.xs,
           }}

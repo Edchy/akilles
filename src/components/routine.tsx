@@ -4,14 +4,14 @@ import { Text, TextInput } from "@/components/text";
 
 import { Count, Setting, Step } from "@/components/controls";
 import { DragList } from "@/components/drag-list";
-import { Button, ChoiceRow, ConfirmRemove, UndoLine } from "@/components/buttons";
+import { AddRow, Button, ChoiceRow, ConfirmRemove, UndoLine } from "@/components/buttons";
 import { mobilityArt } from "@/components/clay";
 import { GuideSheet } from "@/components/guide";
 import { hasIllustration } from "@/components/illustration";
-import { AddRow, Field, Part, Row } from "@/components/modules";
+import { Field, Part, Row } from "@/components/modules";
 import { Segments } from "@/components/segments";
 import { SectionLabel, Sheet } from "@/components/sheet";
-import { colors, font, pictureList, radii, space, stroke } from "@/constants/theme";
+import { colors, font, pictureList, radii, space, stroke, fonts, touch } from "@/constants/theme";
 import {
   HOLD_RANGE,
   MOBILITY,
@@ -104,8 +104,8 @@ export function RoutineSheet({
 
   return (
     <Sheet visible full title="Edit routine" closeLabel="Done" scrollEnabled={!dragging} onClose={onClose}>
-      <View style={{ gap: space.xxl, paddingTop: space.xs }}>
-        <View style={{ gap: space.m }}>
+      <View style={{ gap: space.l, paddingTop: space.xs }}>
+        <View style={{ gap: space.s }}>
           <Field
             value={routine.name}
             placeholder="Name"
@@ -113,7 +113,7 @@ export function RoutineSheet({
             autoFocus={naming}
             onChange={(name) => setState((s) => editRoutine(s, routineId, { name }))}
           />
-          <Text style={{ color: colors.muted, ...font.small }}>
+          <Text style={{ color: colors.muted, ...font.caption }}>
             {usedIn.length
               ? `Used in ${listed(usedIn)}. What you change here changes there too.`
               : "Not in a workout yet. Add it to one in Plan, under Start or Finish."}
@@ -169,7 +169,7 @@ export function RoutineSheet({
 
         {/* The routine itself: its own part at the foot, set well apart from
             the moves, as a workout's is. */}
-        <View style={{ marginTop: space.xxl, paddingTop: space.xl, gap: space.l, borderTopWidth: stroke.hair, borderTopColor: colors.line }}>
+        <View style={{ marginTop: space.l, paddingTop: space.l, gap: space.m, borderTopWidth: stroke.hair, borderTopColor: colors.line }}>
           <SectionLabel>This routine</SectionLabel>
           {builtIn && isRoutineEdited(state, routineId) ? (
             <Button
@@ -248,21 +248,21 @@ function MoveSheet({
 
   return (
     <Sheet visible title={move.name} closeLabel="Done" onClose={onClose}>
-      <View style={{ gap: space.xxxl, paddingTop: space.m }}>
+      <View style={{ gap: space.xl, paddingTop: space.m }}>
         {hasIllustration(picture) || guideFor(picture) ? (
           <Button icon="info" label="How to do it" onPress={() => setGuide(true)} />
         ) : move.cue ? (
           <Text style={{ color: colors.text, ...font.body }}>{move.cue}</Text>
         ) : null}
 
-        <View style={{ gap: space.m }}>
+        <View style={{ gap: space.s }}>
           <SectionLabel>How long</SectionLabel>
           <View
             style={{
-              borderRadius: radii.card,
+              borderRadius: radii.corner,
               borderCurve: "continuous",
               backgroundColor: colors.surface,
-              paddingHorizontal: space.l,
+              paddingHorizontal: space.m,
               paddingVertical: space.s,
             }}
           >
@@ -328,7 +328,7 @@ function AddStretch({
 
   return (
     <Sheet visible={visible} title="Add a move" onClose={onClose} background={pictureList()}>
-      <View style={{ gap: space.xxl, paddingTop: space.m }}>
+      <View style={{ gap: space.l, paddingTop: space.m }}>
         <View style={{ gap: space.s }}>
           {STRETCHES.map((s) => (
             <ChoiceRow
@@ -345,7 +345,7 @@ function AddStretch({
           ))}
         </View>
 
-        <View style={{ gap: space.m }}>
+        <View style={{ gap: space.s }}>
           <SectionLabel>A move of your own</SectionLabel>
           <TextInput
             value={name}
@@ -356,13 +356,13 @@ function AddStretch({
             placeholderTextColor={colors.faint}
             returnKeyType="done"
             style={{
-              minHeight: 52,
-              paddingHorizontal: space.l,
-              borderRadius: radii.row,
+              minHeight: touch.row,
+              paddingHorizontal: space.m,
+              borderRadius: radii.corner,
               backgroundColor: colors.surface,
               color: colors.text,
-              fontSize: font.small.fontSize,
-              fontWeight: "600",
+              ...font.caption,
+              fontFamily: fonts.strong,
             }}
           />
           <Text style={{ color: colors.muted, ...font.caption }}>

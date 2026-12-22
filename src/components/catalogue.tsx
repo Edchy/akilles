@@ -10,7 +10,7 @@ import { RoutineSheet, holdLabel } from "@/components/routine";
 import { Swipe, swipedRecently } from "@/components/swipe";
 import { OpenRow, SHEET_SWAP_MS, SectionLabel, Sheet } from "@/components/sheet";
 import { WeightField } from "@/components/weight-field";
-import { CLAY_LOOK, PICTURE_WHITE, cardOf, colors, fonts, inkOver, lookNow, radii, font, space, stroke, touch, dimmed, flat, TEMPO } from "@/constants/theme";
+import { CLAY_LOOK, PICTURE_WHITE, cardOf, colors, fonts, inkOver, radii, font, space, stroke, touch, dimmed, flat, TEMPO, iconSize } from "@/constants/theme";
 import { kitSummary } from "@/components/place";
 import { bodyAreasOf, BODY_AREA_LABEL, musclesOf, MUSCLE_LABEL } from "@/data/exercise-tags";
 import { needsOf } from "@/data/kit";
@@ -87,9 +87,9 @@ export function Catalogue() {
   // The same library as adding to a workout, so it looks and works the same;
   // here a tap opens a thing to change it everywhere.
   return (
-    <View style={{ gap: gym ? 0 : space.l }}>
+    <View style={{ gap: gym ? 0 : space.m }}>
       {gym ? null : (
-        <Text style={{ color: colors.muted, ...font.small }}>
+        <Text style={{ color: colors.muted, ...font.caption }}>
           {`Only what you can do with ${kitSummary(kitAt(state))}.`}
         </Text>
       )}
@@ -144,8 +144,8 @@ function ExerciseSheet({
       {exercise ? editing ? (
         <ExerciseEditor key={exercise.id} exercise={exercise} onRemoved={onClose} />
       ) : (
-        <View style={{ gap: space.l }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
+        <View style={{ gap: space.m }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
             <View style={{ flex: 1 }}>
               {note ? <NoteLine text={note} onPress={() => setEditing(true)} /> : null}
             </View>
@@ -158,16 +158,16 @@ function ExerciseSheet({
               aria-expanded={details}
               onPress={() => setDetails((open) => !open)}
               style={({ pressed }) => ({
-                minHeight: touch.link,
+                minHeight: touch.min,
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "space-between",
-                gap: space.m,
+                gap: space.s,
                 opacity: pressed ? dimmed.pressedText : 1,
               })}
             >
-              <Text ui style={{ color: colors.muted, ...font.small, fontWeight: "600" }}>Exercise details</Text>
-              <Icon name={details ? "minus" : "plus"} size={18} color={colors.muted} />
+              <Text ui style={{ color: colors.muted, ...font.caption, fontFamily: fonts.strong }}>Exercise details</Text>
+              <Icon name={details ? "minus" : "plus"} size={iconSize.m} color={colors.muted} />
             </Pressable>
             {details ? <ExerciseDetails exercise={exercise} /> : null}
           </View>
@@ -179,16 +179,16 @@ function ExerciseSheet({
 
 function ExerciseDetails({ exercise }: { exercise: Exercise }) {
   return (
-    <View style={{ gap: space.m, paddingBottom: space.s }}>
+    <View style={{ gap: space.s, paddingBottom: space.s }}>
       {[
         ["Movement", categoriesOf(exercise).map((c) => CATEGORY_LABEL[c]).join(", ")],
         ["Body area", bodyAreasOf(exercise).map((a) => BODY_AREA_LABEL[a]).join(", ")],
         ["Muscles", musclesOf(exercise).map((m) => MUSCLE_LABEL[m]).join(", ")],
         ["Equipment", needsOf(exercise).length ? needsOf(exercise).map((g) => GEAR_NAME[g]).join(", ") : "No equipment"],
       ].map(([label, value]) => (
-        <View key={label} style={{ flexDirection: "row", alignItems: "baseline", gap: space.l }}>
+        <View key={label} style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
           <Text ui style={{ flex: 1, color: colors.muted, ...font.caption }}>{label}</Text>
-          <Text style={{ flex: 2, color: colors.text, ...font.small, fontWeight: "500" }}>{value}</Text>
+          <Text style={{ flex: 2, color: colors.text, ...font.caption, fontFamily: fonts.text }}>{value}</Text>
         </View>
       ))}
     </View>
@@ -206,7 +206,7 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
   const mine = isCustom(state, exercise.id);
 
   return (
-    <View style={{ gap: space.xxxl, paddingTop: space.m }}>
+    <View style={{ gap: space.xl, paddingTop: space.m }}>
       <TextInput
         value={name}
         onChangeText={(text) => {
@@ -219,13 +219,13 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
         placeholder="Name"
         placeholderTextColor={colors.faint}
         style={{
-          minHeight: 64,
-          paddingHorizontal: space.l,
-          borderRadius: radii.row,
+          minHeight: touch.row,
+          paddingHorizontal: space.m,
+          borderRadius: radii.corner,
           backgroundColor: colors.surface,
           color: colors.text,
-          fontSize: font.heading.fontSize,
-          fontWeight: "700",
+          ...font.heading,
+          fontFamily: fonts.strong,
         }}
       />
 
@@ -234,9 +234,9 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
       {/* A hold steps a second at a time and a timed hold not at all:
           there is no weight step to choose. */}
       {exercise.unloaded || exercise.holds || exercise.timed ? null : (
-        <View style={{ gap: space.m }}>
+        <View style={{ gap: space.s }}>
           <SectionLabel>How much to add each time</SectionLabel>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
             <TextInput
               value={weightStep}
               onChangeText={(text) => {
@@ -254,16 +254,16 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
               selectionColor={colors.text}
               style={{
                 flex: 1,
-                minHeight: 64,
-                paddingHorizontal: space.l,
-                borderRadius: radii.row,
+                minHeight: touch.row,
+                paddingHorizontal: space.m,
+                borderRadius: radii.corner,
                 backgroundColor: colors.surface,
                 color: colors.text,
-                fontSize: font.heading.fontSize,
-                fontWeight: "700",
+                ...font.heading,
+                fontFamily: fonts.strong,
               }}
             />
-            <Text style={{ color: colors.muted, fontSize: font.body.fontSize }}>kg</Text>
+            <Text style={{ color: colors.muted, ...font.body }}>kg</Text>
           </View>
           <Text style={{ color: validStep ? colors.muted : colors.bend, ...font.caption }}>
             {validStep
@@ -273,7 +273,7 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
         </View>
       )}
 
-      <View style={{ gap: space.m }}>
+      <View style={{ gap: space.s }}>
         <SectionLabel>Note</SectionLabel>
         <NoteField id={exercise.id} hint="Remember machine settings or technique for next time. This note stays with the exercise in every workout." />
       </View>
@@ -344,16 +344,16 @@ function MachineEditor({ id, onRemoved }: { id: string; onRemoved: () => void })
   const exercise = cardioById(id);
   if (!exercise) return null;
   return (
-    <View style={{ gap: space.xxl, paddingTop: space.m }}>
-      <Text style={{ color: colors.text, fontSize: font.title.fontSize, fontWeight: "500" }}>{exercise.name}</Text>
+    <View style={{ gap: space.l, paddingTop: space.m }}>
+      <Text style={{ color: colors.text, ...font.title, fontFamily: fonts.text }}>{exercise.name}</Text>
       <View style={{ gap: space.s }}>
         <SectionLabel>Usual target</SectionLabel>
-        <Text style={{ color: colors.text, fontSize: font.heading.fontSize }}>{cardioTarget(state, id).course !== undefined ? courseLabel(exercise, cardioTarget(state, id).course!) : `${cardioTarget(state, id).minutes} min`}</Text>
+        <Text style={{ color: colors.text, ...font.heading }}>{cardioTarget(state, id).course !== undefined ? courseLabel(exercise, cardioTarget(state, id).course!) : `${cardioTarget(state, id).minutes} min`}</Text>
       </View>
       <Text style={{ color: colors.muted, ...font.body }}>
         Change this target in Workouts. It applies wherever {exercise.name} is used. Each distance or time target keeps its own records.
       </Text>
-      <View style={{ gap: space.m }}>
+      <View style={{ gap: space.s }}>
         <SectionLabel>Note</SectionLabel>
         <NoteField id={id} kind="cardio" hint={`Remember settings for next time. Saved for ${exercise.name} in every workout.`} />
       </View>
@@ -402,7 +402,7 @@ function MobilityList({ onAllMoves }: { onAllMoves: () => void }) {
 
   return (
     <>
-      <View style={{ gap: space.xl }}>
+      <View style={{ gap: space.l }}>
         <Text style={{ color: colors.muted, ...font.body }}>
           Add, edit or remove your routines. A workout starts or ends with one.
         </Text>
@@ -425,15 +425,15 @@ function MobilityList({ onAllMoves }: { onAllMoves: () => void }) {
               alignItems: "center",
               justifyContent: "center",
               gap: space.s,
-              minHeight: 64,
-              borderRadius: radii.card,
+              minHeight: touch.row,
+              borderRadius: radii.corner,
               borderCurve: "continuous",
               backgroundColor: TEMPO.ink,
               opacity: pressed ? dimmed.pressed : 1,
             })}
           >
-            <Icon name="plus" size={18} color={TEMPO.onInk} />
-            <Text ui style={{ color: TEMPO.onInk, fontSize: font.body.fontSize, fontWeight: "700" }}>Add a routine</Text>
+            <Icon name="plus" size={iconSize.m} color={TEMPO.onInk} />
+            <Text ui style={{ color: TEMPO.onInk, ...font.body, fontFamily: fonts.strong }}>Add a routine</Text>
           </Pressable>
         </View>
         {notice && (!notice.after || state === notice.after) ? (
@@ -446,7 +446,7 @@ function MobilityList({ onAllMoves }: { onAllMoves: () => void }) {
 
         <RemovedList kind="mobility" />
 
-        <View style={{ gap: space.m, marginTop: space.m }}>
+        <View style={{ gap: space.s, marginTop: space.m }}>
           <SectionLabel>Moves</SectionLabel>
           <OpenRow
             title="All moves"
@@ -461,7 +461,7 @@ function MobilityList({ onAllMoves }: { onAllMoves: () => void }) {
       {/* A new routine starts as a copy of one you have, the way a workout
           can be copied in Plan: one tap, and it opens to be named. */}
       <Sheet visible={adding} title="New routine" onClose={() => setAdding(false)}>
-        <View style={{ gap: space.m, paddingTop: space.m }}>
+        <View style={{ gap: space.s, paddingTop: space.m }}>
           <SectionLabel>Start from which routine?</SectionLabel>
           <View style={{ gap: space.s }}>
             {routines.map((m) => (
@@ -476,7 +476,7 @@ function MobilityList({ onAllMoves }: { onAllMoves: () => void }) {
               />
             ))}
           </View>
-          <Text style={{ color: colors.muted, ...font.small }}>
+          <Text style={{ color: colors.muted, ...font.caption }}>
             Yours starts as a copy. Name it, then add, remove and reorder its moves.
           </Text>
         </View>
@@ -523,27 +523,27 @@ function MovesSheet({ visible, start, onClose }: {
   return (
     <Sheet visible={visible} title="All moves" closeLabel="Done" onClose={close}>
       {shown ? (
-        <View style={{ gap: space.xl, paddingTop: space.s }}>
+        <View style={{ gap: space.l, paddingTop: space.s }}>
           <LinkButton kind="back" label="All moves" onPress={() => setMove(null)} />
-          <Text style={{ color: colors.text, fontSize: font.title.fontSize, fontWeight: "700" }}>{shown.name}</Text>
+          <Text style={{ color: colors.text, ...font.title, fontFamily: fonts.strong }}>{shown.name}</Text>
           {hasIllustration(shown.id) ? (
-            <Illustration key={`picture:${shown.id}`} id={shown.id} style={{ height: 240, borderRadius: radii.card, borderCurve: "continuous" }} />
+            <Illustration key={`picture:${shown.id}`} id={shown.id} style={{ height: 240, borderRadius: radii.corner, borderCurve: "continuous" }} />
           ) : null}
-          <Text ui style={{ color: colors.muted, fontSize: font.small.fontSize }}>{holdLabel(shown)}</Text>
+          <Text ui style={{ color: colors.muted, ...font.caption }}>{holdLabel(shown)}</Text>
           <GuideVideo key={`video:${shown.id}`} id={shown.id} />
           {guideFor(shown.id) ? (
             <GuideInstructions key={`guide:${shown.id}`} id={shown.id} />
           ) : shown.cue ? (
             <Text style={{ color: colors.text, ...font.body }}>{shown.cue}</Text>
           ) : null}
-          <Text ui style={{ color: colors.muted, ...font.small }}>
+          <Text ui style={{ color: colors.muted, ...font.caption }}>
             {inRoutines(shown.id).length > 0
               ? `In ${inRoutines(shown.id).map((r) => r.name).join(", ")}.`
               : "Not in any routine yet. Open a routine to add it."}
           </Text>
         </View>
       ) : (
-        <View style={{ gap: space.l, paddingTop: space.s }}>
+        <View style={{ gap: space.m, paddingTop: space.s }}>
           <TextInput
             ui
             value={query}
@@ -553,7 +553,7 @@ function MovesSheet({ visible, start, onClose }: {
             accessibilityLabel="Search moves"
             autoCorrect={false}
             clearButtonMode="while-editing"
-            style={{ minHeight: 50, paddingHorizontal: space.l, borderRadius: radii.row, backgroundColor: colors.surface, color: colors.text, fontSize: font.body.fontSize }}
+            style={{ minHeight: touch.min, paddingHorizontal: space.m, borderRadius: radii.corner, backgroundColor: colors.surface, color: colors.text, ...font.body }}
           />
           <View style={{ gap: space.s }}>
             {moves.map((m) => (
@@ -584,11 +584,10 @@ function RoutineCard({
   onRemove: () => void;
 }) {
   const fill = cardOf("mobility");
-  const calm = lookNow() === "calm";
   const name = routine.name || "Untitled";
   const verb = mine ? "Delete" : "Remove";
   return (
-    <Swipe radius={radii.card} actions={[{ label: verb, onPress: onRemove, destructive: true }]}>
+    <Swipe radius={radii.corner} actions={[{ label: verb, onPress: onRemove, destructive: true }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${name}, ${routineAbout(routine)}`}
@@ -600,24 +599,22 @@ function RoutineCard({
         style={({ pressed }) => ({
           flexDirection: "row",
           alignItems: "center",
-          gap: space.l,
-          minHeight: 84,
-          paddingHorizontal: space.xl,
-          paddingVertical: space.l,
-          borderRadius: radii.card,
+          gap: space.m,
+          minHeight: touch.button,
+          paddingHorizontal: space.l,
+          paddingVertical: space.m,
+          borderRadius: radii.corner,
           borderCurve: "continuous",
           backgroundColor: fill.bg,
-          ...(calm
-            ? { borderWidth: 1.5, borderColor: "transparent", boxShadow: CLAY_LOOK.bump, opacity: pressed ? dimmed.pressed : 1 }
-            : flat(false, pressed)),
+          ...flat(false, pressed),
           overflow: "hidden",
         })}
       >
-        <View style={{ flex: 1, gap: space.xxs }}>
+        <View style={{ flex: 1, gap: space.xs }}>
           <Text style={{ color: fill.ink, fontFamily: fonts.display, ...font.title }}>{name}</Text>
-          <Text style={{ color: fill.ink, fontSize: font.small.fontSize }}>{routineAbout(routine)}</Text>
+          <Text style={{ color: fill.ink, ...font.caption }}>{routineAbout(routine)}</Text>
         </View>
-        <Icon name="open" size={15} color={fill.ink} />
+        <Icon name="open" size={iconSize.s} color={fill.ink} />
       </Pressable>
     </Swipe>
   );
@@ -659,7 +656,7 @@ function RemovedList({ kind }: { kind: "cardio" | "mobility" }) {
   const removed = hiddenConditioningList(state).filter((row) => row.kind === kind);
   if (removed.length === 0) return null;
   return (
-    <View style={{ gap: space.m, marginTop: space.m }}>
+    <View style={{ gap: space.s, marginTop: space.m }}>
       <SectionLabel>More from Klay</SectionLabel>
       <View style={{ gap: space.s }}>
         {removed.map((row) => (

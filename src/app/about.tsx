@@ -58,24 +58,24 @@ export default function AboutScreen() {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{
         paddingTop: insets.top + screenEdge.top,
-        paddingHorizontal: space.xl,
+        paddingHorizontal: space.l,
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
         paddingBottom: barSpace + screenEdge.bottom,
-        gap: space.xxl,
+        gap: space.l,
       }}
     >
       <BackButton accessibilityLabel="Back to Settings" onPress={() => router.back()} />
       {/* The motto: everything below serves one of its two lines. */}
-      <View style={{ gap: space.l, padding: space.xl, borderRadius: radii.button, borderCurve: "continuous", backgroundColor: colors.surface }}>
-        <View style={{ gap: space.xxs }}>
+      <View style={{ gap: space.m, padding: space.l, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.surface }}>
+        <View style={{ gap: space.xs }}>
           <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.title }}>Extreme consistency.</Text>
           <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.title }}>
             Obsessive quality of execution.
           </Text>
         </View>
-        <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
+        <Text style={{ color: colors.text, fontFamily: fonts.text, ...font.body }}>
           Two things change your body: showing up again and again, and doing every rep as well as you can.
           Everything in Klay serves one or the other. Workouts are small enough to do every day, and each rep is
           slow and clean enough to own. Not a perfect week, but a good rep, today, and again tomorrow.
@@ -83,15 +83,15 @@ export default function AboutScreen() {
       </View>
       {IDEAS.map((idea) => (
         <View key={idea.title} style={{ gap: space.s }}>
-          <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, fontSize: font.title.fontSize }}>
+          <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, ...font.title }}>
             {idea.title}
           </Text>
-          <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.lead }}>
+          <Text style={{ color: colors.text, fontFamily: fonts.text, ...font.body }}>
             {idea.body}
           </Text>
         </View>
       ))}
-      <Text style={{ color: colors.text, fontFamily: fonts.italic, ...font.heading }}>
+      <Text style={{ color: colors.text, fontFamily: fonts.text, ...font.heading }}>
         Leave the ego at the door. Lighter today is how you get stronger for good.
       </Text>
     </ScrollView>

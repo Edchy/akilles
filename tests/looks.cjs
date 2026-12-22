@@ -39,7 +39,16 @@ test("Tempo: a cream page, each day's card top in its colour, ink throughout, Ar
   // Colour that says what it is lives in the marks: push, pull and legs apart.
   assert.notEqual(theme.HUE.push, theme.HUE.pull);
   assert.notEqual(theme.HUE.pull, theme.HUE.legs);
-  same({ card: theme.radii.card, button: theme.radii.button, action: theme.radii.action }, { card: 9, button: 9, action: 9 });
+  same({ ...theme.radii }, { corner: 9, bar: 12, hair: 2, pill: 999 });
+  // The other short scales (23 December 2026): nothing in between.
+  same({ ...theme.touch }, { min: 44, row: 56, button: 64, slop: 8 });
+  same({ ...theme.iconSize }, { s: 16, m: 20, l: 24 });
+  same(Object.keys(theme.space), ["xs", "s", "m", "l", "xl"]);
+  same({ ...theme.space }, { xs: 4, s: 8, m: 16, l: 24, xl: 40 });
+  // Five sizes of words, and three for the big names and numbers.
+  same(Object.keys(theme.font), ["caption", "body", "heading", "title", "display", "hero", "numeral", "figure"]);
+  // Two weights of words and the condensed face.
+  same(Object.keys(theme.fonts), ["text", "strong", "display"]);
   for (const [role, face] of Object.entries(theme.fonts)) assert.match(face, /^(Archivo|BarlowCondensed)_/, `${role} is ${face}`);
   assert.match(theme.fonts.display, /^BarlowCondensed_800/);
 });
@@ -79,17 +88,4 @@ test("every font the app loads knows how tall a line it needs, so its tops are n
   const lines = fs.readFileSync(path.resolve(__dirname, "../src/constants/font-lines.ts"), "utf8");
   const loaded = new Set(layout.match(/\b[A-Z][A-Za-z0-9]+_[0-9]{3}[A-Za-z_]*\b/g));
   for (const name of loaded) assert.match(lines, new RegExp(`^  ${name}: \\d`, "m"), `${name}: run art/font-lines.py`);
-});
-
-test("Calm: white cards in ink, half-round corners, flat; and back to Clay exactly as it was", () => {
-  const before = JSON.stringify([theme.colors, theme.CLAY_TONE, theme.CLAY_LOOK, theme.radii]);
-  theme.wearLook("calm");
-  assert.equal(theme.lookNow(), "calm");
-  same(theme.cardOf("push"), { bg: "#FFFFFF", ink: "#1C1D26" });
-  assert.ok(theme.radii.hero < 20 && theme.radii.card < 20);
-  assert.ok(!theme.CLAY_LOOK.puff.includes("inset"), "no light inside the cards");
-  // Colour stays on the marks.
-  assert.notEqual(theme.HUE.push, theme.HUE.pull);
-  theme.wearLook("clay");
-  assert.equal(JSON.stringify([theme.colors, theme.CLAY_TONE, theme.CLAY_LOOK, theme.radii]), before);
 });

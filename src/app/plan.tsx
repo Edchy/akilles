@@ -12,7 +12,7 @@ import { Text } from "@/components/text";
 import { Tour, useTourTarget, type TourStep } from "@/components/tour";
 import { Modules } from "@/components/modules";
 import { COLUMN } from "@/components/screen";
-import { colors, dimmed, fonts, font, space, screenEdge, stroke } from "@/constants/theme";
+import { colors, dimmed, fonts, font, space, screenEdge, stroke, iconSize, touch } from "@/constants/theme";
 import { loopInUse, planTitle, seeTip, seenTip, useSession, wantsIntro, wantsOnboarding } from "@/store/session";
 
 /**
@@ -112,29 +112,29 @@ export default function PlanScreen() {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{
         paddingTop: insets.top + screenEdge.top,
-        paddingHorizontal: space.xl,
+        paddingHorizontal: space.l,
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
-        paddingBottom: barSpace + space.xl,
-        gap: space.xl,
+        paddingBottom: barSpace + space.l,
+        gap: space.l,
       }}
     >
-      <View style={{ gap: space.xl }}>
+      <View style={{ gap: space.l }}>
         {/* The heading, and Edit: the one door to everything that changes the list. */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.m, minHeight: 44 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, minHeight: touch.min }}>
           <Pressable
             accessibilityLabel={`${planTitle(state, loopInUse(state))}. Your plans`}
             accessibilityRole="button"
             onPress={() => setPlansOpen(true)}
-            hitSlop={8}
+            hitSlop={touch.slop}
             style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: space.s, opacity: pressed ? dimmed.pressedText : 1 })}
           >
             <View ref={placeTour} style={{ flexShrink: 1, flexDirection: "row", alignItems: "center", gap: space.s }}>
             <Text accessibilityRole="header" style={{ flexShrink: 1, color: colors.text, fontFamily: fonts.display, ...font.title }}>
               {planTitle(state, loopInUse(state))}
             </Text>
-            <Icon name="expand" size={22} color={colors.text} />
+            <Icon name="expand" size={iconSize.m} color={colors.text} />
             </View>
           </Pressable>
           {/* Ask Klay: a small round "?" beside the name. A placeholder (see `lib/plan-advice`). */}
@@ -142,7 +142,7 @@ export default function PlanScreen() {
             accessibilityRole="button"
             accessibilityLabel="Ask Klay"
             accessibilityHint="Help with changing your plan."
-            hitSlop={8}
+            hitSlop={touch.slop}
             onPress={() => setAsking(true)}
             style={({ pressed }) => ({
               width: ASK_SIZE,
@@ -155,7 +155,7 @@ export default function PlanScreen() {
               opacity: pressed ? dimmed.pressedText : 1,
             })}
           >
-            <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "800" }}>?</Text>
+            <Text ui style={{ color: colors.text, ...font.body, fontFamily: fonts.strong }}>?</Text>
           </Pressable>
         </View>
         <Text style={{ color: colors.muted, ...font.body }}>
@@ -169,12 +169,12 @@ export default function PlanScreen() {
     {touring ? <Tour steps={tourSteps} onDone={() => { setTouring(false); setState((s) => seeTip(s, "tour-plan-2")); }} /> : null}
     <PlansSheet visible={plansOpen} onClose={() => setPlansOpen(false)} />
     <Sheet visible={asking} title="Ask Klay" closeLabel="Close" onClose={() => setAsking(false)}>
-      <View style={{ gap: space.l, paddingTop: space.m }}>
+      <View style={{ gap: space.m, paddingTop: space.m }}>
         <Text style={{ color: colors.text, ...font.body }}>
           Not built yet. The idea: say or type what you want, and Klay shows the change it would make to your plan. Nothing changes until you say yes.
         </Text>
         <View style={{ gap: space.s }}>
-          <Text style={{ color: colors.muted, ...font.small }}>Things you could ask</Text>
+          <Text style={{ color: colors.muted, ...font.caption }}>Things you could ask</Text>
           {EXAMPLES.map((q) => (
             <Text key={q} style={{ color: colors.text, ...font.body }}>{`“${q}”`}</Text>
           ))}

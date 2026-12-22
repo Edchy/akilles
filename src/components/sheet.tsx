@@ -13,7 +13,7 @@ import { Column } from "@/components/screen";
 import { Icon } from "@/components/icon";
 import { BackButton, Button, LinkButton } from "@/components/buttons";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
-import { colors, radii, font, space, dimmed } from "@/constants/theme";
+import { colors, radii, font, space, dimmed, touch, kicker, fonts, rowBox, iconSize } from "@/constants/theme";
 
 /**
  * A native iOS sheet for picking from a list mid-workout.
@@ -78,7 +78,7 @@ export function Sheet({
           keyboardDismissMode="interactive"
           // Keeps a field low in the sheet — a note under the weight — above the keyboard.
           automaticallyAdjustKeyboardInsets
-          contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}
+          contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl }}
         >
           <Column>{children}</Column>
         </ScrollView>
@@ -90,22 +90,22 @@ export function Sheet({
             flexDirection: onBack ? "column" : "row",
             alignItems: onBack ? "stretch" : "center",
             gap: onBack ? space.s : space.m,
-            paddingHorizontal: space.xl,
-            paddingTop: full ? space.s : space.l,
+            paddingHorizontal: space.l,
+            paddingTop: full ? space.s : space.m,
             paddingBottom: space.s,
           }}
         >
           {onBack ? <BackButton onPress={onBack} /> : null}
-          <Text style={{ flex: onBack ? undefined : 1, color: colors.text, fontSize: onBack ? font.heading.fontSize : font.lead.fontSize, fontWeight: "700" }}>
+          <Text style={{ flex: onBack ? undefined : 1, color: colors.text, fontSize: onBack ? font.heading.fontSize : font.body.fontSize, fontFamily: fonts.strong }}>
             {title}
           </Text>
           {onBack ? null : <Pressable
             accessibilityRole="button"
             onPress={onClose}
-            hitSlop={8}
+            hitSlop={touch.slop}
             style={({ pressed }) => ({
               justifyContent: "center",
-              minHeight: 44,
+              minHeight: touch.min,
               paddingHorizontal: space.xs,
               opacity: pressed ? dimmed.pressedText : 1,
             })}
@@ -113,8 +113,8 @@ export function Sheet({
             <Text ui
               style={{
                 color: closeLabel === "Done" ? colors.text : colors.muted,
-                fontSize: font.small.fontSize,
-                fontWeight: "700",
+                ...font.caption,
+                fontFamily: fonts.strong,
               }}
             >
               {closeLabel}
@@ -173,28 +173,21 @@ function Clear({ full, background, children }: PropsWithChildren<{ full: boolean
 
 /**
  * A group on a screen or in a sheet: its label, then its rows, `space.m`
- * apart. Put groups in a column `space.xxl` apart.
+ * apart. Put groups in a column `space.l` apart.
  */
 export function Section({ label, children }: { label?: string; children: ReactNode }) {
   return (
-    <View style={{ gap: space.m }}>
+    <View style={{ gap: space.s }}>
       {label ? <SectionLabel>{label}</SectionLabel> : null}
       {children}
     </View>
   );
 }
 
-/** A small heading over a group in a sheet. */
-export function SectionLabel({ children }: { children: string }) {
+/** A small heading over a group: in a sheet, on a screen, on a card (then in the card's `color`). See `label`. */
+export function SectionLabel({ children, color = colors.muted }: { children: string; color?: string }) {
   return (
-    <Text
-      ui
-      style={{
-        color: colors.muted,
-        fontSize: font.caption.fontSize,
-        fontWeight: "600",
-      }}
-    >
+    <Text ui accessibilityRole="header" style={{ color, ...kicker }}>
       {children}
     </Text>
   );
@@ -206,32 +199,6 @@ export function SectionLabel({ children }: { children: string }) {
  */
 export const SHEET_SWAP_MS = 450;
 
-/** A full-width action at the foot of a sheet. */
-export function BigButton({
-  label,
-  danger,
-  quiet,
-  disabled,
-  onPress,
-}: {
-  label: string;
-  /** The second tap of a removal. */
-  danger?: boolean;
-  /** The first tap of a removal. */
-  quiet?: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Button label={label} kind={danger ? "danger" : quiet ? "remove" : "primary"} disabled={disabled} onPress={onPress} />
-  );
-}
-
-/** A quiet way out: "Cancel", "Keep it". Centred under the action it undoes. */
-export function TextButton({ label, onPress, disabled = false }: { label: string; onPress: () => void; disabled?: boolean }) {
-  return <LinkButton kind="quiet" label={label} disabled={disabled} onPress={onPress} />;
-}
-
 /**
  * A tappable row that opens something: a name, one detail, a chevron. Large
  * on the Plan lists themselves; standard inside a sheet.
@@ -240,16 +207,17 @@ export function OpenRow({
   title,
   detail,
   tag,
-  large,
+  mark,
   muted,
   dropdown = false,
   onPress,
 }: {
   title: string;
   detail?: string;
+  /** A shape or symbol the row starts with. */
+  mark?: ReactNode;
   /** A short marker on the right, like "Next". */
   tag?: string;
-  large?: boolean;
   /** Something on its way out or not yet yours, like a library entry. */
   muted?: boolean;
   /** Opens a value selector rather than navigating to another page. */
@@ -261,37 +229,31 @@ export function OpenRow({
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.m,
-        minHeight: large ? 84 : 64,
-        paddingHorizontal: large ? space.xl : space.l,
-        paddingVertical: space.m,
-        borderRadius: large ? radii.card : radii.row,
-        borderCurve: "continuous",
+        ...rowBox,
         backgroundColor: colors.surface,
         opacity: pressed ? dimmed.pressed : 1,
       })}
     >
+      {mark ? <View style={{ width: iconSize.l, alignItems: "center" }}>{mark}</View> : null}
       <View style={{ flex: 1, gap: space.xs }}>
         <Text
           style={{
             color: muted ? colors.muted : colors.text,
-            fontSize: large ? font.lead.fontSize : font.body.fontSize,
-            fontWeight: large ? "700" : "600",
+            ...font.body,
+            fontFamily: fonts.strong,
           }}
         >
           {title}
         </Text>
         {detail ? (
-          <Text ui style={{ color: colors.faint, fontSize: large ? font.caption.fontSize : font.caption.fontSize }}>{detail}</Text>
+          <Text style={{ color: colors.faint, ...font.caption }}>{detail}</Text>
         ) : null}
       </View>
       {tag ? (
         <Text
           style={{
             color: colors.rise,
-            fontSize: font.small.fontSize,
+            ...font.caption,
             fontStyle: "italic",
           }}
         >
@@ -299,7 +261,7 @@ export function OpenRow({
         </Text>
       ) : null}
       <View style={dropdown ? { transform: [{ rotate: "90deg" }] } : undefined}>
-        <Icon name="open" size={large ? 15 : 13} color={colors.faint} />
+        <Icon name="open" size={iconSize.s} color={colors.faint} />
       </View>
     </Pressable>
   );

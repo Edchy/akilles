@@ -103,7 +103,7 @@ export function FloatingTip({ id, foot, side }: { id: keyof typeof TIPS | undefi
     <View
       pointerEvents="none"
       onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
-      style={{ position: "absolute", top: foot - height - space.l, left: side + space.m, right: side + space.m, zIndex: 50, opacity: height ? 1 : 0 }}
+      style={{ position: "absolute", top: foot - height - space.m, left: side + space.m, right: side + space.m, zIndex: 50, opacity: height ? 1 : 0 }}
     >
       <Callout key={id} point="none">
         {TIPS[id]}

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type PropsWithChildren } from "react";
 import { InputAccessoryView, Keyboard, Platform, Pressable, ScrollView, View, type TextInput as NativeTextInput, type TextInputProps } from "react-native";
 import { Text, TextInput } from "@/components/text";
-import { colors, font, space, dimmed } from "@/constants/theme";
+import { colors, font, space, dimmed, touch } from "@/constants/theme";
 
 import { EdgeFade, FADE } from "@/components/edge-fade";
 
@@ -40,10 +40,10 @@ export function CardioInput({ onFocus, onBlur, onSubmitEditing, onTouchEnd, stay
         onSubmitEditing={(event) => { onSubmitEditing?.(event); Keyboard.dismiss(); }} />
       {Platform.OS === "ios" ? (
         <InputAccessoryView nativeID={accessory} backgroundColor={colors.bg}>
-          <View style={{ alignItems: "flex-end", borderTopWidth: 1, borderColor: colors.line, paddingHorizontal: space.l }}>
+          <View style={{ alignItems: "flex-end", borderTopWidth: 1, borderColor: colors.line, paddingHorizontal: space.m }}>
             <Pressable accessibilityRole="button" accessibilityLabel="Dismiss keyboard" onPress={() => Keyboard.dismiss()}
-              style={({ pressed }) => ({ minWidth: 64, minHeight: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}>
-              <Text style={{ color: colors.text, fontSize: font.lead.fontSize }}>Done</Text>
+              style={({ pressed }) => ({ minWidth: 64, minHeight: touch.min, alignItems: "center", justifyContent: "center", opacity: pressed ? dimmed.pressedText : 1 })}>
+              <Text style={{ color: colors.text, ...font.body }}>Done</Text>
             </Pressable>
           </View>
         </InputAccessoryView>
@@ -121,7 +121,7 @@ export function CardioKeyboardArea({ fade, children }: PropsWithChildren<{
         contentContainerStyle={{ flexGrow: 1, paddingBottom: inset }}>
         {/* Tempo: from the top, under the name — the target on the orange, then
             how hard and the result on the cream — at rest and while writing. */}
-        <View style={{ minHeight: height, justifyContent: "flex-start", paddingTop: space.xs, paddingBottom: space.l, gap: space.l }}>
+        <View style={{ minHeight: height, justifyContent: "flex-start", paddingTop: space.xs, paddingBottom: space.m, gap: space.m }}>
           <Editing.Provider value={editing}>{children}</Editing.Provider>
         </View>
       </ScrollView>

@@ -122,14 +122,49 @@ test("pressing fades by the same amount everywhere", () => {
   assert.deepEqual(stray, [], `use dimmed.pressed / pressedText / disabled:\n${stray.join("\n")}`);
 });
 
-test("the big move-on button is the shared one", () => {
-  // The rounder corner belongs to <Button size="large">; a screen that
-  // reaches for it is building its own big button.
-  const ALLOWED = ["components/buttons.tsx", "app/workout.tsx"]; // workout: the shine drawn over a large Button
+test("one corner, three touch heights, three icon sizes, one tap margin", () => {
+  // The scales are short on purpose (23 December 2026): a name that is not
+  // in them is one that was folded into its neighbour.
+  // (Their values are held in tests/looks.cjs.)
+  const stray = report((text) => [
+    ...[...text.matchAll(/<(?:Icon|Mark|LevelsMark)\b[^>]*?\bsize=\{(?:[^}]*[?:] )?(\d+)(?: : [^}]*)?\}/g)].filter((m) => Number(m[1]) <= 30).map((m) => ({ key: "icon size", n: m[1], line: text.slice(0, m.index).split("\n").length })),
+    ...[...text.matchAll(/hitSlop=\{(\d+)\}/g)].map((m) => ({ key: "hitSlop", n: m[1], line: text.slice(0, m.index).split("\n").length })),
+  ]);
+  assert.deepEqual(stray, [], `use iconSize.s / m / l and touch.slop:\n${stray.join("\n")}`);
+});
+
+test("a thing you press is one of three heights, and a row is one box", () => {
+  // 22 December 2026: the last typed heights (30 to 96) went to touch.min,
+  // row and button. Only a picture’s own room is still a number.
   const stray = report((text) =>
-    [...text.matchAll(/radii\.action/g)].map((m) => ({ key: "big-button corner", n: "", line: text.slice(0, m.index).split("\n").length })),
-  ).filter((line) => !ALLOWED.some((file) => line.startsWith(file)));
-  assert.deepEqual(stray, [], `use <Button size="large">:\n${stray.join("\n")}`);
+    [...text.matchAll(/minHeight: (\d+)/g)].filter((m) => Number(m[1]) < 120).map((m) => ({ key: "minHeight", n: m[1], line: text.slice(0, m.index).split("\n").length })),
+  );
+  assert.deepEqual(stray, [], `use touch.min / row / button:\n${stray.join("\n")}`);
+  const theme = fs.readFileSync(path.join(__dirname, "../src/constants/theme.ts"), "utf8");
+  assert.match(theme, /export const rowBox = \{[^}]*minHeight: touch\.row[^}]*borderRadius: radii\.corner/s);
+  for (const file of ["components/sheet.tsx", "components/buttons.tsx", "components/modules.tsx"]) {
+    assert.match(fs.readFileSync(path.join(__dirname, "../src", file), "utf8"), /\.\.\.rowBox/, `${file} lays its rows out with rowBox`);
+  }
+});
+
+test("a screen builds no new pressable by hand", () => {
+  // A screen is put together from Button, LinkButton, Chip and the rows.
+  // What is left (22 December 2026) is a card’s own controls: the set
+  // circles’ tray, the weight, the track, the menu. The count only goes down.
+  const most = {"history.tsx":2,"index.tsx":1,"plan.tsx":2,"profile.tsx":1,"workout.tsx":17};
+  const dir = path.join(__dirname, "../src/app");
+  for (const name of fs.readdirSync(dir).filter((n) => n.endsWith(".tsx"))) {
+    const count = (fs.readFileSync(path.join(dir, name), "utf8").match(/<Pressable\b/g) || []).length;
+    assert.ok(count <= (most[name] ?? 0), `app/${name} has ${count} hand-built pressables, at most ${most[name] ?? 0}: use Button, LinkButton, Chip or a row`);
+  }
+});
+
+test("weight comes from a face, never typed", () => {
+  // `fonts.text`, `fonts.strong`, `fonts.display`: a `fontWeight` is a fourth weight waiting to happen.
+  const stray = report((text) =>
+    [...text.matchAll(/\bfontWeight\b/g)].map((m) => ({ key: "fontWeight", n: "", line: text.slice(0, m.index).split("\n").length })),
+  ).filter((line) => !line.startsWith("components/text.tsx"));
+  assert.deepEqual(stray, [], `use fontFamily: fonts.text / fonts.strong / fonts.display:\n${stray.join("\n")}`);
 });
 
 test("pick-one lists use ChoiceRow", () => {

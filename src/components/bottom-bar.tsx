@@ -77,7 +77,7 @@ export function BottomBar({ children }: PropsWithChildren) {
 const barLabel = {
   // Read when drawn: a look from the Lab can change the face.
   get fontFamily() {
-    return fonts.ui;
+    return fonts.strong;
   },
   fontSize: BAR.label,
   lineHeight: BAR.label + 3,
@@ -126,7 +126,7 @@ export function Slot({
     >
       {children}
       <Icon name={icon} size={BAR.glyph} color={tint} />
-      <Text style={[barLabel, { color: tint }, strong ? { fontFamily: fonts.bold } : null]}>{label}</Text>
+      <Text style={[barLabel, { color: tint }, strong ? { fontFamily: fonts.strong } : null]}>{label}</Text>
     </View>
   );
 }

@@ -4,7 +4,7 @@ import { WebView } from "react-native-webview";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, dimmed, font, radii, space } from "@/constants/theme";
+import { colors, dimmed, font, radii, space, iconSize, fonts, touch } from "@/constants/theme";
 import { videoFor, type Video } from "@/data/videos";
 
 /**
@@ -38,7 +38,7 @@ export function GuideVideo({ id }: { id: string }) {
   const [playing, setPlaying] = useState(false);
   if (!video) return null;
 
-  const box = { width: "100%", aspectRatio: 16 / 9, borderRadius: radii.card, borderCurve: "continuous", overflow: "hidden", backgroundColor: colors.shade } as const;
+  const box = { width: "100%", aspectRatio: 16 / 9, borderRadius: radii.corner, borderCurve: "continuous", overflow: "hidden", backgroundColor: colors.shade } as const;
 
   return (
     <View style={{ gap: space.s }}>
@@ -71,17 +71,17 @@ export function GuideVideo({ id }: { id: string }) {
           accessibilityLabel={`Play a ${clock(video.seconds)} video of it, from ${video.channel}`}
           onPress={() => setPlaying(true)}
           style={({ pressed }) => ({
-            minHeight: 72, flexDirection: "row", alignItems: "center", gap: space.l,
-            paddingHorizontal: space.l, paddingVertical: space.m,
-            borderRadius: radii.card, borderCurve: "continuous", backgroundColor: colors.surface,
+            minHeight: touch.button, flexDirection: "row", alignItems: "center", gap: space.m,
+            paddingHorizontal: space.m, paddingVertical: space.m,
+            borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.surface,
             opacity: pressed ? dimmed.pressed : 1,
           })}
         >
           <View style={{ width: 48, height: 48, borderRadius: radii.pill, backgroundColor: colors.text, alignItems: "center", justifyContent: "center" }}>
-            <Icon name="play" size={22} color={colors.bg} />
+            <Icon name="play" size={iconSize.m} color={colors.bg} />
           </View>
-          <View style={{ flex: 1, gap: space.xxs }}>
-            <Text variant="body" style={{ color: colors.text, fontWeight: "600" }}>Watch the demo</Text>
+          <View style={{ flex: 1, gap: space.xs }}>
+            <Text variant="body" style={{ color: colors.text, fontFamily: fonts.strong }}>Watch the demo</Text>
             <Text ui style={{ color: colors.muted, ...font.caption }}>{`${clock(video.seconds)} · ${video.channel} · YouTube`}</Text>
           </View>
         </Pressable>

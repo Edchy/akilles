@@ -9,7 +9,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
-import { dimmed, fonts, mix, profileColors, radii, font, space, screenEdge, TEMPO_ORANGE } from "@/constants/theme";
+import { dimmed, fonts, mix, profileColors, radii, font, space, screenEdge, TEMPO_ORANGE, iconSize, kicker } from "@/constants/theme";
 import { TempoTop } from "@/components/tempo-top";
 import { byId } from "@/data/exercises";
 import { familyOf, type Family } from "@/data/families";
@@ -47,12 +47,12 @@ export default function ProfileScreen() {
       style={{ flex: 1, backgroundColor: P.page }}
       contentContainerStyle={{
         paddingTop: insets.top + screenEdge.top,
-        paddingHorizontal: space.xl,
+        paddingHorizontal: space.l,
         paddingBottom: barSpace + screenEdge.bottom,
         width: "100%",
         maxWidth: COLUMN,
         alignSelf: "center",
-        gap: space.m,
+        gap: space.s,
       }}
     >
       {/* No title: the tab bar already says Profile. A bento of dark cards:
@@ -61,7 +61,7 @@ export default function ProfileScreen() {
           on Plan, nowhere else. */}
       <Week state={state} />
 
-      <View style={{ flexDirection: "row", gap: space.m }}>
+      <View style={{ flexDirection: "row", gap: space.s }}>
         <Tile
           big
           title="Exercises"
@@ -70,7 +70,7 @@ export default function ProfileScreen() {
           detail="Lifts and stretches, with videos"
           onPress={() => router.push("/exercises")}
         />
-        <View style={{ flex: 1, gap: space.m }}>
+        <View style={{ flex: 1, gap: space.s }}>
           <Tile
             title="History"
             icon="history"
@@ -78,7 +78,7 @@ export default function ProfileScreen() {
             label={latest && liftCount > 0 ? `${liftCount} ${liftCount === 1 ? "lift" : "lifts"} tracked` : undefined}
             onPress={() => router.push("/history")}
           />
-          <Tile title="Settings" icon="settings" detail="Sound, look, backups" onPress={() => router.push("/settings")} />
+          <Tile title="Settings" icon="settings" detail="Sound, pictures, backups" onPress={() => router.push("/settings")} />
         </View>
       </View>
 
@@ -145,7 +145,7 @@ function Week({ state }: { state: SessionState }) {
               accessibilityLabel={`${new Date(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}${isToday ? ", today" : ""}, ${done ? "trained" : day > today ? "still to come" : "no workout"}`}
               style={{ flex: 1, alignItems: "center", gap: space.s }}
             >
-              <Text ui style={{ color: P.muted, fontSize: font.caption.fontSize, fontWeight: isToday ? "700" : "400" }}>
+              <Text ui style={{ color: P.muted, ...font.caption, fontFamily: isToday ? fonts.strong : fonts.text }}>
                 {["M", "T", "W", "T", "F", "S", "S"][index]}
               </Text>
               <View
@@ -161,9 +161,9 @@ function Week({ state }: { state: SessionState }) {
                 }}
               >
                 {done ? (
-                  <Icon name="check" size={16} color={P.text} />
+                  <Icon name="check" size={iconSize.s} color={P.text} />
                 ) : (
-                  <Text ui style={{ color: P.text, fontSize: font.caption.fontSize, fontWeight: isToday ? "700" : "400", fontVariant: ["tabular-nums"] }}>
+                  <Text ui style={{ color: P.text, ...font.caption, fontFamily: isToday ? fonts.strong : fonts.text, fontVariant: ["tabular-nums"] }}>
                     {new Date(day).getDate()}
                   </Text>
                 )}
@@ -173,7 +173,7 @@ function Week({ state }: { state: SessionState }) {
         })}
       </View>
       {streak > 1 ? (
-        <Text ui style={{ color: P.muted, fontSize: font.small.fontSize }}>
+        <Text ui style={{ color: P.muted, ...font.caption }}>
           {`${streak} weeks in a row. Keep it going.`}
         </Text>
       ) : null}
@@ -208,17 +208,17 @@ function Totals({ state }: { state: SessionState }) {
   return (
     <View
       style={{
-        gap: space.xxs,
-        paddingHorizontal: space.xl,
-        paddingTop: space.xl,
-        paddingBottom: space.xl,
-        borderRadius: radii.card,
+        gap: space.xs,
+        paddingHorizontal: space.l,
+        paddingTop: space.l,
+        paddingBottom: space.l,
+        borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: P.card,
         overflow: "hidden",
       }}
     >
-      <Text ui style={{ color: P.muted, fontSize: font.small.fontSize }}>Time under control</Text>
+      <Text style={{ color: P.muted, ...kicker }}>Time under control</Text>
       <View
         accessible
         accessibilityLabel={`${hours > 0 ? `${hours} hours ` : ""}${minutes} minutes under control`}
@@ -227,20 +227,20 @@ function Totals({ state }: { state: SessionState }) {
         {hours > 0 ? (
           <>
             <Text style={{ color: P.text, fontFamily: fonts.display, ...font.numeral }}>{thousands(hours)}</Text>
-            <Text style={{ color: P.text, fontFamily: fonts.display, fontSize: font.title.fontSize, marginRight: space.s }}>h</Text>
+            <Text style={{ color: P.text, fontFamily: fonts.display, ...font.title, marginRight: space.s }}>h</Text>
           </>
         ) : null}
         <Text style={{ color: P.text, fontFamily: fonts.display, ...font.numeral }}>{minutes}</Text>
-        <Text style={{ color: P.text, fontFamily: fonts.display, fontSize: font.title.fontSize }}>min</Text>
+        <Text style={{ color: P.text, fontFamily: fonts.display, ...font.title }}>min</Text>
       </View>
-      <Text style={{ color: P.text, fontFamily: fonts.voice, fontSize: font.body.fontSize }}>{controlLike(seconds)}</Text>
+      <Text style={{ color: P.text, fontFamily: fonts.text, ...font.body }}>{controlLike(seconds)}</Text>
       {kg > 0 ? (
-        <Text ui style={{ color: P.muted, fontSize: font.small.fontSize, marginTop: space.xs }}>
+        <Text ui style={{ color: P.muted, ...font.caption, marginTop: space.xs }}>
           {`And ${thousands(kg)} kg moved along the way. ${liftedLike(kg)}`}
         </Text>
       ) : null}
-      <View style={{ height: 1, backgroundColor: P.text, opacity: 0.12, marginTop: space.l, marginBottom: space.l }} />
-      <View style={{ flexDirection: "row", gap: space.l }}>
+      <View style={{ height: 1, backgroundColor: P.text, opacity: 0.12, marginTop: space.m, marginBottom: space.m }} />
+      <View style={{ flexDirection: "row", gap: space.m }}>
         <Stat
           value={String(month.now)}
           label={month.now === 1 ? "Workout this month" : "Workouts this month"}
@@ -259,9 +259,9 @@ function Totals({ state }: { state: SessionState }) {
 function Stat({ value, label, delta }: { value: string; label: string; delta: string | null }) {
   const P = profileColors();
   return (
-    <View style={{ flex: 1, gap: space.xxs }}>
+    <View style={{ flex: 1, gap: space.xs }}>
       <Text style={{ color: P.text, fontFamily: fonts.display, ...font.display }}>{value}</Text>
-      <Text ui style={{ color: P.text, fontSize: font.small.fontSize, fontWeight: "700", lineHeight: font.small.lineHeight }}>{label}</Text>
+      <Text ui style={{ color: P.text, fontSize: font.caption.fontSize, fontFamily: fonts.strong, lineHeight: font.caption.lineHeight }}>{label}</Text>
       {delta ? <Text ui style={{ color: P.muted, ...font.caption }}>{delta}</Text> : null}
     </View>
   );
@@ -306,9 +306,9 @@ function Tile({
         flex: 1,
         minHeight: big ? 200 : 94,
         justifyContent: "space-between",
-        gap: space.m,
-        padding: space.l,
-        borderRadius: radii.card,
+        gap: space.s,
+        padding: space.m,
+        borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: P.light,
         overflow: "hidden",
@@ -318,14 +318,14 @@ function Tile({
       {/* The big one wears a wash of orange from its top, printed like a card. */}
       {big ? <TempoTop height={TILE_WASH} color={TEMPO_ORANGE} fade={P.light} /> : null}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Icon name={icon} size={big ? 28 : 22} color={ink} />
-        <Icon name="forward" size={18} color={ink} />
+        <Icon name={icon} size={big ? iconSize.l : iconSize.m} color={ink} />
+        <Icon name="forward" size={iconSize.m} color={ink} />
       </View>
-      <View style={{ gap: space.xxs }}>
+      <View style={{ gap: space.xs }}>
         {big ? (
-          <Text ui style={{ color: ink, ...font.caption, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.6 }}>{title}</Text>
+          <Text ui style={{ color: ink, ...kicker }}>{title}</Text>
         ) : (
-          <Text style={{ color: ink, fontFamily: fonts.display, ...font.tile }}>{title}</Text>
+          <Text style={{ color: ink, fontFamily: fonts.display, ...font.heading }}>{title}</Text>
         )}
         {value ? (
           <Text style={{ color: ink, fontFamily: fonts.display, ...font.title }}>{value}</Text>
@@ -363,7 +363,7 @@ function News({ state }: { state: SessionState }) {
     <>
       {back.length > 0 ? (
         <Card title="Came back stronger" icon="progress">
-          <Text ui style={{ color: P.muted, ...font.small, marginTop: -space.s }}>
+          <Text ui style={{ color: P.muted, ...font.caption, marginTop: -space.s }}>
             Sets you stopped short when your form went, and what they turned into.
           </Text>
           <View>
@@ -372,17 +372,17 @@ function News({ state }: { state: SessionState }) {
                 key={c.exerciseId}
                 accessible
                 accessibilityLabel={`${c.name}: ${c.before.replaceAll(" · ", ", ")}, then ${c.after.replaceAll(" · ", ", ")}. ${c.note}.`}
-                style={{ flexDirection: "row", gap: space.m, paddingVertical: space.m, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: P.line }}
+                style={{ flexDirection: "row", gap: space.s, paddingVertical: space.m, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: P.line }}
               >
-                <View style={{ width: 18, alignItems: "center", paddingTop: space.xxs }}>
-                  <Mark family={familyOf(byId(c.exerciseId))} size={16} color={P.text} />
+                <View style={{ width: 18, alignItems: "center", paddingTop: space.xs }}>
+                  <Mark family={familyOf(byId(c.exerciseId))} size={iconSize.s} color={P.text} />
                 </View>
-                <View style={{ flex: 1, gap: space.xxs }}>
+                <View style={{ flex: 1, gap: space.xs }}>
                   <Text style={{ color: P.text, ...font.body }}>{c.name}</Text>
-                  <Text style={{ color: P.text, fontFamily: fonts.displayBold, fontSize: font.body.fontSize, fontVariant: ["tabular-nums"] }}>
+                  <Text style={{ color: P.text, fontFamily: fonts.display, ...font.body, fontVariant: ["tabular-nums"] }}>
                     {`${c.before}  →  ${c.after}`}
                   </Text>
-                  <Text ui style={{ color: P.muted, fontSize: font.caption.fontSize }}>{c.note}</Text>
+                  <Text ui style={{ color: P.muted, ...font.caption }}>{c.note}</Text>
                 </View>
               </View>
             ))}
@@ -417,22 +417,22 @@ function Card({ title, aside, icon, color, children }: { title: string; aside?: 
       onLayout={color ? (e) => setTall(e.nativeEvent.layout.height) : undefined}
       style={{
         overflow: "hidden",
-        gap: space.l,
-        paddingHorizontal: space.xl,
-        paddingTop: space.l,
-        paddingBottom: space.xl,
-        borderRadius: radii.card,
+        gap: space.m,
+        paddingHorizontal: space.l,
+        paddingTop: space.m,
+        paddingBottom: space.l,
+        borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: color ?? P.card,
       }}
     >
       {color && tall > 0 ? <TempoTop height={tall} color={color} /> : null}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
-        {icon ? <Icon name={icon} size={24} color={P.text} /> : null}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+        {icon ? <Icon name={icon} size={iconSize.l} color={P.text} /> : null}
         <Text accessibilityRole="header" style={{ flex: 1, color: P.text, fontFamily: fonts.display, ...font.title }}>
           {title}
         </Text>
-        {aside ? <Text ui style={{ color: P.text, fontSize: font.small.fontSize, fontWeight: "700" }}>{aside}</Text> : null}
+        {aside ? <Text ui style={{ color: P.text, ...font.caption, fontFamily: fonts.strong }}>{aside}</Text> : null}
       </View>
       {children}
     </View>
@@ -457,19 +457,19 @@ function Lines({ items }: { items: Item[] }) {
           style={{
             flexDirection: "row",
             alignItems: "center",
-            gap: space.m,
+            gap: space.s,
             paddingVertical: space.m,
             borderTopWidth: i === 0 ? 0 : 1,
             borderTopColor: P.line,
           }}
         >
           <View style={{ width: 18, alignItems: "center" }}>
-            <Mark family={item.family} size={16} color={P.text} />
+            <Mark family={item.family} size={iconSize.s} color={P.text} />
           </View>
           <Text style={{ flex: 1, color: P.text, ...font.body }}>{fullName(item.name)}</Text>
           <View style={{ alignItems: "flex-end" }}>
-            <Text style={{ color: P.text, fontFamily: fonts.displayBold, fontSize: font.body.fontSize }}>{value}</Text>
-            <Text ui style={{ color: P.muted, fontSize: font.caption.fontSize }}>{note}</Text>
+            <Text style={{ color: P.text, fontFamily: fonts.display, ...font.body }}>{value}</Text>
+            <Text ui style={{ color: P.muted, ...font.caption }}>{note}</Text>
           </View>
         </View>
         );

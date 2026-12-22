@@ -350,25 +350,12 @@ export function mix(from: string, to: string, amount: number): string {
  * ordinary `fontWeight`, so most text never names a face at all.
  */
 export const fonts = {
-  /** Names and headings: Barlow Condensed's extra bold, set in capitals by the screens that want it. */
+  /** Words: sentences, details, anything read. */
+  text: "Archivo_500Medium",
+  /** Words that carry weight: a label, a button, a name in a row, a heading. */
+  strong: "Archivo_700Bold",
+  /** Names, headings and numbers: Barlow Condensed's extra bold, set in capitals. */
   display: "BarlowCondensed_800ExtraBold",
-  /** Numbers: the weight, a target, a clock. */
-  displayBold: "BarlowCondensed_800ExtraBold",
-  /** Klay talking. */
-  voice: "Archivo_500Medium",
-  regular: "Archivo_500Medium",
-  medium: "Archivo_600SemiBold",
-  semibold: "Archivo_700Bold",
-  bold: "Archivo_800ExtraBold",
-  italic: "Archivo_500Medium",
-  mediumItalic: "Archivo_600SemiBold",
-  semiboldItalic: "Archivo_700Bold",
-  /** The interface — tabs, buttons, chips, small labels. Reached with `<Text ui>`. */
-  ui: "Archivo_600SemiBold",
-  uiItalic: "Archivo_600SemiBold",
-  uiMedium: "Archivo_600SemiBold",
-  uiSemibold: "Archivo_700Bold",
-  uiBold: "Archivo_800ExtraBold",
 };
 
 /**
@@ -379,65 +366,47 @@ export const fonts = {
  */
 
 /**
- * Soft and round, like pressed clay. Five corners, by what carries them;
- * a circle is `pill` (or size / 2).
+ * Corners. One for every shape there is (a card, a button, a row, a field,
+ * a chip), so they read as one family; the bar's, a little rounder; a thin
+ * track's; and round ends. Nothing else.
  */
 export const radii = {
+  /** Every card, button, row, field and box. */
+  corner: 9,
+  /** The tab bar. */
+  bar: 12,
   /** A thin bar or track: a progress line, a slider's groove. */
   hair: 2,
-  /** A small thing inside a card: a tag, a key, a little well. */
-  small: 6,
-  /** A row in a list, a field you type in, a box on a card. */
-  row: 8,
-  /** Buttons, chips and the bar. */
-  button: 9,
-  /**
-   * Every big shape shares one corner, so the cards, the big buttons and the
-   * bar read as one family (Tempo's 9): cards and the big rows of a list,
-   */
-  card: 9,
-  /** a card that fills the screen — the workout's card, Today's card — */
-  hero: 9,
-  /** and the big buttons you move on with: Start, Next, Done. The bar is 12. */
-  action: 9,
-  /** Tempo's tab bar: a little rounder than a card. */
-  bar: 12,
-  /** Round ends, whatever the height. */
+  /** Round ends, whatever the height; a circle. */
   pill: 999,
 } as const;
 
 /**
  * Space: between things (`gap`), inside things (`padding`), and around them
- * (`margin`). Eight steps; nothing in between.
+ * (`margin`). Five steps; nothing in between, and nothing typed by hand.
  */
 export const space = {
-  /** A label and its detail, stacked. */
-  xxs: 2,
-  /** An icon and its word; lines of one thought. */
+  /** An icon and its word; a label and its detail; lines of one thought. */
   xs: 4,
-  /** Things in one control: chips, an icon and its label. */
+  /** Things in one control; rows in a list; a label over what it labels. */
   s: 8,
-  /** Rows in a list; a label over what it labels. */
-  m: 12,
   /** Inside a row or a card. */
-  l: 16,
-  /** The screen's side margin, and the space inside a sheet. */
-  xl: 22,
-  /** Between sections of a screen. */
-  xxl: 28,
+  m: 16,
+  /** The screen's side margin, the space inside a sheet, and between sections. */
+  l: 24,
   /** Above and below a screen's whole content. */
-  xxxl: 40,
+  xl: 40,
 } as const;
 
 /** The screen's side margin: every screen, every sheet, and the bar. */
-export const gutter = space.xl;
+export const gutter = space.l;
 
 /**
  * Where a screen's content starts below the clock, and ends above the bar:
  * every tab and every screen pushed from one, so a Back or a first card
  * sits at the same height everywhere.
  */
-export const screenEdge = { top: space.l, bottom: space.xxl } as const;
+export const screenEdge = { top: space.m, bottom: space.l } as const;
 
 /**
  * Type, by role. Each is a size with the line it sits on; the face comes
@@ -447,58 +416,61 @@ export const screenEdge = { top: space.l, bottom: space.xxl } as const;
  * to fit their card, and are left to them.
  */
 export const font = {
-  /** Section labels, tags, the small print under a row. */
-  caption: { fontSize: 13, lineHeight: 19 },
-  /** A row's detail, a hint, a quiet link. */
-  small: { fontSize: 15, lineHeight: 21 },
-  /** Sentences in lists and sheets; button and row labels. */
+  /** Small print: a label, a tag, a row's detail, a hint. */
+  caption: { fontSize: 14, lineHeight: 20 },
+  /** Everything you read: sentences, button and row labels. */
   body: { fontSize: 17, lineHeight: 24 },
-  /** Sentences that are the point of a screen: an explanation, a question. */
-  lead: { fontSize: 19, lineHeight: 27 },
   /** A sheet's title, a row's big name, a number in a row. */
   heading: { fontSize: 22, lineHeight: 28 },
-  /** A section's name; a big number in a list. */
+  /** A section's name, a big button's words, a workout's name in a list. */
   title: { fontSize: 28, lineHeight: 34 },
-  /** A screen's name, a card's name: Today, Plan, Profile, a lift. */
-  display: { fontSize: 40, lineHeight: 44 },
-  /** A screen's headline, said once: "Done.", the end of a workout, History; a hold's clock. */
-  hero: { fontSize: 52, lineHeight: 58 },
-  /** The one number a screen is about: what you have lifted in all, a cardio target. */
+  /** A screen's name, a card's name: Today, Plan, a lift. */
+  display: { fontSize: 44, lineHeight: 46 },
+  /** A headline said once: a day's name on its card, "Done", a hold's clock. */
+  hero: { fontSize: 56, lineHeight: 58 },
+  /** The one number a screen is about: minutes, what you have lifted in all. */
   numeral: { fontSize: 72, lineHeight: 78 },
-  /** Tempo: the small capitals over a card's name — Barbell, Cardio. */
-  kicker: { fontSize: 14, lineHeight: 19 },
-  /** Tempo: a cardio card's target, the biggest figures in the app. */
+  /** A card's target, the biggest figures in the app. */
   figure: { fontSize: 124, lineHeight: 120 },
-  /** Tempo: a card's name, in condensed capitals. */
-  name: { fontSize: 45, lineHeight: 43 },
-  /** Tempo: a tile's name on You (History, Settings). */
-  tile: { fontSize: 24, lineHeight: 26 },
-  /** Tempo: a workout's name in Plan's list. */
-  planName: { fontSize: 32, lineHeight: 32 },
-  /** Tempo: a day's name on Today's card. */
-  dayCard: { fontSize: 56, lineHeight: 56 },
-  /** Tempo: the words on a big button — Start, Continue — in condensed capitals. */
-  action: { fontSize: 28, lineHeight: 32 },
-  /** Tempo: the day's name over the workout's track. */
-  day: { fontSize: 26, lineHeight: 30 },
 } as const;
 export type FontRole = keyof typeof font;
 
-/** How big a thing you press is. Never smaller than `min`. */
+/**
+ * The small heading: over a group in a sheet, a part of a card, a card's
+ * name. Small capitals, a little open, in the semibold. One way to say
+ * "this is a label", everywhere: spread it into a style and add a colour.
+ */
+export const kicker = { fontFamily: fonts.strong, ...font.caption, letterSpacing: 0.63, textTransform: "uppercase" } as const;
+
+/** How big a thing you press is: three heights, and how far past its edge a small one still answers. */
 export const touch = {
-  /** The smallest thing a finger presses: a close, a back, a ⋯. */
+  /** A small control: a close, a back, a ⋯, a link, a chip. */
   min: 44,
-  /** A link or a row of text that does something. */
-  link: 48,
-  /** A one-line choice in a list: an exercise to swap to, a machine. */
-  choice: 56,
-  /** A button. */
-  button: 60,
-  /** A row that opens something. */
-  row: 64,
-  /** A big row: a workout in Plan. */
-  rowLarge: 84,
+  /** A row in a list, and a button. */
+  row: 56,
+  /** The big button you move on with: Start, Next, Done. */
+  button: 64,
+  /** Round a control smaller than `min`: its `hitSlop`. */
+  slop: 8,
 } as const;
+
+/**
+ * A row's box: every row you press in a list is laid out by this, whatever
+ * it is filled with. Spread it, then add a colour.
+ */
+export const rowBox = {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: space.s,
+  minHeight: touch.row,
+  paddingHorizontal: space.m,
+  paddingVertical: space.s,
+  borderRadius: radii.corner,
+  borderCurve: "continuous",
+} as const;
+
+/** An icon's size: beside small words, beside a row's or a button's words, and on its own. */
+export const iconSize = { s: 16, m: 20, l: 24 } as const;
 
 /** How a thing looks when pressed, or when it can't be pressed. */
 export const dimmed = {
@@ -511,6 +483,8 @@ export const dimmed = {
   /** Waiting its turn in a sequence that lights one at a time: the tempo line. */
   // The tempo's waiting steps: quieter than the lit one, still readable.
   unlit: 0.8,
+  /** Quiet words on a colour that has no muted ink of its own (a family's row, a tile). On the page or a card, use `colors.muted`. */
+  quiet: 0.7,
 } as const;
 
 /** Line widths: a hairline, an outline (the remove button, a picked chip), and the ink line the workout card is drawn in. */
@@ -539,76 +513,6 @@ export const BAR = {
   glyph: 24,
   label: 15,
 } as const;
-
-/**
- * The two looks (9 December 2026). Clay is everything above: puffy coloured
- * cards, round, lit. Calm is the same app, nothing moved, quieter: white
- * cards in black ink, corners about half as round, shadows down to a
- * hairline. Colour stays only where it says what something is — a family's
- * mark, the workout's track.
- *
- * The values above are the ones every screen reads as it draws (no style is
- * made ahead of time), so a look is put on by changing them in place and
- * drawing the app again from its root (`app/_layout.tsx`).
- */
-export type Look = "clay" | "calm";
-
-const CALM_INK = "#1C1D26";
-const CALM = {
-  tone: { card: "#FFFFFF", deep: CALM_INK, ink: CALM_INK },
-  look: {
-    page: "#F1F1F2",
-    well: "#F4F4F5",
-    puff: "0 1px 3px rgba(0, 0, 0, 0.08)",
-    bump: "0 1px 2px rgba(0, 0, 0, 0.06)",
-    dent: "inset 0 0 0 1px rgba(0, 0, 0, 0.08)",
-    float: "0 10px 30px rgba(0, 0, 0, 0.16)",
-  },
-  colors: { surface: "#E8E8EA", raised: "#DEDEE1", line: "#D9D9DC" },
-  radii: { small: 6, row: 8, button: 10, card: 14, hero: 14, action: 14 },
-};
-
-// Clay as it is above, kept to come back to.
-const CLAY = {
-  tone: Object.fromEntries(Object.entries(CLAY_TONE).map(([f, t]) => [f, { ...t }])) as typeof CLAY_TONE,
-  look: { ...CLAY_LOOK },
-  colors: { ...colors },
-  radii: { ...radii },
-};
-
-let worn: Look = "clay";
-
-/** The look being worn. */
-export const lookNow = (): Look => worn;
-
-/** Puts a look on: every value a screen reads changes in place. Redraw after. */
-export function wearLook(look: Look): void {
-  if (look === worn) return;
-  worn = look;
-  const tone = CLAY_TONE as Record<Family, { card: string; deep: string; ink: string }>;
-  const looks = CLAY_LOOK as Record<string, string>;
-  const palette = colors as Record<string, string>;
-  const corners = radii as unknown as Record<string, number>;
-  for (const f of Object.keys(tone) as Family[]) tone[f] = look === "calm" ? { ...CALM.tone } : { ...CLAY.tone[f] };
-  Object.assign(looks, look === "calm" ? CALM.look : CLAY.look);
-  Object.assign(palette, CLAY.colors);
-  if (look === "calm") {
-    Object.assign(palette, CALM.colors, {
-      bg: CALM.look.page,
-      panel: CALM.look.well,
-      blank: CALM.look.well,
-      ground: CALM.look.page,
-      ink: CALM.look.well,
-    });
-  }
-  Object.assign(corners, look === "calm" ? CALM.radii : CLAY.radii);
-}
-
-/**
- * A family's clay card whatever the look: in Calm, where every card is
- * white, the one workout that is up today still wears its colour.
- */
-export const clayCardOf = (family: Family): { bg: string; ink: string } => ({ bg: CLAY.tone[family].card, ink: CLAY.tone[family].ink });
 
 /**
  * The Profile's own colours: dark cards with light words, on a page of
