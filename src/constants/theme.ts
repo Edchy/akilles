@@ -28,14 +28,17 @@ import type { Family } from "@/data/families";
 /** Tempo's orange: every card's top, the Start button, the tab you are on. */
 export const TEMPO_ORANGE = "#FF602C";
 const CORAL = TEMPO_ORANGE;
-const COBALT = "#7FB7F5";
-const MARIGOLD = "#E3C44B";
+// A trial (22 Dec 2026), "track and field": orange and mint kept; pull a
+// petrol teal, legs a sun yellow, core a red clay, mobility a sky blue.
+// (Before: pull #7FB7F5, legs #E3C44B, core #AAABB3, mobility #B79CFF.)
+const COBALT = "#14B8C4";
+const MARIGOLD = "#F7B500";
 /** Core: Clay's graphite, lightened so Tempo's ink reads on it. */
-const GRAPHITE = "#AAABB3";
+const GRAPHITE = "#E5484D";
 /** Cardio: Clay's mint. */
 const MINT = "#3CCB8A";
 /** Mobility: Clay's lilac. */
-const LILAC = "#B79CFF";
+const LILAC = "#62B0FF";
 /** Tempo's slate: a lift on the workout's track, whatever its day. */
 export const TEMPO_LIFT = "#2C3433";
 
@@ -102,15 +105,14 @@ export const CLAY_LOOK = {
   /** The cream of a card's foot, a list, a number. */
   well: "#FFFDF6",
   ink: "#171914",
-  // Ink (14 December 2026): everything flat on the page, drawn with a line
-  // of ink round it, nothing floating or lit. The line is drawn inside the
-  // edge, so it takes no room and nothing moves when it comes or goes.
-  /** A card: a line of ink round it. */
-  puff: "inset 0 0 0 1px rgba(22, 27, 19, 0.11)",
-  /** A button, a row: the same line. */
-  bump: "inset 0 0 0 1px rgba(22, 27, 19, 0.16)",
-  /** Pressed: the line, and a shade of ink over it — never moved. */
-  dent: "inset 0 0 0 1px rgba(22, 27, 19, 0.16), inset 0 0 0 999px rgba(23, 25, 20, 0.12)",
+  // Tempo (20 December 2026): everything flat on the page, no line round
+  // it, nothing floating or lit; a card is told from the page by its fill.
+  /** A card: nothing round it. */
+  puff: "0 0 0 0 transparent",
+  /** A button, a row: the same. */
+  bump: "0 0 0 0 transparent",
+  /** Pressed: a shade of ink over it — never moved. */
+  dent: "inset 0 0 0 999px rgba(23, 25, 20, 0.12)",
   /** What lies over the screen for a moment — a menu, a tip: the same line. */
   float: "0 10px 30px rgba(23, 25, 20, 0.18)",
 };
@@ -123,6 +125,18 @@ export const CLAY_LOOK = {
  */
 export const inkOver = (on: boolean, pressed: boolean): string | undefined =>
   [on && "inset 0 0 0 2px #171914", pressed && "inset 0 0 0 999px rgba(23, 25, 20, 0.12)"].filter(Boolean).join(", ") || undefined;
+
+/**
+ * Tempo's flat surface: no line round it and no shadow, a line of ink only
+ * when it is picked or lifted, a shade when pressed.
+ */
+export const flat = (on: boolean, pressed: boolean) => ({
+  // Drawn inside, never a border: an empty border lets the card's colour show
+  // round a white picture.
+  borderWidth: 0,
+  boxShadow: on ? `inset 0 0 0 ${stroke.ink}px ${CLAY_LOOK.ink}` : undefined,
+  opacity: pressed ? dimmed.pressed : 1,
+});
 
 /** The page and what sits on it, in sand and the warm ink. */
 export const colors = {
@@ -222,6 +236,8 @@ export const TEMPO = {
   ring: "#CF3913",
   ink: BLACK_INK,
   onInk: BONE_INK,
+  /** A trial: the pale ply left round a card torn off a carton (see `TornEdge`). */
+  cartonRim: "#E6D3B3",
   /** The tab bar's tabs you are not on, on its ink. */
   barQuiet: "#D9D9CF",
   /** The tab you are on: a lozenge of orange, its words in ink. */
@@ -232,10 +248,56 @@ export const TEMPO = {
   edge: "rgba(22, 27, 19, 0.11)",
 } as const;
 
-/** A workout card's palette: ink on the cream foot, a done set filled with ink. (The orange top is drawn behind: `TempoTop`.) */
+/**
+ * How much of the family's colour is in a card's foot. A trial (22 Dec
+ * 2026): a real tint of it (it was 0.16, nearly cream), under a top that is
+ * the same colour taken nearly to ink (`cardTop`), with light words.
+ */
+export const FOOT_TINT = 0.46;
+/** How far toward ink a card's top is taken, and the gear drawn on it. */
+const TOP_SHADE = 0.8;
+const ART_SHADE = 0.55;
+/** The top of a workout card: the family's colour, very dark. */
+export const cardTop = (family: Family): string => mix(dayTop(family), TEMPO.ink, TOP_SHADE);
+/** The track lines printed on that top: only just lighter than it. */
+export const cardPrint = (family: Family): string => mix(cardTop(family), TEMPO.onInk, 0.14);
+/** The gear on that top: the family's colour, dark, a step up from the top itself. */
+export const cardArt = (family: Family): string => mix(dayTop(family), TEMPO.ink, ART_SHADE);
+
+/** What sits on a workout card's top: light words on the dark of the family's colour. */
+export function topColors(family: Family): Palette {
+  const card = cardTop(family);
+  const ink = TEMPO.onInk;
+  const step = (n: number) => mix(card, ink, n);
+  return {
+    ...fieldColors(family),
+    bg: card,
+    ground: card,
+    surface: step(0.08),
+    raised: step(0.16),
+    line: step(0.3),
+    panel: step(0.08),
+    panelEdge: ink,
+    text: ink,
+    muted: step(0.7),
+    faint: step(0.7),
+    dim: step(0.55),
+    rise: ink,
+    riseWash: step(0.1),
+    bend: ink,
+    cloud: ink,
+    ink: TEMPO.ink,
+    wash: ink,
+  };
+}
+
+/**
+ * A workout card's palette: ink on a foot of the family's colour, paled; a
+ * set not done in the family's colour itself, a done one filled with ink.
+ * (The coloured top is drawn behind: `TempoTop`.)
+ */
 export function fieldColors(family: Family): Palette {
-  void family;
-  const card = TEMPO.foot;
+  const card = mix(TEMPO.foot, dayTop(family), FOOT_TINT);
   const ink = TEMPO.ink;
   const step = (n: number) => mix(card, ink, n);
   return {
@@ -258,7 +320,7 @@ export function fieldColors(family: Family): Palette {
     white: colors.white,
     shade: colors.shade,
     wash: ink,
-    blank: TEMPO.blank,
+    blank: dayTop(family),
     ground: card,
   };
 }
@@ -406,6 +468,10 @@ export const font = {
   figure: { fontSize: 124, lineHeight: 120 },
   /** Tempo: a card's name, in condensed capitals. */
   name: { fontSize: 45, lineHeight: 43 },
+  /** Tempo: a tile's name on You (History, Settings). */
+  tile: { fontSize: 24, lineHeight: 26 },
+  /** Tempo: a workout's name in Plan's list. */
+  planName: { fontSize: 32, lineHeight: 32 },
   /** Tempo: a day's name on Today's card. */
   dayCard: { fontSize: 56, lineHeight: 56 },
   /** Tempo: the words on a big button — Start, Continue — in condensed capitals. */
@@ -547,23 +613,30 @@ export const clayCardOf = (family: Family): { bg: string; ink: string } => ({ bg
  * control — that stands out among them. Read as it draws, so it follows the
  * look.
  */
-const PAGE_CLAY = "#C9B6FF";
+/**
+ * You, in Tempo (the study's `s-you`): the cream page; the week on a deep
+ * orange card, days trained in the bright one; the ways on as flat stone
+ * tiles; the numbers on ink.
+ */
 export function profileColors() {
-  const calm = lookNow() === "calm";
-  const card = calm ? "#1C1D26" : "#2B2D42";
-  const text = "#F7F8FC";
+  const card = TEMPO.ink;
+  const text = TEMPO.onInk;
   return {
-    page: calm ? colors.bg : PAGE_CLAY,
+    page: CLAY_LOOK.page,
     card,
     pressed: mix(card, text, 0.12),
     well: mix(card, text, 0.1),
     text,
     muted: mix(text, card, 0.28),
     line: mix(card, text, 0.16),
+    /** The week's card, and the days on it. */
+    week: "#7F391E",
+    weekWell: mix("#7F391E", text, 0.16),
+    weekDone: TEMPO_ORANGE,
     /** Light: what you tap on You (Exercises, History, Settings); the dark cards are to read. */
-    light: calm ? "#FFFFFF" : "#F8F9FC",
-    onLight: "#1C1D26",
-    onLightMuted: "#545868",
+    light: "#E7E5DA",
+    onLight: TEMPO.ink,
+    onLightMuted: "#5E5F57",
   };
 }
 

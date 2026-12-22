@@ -18,6 +18,7 @@ import { Icon } from "@/components/icon";
 import { FilmRun, IntroFilm, MainButton } from "@/components/intro";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
+import { TempoTop } from "@/components/tempo-top";
 import { CLAY_LOOK, CLAY_TONE, colors, FILM_WHITE, fonts, radii, font, space, dimmed } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { Mark } from "@/components/mark";
@@ -535,9 +536,10 @@ function Tile({ family, big, line }: { family: Family; big: string; line: string
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: tone.card,
-        boxShadow: CLAY_LOOK.bump,
+        overflow: "hidden",
       }}
     >
+      <TempoTop color={tone.card} />
       <View aria-hidden style={{ position: "absolute", top: space.l, right: space.l }}>
         <Mark family={family} size={14} color={tone.ink} plain />
       </View>
@@ -618,9 +620,10 @@ function Day({ day, workout, rows }: { /** Which day of the plan it is, from 1: 
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: tone.card,
-        boxShadow: CLAY_LOOK.bump,
+        overflow: "hidden",
       }}
     >
+      <TempoTop color={tone.card} />
       <View aria-hidden style={{ position: "absolute", top: space.l, right: space.l }}>
         <Mark family={family} size={14} color={tone.ink} plain />
       </View>

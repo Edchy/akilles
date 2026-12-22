@@ -256,3 +256,22 @@ test("a side plank logs its weaker side", () => {
   // Stopped on the first side at 18: 18.
   assert.equal(stopAt(18), 18);
 });
+
+test("a hold never logs past its target: the clock stops there, even left running", () => {
+  let state = absDone(record("side_plank", 0, { rung: 0 }));
+  const at = state.active.cursor;
+  state = { ...state, active: { ...state.active, items: state.active.items.map((it, i) => (i === at ? { ...it, logged: it.logged.map(() => null) } : it)) } };
+  const T = 30;
+  // Both sides at once, with the target as the goal: five minutes behind a locked phone is still 30.
+  const plain = store.startHold(state, 0, 0, undefined, T);
+  assert.equal(store.stopHold(plain, plain.active.hold.startAt + 300 * 1000).active.items[at].logged[0], T);
+  // Stopped early: what was held, short of the target.
+  assert.equal(store.stopHold(plain, plain.active.hold.startAt + 22 * 1000).active.items[at].logged[0], 22);
+});
+
+test("a loaded carry at the top says the weight goes up and its time starts again", () => {
+  const ladder = prog.ladderOf(exercises.byId("suitcase_carry"), SCHEME);
+  const top = ladder.length - 1;
+  const fact = store.nextTime(absDone({ lastTrainedAt: NOW - 3 * DAY, ...record("suitcase_carry", 12.5, { rung: top }) })).fact;
+  assert.match(fact, /^Heavier next time: 15 kg, for \d+ s\.$/);
+});

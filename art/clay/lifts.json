@@ -1301,6 +1301,24 @@
   "common": 4,
   "cast": "noor"
  },
+ "db_preacher_curl": {
+  "what": "The one-arm dumbbell preacher curl.",
+  "view": "Seen exactly from the side, the figure facing left, the working right arm nearest the camera.",
+  "frames": [
+   "sitting at the preacher bench, leaning onto it, the back of the right upper arm flat on the sloped pad and the armpit at its top edge, one dumbbell in the right hand with the arm nearly straight down the pad, the left hand resting on the top of the pad.",
+   "the dumbbell curled up towards the right shoulder, the right upper arm still flat on the pad, the left hand still on the pad."
+  ],
+  "props": "the preacher curl bench from the equipment sheet and one dumbbell from the equipment sheet",
+  "gear": 4,
+  "effort": "to1",
+  "common": 3,
+  "cast": "noor",
+  "like": "preacher_curl",
+  "refs": [
+   "refs/db_preacher/hq3.jpg",
+   "refs/db_preacher/maxresdefault.jpg"
+  ]
+ },
  "ez_bar_curl": {
   "what": "The EZ-bar curl.",
   "view": "Seen from the front at a slight three-quarter angle, the figure facing the camera, so the EZ bar crosses the body side to side and the body and bar share one camera.",
@@ -1896,17 +1914,21 @@
   "cast": "noor"
  },
  "treadmill": {
-  "what": "Walking briskly on a treadmill.",
+  "what": "Jogging on a treadmill: six pictures to a stride, played round and round (22 December 2026; 1 to 5 are edits of 0). The card's runner is these, lifted off their background (assets/clay-run).",
   "view": "Seen exactly from the side, the figure facing right.",
   "frames": [
-   "walking tall on the treadmill belt, mid-stride, the right foot forward, arms swinging naturally, not holding the rails.",
-   "the next stride: the left foot forward, the arms swung the other way."
+   "running at an easy jog on the belt, mid-stride: the right foot just landing under the hips, the left leg swinging back behind with the knee bent, arms bent at about 90 degrees swinging opposite to the legs, torso tall with a very slight forward lean, not holding the rails.",
+   "MID-STANCE: the right foot flat on the belt directly under the hips, that knee slightly bent; the left leg swinging forward, its foot passing high behind the right knee; arms passing the sides of the body.",
+   "PUSH-OFF, both feet off the belt: the right leg extended behind; the left knee driven forward and up; the right arm forward, the left arm back.",
+   "the LEFT foot just landing on the belt under the hips; the right leg swinging back behind with the knee bent; the right arm forward, the left arm back.",
+   "MID-STANCE on the other leg: the left foot flat on the belt under the hips; the right leg swinging forward, its foot passing high behind the left knee.",
+   "PUSH-OFF, both feet off the belt: the left leg extended behind; the right knee driven forward and up; the left arm forward, the right arm back."
   ],
   "props": "the treadmill from the equipment sheet",
   "gear": 6,
   "effort": "to1",
-  "common": 5,
-  "cast": "ingrid"
+  "playback": "forward",
+  "common": 5
  },
  "row": {
   "what": "Rowing on a rowing machine.",
@@ -2557,6 +2579,46 @@
   "refs": [
    "refs/skills/c2b_hang.jpg",
    "refs/skills/mu_top.jpg"
+  ]
+ },
+ "shoulder_triple_side": {
+  "artAlias": "cable_lateral_raise",
+  "effort": "to1"
+ },
+ "shoulder_triple_front": {
+  "what": "The single-arm cable front raise, standing with the back to the machine.",
+  "view": "Seen exactly from the side: the cable column on the left of the picture, the figure standing one step in front of it with their back to it, facing right.",
+  "frames": [
+   "standing tall with the back to the cable column, one step away from it, the D-handle from the LOW pulley in the hand of the arm nearest the camera; that arm hangs straight down by the side, the hand just behind the hip, palm facing back; the cable runs from the low pulley at the floor behind the figure up to the hand. The other hand rests on the belly.",
+   "the same arm raised straight forward to shoulder height, elbow slightly bent, palm facing down, the cable running in one straight line from the low pulley behind the figure, past the hip, up to the handle; the body tall and still, not leaning back, the other hand still on the belly."
+  ],
+  "props": "the cable column from the equipment sheet with a D-handle on its low pulley",
+  "gear": 2,
+  "effort": "to1",
+  "common": 2,
+  "cast": "kofi",
+  "like": "cable_lateral_raise",
+  "refs": [
+   null,
+   "refs/combo/front-1.png"
+  ]
+ },
+ "shoulder_triple_rear": {
+  "what": "The one-arm cable reverse fly, holding the end of the cable itself, with no handle on it.",
+  "view": "Seen from the front at a slight three-quarter angle, the cable column on the left of the picture, the figure facing the camera, standing side-on to the column.",
+  "frames": [
+   "standing side-on to the cable column, a small step away from it, the pulley set at SHOULDER height; the hand FARTHEST from the column reaches across the chest toward the column and holds the small ball at the end of the cable (no handle), the arm at shoulder height, elbow slightly bent, palm facing down; the cable runs level from the pulley to the hand. The arm nearest the column hangs by the side.",
+   "the far arm swept out in a wide arc, away from the column, until it points straight out to the side at shoulder height, elbow slightly bent, palm facing down; the cable runs level from the pulley across the front of the chest to the hand; the torso square to the camera, not turned, the other arm still by the side."
+  ],
+  "props": "the cable column from the equipment sheet with its pulley moved up to shoulder height and NO handle on it, only the bare cable with its small ball end",
+  "gear": 2,
+  "effort": "to1",
+  "common": 2,
+  "cast": "kofi",
+  "like": "cable_lateral_raise",
+  "refs": [
+   null,
+   "refs/combo/rear-1.jpeg"
   ]
  }
 }

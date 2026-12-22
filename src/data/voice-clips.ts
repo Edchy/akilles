@@ -125,4 +125,5 @@ export const CLIPS: Record<string, { source: number; ms: number }> = {
   "honest:100": { source: require("../../assets/voice/honest-100.mp3"), ms: 3920 },
   "honest:250": { source: require("../../assets/voice/honest-250.mp3"), ms: 4480 },
   "ready": { source: require("../../assets/voice/ready.mp3"), ms: 2000 },
+  "combo": { source: require("../../assets/voice/combo.mp3"), ms: 6640 },
 };

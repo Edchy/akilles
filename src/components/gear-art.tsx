@@ -1,18 +1,20 @@
+import { createContext, useContext, useMemo } from "react";
 import { View } from "react-native";
-import Svg, { ClipPath, Defs, G, Image, LinearGradient, Mask, Rect, Stop, Text } from "react-native-svg";
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Mask, Path, Rect, Stop, Text } from "react-native-svg";
 
-import { fonts } from "@/constants/theme";
+import { fonts, mix } from "@/constants/theme";
 import type { Exercise } from "@/data/exercises";
 import { needsOf } from "@/data/kit";
 import { gearOf } from "@/components/gear-icon";
 
 /**
- * The gear on a lift card, as the Klay-III study draws it (screens.js
- * `gearArt`, equipment.html): one sculpted model per tool, toned to grey and
- * multiplied into the card's own colour, large, bleeding off the right edge.
- * It carries the card's weight: the number on the dumbbells' and the
- * kettlebell's faces, the pin in the weight stack at the matching plate, the
- * barbell loaded plate by plate. Bodyweight is the BW / YOU plate. Five
+ * The gear on a lift card, after the Klay-III study (screens.js `gearArt`,
+ * equipment.html): large, low and right, cut by the coloured top's edges.
+ * Every piece is drawn, in shades of the card's colour with the light from
+ * the top left, so it covers the print behind it; the weights carry theirs
+ * cast on them in kg and lb as on real iron. It carries the card's weight:
+ * the barbell loaded plate by plate, the pin in the weight stack at the
+ * matching plate. Bodyweight is a bathroom scale that reads YOU. Five
  * categories and a few specials (see `gearModel`); every machine and cable
  * shares the one weight stack.
  */
@@ -56,103 +58,221 @@ export function gearModel(exercise: Pick<Exercise, "id"> & Partial<Pick<Exercise
   return SPECIALS.find(([need]) => needs.includes(need))?.[1] ?? "bw_plate";
 }
 
-const ART = {
-  "dumbbells-flat": require("../../assets/gear/dumbbells-flat.webp"),
-  kettlebell: require("../../assets/gear/kettlebell.webp"),
-  "weight_stack-blank": require("../../assets/gear/weight_stack-blank.webp"),
-  "weight_stack-pin": require("../../assets/gear/weight_stack-pin.webp"),
-  bw_plate: require("../../assets/gear/bw_plate.webp"),
-  "barbell-bar": require("../../assets/gear/barbell-bar.webp"),
-  "barbell-plate": require("../../assets/gear/barbell-plate.webp"),
-  "ez_bar-bar": require("../../assets/gear/ez_bar-bar.webp"),
-  "trap_bar-bar": require("../../assets/gear/trap_bar-bar.webp"),
-  pullup_bar: require("../../assets/gear/pullup_bar.webp"),
-  parallel_bars: require("../../assets/gear/parallel_bars.webp"),
-  suspension: require("../../assets/gear/suspension.webp"),
-  stability_ball: require("../../assets/gear/stability_ball.webp"),
-  slam_ball: require("../../assets/gear/slam_ball.webp"),
-  plyo_box: require("../../assets/gear/plyo_box.webp"),
-  ab_wheel: require("../../assets/gear/ab_wheel.webp"),
-} as const;
-type ArtFile = keyof typeof ART;
-/** Each render's size in its own pixels: every mark below is placed in them. */
-const SIZE: Record<ArtFile, [number, number]> = {
-  "dumbbells-flat": [640, 636], kettlebell: [485, 640], "weight_stack-blank": [345, 640], "weight_stack-pin": [66, 52],
-  bw_plate: [520, 640], "barbell-bar": [640, 84], "barbell-plate": [363, 640], "ez_bar-bar": [640, 90], "trap_bar-bar": [640, 156],
-  pullup_bar: [438, 640], parallel_bars: [640, 610], suspension: [364, 640], stability_ball: [628, 640], slam_ball: [621, 640],
-  plyo_box: [640, 538], ab_wheel: [640, 489],
-};
-
 /**
- * A number on a face: its centre, its size, and the face's foreshortening —
- * the axis it is squashed along (degrees) and by how much — so it lies on
- * the disc. Measured on the renders in the study (sources/tools/facefit.py).
+ * The bars, drawn: a straight bar seen from beyond its right end, in the
+ * bar's own pixels. `bar` its weight; `leftIn`, `sleeveIn` where its sleeves
+ * start; `full` how many pixels a 450 mm plate is across.
  */
-type Face = { x: number; y: number; size: number; sq?: [number, number]; text?: string };
-const FACES: Partial<Record<GearModel, { file: ArtFile; at: Face[] }>> = {
-  kettlebell: { file: "kettlebell", at: [{ x: 178, y: 354, size: 84 }] },
-  dumbbells: { file: "dumbbells-flat", at: [{ x: 408, y: 110, size: 50, sq: [-32, 0.66] }, { x: 545, y: 306, size: 50, sq: [-32, 0.66] }] },
-  bw_plate: { file: "bw_plate", at: [{ x: 298, y: 176, size: 104, sq: [0, 0.86], text: "BW" }, { x: 298, y: 452, size: 60, sq: [0, 0.86], text: "YOU" }] },
-};
-
-/** The bars, built not drawn whole: one bar and one plate render, loaded plate by plate on both sleeves. */
 const BARS = {
-  barbell: { file: "barbell-bar", bar: 20, w: 640, h: 240, oy: 79, ih: 84, axis: 41, sleeveIn: 503, leftIn: 136, full: 230 },
-  ez_bar: { file: "ez_bar-bar", bar: 10, w: 640, h: 224, oy: 67, ih: 90, axis: 45, sleeveIn: 509, leftIn: 130, full: 213 },
-  trap_bar: { file: "trap_bar-bar", bar: 25, w: 640, h: 232, oy: 37.5, ih: 156, axis: 78.5, sleeveIn: 505, leftIn: 134, full: 222 },
+  barbell: { bar: 20, w: 640, h: 240, cy: 120, leftIn: 136, sleeveIn: 503, end: 615, full: 230 },
+  ez_bar: { bar: 10, w: 640, h: 240, cy: 120, leftIn: 136, sleeveIn: 503, end: 600, full: 230 },
+  trap_bar: { bar: 25, w: 640, h: 240, cy: 120, leftIn: 136, sleeveIn: 503, end: 615, full: 230 },
 } as const;
 type Bar = (typeof BARS)[keyof typeof BARS];
-const PLATE = { w: 363, h: 640, holeX: 219, holeY: 318, rim: 13 / 230 };
-/** A plate's weight, its diameter and its thickness, against the 10. */
-const PLATES = [[10, 1, 1], [5, 0.74, 0.8], [2.5, 0.58, 0.6], [1.25, 0.46, 0.5]] as const;
+/** The bar's parts' radii, in its pixels: the shaft, the collar, the sleeve. */
+const BAR_R = { shaft: 8.5, collar: 17, sleeve: 14, collarW: 18 };
+
+/**
+ * The plates: each its true size, iron plates' diameters and thicknesses in
+ * millimetres (a 20 is 450 across), and what is cast on them, kg and lb, as
+ * on real ones. 20s first, as a gym loads them: 60 kg is a 20 each side.
+ */
+const PLATES = [
+  { w: 20, mm: 450, t: 45, lb: "44" },
+  { w: 15, mm: 400, t: 40, lb: "33" },
+  { w: 10, mm: 330, t: 34, lb: "22" },
+  { w: 5, mm: 230, t: 27, lb: "11" },
+  { w: 2.5, mm: 190, t: 22, lb: "5.5" },
+  { w: 1.25, mm: 160, t: 18, lb: "2.75" },
+] as const;
+type Plate = (typeof PLATES)[number];
+/** How round a face looks from where the gear is seen: its width against its height. */
+const FACE_RATIO = 0.42;
+
 function loadSide(kg: number, bar: Bar) {
   let side = Math.max(0, (kg - bar.bar) / 2);
-  const out: { w: number; d: number; t: number }[] = [];
-  for (const [w, d, t] of PLATES) while (side >= w - 1e-6) { out.push({ w, d, t }); side -= w; }
+  const out: Plate[] = [];
+  for (const p of PLATES) while (side >= p.w - 1e-6) { out.push(p); side -= p.w; }
   return out;
 }
 
-/** The weight stack's ten plate slots, down the render. */
-const STACK_SLOTS = [245, 284, 322, 358, 397, 436, 471, 510, 548, 587];
-const STACK_STEPS = [2.5, 5, 10, 15, 20, 25, 30, 40, 50];
-
-/** Heavier gear is drawn bigger, on a log curve between a floor and a cap; and from where it grows. */
+/** Heavier gear is drawn bigger, on a log curve between a floor and a cap; and from where it grows (its foot). */
 const HEFT: Partial<Record<GearModel, { from: number; to: number; least: number; most: number; ox: number; oy: number }>> = {
-  dumbbells: { from: 2, to: 50, least: 0.72, most: 1.18, ox: 0.88, oy: 0.28 },
-  kettlebell: { from: 4, to: 48, least: 0.7, most: 1.3, ox: 0.72, oy: 0.66 },
+  kettlebell: { from: 4, to: 48, least: 0.78, most: 1.12, ox: 0.5, oy: 0.95 },
 };
 
 /**
  * Where it stands on the card, in the study's card points (a 393-point
- * phone): its box from the card's top and right edge. Bars run wide and fade
- * in from the left, so the weight beside them stays clear.
+ * phone): big, low and to the right, running off the coloured top's foot
+ * and its right edge, which cut it — part of the background, not a picture
+ * on it. `fade`: across its box, where it starts to show and where it shows
+ * whole, so what runs left (a bar, a handle) is gone before the weight.
  */
-type Place = { w: number; h: number; right: number; top: number; fade?: [number, number] };
-const PLACE: Partial<Record<GearModel | "loaded" | "empty", Place>> = {
-  weight_stack: { w: 300, h: 284, right: -50, top: 84 },
-  bw_plate: { w: 280, h: 280, right: -60, top: 60 },
-  loaded: { w: 540, h: 203, right: -44, top: 88, fade: [0.56, 0.68] },
-  empty: { w: 1000, h: 375, right: -120, top: 30, fade: [0.64, 0.74] },
+type Place = { w: number; h: number; right: number; bottom: number; fade?: [number, number] };
+const BAR_PLACE: Place = { w: 620, h: 232, right: -32, bottom: -68, fade: [0.5, 0.68] };
+const PLACE: Record<GearModel, Place> = {
+  barbell: BAR_PLACE,
+  ez_bar: BAR_PLACE,
+  trap_bar: BAR_PLACE,
+  dumbbells: { w: 500, h: 250, right: -96, bottom: -96, fade: [0.3, 0.46] },
+  kettlebell: { w: 176, h: 200, right: -14, bottom: -30 },
+  bw_plate: { w: 264, h: 176, right: -30, bottom: -28 },
+  weight_stack: { w: 176, h: 352, right: -8, bottom: -96 },
+  pullup_bar: { w: 220, h: 249, right: -20, bottom: -104 },
+  parallel_bars: { w: 286, h: 206, right: -40, bottom: -46 },
+  suspension: { w: 190, h: 292, right: -8, bottom: -50 },
+  stability_ball: { w: 236, h: 236, right: -46, bottom: -76 },
+  slam_ball: { w: 210, h: 210, right: -30, bottom: -60 },
+  plyo_box: { w: 258, h: 210, right: -26, bottom: -48 },
+  ab_wheel: { w: 272, h: 192, right: -30, bottom: -42 },
 };
-/** How high the stack may stand when the top is short. */
-const STACK_HIGH = 40;
-const PLACE_DEFAULT: Place = { w: 300, h: 290, right: -74, top: 58 };
-
-/** The numbers on the gear: a warm dark, faint, as if cast into it. */
-const CAST = "#3A2C20";
 const fmt = (n: number) => String(Math.round(n * 100) / 100);
+const pounds = (kg: number) => {
+  const lb = kg * 2.2046;
+  return lb >= 10 ? String(Math.round(lb)) : fmt(Math.round(lb * 2) / 2);
+};
 
-function Number({ face, text, opacity }: { face: Face; text: string; opacity: number }) {
-  const [a, s] = face.sq ?? [0, 1];
+/**
+ * The iron's shades, from the card's colour: a little lighter where light
+ * falls, a little darker in shadow, never far from it — the gear is part of
+ * the card, faint.
+ */
+type Iron = { face: string; hub: string; recessTop: string; recessBottom: string; edgeTop: string; edgeBottom: string; back: string; line: string; cast: string; shine: string; deep: string };
+function ironOf(color: string): Iron {
+  const light = (a: number) => mix(color, "#FFFFFF", a);
+  const dark = (a: number) => mix(color, "#000000", a);
+  return {
+    face: light(0.12),
+    hub: light(0.2),
+    recessTop: light(0.07),
+    recessBottom: dark(0.05),
+    edgeTop: dark(0.02),
+    edgeBottom: dark(0.2),
+    back: dark(0.14),
+    line: dark(0.26),
+    cast: dark(0.3),
+    shine: light(0.3),
+    deep: dark(0.55),
+  };
+}
+const IronContext = createContext<Iron>(ironOf("#C9C9C9"));
+
+/** The shades every drawn piece uses, by id: a cylinder's, a plate's edge and its recess. */
+function Shades({ id }: { id: string }) {
+  const iron = useContext(IronContext);
+  return (
+    <Defs>
+      <LinearGradient id={`${id}e`} x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor={iron.edgeTop} />
+        <Stop offset="1" stopColor={iron.edgeBottom} />
+      </LinearGradient>
+      <LinearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor={iron.recessTop} />
+        <Stop offset="1" stopColor={iron.recessBottom} />
+      </LinearGradient>
+      <LinearGradient id={`${id}c`} x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor={iron.face} />
+        <Stop offset="0.3" stopColor={iron.shine} />
+        <Stop offset="0.6" stopColor={iron.face} />
+        <Stop offset="1" stopColor={iron.edgeBottom} />
+      </LinearGradient>
+    </Defs>
+  );
+}
+
+/**
+ * A round bar from x0 to x1, seen from beyond its right end: its left end
+ * round (where it leaves a face) or square, its right end's face shown.
+ */
+function Rod({ x0, x1, cy, r, id, round = false, end = false }: { x0: number; x1: number; cy: number; r: number; id: string; round?: boolean; end?: boolean }) {
+  const iron = useContext(IronContext);
+  const k = FACE_RATIO;
+  const d = round
+    ? `M ${x0} ${cy - r} A ${k * r} ${r} 0 0 0 ${x0} ${cy + r} L ${x1} ${cy + r} L ${x1} ${cy - r} Z`
+    : `M ${x0} ${cy - r} L ${x0} ${cy + r} L ${x1} ${cy + r} L ${x1} ${cy - r} Z`;
+  return (
+    <G>
+      <Path d={d} fill={`url(#${id}c)`} />
+      {end ? <Ellipse cx={x1} cy={cy} rx={k * r} ry={r} fill={iron.face} stroke={iron.line} strokeOpacity={0.4} strokeWidth={r * 0.08} /> : null}
+    </G>
+  );
+}
+
+function BarArt({ kg, bar, id }: { kg: number; bar: Bar; id: string }) {
+  const { cy, full } = bar;
+  const mm = full / 450;
+  // Plates stand face to face from the collar out, as on a real bar; the bar
+  // is seen from beyond its right end, so each shows its right face. The
+  // left sleeve's are not drawn: that end fades out before them.
+  let x: number = bar.sleeveIn;
+  const loaded = loadSide(kg, bar).map((p) => {
+    const t = p.t * mm;
+    x += t;
+    return { p, R: (p.mm / 2) * mm, t, x };
+  });
+  const out = loaded.length ? loaded[loaded.length - 1].x : bar.sleeveIn;
+  return (
+    <G>
+      <Shades id={id} />
+      <Rod x0={0} x1={bar.sleeveIn - BAR_R.collarW} cy={cy} r={BAR_R.shaft} id={id} />
+      <Rod x0={bar.sleeveIn - BAR_R.collarW} x1={bar.sleeveIn} cy={cy} r={BAR_R.collar} id={id} end />
+      {loaded.map((r, i) => (
+        <Disc key={i} face={r.x} R={r.R} t={r.t} cy={cy} id={id} hole={BAR_R.sleeve} cast={{ top: `${fmt(r.p.w)} KG`, bottom: `${r.p.lb} LB` }} />
+      ))}
+      {/* The sleeve past the outer plate, coming out of its face. */}
+      <Rod x0={out} x1={bar.end} cy={cy} r={BAR_R.sleeve} id={id} round={loaded.length > 0} end />
+    </G>
+  );
+}
+
+/**
+ * One iron plate seen from beyond the bar's end: its edge, then its face — a
+ * raised rim, the recess with the weight cast in kg above the middle and in
+ * lb below, and the raised hub round the hole.
+ */
+function Disc({ face, R, t, cy, id, cast, hole }: {
+  face: number;
+  R: number;
+  t: number;
+  cy: number;
+  id: string;
+  /** What is cast on its face: above the middle ("20 KG"), and below ("44 LB"). */
+  cast?: { top: string; bottom: string };
+  /** The radius of what goes through it; 0 for a dumbbell's solid end. */
+  hole: number;
+}) {
+  const iron = useContext(IronContext);
+  const k = FACE_RATIO;
+  const back = face - t;
+  return (
+    <G>
+      <Ellipse cx={back} cy={cy} rx={k * R} ry={R} fill={iron.back} />
+      <Rect x={back} y={cy - R} width={t} height={2 * R} fill={`url(#${id}e)`} />
+      <Ellipse cx={face} cy={cy} rx={k * R} ry={R} fill={iron.face} />
+      <Ellipse cx={face} cy={cy} rx={k * R * 0.86} ry={R * 0.86} fill={`url(#${id}f)`} stroke={iron.line} strokeOpacity={0.35} strokeWidth={R * 0.014} />
+      <Ellipse cx={face} cy={cy} rx={k * R * 0.32} ry={R * 0.32} fill={iron.hub} stroke={iron.line} strokeOpacity={0.3} strokeWidth={R * 0.012} />
+      {hole ? <Ellipse cx={face} cy={cy} rx={k * hole * 1.2} ry={hole * 1.2} fill={iron.line} fillOpacity={0.6} /> : null}
+      {cast ? (
+        <>
+          <Cast x={face} y={cy - R * 0.59} size={R * 0.21} text={cast.top} />
+          <Cast x={face} y={cy + R * 0.6} size={R * 0.15} text={cast.bottom} />
+        </>
+      ) : null}
+    </G>
+  );
+}
+
+/** Lettering cast into iron. On a face seen at an angle it is squeezed, less than the face is, or it could not be read. */
+function Cast({ x, y, size, text, sq = 0.6, fill }: { x: number; y: number; size: number; text: string; sq?: number; fill?: string }) {
+  const iron = useContext(IronContext);
   return (
     <Text
       x={0}
       y={0}
-      transform={`translate(${face.x} ${face.y}) rotate(${a}) scale(${s} 1) rotate(${-a})`}
-      fontSize={face.size}
+      transform={`translate(${x} ${y}) scale(${sq} 1)`}
+      fontSize={size}
       fontFamily={fonts.bold}
-      fill={CAST}
-      fillOpacity={opacity}
+      fill={fill ?? iron.cast}
       textAnchor="middle"
       alignmentBaseline="central"
     >
@@ -161,134 +281,440 @@ function Number({ face, text, opacity }: { face: Face; text: string; opacity: nu
   );
 }
 
-function Picture({ file, x = 0, y = 0, w, h, flip = false }: { file: ArtFile; x?: number; y?: number; w?: number; h?: number; flip?: boolean }) {
-  const [iw, ih] = SIZE[file];
-  const width = w ?? iw;
-  const height = h ?? ih;
+/** The dumbbell's drawing, in its own pixels, and how many to a millimetre. */
+const DB = { w: 480, h: 240, mm: 0.8, handle: 130, grip: 17, tilt: -24 };
+
+/**
+ * One dumbbell, drawn like the barbell's plates and seen the same way: two
+ * iron heads on a handle, the heads' size from their weight (a 5 is 114 mm
+ * across, a 20 is 193, a 50 is 274), its weight cast on the near end.
+ */
+function DumbbellArt({ kg, id }: { kg: number; id: string }) {
+  const w = Math.max(1, kg);
+  const d = 62 * w ** 0.38;
+  const R = (d / 2) * DB.mm;
+  const t = 0.42 * d * DB.mm;
+  const half = (DB.handle / 2) * DB.mm;
+  const r = DB.grip * DB.mm;
+  const cy = DB.h / 2;
+  const mid = DB.w / 2;
+  const inL = mid - half;
+  const inR = mid + half;
+  // Tilted up to the right, round its near head: the far end rises away
+  // from the weight.
   return (
-    <Image
-      href={ART[file]}
-      x={flip ? 0 : x}
-      y={flip ? 0 : y}
-      width={width}
-      height={height}
-      preserveAspectRatio="none"
-      transform={flip ? `translate(${x + width} ${y}) scale(-1 1)` : undefined}
-    />
+    <G transform={`rotate(${DB.tilt} ${inR} ${cy})`}>
+      <Shades id={id} />
+      {/* The far head shows its inner face, the handle going into it. */}
+      <Disc face={inL} R={R} t={t} cy={cy} id={id} hole={r} />
+      <Rod x0={inL} x1={inR} cy={cy} r={r} id={id} round />
+      <Disc face={inR + t} R={R} t={t} cy={cy} id={id} hole={0} cast={{ top: `${fmt(w)} KG`, bottom: `${pounds(w)} LB` }} />
+    </G>
   );
 }
 
-function BarArt({ kg, bar, id }: { kg: number; bar: Bar; id: string }) {
-  const { w: W, oy, axis, full } = bar;
-  const cy = oy + axis;
-  const rim = PLATE.rim * full;
-  const plates = loadSide(kg, bar);
-  let x: number = bar.sleeveIn;
-  let lx: number = bar.leftIn;
-  const right: React.ReactNode[] = [];
-  const left: React.ReactNode[] = [];
-  plates.forEach((p, i) => {
-    x += rim * p.t;
-    lx -= rim * p.t;
-    const s = (full * p.d) / PLATE.h;
-    const last = i === plates.length - 1;
-    const dx = (4 / 230) * full * p.d;
-    const label = (hx: number, flip: boolean): Face => ({ x: flip ? hx + dx : hx - dx, y: cy - (74 / 230) * full * p.d, size: (40 / 230) * full * p.d, sq: [0, 0.58] });
-    right.push(
-      <G key={`r${i}`}>
-        <Picture file="barbell-plate" x={x - PLATE.holeX * s} y={cy - PLATE.holeY * s} w={PLATE.w * s} h={PLATE.h * s} />
-        {last ? <Number face={label(x, false)} text={fmt(p.w)} opacity={0.32} /> : null}
-      </G>,
-    );
-    left.push(
-      <G key={`l${i}`}>
-        <Picture file="barbell-plate" x={lx - (PLATE.w - PLATE.holeX) * s} y={cy - PLATE.holeY * s} w={PLATE.w * s} h={PLATE.h * s} flip />
-        {last ? <Number face={label(lx, true)} text={fmt(p.w)} opacity={0.32} /> : null}
-      </G>,
-    );
-  });
-  const barPicture = <Picture file={bar.file} x={0} y={oy} w={W} h={bar.ih} />;
+/** The kettlebell's drawing, in its own pixels. */
+const KB = { w: 300, h: 340, cx: 150, cy: 214, r: 104, foot: 312 };
+
+/**
+ * A kettlebell, drawn like the plates: a round iron bell with a flat foot,
+ * its handle an arch over it, the light from the top left; its weight cast
+ * on the front, kg over lb.
+ */
+function KettlebellArt({ kg, id }: { kg: number; id: string }) {
+  const iron = useContext(IronContext);
+  const { cx, cy, r, foot } = KB;
+  // The handle: an arch from the shoulders up, as thick as a grip.
+  const arch = `M ${cx - 62} ${cy - 50} L ${cx - 62} ${cy - 118} Q ${cx - 62} ${cy - 178} ${cx} ${cy - 178} Q ${cx + 62} ${cy - 178} ${cx + 62} ${cy - 118} L ${cx + 62} ${cy - 50}`;
   return (
-    <>
+    <G>
       <Defs>
-        <ClipPath id={`${id}r`}><Rect x={x} y={0} width={W - x} height={bar.h} /></ClipPath>
-        <ClipPath id={`${id}l`}><Rect x={0} y={0} width={Math.max(0, lx)} height={bar.h} /></ClipPath>
+        <LinearGradient id={`${id}k`} x1="0.15" y1="0.05" x2="0.85" y2="0.95">
+          <Stop offset="0" stopColor={iron.shine} />
+          <Stop offset="0.35" stopColor={iron.face} />
+          <Stop offset="0.75" stopColor={iron.recessBottom} />
+          <Stop offset="1" stopColor={iron.edgeBottom} />
+        </LinearGradient>
+        <ClipPath id={`${id}b`}>
+          <Rect x={0} y={0} width={KB.w} height={foot} />
+        </ClipPath>
       </Defs>
-      {barPicture}
-      {left}
-      {right}
-      {/* The sleeves' ends, over the plates. */}
-      <G clipPath={`url(#${id}r)`}>{barPicture}</G>
-      <G clipPath={`url(#${id}l)`}>{barPicture}</G>
-    </>
+      <Path d={arch} fill="none" stroke={iron.edgeBottom} strokeWidth={30} strokeLinecap="round" />
+      <Path d={arch} fill="none" stroke={iron.face} strokeWidth={20} strokeLinecap="round" transform="translate(-3 -3)" />
+      <Path d={arch} fill="none" stroke={iron.shine} strokeWidth={6} strokeLinecap="round" transform="translate(-7 -7)" strokeOpacity={0.8} />
+      <Ellipse cx={cx} cy={foot} rx={r * 0.62} ry={r * 0.1} fill={iron.back} />
+      <G clipPath={`url(#${id}b)`}>
+        <Ellipse cx={cx} cy={cy} rx={r} ry={r} fill={`url(#${id}k)`} />
+      </G>
+      <Ellipse cx={cx - r * 0.42} cy={cy - r * 0.45} rx={r * 0.2} ry={r * 0.32} fill={iron.shine} fillOpacity={0.55} transform={`rotate(32 ${cx - r * 0.42} ${cy - r * 0.45})`} />
+      {kg ? (
+        <>
+          <Cast x={cx} y={cy - r * 0.02} size={r * 0.42} sq={0.9} text={`${fmt(kg)} KG`} />
+          <Cast x={cx} y={cy + r * 0.38} size={r * 0.2} sq={0.9} text={`${pounds(kg)} LB`} />
+        </>
+      ) : null}
+    </G>
+  );
+}
+
+/**
+ * A tube bent to a path — a pull-up bar's frame, a handle — drawn as the
+ * kettlebell's handle is: its shadowed side, its body, and a line of light
+ * along the top left.
+ */
+function Tube({ d, w }: { d: string; w: number }) {
+  const iron = useContext(IronContext);
+  return (
+    <G>
+      <Path d={d} fill="none" stroke={iron.edgeBottom} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={d} fill="none" stroke={iron.face} strokeWidth={w * 0.66} strokeLinecap="round" strokeLinejoin="round" transform={`translate(${-w * 0.1} ${-w * 0.1})`} />
+      <Path d={d} fill="none" stroke={iron.shine} strokeWidth={w * 0.2} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={0.8} transform={`translate(${-w * 0.24} ${-w * 0.24})`} />
+    </G>
+  );
+}
+
+/** The light on anything round, from the top left: the kettlebell's. */
+function RoundShade({ id }: { id: string }) {
+  const iron = useContext(IronContext);
+  return (
+    <LinearGradient id={`${id}k`} x1="0.15" y1="0.05" x2="0.85" y2="0.95">
+      <Stop offset="0" stopColor={iron.shine} />
+      <Stop offset="0.35" stopColor={iron.face} />
+      <Stop offset="0.75" stopColor={iron.recessBottom} />
+      <Stop offset="1" stopColor={iron.edgeBottom} />
+    </LinearGradient>
+  );
+}
+
+/** A ball's gloss: a soft light up on its top left. */
+function Gloss({ cx, cy, r }: { cx: number; cy: number; r: number }) {
+  const iron = useContext(IronContext);
+  const x = cx - r * 0.42;
+  const y = cy - r * 0.45;
+  return <Ellipse cx={x} cy={y} rx={r * 0.2} ry={r * 0.32} fill={iron.shine} fillOpacity={0.55} transform={`rotate(32 ${x} ${y})`} />;
+}
+
+/** The bathroom scale's drawing, in its own pixels: its box, and the platform as seen from straight above (`side` square). */
+const SCALE = { w: 300, h: 200, x: 32, y: 30, side: 200, r: 30, edge: 16 };
+/** The platform laid on the floor: seen from in front and above, leaning away to the left. */
+const SCALE_LIE = "matrix(1 0 -0.28 0.62 60 0)";
+
+/**
+ * Bodyweight: a bathroom scale on the floor, seen from in front and above.
+ * What makes it a scale and not a box: a square glass platform with round
+ * corners, the two ribbed pads you stand on, and a small window at the top
+ * that reads YOU, small, as a display does: you are the weight.
+ */
+function BodyweightArt({ id }: { id: string }) {
+  const iron = useContext(IronContext);
+  const { x, y, side, r, edge } = SCALE;
+  const pad = { w: 56, h: 112, top: 68, in: 34 };
+  const ribs = [0, 1, 2, 3, 4, 5];
+  return (
+    <G>
+      <Defs>
+        <LinearGradient id={`${id}s`} x1="0" y1="0" x2="0.35" y2="1">
+          <Stop offset="0" stopColor={iron.shine} />
+          <Stop offset="0.45" stopColor={iron.face} />
+          <Stop offset="1" stopColor={iron.recessTop} />
+        </LinearGradient>
+      </Defs>
+      {/* Its side, under the platform: the same shape, a little lower. */}
+      <G transform={`translate(${x} ${y + edge})`}>
+        <G transform={SCALE_LIE}>
+          <Rect x={0} y={0} width={side} height={side} rx={r} fill={iron.edgeBottom} />
+        </G>
+      </G>
+      <G transform={`translate(${x} ${y})`}>
+        <G transform={SCALE_LIE}>
+          <Rect x={0} y={0} width={side} height={side} rx={r} fill={`url(#${id}s)`} />
+          <Rect x={8} y={8} width={side - 16} height={side - 16} rx={r - 7} fill="none" stroke={iron.line} strokeOpacity={0.25} strokeWidth={2} />
+          {/* The display: a small window at the top. */}
+          <Rect x={side / 2 - 36} y={20} width={72} height={30} rx={6} fill={iron.deep} />
+          <Text x={side / 2} y={35} fontSize={17} fontFamily={fonts.bold} fill={iron.shine} textAnchor="middle" alignmentBaseline="central" letterSpacing={2}>
+            YOU
+          </Text>
+          {/* Where you stand: two ribbed pads, one for each foot. */}
+          {[pad.in, side - pad.in - pad.w].map((left) => (
+            <G key={left}>
+              <Rect x={left} y={pad.top} width={pad.w} height={pad.h} rx={pad.w / 2} fill={iron.back} />
+              {ribs.map((k) => (
+                <Rect key={k} x={left + 10} y={pad.top + 22 + k * 14} width={pad.w - 20} height={5} rx={2.5} fill={iron.line} />
+              ))}
+            </G>
+          ))}
+          {/* Light across the glass. */}
+          <Path d={`M ${side - 34} ${side - 8} L ${side - 4} 60 L ${side - 4} 34 L ${side - 52} ${side - 8} Z`} fill={iron.shine} fillOpacity={0.22} />
+        </G>
+      </G>
+    </G>
+  );
+}
+
+/** The weight stack's drawing, in its own pixels: ten plates seen from the front and a little to the right. */
+const STACK = { w: 300, h: 600, x: 50, wide: 170, top: 170, plate: 36, gap: 4, dx: 34, dy: -20 };
+const STACK_STEPS = [2.5, 5, 10, 15, 20, 25, 30, 40, 50];
+
+/**
+ * A machine's weight stack: ten plates on their guide rods, numbered down
+ * the left, the pin in the plate the weight is — so 80 kg reads 10 … 100
+ * with the pin at 80.
+ */
+function StackArt({ kg, id }: { kg: number; id: string }) {
+  const iron = useContext(IronContext);
+  const { x, wide, top, plate, gap, dx, dy } = STACK;
+  // The step is the smallest that reaches the weight and lands on it.
+  const step = STACK_STEPS.find((s) => s * 10 >= kg && Math.abs(kg / s - Math.round(kg / s)) < 1e-6) ?? STACK_STEPS.find((s) => s * 10 >= kg) ?? 50;
+  const pin = Math.min(10, Math.max(1, Math.round(kg / step)));
+  const at = (i: number) => top + i * (plate + gap);
+  const rod = (rx: number, upTo: number, r: number) => (
+    <G>
+      <Rect x={rx - r} y={upTo} width={2 * r} height={top - upTo + dy / 2} fill={`url(#${id}v)`} />
+      <Ellipse cx={rx} cy={upTo} rx={r} ry={r * 0.45} fill={iron.hub} />
+    </G>
+  );
+  const mid = x + dx / 2;
+  return (
+    <G>
+      <Defs>
+        <LinearGradient id={`${id}v`} x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor={iron.face} />
+          <Stop offset="0.3" stopColor={iron.shine} />
+          <Stop offset="0.65" stopColor={iron.face} />
+          <Stop offset="1" stopColor={iron.edgeBottom} />
+        </LinearGradient>
+      </Defs>
+      {/* The core the plates ride on, seen between them. */}
+      <Rect x={x + 8} y={top} width={wide - 16 + dx} height={at(10) - top} fill={iron.back} />
+      {Array.from({ length: 10 }, (_, i) => {
+        const y = at(i);
+        const on = i + 1 === pin;
+        return (
+          <G key={i}>
+            <Path d={`M ${x + wide} ${y} L ${x + wide + dx} ${y + dy} L ${x + wide + dx} ${y + dy + plate} L ${x + wide} ${y + plate} Z`} fill={iron.edgeBottom} />
+            {i === 0 ? <Path d={`M ${x} ${y} L ${x + wide} ${y} L ${x + wide + dx} ${y + dy} L ${x + dx} ${y + dy} Z`} fill={iron.hub} /> : null}
+            <Rect x={x} y={y} width={wide} height={plate} rx={3} fill={iron.face} />
+            <Rect x={x} y={y + plate - 7} width={wide} height={7} fill={iron.recessBottom} />
+            <Rect x={x + wide / 2 + 4} y={y + plate / 2 - 6} width={34} height={12} rx={6} fill={iron.deep} fillOpacity={0.55} />
+            <Cast x={x + 42} y={y + plate / 2 - 2} size={21} sq={1} text={fmt((i + 1) * step)} fill={on ? iron.deep : undefined} />
+          </G>
+        );
+      })}
+      {rod(mid + 30, 20, 7)}
+      {rod(mid + wide - 30, 20, 7)}
+      {rod(mid + wide / 2, 96, 10)}
+      {/* The pin, in its plate's slot. */}
+      <Rect x={x + wide / 2 + 20} y={at(pin - 1) + plate / 2 - 4} width={44} height={8} rx={4} fill={iron.edgeBottom} />
+      <Circle cx={x + wide / 2 + 66} cy={at(pin - 1) + plate / 2} r={15} fill={`url(#${id}k)`} />
+      <Circle cx={x + wide / 2 + 66} cy={at(pin - 1) + plate / 2} r={15} fill="none" stroke={iron.line} strokeOpacity={0.4} strokeWidth={1.5} />
+      <Defs>
+        <RoundShade id={id} />
+      </Defs>
+    </G>
+  );
+}
+
+/** A free-standing pull-up bar: two posts on their feet, the bar across the top. */
+function PullupArt() {
+  return (
+    <G>
+      <Tube d="M 46 318 L 104 288" w={24} />
+      <Tube d="M 206 318 L 264 288" w={24} />
+      <Tube d="M 75 303 L 75 58" w={22} />
+      <Tube d="M 235 303 L 235 58" w={22} />
+      <Tube d="M 28 52 L 282 52" w={20} />
+    </G>
+  );
+}
+
+/** Parallel bars, the dip station: two rails on their posts, a frame along the floor. */
+function DipArt() {
+  return (
+    <G>
+      <Tube d="M 70 75 Q 70 50 95 50 L 205 50 Q 230 50 230 75 L 230 200 M 70 75 L 70 200" w={18} />
+      <Tube d="M 70 200 L 230 200 L 300 240 M 70 200 L 140 240" w={18} />
+      <Tube d="M 140 240 L 300 240" w={18} />
+      <Tube d="M 140 240 L 140 115 Q 140 90 165 90 L 275 90 Q 300 90 300 115 L 300 240" w={18} />
+    </G>
+  );
+}
+
+/** A suspension trainer: an anchor loop, two straps with their buckles, a handle on each. */
+function SuspensionArt() {
+  const iron = useContext(IronContext);
+  const strap = (d: string) => (
+    <G>
+      <Path d={d} fill="none" stroke={iron.edgeBottom} strokeWidth={16} strokeLinejoin="round" />
+      <Path d={d} fill="none" stroke={iron.face} strokeWidth={10} strokeLinejoin="round" transform="translate(-1.5 -1)" />
+    </G>
+  );
+  const handle = (x: number) => (
+    <G>
+      <Path d={`M ${x} 300 L ${x - 30} 352 L ${x + 30} 352 Z`} fill="none" stroke={iron.edgeBottom} strokeWidth={8} strokeLinejoin="round" />
+      <Tube d={`M ${x - 22} 354 L ${x + 22} 354`} w={24} />
+    </G>
+  );
+  const buckle = (x: number, y: number, a: number) => (
+    <Rect x={x - 15} y={y - 10} width={30} height={20} rx={4} fill={iron.hub} stroke={iron.line} strokeOpacity={0.45} strokeWidth={2} transform={`rotate(${a} ${x} ${y})`} />
+  );
+  return (
+    <G>
+      <Ellipse cx={130} cy={30} rx={13} ry={22} fill="none" stroke={iron.edgeBottom} strokeWidth={9} />
+      {strap("M 130 52 L 72 300")}
+      {strap("M 130 52 L 196 300")}
+      {buckle(104, 164, 13)}
+      {buckle(160, 164, -15)}
+      {handle(72)}
+      {handle(196)}
+    </G>
+  );
+}
+
+/** A ball's drawing, in its own pixels. */
+const BALL = { w: 300, h: 300, c: 150, r: 140 };
+
+/** A stability ball: a big smooth sphere, its seams round it. */
+function StabilityArt({ id }: { id: string }) {
+  const iron = useContext(IronContext);
+  const { c, r } = BALL;
+  return (
+    <G>
+      <Defs>
+        <RoundShade id={id} />
+      </Defs>
+      <Circle cx={c} cy={c} r={r} fill={`url(#${id}k)`} />
+      <Path d={`M ${c - r} ${c + 14} A ${r} ${r * 0.3} 0 0 0 ${c + r} ${c + 14}`} fill="none" stroke={iron.line} strokeOpacity={0.3} strokeWidth={2.5} />
+      <Path d={`M ${c - 18} ${c - r} A ${r * 0.36} ${r} 0 0 0 ${c - 18} ${c + r}`} fill="none" stroke={iron.line} strokeOpacity={0.22} strokeWidth={2.5} />
+      <Gloss cx={c} cy={c} r={r} />
+    </G>
+  );
+}
+
+/** A slam ball: a sphere with a deep chevron tread for the grip. */
+function SlamArt({ id }: { id: string }) {
+  const iron = useContext(IronContext);
+  const { c, r } = BALL;
+  const chevrons: string[] = [];
+  for (let row = 0; row < 7; row++) {
+    const y = 26 + row * 42;
+    for (let col = -1; col < 6; col++) {
+      const x = col * 64 + (row % 2 ? 32 : 0) + 22;
+      chevrons.push(`M ${x - 22} ${y + 10} L ${x} ${y - 9} L ${x + 22} ${y + 10}`);
+    }
+  }
+  const tread = chevrons.join(" ");
+  return (
+    <G>
+      <Defs>
+        <RoundShade id={id} />
+        <ClipPath id={`${id}b`}>
+          <Circle cx={c} cy={c} r={r} />
+        </ClipPath>
+        <LinearGradient id={`${id}o`} x1="0.15" y1="0.05" x2="0.85" y2="0.95">
+          <Stop offset="0" stopColor={iron.shine} stopOpacity={0.3} />
+          <Stop offset="0.5" stopColor={iron.face} stopOpacity={0} />
+          <Stop offset="1" stopColor={iron.edgeBottom} stopOpacity={0.55} />
+        </LinearGradient>
+      </Defs>
+      <Circle cx={c} cy={c} r={r} fill={`url(#${id}k)`} />
+      <G clipPath={`url(#${id}b)`}>
+        <Path d={tread} fill="none" stroke={iron.edgeBottom} strokeWidth={13} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={0.7} />
+        <Path d={tread} fill="none" stroke={iron.shine} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={0.5} transform="translate(-2 -4)" />
+        <Circle cx={c} cy={c} r={r} fill={`url(#${id}o)`} />
+      </G>
+      <Gloss cx={c} cy={c} r={r} />
+    </G>
+  );
+}
+
+/** A plyo box: wider at its foot, a hand slot in the front, seen from the front and a little to the right. */
+function BoxArt({ id }: { id: string }) {
+  const iron = useContext(IronContext);
+  const round = { strokeLinejoin: "round" as const, strokeWidth: 10 };
+  return (
+    <G>
+      <Defs>
+        <LinearGradient id={`${id}x`} x1="0" y1="0" x2="0.4" y2="1">
+          <Stop offset="0" stopColor={iron.face} />
+          <Stop offset="1" stopColor={iron.recessBottom} />
+        </LinearGradient>
+      </Defs>
+      <Path d="M 215 115 L 255 90 L 290 225 L 250 250 Z" fill={iron.edgeBottom} stroke={iron.edgeBottom} {...round} />
+      <Path d="M 65 115 L 215 115 L 255 90 L 105 90 Z" fill={iron.hub} stroke={iron.hub} {...round} />
+      <Path d="M 30 250 L 250 250 L 215 115 L 65 115 Z" fill={`url(#${id}x)`} stroke={iron.face} {...round} />
+      <Rect x={110} y={150} width={60} height={20} rx={10} fill={iron.deep} fillOpacity={0.55} />
+    </G>
+  );
+}
+
+/** An ab wheel: one wheel, drawn like a plate, on a handle through its middle. */
+function WheelArt({ id }: { id: string }) {
+  const cy = 120;
+  return (
+    <G transform="rotate(-18 170 120)">
+      <Shades id={id} />
+      <Rod x0={10} x1={80} cy={cy} r={15} id={id} end />
+      <Rod x0={80} x1={155} cy={cy} r={8} id={id} />
+      <Disc face={195} R={100} t={40} cy={cy} id={id} hole={8} />
+      <Rod x0={195} x1={252} cy={cy} r={8} id={id} round />
+      <Rod x0={252} x1={326} cy={cy} r={15} id={id} end />
+    </G>
   );
 }
 
 /** What the model shows at this weight, in its own pixels: its size and its marks. */
-function drawing(model: GearModel, kg: number, id: string): { w: number; h: number; body: React.ReactNode; loaded?: boolean } {
-  if (model === "barbell" || model === "ez_bar" || model === "trap_bar") {
-    const bar = BARS[model];
-    return { w: bar.w, h: bar.h, body: <BarArt kg={kg} bar={bar} id={id} />, loaded: loadSide(kg, bar).length > 0 };
+function drawing(model: GearModel, kg: number, id: string): { w: number; h: number; body: React.ReactNode } {
+  switch (model) {
+    case "barbell":
+    case "ez_bar":
+    case "trap_bar": {
+      const bar = BARS[model];
+      return { w: bar.w, h: bar.h, body: <BarArt kg={kg} bar={bar} id={id} /> };
+    }
+    case "dumbbells":
+      return { w: DB.w, h: DB.h, body: <DumbbellArt kg={kg} id={id} /> };
+    case "kettlebell":
+      return { w: KB.w, h: KB.h, body: <KettlebellArt kg={kg} id={id} /> };
+    case "bw_plate":
+      return { w: SCALE.w, h: SCALE.h, body: <BodyweightArt id={id} /> };
+    case "weight_stack":
+      return { w: STACK.w, h: STACK.h, body: <StackArt kg={kg} id={id} /> };
+    case "pullup_bar":
+      return { w: 300, h: 340, body: <PullupArt /> };
+    case "parallel_bars":
+      return { w: 360, h: 260, body: <DipArt /> };
+    case "suspension":
+      return { w: 260, h: 400, body: <SuspensionArt /> };
+    case "stability_ball":
+      return { w: BALL.w, h: BALL.h, body: <StabilityArt id={id} /> };
+    case "slam_ball":
+      return { w: BALL.w, h: BALL.h, body: <SlamArt id={id} /> };
+    case "plyo_box":
+      return { w: 320, h: 260, body: <BoxArt id={id} /> };
+    case "ab_wheel":
+      return { w: 340, h: 240, body: <WheelArt id={id} /> };
   }
-  if (model === "weight_stack") {
-    // Ten plates; the step is the smallest that reaches the weight and lands on it, so 80 kg reads 10 … 100 with the pin at 80.
-    const step = STACK_STEPS.find((s) => s * 10 >= kg && Math.abs(kg / s - Math.round(kg / s)) < 1e-6) ?? STACK_STEPS.find((s) => s * 10 >= kg) ?? 50;
-    const pin = Math.min(10, Math.max(1, Math.round(kg / step)));
-    return {
-      w: 345,
-      h: 640,
-      body: (
-        <>
-          <Picture file="weight_stack-blank" />
-          {STACK_SLOTS.map((y, i) => (
-            <Number key={i} face={{ x: 78, y, size: 21 }} text={fmt((i + 1) * step)} opacity={i + 1 === pin ? 0.5 : 0.26} />
-          ))}
-          <Picture file="weight_stack-pin" x={112} y={STACK_SLOTS[pin - 1] - 22} />
-        </>
-      ),
-    };
-  }
-  const faced = FACES[model];
-  if (faced) {
-    const [w, h] = SIZE[faced.file];
-    return {
-      w,
-      h,
-      body: (
-        <>
-          <Picture file={faced.file} />
-          {kg || model === "bw_plate" ? faced.at.map((f, i) => <Number key={i} face={f} text={f.text ?? fmt(kg)} opacity={0.32} />) : null}
-        </>
-      ),
-    };
-  }
-  const file = model as ArtFile;
-  const [w, h] = SIZE[file];
-  return { w, h, body: <Picture file={file} /> };
 }
 
 /**
  * The gear, in its box on the card; `scale` is the card's width against the
- * study's. Multiplied into what is under it, so it takes the card's colour.
+ * study's. It is drawn in shades of `color`, the card's, and covers the
+ * print behind it.
  */
-export function GearArt({ model, weight, scale = 1, room, id }: {
+export function GearArt({ model, weight, color, scale = 1, id }: {
   model: GearModel;
   weight: number;
+  /** The card's colour, which the drawn gear is shaded from. */
+  color: string;
   scale?: number;
-  /** How tall the coloured top is, in card points: the gear comes down in size to stand inside it. */
-  room?: number;
   id: string;
 }) {
   const kg = Math.abs(weight);
   // Used in url(#…) references: letters and digits only.
   const key = id.replace(/[^A-Za-z0-9]/g, "");
   const drawn = drawing(model, kg, key);
-  const isBar = model === "barbell" || model === "ez_bar" || model === "trap_bar";
-  const placed: Place = isBar ? PLACE[drawn.loaded ? "loaded" : "empty"]! : (PLACE[model] ?? PLACE_DEFAULT);
-  // The stack is tall: on a top shorter than the study's it stands higher, beside the ⋯, rather than shrink.
-  const place: Place = model === "weight_stack" && room && room / scale < placed.top + placed.h ? { ...placed, top: STACK_HIGH } : placed;
-  // Never past the coloured top's foot: the study's top was taller than the app's.
-  const fits = room ? Math.min(1, Math.max(0.4, (room / scale - place.top - 6) / place.h)) : 1;
+  const place = PLACE[model];
+  const iron = useMemo(() => ironOf(color), [color]);
   const heft = HEFT[model];
   const grow = heft && kg ? heft.least + Math.min(1, Math.max(0, (Math.log(kg) - Math.log(heft.from)) / (Math.log(heft.to) - Math.log(heft.from)))) * (heft.most - heft.least) : 1;
   const ox = (heft?.ox ?? 0.78) * drawn.w;
@@ -300,28 +726,29 @@ export function GearArt({ model, weight, scale = 1, room, id }: {
       style={{
         position: "absolute",
         right: place.right * scale,
-        top: place.top * scale,
+        bottom: place.bottom * scale,
         width: place.w * scale,
-        height: place.h * fits * scale,
-        mixBlendMode: "multiply",
+        height: place.h * scale,
       }}
     >
-      <Svg width="100%" height="100%" viewBox={`0 0 ${drawn.w} ${drawn.h}`} preserveAspectRatio="xMidYMid meet">
-        {place.fade ? (
-          <Defs>
-            <LinearGradient id={`${key}f`} x1="0" y1="0" x2="1" y2="0">
-              <Stop offset={place.fade[0]} stopColor="#fff" stopOpacity={0} />
-              <Stop offset={place.fade[1]} stopColor="#fff" stopOpacity={1} />
-            </LinearGradient>
-            <Mask id={`${key}m`}>
-              <Rect x={0} y={0} width={drawn.w} height={drawn.h} fill={`url(#${key}f)`} />
-            </Mask>
-          </Defs>
-        ) : null}
-        <G mask={place.fade ? `url(#${key}m)` : undefined}>
-          <G transform={grow !== 1 ? `translate(${ox} ${oy}) scale(${grow}) translate(${-ox} ${-oy})` : undefined}>{drawn.body}</G>
-        </G>
-      </Svg>
+      <IronContext.Provider value={iron}>
+        <Svg width="100%" height="100%" viewBox={`0 0 ${drawn.w} ${drawn.h}`} preserveAspectRatio="xMidYMid meet">
+          {place.fade ? (
+            <Defs>
+              <LinearGradient id={`${key}fadeRamp`} x1="0" y1="0" x2="1" y2="0">
+                <Stop offset={place.fade[0]} stopColor="#FFFFFF" stopOpacity={0} />
+                <Stop offset={place.fade[1]} stopColor="#FFFFFF" stopOpacity={1} />
+              </LinearGradient>
+              <Mask id={`${key}fade`}>
+                <Rect x={0} y={0} width={drawn.w} height={drawn.h} fill={`url(#${key}fadeRamp)`} />
+              </Mask>
+            </Defs>
+          ) : null}
+          <G mask={place.fade ? `url(#${key}fade)` : undefined}>
+            <G transform={grow !== 1 ? `translate(${ox} ${oy}) scale(${grow}) translate(${-ox} ${-oy})` : undefined}>{drawn.body}</G>
+          </G>
+        </Svg>
+      </IronContext.Provider>
     </View>
   );
 }

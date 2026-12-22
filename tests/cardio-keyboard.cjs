@@ -50,7 +50,8 @@ test("the active input is scrolled above the keyboard, and the card returns to a
   assert.equal(scroll.props.scrollEnabled, false);
   root.props.value.focus({ measureInWindow: (fn) => fn(10, 500, 200, 80) });
   listeners.get("keyboardWillShow")({ endCoordinates: { screenY: 400 } });
-  assert.equal(movements.at(-1).y, 240);
+  // The field's foot (580) comes to 24 above the keyboard (400).
+  assert.equal(movements.at(-1).y, 204);
   root = render(CardioKeyboardArea);
   scroll = find(root, "ScrollView");
   assert.equal(scroll.props.scrollEnabled, true);

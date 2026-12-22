@@ -1,4 +1,4 @@
-import { GearIcon, toolOf, type Pictured } from "@/components/gear-icon";
+import { kindWord, toolOf, type Pictured } from "@/components/gear-icon";
 import { fullName, moveName } from "@/lib/exercise-name";
 import { dayName } from "@/lib/day-name";
 import { EXAMPLES } from "@/lib/plan-advice";
@@ -31,7 +31,8 @@ import {
 } from "@/components/sheet";
 import { NoteField } from "@/components/note";
 import { WeightField } from "@/components/weight-field";
-import { CLAY_LOOK, cardOf, clayCardOf, colors, fonts, inkOver, lookNow, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke } from "@/constants/theme";
+import { CLAY_LOOK, cardOf, clayCardOf, colors, fonts, inkOver, lookNow, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, flat } from "@/constants/theme";
+import { TempoTop } from "@/components/tempo-top";
 import {
   cardioPool,
   mobilityPool,
@@ -211,14 +212,13 @@ export function Modules({ onDragChange }: { onDragChange: (dragging: boolean) =>
               minHeight: 64,
               borderRadius: radii.card,
               borderCurve: "continuous",
-              borderWidth: stroke.ink,
-              borderColor: CLAY_LOOK.ink,
-              backgroundColor: colors.bg,
-              boxShadow: inkOver(false, pressed),
+              // Tempo: a flat button of ink.
+              backgroundColor: TEMPO.ink,
+              opacity: pressed ? dimmed.pressed : 1,
             })}
           >
-            <Icon name="plus" size={18} color={colors.text} />
-            <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>Add a workout</Text>
+            <Icon name="plus" size={18} color={TEMPO.onInk} />
+            <Text ui style={{ color: TEMPO.onInk, fontSize: font.body.fontSize, fontWeight: "700" }}>Add a workout</Text>
           </Pressable>
         }
       </View>
@@ -373,6 +373,7 @@ function WorkoutRow({
   const calm = lookNow() === "calm";
   const fill = now && calm ? clayCardOf(family) : cardOf(family);
   const ink = paused ? colors.text : fill.ink;
+  const [tall, setTall] = useState(0);
   const about = [paused ? "Paused" : "", workout.subtitle, `${count} exercise${count === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
   return (
     <Swipe
@@ -394,12 +395,15 @@ function WorkoutRow({
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: paused ? colors.surface : fill.bg,
-        ...(calm
-          ? { borderWidth: 1.5, borderColor: drag.active ? colors.text : "transparent", boxShadow: paused ? undefined : CLAY_LOOK.bump }
-          : { borderWidth: stroke.ink, borderColor: CLAY_LOOK.ink, boxShadow: inkOver(drag.active, false) }),
+        // Tempo: flat, no line round it; a line of ink only while it is dragged.
+        borderWidth: stroke.ink,
+        borderColor: drag.active ? colors.text : "transparent",
         overflow: "hidden",
       }}
+      onLayout={(e) => setTall(e.nativeEvent.layout.height)}
     >
+      {/* The day's colour, printed with track lines, as on its card. */}
+      {!paused && tall > 0 ? <TempoTop height={tall} color={fill.bg} /> : null}
       {
         // Pressed, the card lifts and follows the finger.
         <Pressable
@@ -435,8 +439,8 @@ function WorkoutRow({
         })}
       >
         <View style={{ flex: 1, gap: space.xxs, opacity: paused ? dimmed.disabled : 1 }}>
-          <Text style={{ color: ink, fontFamily: fonts.display, ...font.title }}>{name}</Text>
-          <Text style={{ color: paused ? colors.muted : ink, fontSize: font.small.fontSize }}>{about}</Text>
+          <Text style={{ color: ink, fontFamily: fonts.display, ...font.planName }}>{name}</Text>
+          <Text style={{ color: paused ? colors.muted : ink, fontFamily: fonts.medium, fontSize: font.small.fontSize }}>{about}</Text>
         </View>
         {now ? (
           <Text ui style={{ color: ink, fontSize: font.small.fontSize, fontWeight: "800" }}>{nextWord(state)}</Text>
@@ -836,7 +840,7 @@ export function Row({
           backgroundColor: fill.bg,
           ...(lookNow() === "calm"
             ? { borderWidth: 1.5, borderColor: lifted ? colors.text : "transparent", boxShadow: CLAY_LOOK.bump, opacity: pressed && !lifted ? dimmed.pressedText : 1 }
-            : { borderWidth: stroke.ink, borderColor: CLAY_LOOK.ink, boxShadow: inkOver(lifted, pressed && !lifted) }),
+            : flat(lifted, pressed && !lifted)),
           overflow: "hidden",
         })}
       >
@@ -846,9 +850,15 @@ export function Row({
             <Illustration id={picture} compact style={{ width: ROW_WINDOW, height: ROW_WINDOW }} />
           </View>
         ) : (
-          <View style={{ width: ROW_GEAR, alignItems: "center" }}>{gear ? <GearIcon gear={gear} size={ROW_GEAR} color={ink} /> : <Mark family={family} size={16} color={ink} />}</View>
+          <View style={{ width: ROW_GEAR, alignItems: "center" }}><Mark family={family} size={16} color={ink} /></View>
         )}
         <View style={{ flex: 1, gap: space.xxs }}>
+          {/* What it is done with, in words over the name, as a lift card says it (21 December 2026: was an icon). */}
+          {gear ? (
+            <Text ui style={{ color: ink, fontFamily: fonts.semibold, fontSize: font.caption.fontSize, lineHeight: font.caption.fontSize + 3, letterSpacing: 0.6, textTransform: "uppercase", marginBottom: -space.xxs }}>
+              {kindWord(gear)}
+            </Text>
+          ) : null}
           {/* An exercise's name is never cut: it comes down a little, then wraps. */}
           <WholeText least={0.85} style={{ color: ink, fontSize: font.lead.fontSize }}>{title}</WholeText>
           {detail ? <Text ui style={{ color: ink, opacity: 0.85, fontSize: font.small.fontSize }}>{detail}</Text> : null}

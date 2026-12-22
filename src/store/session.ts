@@ -75,6 +75,8 @@ import {
   type Extra,
   type Scheme,
   type Workout,
+  SETS_RANGE,
+  inSetsRange,
 } from "@/data/split";
 import { warmupFor, weightLabel, type WarmupSet } from "@/lib/warmup";
 import { feelWeight, firstWeight, type Feel, type Lifter } from "@/lib/start-weight";
@@ -2429,8 +2431,8 @@ export const createExerciseInWorkout = (
   return addExerciseToWorkout(made, workoutId, id, entryId, part);
 };
 
-/** Fewest and most sets a slot can be given. */
-export const SETS_RANGE = { min: 1, max: 10 } as const;
+/** Fewest and most sets a slot can be given (see `split.ts`). */
+export { SETS_RANGE };
 
 /** Change how a slot is trained: its rep range or set count. */
 export const updateEntry = (
@@ -2445,7 +2447,7 @@ export const updateEntry = (
       if (e.id !== entryId) return e;
       const next = { ...e, ...patch };
       if (patch.sets !== undefined) {
-        next.sets = Math.max(SETS_RANGE.min, Math.min(SETS_RANGE.max, patch.sets));
+        next.sets = inSetsRange(patch.sets);
       }
       return next;
     }),
@@ -2997,7 +2999,9 @@ const writeSet = (
 
 /**
  * A timed hold's clock: tap an empty circle and, after a moment to get into
- * position, it counts up; tap it again to stop, and what it read is logged.
+ * position, it counts down from the target; at zero it stops by itself and
+ * the set is in, done. Tapped before then, it stops, and what was held is
+ * logged — a set short of the target.
  * Kept in the workout as the moment counting starts, so a locked phone or a
  * swipe to another card can't lose or stretch it.
  */
@@ -3009,10 +3013,12 @@ export type HoldClock = {
   startAt: number;
   /**
    * A hold done one side at a time (see `Exercise.sides`): the seconds each
-   * side holds for. The first side counts up to it, there is `SWITCH` to
-   * change sides, then the second counts — see `holdPhase`.
+   * side holds for. The first side counts down from it, there is `SWITCH`
+   * to change sides, then the second counts down — see `holdPhase`.
    */
   sides?: number;
+  /** The target: what is logged at most, however long the clock was left. */
+  goal?: number;
 };
 
 /** Seconds to get into position — hands on the bar, down on the floor — before a hold counts. */
@@ -3052,13 +3058,13 @@ export const holdPhase = (
  * Start a hold's clock on this card. A clock left running on another card
  * gives way — it's this one you're doing now.
  */
-export const startHold = (state: SessionState, set: number, now: number, sides?: number): SessionState =>
+export const startHold = (state: SessionState, set: number, now: number, sides?: number, goal?: number): SessionState =>
   state.active
     ? {
         ...state,
         active: {
           ...state.active,
-          hold: { item: state.active.cursor, set, startAt: now + GET_READY * 1000, ...(sides ? { sides } : {}) },
+          hold: { item: state.active.cursor, set, startAt: now + GET_READY * 1000, ...(sides ? { sides } : {}), ...(goal ? { goal } : {}) },
         },
       }
     : state;
@@ -3079,7 +3085,10 @@ export const stopHold = (state: SessionState, now: number): SessionState => {
   // the first side, what it held; on the second, what that held, up to the
   // first's target; while changing sides, the second side never started.
   const phase = holdPhase(hold, now);
-  const held = phase.side === "second" ? Math.min(phase.at, hold.sides!) : phase.side === "switch" ? 0 : phase.at;
+  const raw = phase.side === "second" ? Math.min(phase.at, hold.sides!) : phase.side === "switch" ? 0 : phase.at;
+  // Never more than the target: the clock stops there (left running behind
+  // a locked phone, it is stopped on the way back).
+  const held = hold.goal ? Math.min(raw, hold.goal) : raw;
   if (held < 1 || cleared.active!.cursor !== hold.item) return cleared;
   return writeSet(cleared, hold.set, () => held);
 };
@@ -3305,7 +3314,10 @@ const verdictPlain = (state: SessionState, item: Item): Verdict | null => {
     };
   }
   if (after.weight !== before.weight) {
-    return { outcome, say: before.reloading ? "owned" : "hit", fact: `Up to ${weight} next time.`, up: weight };
+    // A loaded hold starts its time again lower at the new weight: said
+    // together, so the shorter time reads as the step up it is.
+    const fact = exercise.timed ? `Heavier next time: ${weight}, for ${target}.` : `Up to ${weight} next time.`;
+    return { outcome, say: before.reloading ? "owned" : "hit", fact, up: weight };
   }
   if (after.rung === before.rung) {
     // At the top with nowhere further to go: the same again, which is the point.
@@ -4515,6 +4527,13 @@ export const swapConditioning = (state: SessionState, id: string): SessionState 
     return it;
   });
 
+/**
+ * Change the running cardio's target, for this session only: the plan keeps
+ * its own. A score already entered was over the old target, so it goes.
+ */
+export const setCardioLengthToday = (state: SessionState, length: CardioLength): SessionState =>
+  patchItem(state, (it) => (isCardio(it) ? { ...it, ...lengthFields(length) } : it));
+
 /** The machines or routines this block could use, minus anything removed. */
 export const conditioningPool = (
   state: SessionState,
@@ -5071,7 +5090,7 @@ export const easyWeek = (state: SessionState, now = Date.now()): { day: number }
  * held and assistance stay as they are; the reps are the same.
  */
 const easyLoad = (state: SessionState, ex: Exercise, entry: Entry, weight: number): { weight: number; sets: number } => {
-  const sets = Math.max(1, setsFor(entry) - 1);
+  const sets = Math.max(SETS_RANGE.min, setsFor(entry) - 1);
   const loaded = !ex.holds && !ex.assistable && !entry.derive && weight > 0;
   const step = ex.increment || 2.5;
   return { weight: loaded ? weightHere(state, ex, Math.max(step, roundTo(weight * EASY_WEIGHT, step))) : weight, sets };

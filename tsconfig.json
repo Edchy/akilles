@@ -16,6 +16,7 @@
   ],
   "exclude": [
     "video",
+    "archive/experiments",
     "node_modules"
   ]
 }

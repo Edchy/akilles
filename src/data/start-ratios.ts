@@ -123,6 +123,7 @@ export const START_RATIO: Record<string, StartRatio> = {
   ez_bar_curl: r(0.25),
   incline_db_curl: r(0.08),
   concentration_curl: r(0.08),
+  db_preacher_curl: r(0.08),
   machine_curl: r(0.25),
   cable_hammer_curl: r(0.2),
   reverse_curl: r(0.18),

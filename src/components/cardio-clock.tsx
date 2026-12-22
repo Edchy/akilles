@@ -84,17 +84,17 @@ export function CardioClock({
   const spoken = `${Math.floor(left / 60)} minutes ${left % 60} seconds left`;
 
   return (
-    <View style={{ alignItems: "center", gap: space.l }}>
+    // Tempo: the minutes from the left, as large as a cardio target's figure.
+    <View style={{ alignItems: "flex-start", gap: space.l + space.l }}>
       <Text
         accessibilityLabel={done ? `${minutes} minutes done` : spoken}
         accessibilityLiveRegion={done ? "polite" : "none"}
         style={{
           color: colors.text,
-          fontFamily: fonts.display,
-          fontSize: 88,
-          lineHeight: 100,
+          fontFamily: fonts.displayBold,
+          ...font.numeral,
+          paddingTop: space.s,
           fontVariant: ["lining-nums", "tabular-nums"],
-          opacity: running || done ? 1 : 0.85,
         }}
       >
         {clockLabel(left)}
@@ -127,7 +127,7 @@ export function CardioClock({
         })}
       >
         <Icon name={done ? "check" : running ? "pause" : "play"} size={22} color={colors.text} />
-        <Text style={{ color: colors.text, fontFamily: fonts.medium, fontSize: font.title.fontSize }}>
+        <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.action }}>
           {done ? `Done · ${minutes} min` : label}
         </Text>
       </Pressable>

@@ -26,7 +26,9 @@ const { EXERCISES } = load("@/data/exercises");
 const { STRETCHES } = load("@/data/conditioning");
 
 test("every video belongs to a movement in the library", () => {
-  const known = new Set([...EXERCISES.map((e) => e.id), ...STRETCHES.map((s) => s.id)]);
+  // A combo's moves are not exercises of their own, but each has its video.
+  const moves = EXERCISES.flatMap((e) => (e.combo ? e.combo.moves.map((m) => m.id) : []));
+  const known = new Set([...EXERCISES.map((e) => e.id), ...STRETCHES.map((s) => s.id), ...moves]);
   const strays = Object.keys(VIDEOS).filter((id) => !known.has(id));
   assert.deepEqual(strays, []);
 });

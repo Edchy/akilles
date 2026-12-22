@@ -305,12 +305,23 @@ test("changing the sets changes the circles next time, and the weight stays", ()
   let s = train(fresh(), random(3), now0, { shortChance: 0, skipChance: 0 });
   const bench = slot(s, "push", "Horizontal press");
   const w = store.nextWeight(s, "db_bench");
-  s = store.updateEntry(s, "push", bench.id, { sets: 5 });
+  s = store.updateEntry(s, "push", bench.id, { sets: 2 });
   s = store.setNextWorkout(s, "push");
   s = store.buildWorkout(s, now0 + DAY);
   const item = s.active.items.find((it) => store.isLift(it) && it.exerciseId === "db_bench");
-  assert.equal(item.logged.length, 5);
+  assert.equal(item.logged.length, 2);
   assert.equal(item.weight, w);
+});
+
+test("a slot has two to four sets: never fewer, never more", () => {
+  let s = fresh();
+  const bench = slot(s, "push", "Horizontal press");
+  const setsNow = () => store.workoutById(s, "push").exercises.find((e) => e.id === bench.id).sets;
+  s = store.updateEntry(s, "push", bench.id, { sets: 5 });
+  assert.equal(setsNow(), 4);
+  s = store.updateEntry(s, "push", bench.id, { sets: 1 });
+  assert.equal(setsNow(), 2);
+  assert.equal(JSON.stringify(store.SETS_RANGE), JSON.stringify({ min: 2, max: 4 }));
 });
 
 test("every set clean at the top of the range: the weight goes up, never down", () => {

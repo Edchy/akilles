@@ -14,8 +14,9 @@ import { font, fonts, type FontRole } from "@/constants/theme";
 import { noOrphan } from "@/lib/typography";
 
 /**
- * Every word in the app is Rubik; names and headings name its extra bold
- * (`fonts.display`) themselves. These stand in for React
+ * Tempo: words are Archivo; names, headings and numbers name the condensed
+ * extra bold (`fonts.display`) themselves, and it is always set in capitals,
+ * as the study sets it — PUSH DAY, MY PLAN, START (see `capitals`). These stand in for React
  * Native's `Text` and `TextInput` so that an ordinary `fontWeight` picks the
  * matching file — custom faces ignore `fontWeight` on iOS, and on the web a
  * weight on top of a named file is a faked bold. A style that names its own
@@ -60,7 +61,8 @@ function serif(
     : { fontVariant: [...variant, "lining-nums"] };
   if (flat.fontFamily) {
     const room = roomAbove(flat);
-    return { style: lining || room ? [style, lining, room] : style, face: null };
+    const caps = capitals(flat);
+    return { style: lining || room || caps ? [style, lining, room, caps] : style, face: null };
   }
 
   const said = flat.fontWeight !== undefined || flat.fontStyle !== undefined;
@@ -78,6 +80,11 @@ function serif(
   }
   const room = roomAbove({ ...flat, ...extra });
   return { style: [style, extra, room], face };
+}
+
+/** The condensed face is only ever set in capitals, unless a style says otherwise. */
+function capitals(flat: TextStyle): TextStyle | null {
+  return flat.fontFamily === fonts.display && flat.textTransform === undefined ? { textTransform: "uppercase" } : null;
 }
 
 /**

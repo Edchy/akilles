@@ -1,6 +1,6 @@
 import { fullName } from "@/lib/exercise-name";
 import { useRouter } from "expo-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -9,7 +9,8 @@ import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
-import { CLAY_LOOK, fonts, inkOver, mix, profileColors, radii, font, space, screenEdge, stroke } from "@/constants/theme";
+import { dimmed, fonts, mix, profileColors, radii, font, space, screenEdge, TEMPO_ORANGE } from "@/constants/theme";
+import { TempoTop } from "@/components/tempo-top";
 import { byId } from "@/data/exercises";
 import { familyOf, type Family } from "@/data/families";
 import {
@@ -131,6 +132,7 @@ function Week({ state }: { state: SessionState }) {
     <Card
       title="This week"
       aside={count === 0 ? "No days yet" : `${count} ${count === 1 ? "day" : "days"}`}
+      color={P.week}
     >
       <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.xs }}>
         {days.map((day, index) => {
@@ -153,13 +155,13 @@ function Week({ state }: { state: SessionState }) {
                   borderRadius: radii.pill,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: done ? P.text : P.well,
+                  backgroundColor: done ? P.weekDone : P.weekWell,
                   borderWidth: isToday ? 2 : 0,
                   borderColor: P.text,
                 }}
               >
                 {done ? (
-                  <Icon name="check" size={16} color={P.card} />
+                  <Icon name="check" size={16} color={P.text} />
                 ) : (
                   <Text ui style={{ color: P.text, fontSize: font.caption.fontSize, fontWeight: isToday ? "700" : "400", fontVariant: ["tabular-nums"] }}>
                     {new Date(day).getDate()}
@@ -309,17 +311,22 @@ function Tile({
         borderRadius: radii.card,
         borderCurve: "continuous",
         backgroundColor: P.light,
-        borderWidth: stroke.ink,
-        borderColor: CLAY_LOOK.ink,
-        boxShadow: inkOver(false, pressed),
+        overflow: "hidden",
+        opacity: pressed ? dimmed.pressed : 1,
       })}
     >
+      {/* The big one wears a wash of orange from its top, printed like a card. */}
+      {big ? <TempoTop height={TILE_WASH} color={TEMPO_ORANGE} fade={P.light} /> : null}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Icon name={icon} size={big ? 28 : 22} color={ink} />
         <Icon name="forward" size={18} color={ink} />
       </View>
       <View style={{ gap: space.xxs }}>
-        <Text ui style={{ color: big ? muted : ink, ...(big ? font.small : font.body), fontWeight: "700" }}>{title}</Text>
+        {big ? (
+          <Text ui style={{ color: ink, ...font.caption, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.6 }}>{title}</Text>
+        ) : (
+          <Text style={{ color: ink, fontFamily: fonts.display, ...font.tile }}>{title}</Text>
+        )}
         {value ? (
           <Text style={{ color: ink, fontFamily: fonts.display, ...font.title }}>{value}</Text>
         ) : null}
@@ -328,6 +335,9 @@ function Tile({
     </Pressable>
   );
 }
+
+/** How far down the big tile its orange wash runs. */
+const TILE_WASH = 140;
 
 // ---- the good news ----
 
@@ -399,20 +409,24 @@ function News({ state }: { state: SessionState }) {
 }
 
 /** A heading and what goes under it, on a card of cream clay. */
-function Card({ title, aside, icon, children }: { title: string; aside?: string; icon?: IconName; children: ReactNode }) {
+function Card({ title, aside, icon, color, children }: { title: string; aside?: string; icon?: IconName; /** A coloured card, printed with track lines; ink if not given. */ color?: string; children: ReactNode }) {
   const P = profileColors();
+  const [tall, setTall] = useState(0);
   return (
     <View
+      onLayout={color ? (e) => setTall(e.nativeEvent.layout.height) : undefined}
       style={{
+        overflow: "hidden",
         gap: space.l,
         paddingHorizontal: space.xl,
         paddingTop: space.l,
         paddingBottom: space.xl,
         borderRadius: radii.card,
         borderCurve: "continuous",
-        backgroundColor: P.card,
+        backgroundColor: color ?? P.card,
       }}
     >
+      {color && tall > 0 ? <TempoTop height={tall} color={color} /> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.m }}>
         {icon ? <Icon name={icon} size={24} color={P.text} /> : null}
         <Text accessibilityRole="header" style={{ flex: 1, color: P.text, fontFamily: fonts.display, ...font.title }}>

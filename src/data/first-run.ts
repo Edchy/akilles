@@ -74,7 +74,8 @@ export const FIRST_RUN: Idea[] = [
     id: "cards",
     // Not shown since 17 December 2026: the tour on the first workout says
     // this on the real card (`components/tour.tsx`). Its film is
-    // assets/video/first-run-cards.mp4, should it be wanted again.
+    // archive/experiments/app-trials/assets/video/first-run-cards.mp4 (kept on
+    // disk, out of git), should it be wanted again.
     title: "One card at a time.",
     words: "Each exercise is a card, and you see one card at a time. One thing on the screen, so all your focus goes to doing it well. Tap a circle after each set. Did fewer reps than the number? Tap again until it shows what you did. Then swipe to the next card.",
     voice:

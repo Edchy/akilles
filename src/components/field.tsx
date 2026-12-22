@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type PropsWithChildren } from "react";
 
-import { CLAY_CARD, colors, fieldColors, type Palette } from "@/constants/theme";
+import { CLAY_CARD, colors, fieldColors, topColors, type Palette } from "@/constants/theme";
 import type { Family } from "@/data/families";
 
 /**
@@ -16,6 +16,12 @@ export const useColors = () => useContext(FieldContext);
 /** Draw everything inside on the family's colour. */
 export function Field({ family, children }: PropsWithChildren<{ family: Family }>) {
   const palette = useMemo(() => fieldColors(family), [family]);
+  return <FieldContext.Provider value={palette}>{children}</FieldContext.Provider>;
+}
+
+/** What sits on a workout card's dark top: light words (see `topColors`). */
+export function FieldTop({ family, children }: PropsWithChildren<{ family: Family }>) {
+  const palette = useMemo(() => topColors(family), [family]);
   return <FieldContext.Provider value={palette}>{children}</FieldContext.Provider>;
 }
 

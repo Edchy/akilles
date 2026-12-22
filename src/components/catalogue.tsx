@@ -10,7 +10,7 @@ import { RoutineSheet, holdLabel } from "@/components/routine";
 import { Swipe, swipedRecently } from "@/components/swipe";
 import { OpenRow, SHEET_SWAP_MS, SectionLabel, Sheet } from "@/components/sheet";
 import { WeightField } from "@/components/weight-field";
-import { CLAY_LOOK, PICTURE_WHITE, cardOf, colors, fonts, inkOver, lookNow, radii, font, space, stroke, touch, dimmed } from "@/constants/theme";
+import { CLAY_LOOK, PICTURE_WHITE, cardOf, colors, fonts, inkOver, lookNow, radii, font, space, stroke, touch, dimmed, flat, TEMPO } from "@/constants/theme";
 import { kitSummary } from "@/components/place";
 import { bodyAreasOf, BODY_AREA_LABEL, musclesOf, MUSCLE_LABEL } from "@/data/exercise-tags";
 import { needsOf } from "@/data/kit";
@@ -428,14 +428,12 @@ function MobilityList({ onAllMoves }: { onAllMoves: () => void }) {
               minHeight: 64,
               borderRadius: radii.card,
               borderCurve: "continuous",
-              borderWidth: stroke.ink,
-              borderColor: CLAY_LOOK.ink,
-              backgroundColor: colors.bg,
-              boxShadow: inkOver(false, pressed),
+              backgroundColor: TEMPO.ink,
+              opacity: pressed ? dimmed.pressed : 1,
             })}
           >
-            <Icon name="plus" size={18} color={colors.text} />
-            <Text ui style={{ color: colors.text, fontSize: font.body.fontSize, fontWeight: "700" }}>Add a routine</Text>
+            <Icon name="plus" size={18} color={TEMPO.onInk} />
+            <Text ui style={{ color: TEMPO.onInk, fontSize: font.body.fontSize, fontWeight: "700" }}>Add a routine</Text>
           </Pressable>
         </View>
         {notice && (!notice.after || state === notice.after) ? (
@@ -611,7 +609,7 @@ function RoutineCard({
           backgroundColor: fill.bg,
           ...(calm
             ? { borderWidth: 1.5, borderColor: "transparent", boxShadow: CLAY_LOOK.bump, opacity: pressed ? dimmed.pressed : 1 }
-            : { borderWidth: stroke.ink, borderColor: CLAY_LOOK.ink, boxShadow: inkOver(false, pressed) }),
+            : flat(false, pressed)),
           overflow: "hidden",
         })}
       >

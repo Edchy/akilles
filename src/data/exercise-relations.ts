@@ -45,7 +45,7 @@ const GROUPS: Record<string, Record<string, string[]>> = {
   shrug: { standing: ["db_shrug", "bb_shrug"] },
   curl: {
     standing: ["db_curl", "bb_curl", "ez_bar_curl"], kettlebell: ["kb_curl"], hammer: ["hammer_curl"],
-    cable: ["cable_curl"], rope: ["cable_hammer_curl"], preacher: ["preacher_curl"],
+    cable: ["cable_curl"], rope: ["cable_hammer_curl"], preacher: ["preacher_curl", "db_preacher_curl"],
     incline: ["incline_db_curl"], spider: ["spider_curl"], concentration: ["concentration_curl"],
     machine: ["machine_curl"], reverse: ["reverse_curl"],
   },

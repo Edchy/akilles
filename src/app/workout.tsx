@@ -2,7 +2,7 @@ import { dayName } from "@/lib/day-name";
 import { Redirect, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Button, ChoiceRow, ConfirmStep } from "@/components/buttons";
-import { SetCircle } from "@/components/set-circle";
+import { RING_OUT, SetCircle } from "@/components/set-circle";
 import {
   memo,
   startTransition,
@@ -55,14 +55,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { CardioKeyboardArea, useCardioEditing } from "@/components/cardio-keyboard";
+import { CardioInput, CardioKeyboardArea, useCardioEditing } from "@/components/cardio-keyboard";
 import { CardioClock } from "@/components/cardio-clock";
 import { CardioResult } from "@/components/cardio-result";
 import { CardioChoices } from "@/components/cardio-target";
 import { Column, COLUMN } from "@/components/screen";
 import { useHideBar } from "@/components/bar-actions";
 import { useBarSpace } from "@/components/bottom-bar";
-import { ClayField, Field, useColors } from "@/components/field";
+import { ClayField, Field, FieldTop, useColors } from "@/components/field";
 import { REST_CLOCK_HEIGHT, RestClock } from "@/components/rest-clock";
 import { SwapBrowser } from "@/components/add-exercise";
 import { onlyAStep } from "@/data/chains";
@@ -70,18 +70,18 @@ import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { NoteLine, NoteSheet } from "@/components/note";
 import { GuideSheet } from "@/components/guide";
-import { ComboGuideSheet, ComboSteps } from "@/components/combo";
+import { COMBO_STRIP, ComboGuideSheet, ComboSteps } from "@/components/combo";
+import { TornCard } from "@/components/torn-card";
 import { CardActiveContext, useCardActive, CardContext, useOnCard } from "@/components/card-context";
 import { FloatingTip, HINT_LABELS, firstUnseen, isHint, playedHint, tipText, useTipExpiry, type HintId } from "@/components/tips";
 import { GestureHint } from "@/components/hint";
 import { Tour, setTourDue, useTourDue, useTourTarget, type TourStep } from "@/components/tour";
 import { ClayStretch, hasClay, inHalves } from "@/components/clay";
 import { Sheet } from "@/components/sheet";
-import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, dayTop } from "@/constants/theme";
+import { CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, dayTop, cardTop, cardArt, cardPrint, topColors } from "@/constants/theme";
 import { TempoTop } from "@/components/tempo-top";
-import { MoonRun } from "@/components/moon-run";
 import { GearArt, gearModel } from "@/components/gear-art";
-import { GearIcon, gearOf, symbolOf, toolOf, type Pictured } from "@/components/gear-icon";
+import { GearIcon, gearOf, gearWord, symbolOf, toolOf, type Pictured } from "@/components/gear-icon";
 import { fullName, moveName } from "@/lib/exercise-name";
 import { ClayGround } from "@/components/clay-ground";
 import { EdgeFade } from "@/components/edge-fade";
@@ -173,6 +173,7 @@ import {
   startClock,
   setScore,
   swapConditioning,
+  setCardioLengthToday,
   swapForGood,
   swapForSession,
   tapSet,
@@ -215,7 +216,7 @@ function PlaceOnChain({ chain, family, onPlace }: { chain: Chain; family: Family
     <View style={{ flex: 1, justifyContent: "center", gap: space.xl, paddingVertical: space.xl }}>
       <View style={{ alignItems: "center", gap: space.m }}>
         <Mark family={family} size={26} color={colors.text} />
-        <Text accessibilityRole="header" style={{ textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.display }}>
+        <Text accessibilityRole="header" style={{ textAlign: "center", color: colors.text, fontFamily: fonts.display, ...font.display }}>
           {chain.name}
         </Text>
         <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, fontSize: font.lead.fontSize }}>
@@ -375,7 +376,22 @@ function StepsSheet({ visible, chain, at, onClose, onStep }: {
 /** How long after the last tap on a circle the form reminder waits. */
 const FORM_LINE_AFTER_MS = 1000;
 const UNIT_BELOW = true;
-const UNIT_ROOM = 40;
+/** Under the figures: the dashes, and a unit's qualifier ("per hand") in small type. */
+const UNIT_ROOM = 28;
+/** The unit after the figures ("kg"), against their size. */
+const UNIT_SIZE = 0.3;
+/**
+ * The condensed figures' height against their size (the font's cap height).
+ * The weight is laid out at that height, not the font's line, so the dashes
+ * and the unit sit just under the figures on every platform.
+ */
+const FIGURE_CAP = 0.7;
+/** The weight's whole height at a figure size: the figures, the dashes and the unit. */
+/** From the figures' baseline to their dashes. */
+const DASH_GAP = 5;
+/** From the name down to the top of the weight's figures. */
+const NAME_GAP = space.xl;
+const weightHigh = (size: number) => Math.round(size * FIGURE_CAP) + UNIT_ROOM;
 /** A − or + step's touch area. */
 const STEP_TOUCH = 48;
 /** The study's card width, which the gear's place on a card is measured against (see `GearArt`). */
@@ -423,6 +439,14 @@ const LEAVE_AREA = 106;
 
 /** Set circles: their full size, the gap between them and the number inside. */
 const CIRCLES = { full: 104, gap: space.l, font: 56 } as const;
+/** Between three or four circles: the next set's dashed ring (`RING_OUT`) just clears its neighbour. */
+const CIRCLE_GAP_TIGHT = 10;
+/**
+ * How far the circles' row reaches past the card's padding on each side:
+ * as far as it can with the dashed ring round the first or last circle still
+ * inside the card (the padding less `RING_OUT`, and a little air).
+ */
+const CIRCLES_REACH = space.l - RING_OUT - 2;
 
 /** The first-time tip a tray card shows in its tray, rather than floating over it. */
 type TrayTipId = "short" | "warmup" | "begin" | "circles" | "sides";
@@ -430,6 +454,8 @@ const TrayTip = createContext<TrayTipId | undefined>(undefined);
 
 /** The quiet Next line at the foot of a lift card, once every set is in. */
 const NEXT_ROOM = 32;
+/** The line over the circles of a lift done one side at a time, and the gap under it. */
+const EACH_SIDE = font.kicker.lineHeight + space.l;
 
 /**
  * The tray card's measures. `chrome` is everything on screen besides the
@@ -444,10 +470,14 @@ const TRAY = {
   tray: FEEL_ROOM,
   sizes: [
     // Tempo's condensed figures are drawn bigger for the same width.
-    { number: 98, circle: 96, gap: space.l },
-    { number: 86, circle: 86, gap: space.m },
-    { number: 72, circle: 72, gap: space.s },
-    { number: 60, circle: 64, gap: space.s },
+    // `gap`: from the unit down to where the colour ends, and again from
+    // there to the circles, so neither sits on the edge.
+    // `circle`: the most a circle may be; two or three are as big as the
+    // card's width allows, up to it, and four are a little smaller.
+    { number: 84, circle: 150, gap: space.xl },
+    { number: 76, circle: 128, gap: space.l },
+    { number: 66, circle: 108, gap: space.m },
+    { number: 56, circle: 88, gap: space.s },
   ],
 } as const;
 
@@ -458,9 +488,28 @@ const TRAY = {
  * deck's width; let go past `away` of the way, or flicked faster than
  * `flick` points a second, and it goes — sooner, and it comes back.
  */
-const DECK = { side: 10, peek: 10, shrink: 0.045, corner: 14, travel: 0.8, away: 0.28, flick: 600, shade: 0.07 };
+/** The space down each side of a card, inside it: what is on the card keeps clear of its edge. */
+const CARD_SIDE = space.xl;
+const DECK = { side: 2, peek: 10, shrink: 0.045, corner: 14, travel: 0.8, away: 0.28, flick: 600, shade: 0.07 };
+/**
+ * The card leaving, under the thumb (22 Dec 2026). It stays whole: never
+ * narrowed, shrunk or bent, which made what is on it warp. It goes with the
+ * thumb exactly, point for point, leaning a little as a card does when it is
+ * slid off a pile, and only once it is well on its way does it run ahead
+ * (`ahead`, in card widths) so that it is clear of the screen when gone.
+ */
+const SLIDE = { lean: 7, ahead: 0.42 };
+/** A trial (21 Dec 2026): every card in the deck torn off a carton (see `TornCard`). Off, and the cards have their ink line and round corners again. */
+const TORN_CARDS = true;
 /** How the deck comes to rest on a card: quick, and without a wobble. */
 const SETTLE = { damping: 26, stiffness: 260, mass: 1 };
+/**
+ * One move in a routine giving way to the next: it rises a little (this
+ * share of the card's height) and fades out over the next, which grows into
+ * place under it — a crossfade, not a throw. Back is the same, run backwards.
+ * (Until 21 December 2026 it was thrown up and off, turning, in 260 ms.)
+ */
+const MOVE_SWAP = { away: 0.18, ms: 420, under: 0.97 };
 
 /**
  * A workout, as a deck of cards: the cardio, the warm-up, each lift, the
@@ -713,6 +762,16 @@ function Deck() {
     });
 
   const { width } = room;
+  /** The deck, turned as far as the thumb has gone. */
+  const follow = (translationX: number) => {
+    "worklet";
+    const by = -translationX / (width * DECK.travel);
+    // One card either way from where it was heading, never more.
+    const want = Math.min(Math.max(from.value + by, aim.value - 1), aim.value + 1);
+    // The deck has two ends: past the first card or the end card it gives
+    // a little, stiffly, and comes back.
+    turned.value = want < 0 ? want * 0.18 : want > last ? last + (want - last) * 0.18 : want;
+  };
   const pan = Gesture.Pan()
     // Sideways turns the deck, while it is the big card; up and down swap the cards.
     .enabled(!open && !keyboardOpen)
@@ -723,13 +782,7 @@ function Deck() {
       from.value = turned.value;
     })
     .onChange((e) => {
-      const by = -e.translationX / (width * DECK.travel);
-      // One card either way from where it was heading, never more.
-      const want = Math.min(Math.max(from.value + by, aim.value - 1), aim.value + 1);
-      // The deck has two ends: past the first card or the end card it gives
-      // a little, stiffly, and comes back.
-      turned.value =
-        want < 0 ? want * 0.18 : want > last ? last + (want - last) * 0.18 : want;
+      follow(e.translationX);
     })
     .onEnd((e) => {
       const moved = turned.value - aim.value;
@@ -773,7 +826,11 @@ function Deck() {
     // Another card on top is another tour, from its start.
     setTouring(false);
     if (!tourReady) return;
-    const wait = setTimeout(() => setTouring(true), 700);
+    const wait = setTimeout(() => {
+      setTouring(true);
+      // A combo's first card says what it is, as its tour opens.
+      if (comboTour) say("combo");
+    }, 700);
     return () => clearTimeout(wait);
   }, [tourReady, top]);
   // A step whose target this card does not have is left out, so one list
@@ -807,7 +864,7 @@ function Deck() {
         {
           target: "combo",
           title: "This is a combo",
-          text: `${comboMoves === 2 ? "Two" : comboMoves === 3 ? "Three" : comboMoves} moves on one card. Do them one after the other, without resting in between. A tap on a move shows how it's done.`,
+          text: `${comboMoves === 2 ? "Two" : comboMoves === 3 ? "Three" : comboMoves} moves on one card. Do them one after the other, without resting in between. Tap a move to see how it's done.`,
         },
         {
           target: "circles",
@@ -943,7 +1000,8 @@ function Deck() {
         setDismissed(showing);
         if (!isHint(showing)) setState((s) => seeTip(s, showing));
       }}
-      style={{ flex: 1, overflow: "hidden", backgroundColor: colors.surface, paddingTop: insets.top + space.xs }}
+      // Tempo: the deck lies on the cream page, as in the study.
+      style={{ flex: 1, overflow: "hidden", backgroundColor: colors.ground, paddingTop: insets.top + space.xs }}
     >
       <StatusBar style="dark" />
       <TrayTip.Provider value={trayCard && worded !== "routine" ? worded : undefined}>
@@ -1078,18 +1136,21 @@ function DeckCard({
   const style = useAnimatedStyle(() => {
     // How far down the deck, from −1 (gone off to the left) up to the bottom.
     const place = index - turned.value;
-    if (place <= -1) return { opacity: 0, zIndex: 0, left: DECK.side, right: DECK.side, transform: [{ translateX: 0 }, { translateY: 0 }, { rotateZ: "0deg" }, { scale: 1 }] };
+    if (place <= -1) return { opacity: 0, zIndex: 0, left: DECK.side, right: DECK.side, height, transform: [{ translateX: 0 }, { rotateZ: "0deg" }] };
 
     if (place < 0) {
       // Leaving to the left, or coming back from it: over everything else.
       const gone = -place;
-      const x = -width * 1.12 * gone;
+      // The deck turns one card for `travel` of the width under the thumb,
+      // so this much is the thumb's own distance; the rest comes late.
+      const x = -width * (DECK.travel * gone + SLIDE.ahead * gone * gone * gone);
       return {
         opacity: 1,
         zIndex: count + 2,
         left: DECK.side,
         right: DECK.side,
-        transform: [{ translateX: x }, { translateY: 0 }, { rotateZ: `${-9 * gone}deg` }, { scale: 1 }],
+        height,
+        transform: [{ translateX: x }, { rotateZ: `${-SLIDE.lean * gone}deg` }],
       };
     }
     const down = Math.min(place, 3);
@@ -1103,13 +1164,11 @@ function DeckCard({
       zIndex: count - Math.round(place),
       left: DECK.side + trim,
       right: DECK.side + trim,
-      transform: [
-        { translateX: 0 },
-        // Lower by its share of the peek: its foot shows under the card above.
-        { translateY: DECK.peek * down },
-        { rotateZ: "0deg" },
-        { scale: 1 },
-      ],
+      // Longer by its share of the peek, never lower: its foot shows under
+      // the card above, and what is on it stays exactly where it will be
+      // on top (see `inner`), so a card swiped to does not rise into place.
+      height: height + DECK.peek * down,
+      transform: [{ translateX: 0 }, { rotateZ: "0deg" }],
     };
   });
   // In the shade of the cards above it, as in a real deck: clear on top,
@@ -1119,14 +1178,23 @@ function DeckCard({
   }));
   // What is on the card keeps the full card's width, centred, whatever is trimmed.
   const inner = useAnimatedStyle(() => {
-    const trim = trimAt(Math.max(0, Math.min(index - turned.value, 3)));
-    return { left: -trim, right: -trim };
+    const down = Math.max(0, Math.min(index - turned.value, 3));
+    const trim = trimAt(down);
+    // The card's own height, whatever the card has grown by below it.
+    return { left: -trim, right: -trim, bottom: DECK.peek * down };
   });
 
   // On the web, a card under the top one can't be tabbed into either.
   const node = useRef<unknown>(null);
   useEffect(() => setInert(node.current, !onTop), [onTop]);
 
+  const body = (
+    <>
+      {clay ? <ClayGround /> : null}
+      <Reanimated.View style={[{ position: "absolute", top: 0, bottom: 0 }, inner]}>{children}</Reanimated.View>
+      <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.shade }, shade]} />
+    </>
+  );
   return (
     <Reanimated.View
       ref={node as never}
@@ -1140,20 +1208,28 @@ function DeckCard({
           right: DECK.side,
           height,
           overflow: "hidden",
-          borderRadius: radii.hero,
+          borderRadius: TORN_CARDS ? 0 : radii.hero,
           borderCurve: "continuous",
-          backgroundColor: ground ?? colors.bg,
-          // Drawn in ink: a line round it, flat on the page, nothing floating.
-          borderWidth: stroke.ink,
-          borderColor: CLAY_LOOK.ink,
+          backgroundColor: TORN_CARDS ? undefined : ground ?? colors.bg,
           pointerEvents: onTop ? "auto" : "none",
         },
         style,
       ]}
     >
-      {clay ? <ClayGround /> : null}
-      <Reanimated.View style={[{ position: "absolute", top: 0, bottom: 0 }, inner]}>{children}</Reanimated.View>
-      <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.shade }, shade]} />
+      {TORN_CARDS ? (
+        <TornCard width={width - DECK.side * 2} height={height} seed={index} ground={ground ?? colors.bg} rim={TEMPO.cartonRim} ink={TEMPO.ink} page={colors.ground}>
+          {body}
+        </TornCard>
+      ) : (
+        <>
+          {body}
+          {/* An ink line round every card in the deck. Laid over the card,
+              never part of its layout: a border of the card's own takes its
+              width from what is on it, and the card shifts as it comes to
+              the top. */}
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radii.hero, borderCurve: "continuous", borderWidth: stroke.ink, borderColor: TEMPO.ink }]} />
+        </>
+      )}
     </Reanimated.View>
   );
 }
@@ -1411,11 +1487,9 @@ function WorkoutCard({
           overflow: "hidden",
           borderRadius: radii.hero,
           borderCurve: "continuous",
-          // Off the white, plainly: its own card, not part of the page.
-          backgroundColor: colors.panel,
-          // Drawn in ink, like the deck under it.
-          borderWidth: stroke.ink,
-          borderColor: CLAY_LOOK.ink,
+          // Tempo: the header is the page itself, no box round it, as in the
+          // study; opened, the list it shows lies on the page too.
+          backgroundColor: colors.ground,
         },
         grown,
       ]}
@@ -1588,6 +1662,8 @@ function StepBody() {
   // A combo's move, opened from its row on the card: which one.
   const [comboAt, setComboAt] = useState<number | null>(null);
   const [comboShown, setComboShown] = useState(0);
+  // Another circle tapped while a hold's clock runs: the line over the circles says why nothing happened.
+  const [holdBusy, setHoldBusy] = useState(false);
   // How to warm up, opened from the line under the name.
   const [warming, setWarming] = useState(false);
   // A set just tapped is still settling: the tray keeps what it says until
@@ -1754,7 +1830,6 @@ function StepBody() {
   // Said in italics under the name, where it applies.
   const note = [
     p.reload ? "reload" : null,
-    p.exercise.timed ? "seconds, not reps" : null,
     item.derive
       ? `${Math.round(item.derive.fraction * 100)}% of ${inSentence(byId(item.derive.from)!.name)}`
       : null,
@@ -1796,7 +1871,7 @@ function StepBody() {
   ].filter((t): t is Tool => t !== null);
 
   // Before it is measured, a fair guess at what sits under the name.
-  const under = underName ?? (note ? 28 : 0) + (myNote ? 39 : 0) + (step ? 76 : 0) + (combo ? 40 + combo.moves.length * 50 : 0);
+  const under = underName ?? (note ? 28 : 0) + (myNote ? 39 : 0) + (step ? 76 : 0);
   // When the tight layout still does not fit, the parts that can give way —
   // the gaps and the weight — take a smaller real size, together, by just
   // enough; the circles and the words keep theirs. Laid out, never scaled as
@@ -1809,10 +1884,10 @@ function StepBody() {
     clock: 14,
     under: L.underGap,
   };
-  const givesAll = gives.weight + gives.number + (UNIT_BELOW ? UNIT_ROOM : 0) + gives.sets + gives.clock + gives.under;
+  const givesAll = gives.weight + gives.number * FIGURE_CAP + (UNIT_BELOW ? UNIT_ROOM : 0) + gives.sets + gives.clock + gives.under;
   const numberSize = Math.round(gives.number * squeeze);
   const given =
-    gives.weight * squeeze + numberSize + (UNIT_BELOW ? UNIT_ROOM : 0) * squeeze + (gives.sets + gives.clock + gives.under) * squeeze;
+    gives.weight * squeeze + numberSize * FIGURE_CAP + (UNIT_BELOW ? UNIT_ROOM : 0) * squeeze + (gives.sets + gives.clock + gives.under) * squeeze;
   drawn.current = tray ? null : { given, all: givesAll, solo: L === LAYOUT.solo };
 
   // The weight: changed with − and +, or typed; shown alone when derived; a
@@ -1843,12 +1918,15 @@ function StepBody() {
 
   // The tray card's measures: the largest weight and circles that fit above
   // the tray on this phone, with what sits under the name allowed for.
+  // What the circles count, said once over them: seconds for a hold, and
+  // each side when done one side at a time. A combo's own line says it.
+  const eachSide = (!!p.exercise.sides || !!p.exercise.timed) && !combo;
   const trayBody = screenHeight - TRAY.chrome - under;
   const traySize =
-    TRAY.sizes.find((z) => z.number + UNIT_ROOM + z.circle + 2 * z.gap + space.m <= trayBody - TRAY.tray) ?? TRAY.sizes[TRAY.sizes.length - 1];
+    TRAY.sizes.find((z) => weightHigh(z.number) + z.circle + 3 * z.gap + NAME_GAP + (combo ? COMBO_STRIP + z.gap : eachSide ? EACH_SIDE : 0) <= trayBody - TRAY.tray) ?? TRAY.sizes[TRAY.sizes.length - 1];
   // Where the orange ends: under the name, past what sits under it, the
-  // weight and its unit, and half the gap down to the circles.
-  const orangeEnd = (titleBottom ?? 0) + (underName ?? 0) + space.m + traySize.number + UNIT_ROOM + Math.round(traySize.gap / 2);
+  // weight and its unit, and a gap; the circles start a gap further down.
+  const orangeEnd = (titleBottom ?? 0) + (underName ?? 0) + NAME_GAP + weightHigh(traySize.number) + traySize.gap;
   const holding = !!state.active?.hold;
   const begun = item.logged.some((r) => r !== null);
   const next = item.logged.findIndex((r) => r === null);
@@ -1879,14 +1957,14 @@ function StepBody() {
               multiplies into the colour; clipped to the top, it bleeds off the
               right edge, never into the cream. */}
           <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: orangeEnd, overflow: "hidden" }}>
-            <TempoTop height={orangeEnd} color={dayTop(family)} />
+            <TempoTop height={orangeEnd} color={cardTop(family)} print={cardPrint(family)} long />
             {item.placing && step ? null : (
               <GearArt
                 id={`gear${item.slot}`}
                 model={gearModel(p.exercise, p.weight)}
                 weight={p.exercise.unloaded || p.exercise.holds ? 0 : p.weight}
+                color={cardArt(family)}
                 scale={Math.min(screenWidth - 2 * DECK.side, COLUMN) / STUDY_CARD}
-                room={orangeEnd}
               />
             )}
           </View>
@@ -1900,9 +1978,9 @@ function StepBody() {
       {item.placing && step ? null : (
         <View
           onLayout={(e) => setTitleBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
-          style={{ paddingHorizontal: space.l, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}
+          style={{ paddingHorizontal: CARD_SIDE, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}
         >
-          <LiftTitle family={family} name={p.exercise.name} gear={gearOf(p.exercise) ?? "bodyweight"} onMore={openMenu} style={{ marginTop: TITLE_TOP }} />
+          <LiftTitle family={family} name={p.exercise.name} gear={gearOf(p.exercise) ?? "bodyweight"} kind={combo ? "Combo" : undefined} onMore={openMenu} style={{ marginTop: TITLE_TOP }} />
         </View>
       )}
 
@@ -1914,7 +1992,7 @@ function StepBody() {
         // With the number pad up, a tap on a circle or − and + still counts.
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingHorizontal: space.l,
+          paddingHorizontal: CARD_SIDE,
           paddingBottom: space.s,
           width: "100%",
           maxWidth: COLUMN,
@@ -1929,9 +2007,9 @@ function StepBody() {
           />
         ) : (
         <>
-          {note || myNote || step || combo ? (
+          {note || myNote || step ? (
+            <FieldTop family={family}>
             <View onLayout={(e) => setUnderName(e.nativeEvent.layout.height)}>
-              {combo ? <ComboSteps exercise={p.exercise} reps={p.reps} active={onTop} onOpen={openCombo} /> : null}
               {step ? (
                 <StepLine
                   chain={step.chain}
@@ -1946,9 +2024,10 @@ function StepBody() {
                 <Text
                   numberOfLines={1}
                   style={{
+                    alignSelf: "stretch",
                     marginTop: space.xs,
-                    textAlign: "center",
-                    color: colors.text,
+                    textAlign: "left",
+                    color: topColors(family).text,
                     fontFamily: fonts.italic,
                     fontSize: font.lead.fontSize,
                   }}
@@ -1967,6 +2046,7 @@ function StepBody() {
                 </View>
               ) : null}
             </View>
+            </FieldTop>
           ) : null}
 
         {tray ? (
@@ -1974,8 +2054,17 @@ function StepBody() {
           // circles — still from the first tap to the last. The tray sits at
           // the foot and keeps its height whatever it holds.
           <View style={{ flexGrow: 1 }}>
-            <View style={{ paddingTop: space.m, gap: traySize.gap }}>
-              <View style={{ height: traySize.number + UNIT_ROOM, justifyContent: "center" }}>{weightView(traySize.number)}</View>
+            <View style={{ paddingTop: NAME_GAP, gap: 2 * traySize.gap }}>
+              <View style={{ height: weightHigh(traySize.number), justifyContent: "flex-start" }}><FieldTop family={family}>{weightView(traySize.number)}</FieldTop></View>
+              {/* A combo's moves, on the foot just over the circles they make up. */}
+              <View style={{ gap: traySize.gap }}>
+              {combo ? <ComboSteps exercise={p.exercise} reps={p.reps} active={onTop} onOpen={openCombo} /> : null}
+              <View style={{ gap: space.l }}>
+              {eachSide ? (
+                <Text ui accessibilityLiveRegion="polite" style={{ color: colors.text, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}>
+                  {holdBusy ? "Stop the running hold first" : p.exercise.timed ? (p.exercise.sides ? "Seconds · each side" : "Seconds") : "Reps · each side"}
+                </Text>
+              ) : null}
               {p.exercise.timed ? (
                 <HoldSets
                   logged={item.logged}
@@ -1984,8 +2073,9 @@ function StepBody() {
                   size={traySize.circle}
                   cheer={motion?.id ?? null}
                   burst={motion?.big ? family : null}
+                  onBusy={setHoldBusy}
                   hold={holdOn(state)}
-                  onStart={(i) => setState((s) => startHold(s, i, Date.now(), p.exercise.sides ? p.reps : undefined))}
+                  onStart={(i) => setState((s) => startHold(s, i, Date.now(), p.exercise.sides ? p.reps : undefined, p.reps))}
                   onStop={() => setState((s) => stopHold(s, Date.now()))}
                   onCancel={() => setState((s) => cancelHold(s))}
                   onTap={(i) => setState((s) => tapSet(s, i))}
@@ -2005,6 +2095,8 @@ function StepBody() {
                   onReset={(i) => setState((s) => skipSet(s, i))}
                 />
               )}
+              </View>
+              </View>
             </View>
             <View style={{ height: traySize.gap }} />
             <Tray
@@ -2056,12 +2148,12 @@ function StepBody() {
           <View onLayout={(e) => setFill(e.nativeEvent.layout.height)}>
         <View
           style={{
-            height: numberSize + (UNIT_BELOW ? UNIT_ROOM : 0) * squeeze,
+            height: numberSize * FIGURE_CAP + (UNIT_BELOW ? UNIT_ROOM : 0) * squeeze,
             marginTop: gives.weight * squeeze + spread * SPREAD.weight,
             justifyContent: "center",
           }}
         >
-          {weightView(numberSize)}
+          <FieldTop family={family}>{weightView(numberSize)}</FieldTop>
         </View>
 
         <View style={{ marginTop: gives.sets * squeeze + spread * SPREAD.sets }}>
@@ -2073,7 +2165,7 @@ function StepBody() {
               cheer={motion?.id ?? null}
               burst={motion?.big ? family : null}
               hold={holdOn(state)}
-              onStart={(i) => setState((s) => startHold(s, i, Date.now(), p.exercise.sides ? p.reps : undefined))}
+              onStart={(i) => setState((s) => startHold(s, i, Date.now(), p.exercise.sides ? p.reps : undefined, p.reps))}
               onStop={() => setState((s) => stopHold(s, Date.now()))}
               onCancel={() => setState((s) => cancelHold(s))}
               onTap={(i) => setState((s) => tapSet(s, i))}
@@ -2357,18 +2449,20 @@ const TITLE_SIZE = font.name.fontSize;
 function kindOf(family: Family, gear: Pictured | null): string {
   if (family === "cardio" || gear === "cardio") return "Cardio";
   if (family === "mobility" || gear === "stretch") return "Mobility";
-  // One machines category (19 Dec 2026): a cable lift is a machine, as its weight stack shows.
-  const KIND: Partial<Record<Pictured, string>> = { barbell: "Barbell", dumbbells: "Dumbbells", kettlebell: "Kettlebell", cable: "Machine", machine: "Machine" };
-  return (gear && KIND[gear]) || "Bodyweight";
+  return gearWord(gear);
 }
 /** The gear's icon at the start of a card's title row. */
 const GEAR_ICON = 24;
 /** The gear's ring: the ⋯'s size, both drawn in the same ink line. */
 const GEAR_RING = 52;
 /** The round ⋯ button in the card's top-right corner. */
-const MORE_BUTTON = 52;
+const MORE_BUTTON = 44;
 /** How far below the card's top edge every title row sits: lift, cardio and routine alike. */
 const TITLE_TOP = space.l;
+/** How much the ⋯ and the label over the name stand above the title's top: their tops level. */
+const TITLE_LIFT = space.xs;
+/** The ⋯'s disc: the card's colour, a shade darker. */
+const MORE_SHADE = 0.16;
 
 /**
  * The lift's name, centred over the number and circles below it. On a card:
@@ -2382,6 +2476,7 @@ function LiftTitle({
   family,
   name,
   gear = null,
+  kind,
   onMore,
   size = TITLE_SIZE,
   style,
@@ -2389,6 +2484,8 @@ function LiftTitle({
 }: PropsWithChildren<{
   family: Family;
   name: string;
+  /** The small capitals over the name, when not the gear's: "Combo". */
+  kind?: string;
   /** The gear shown at the start of the row on a card. */
   gear?: Pictured | null;
   /**
@@ -2419,53 +2516,64 @@ function LiftTitle({
     };
   }, [onCard, onTop, onMore, place]);
   if (onCard) {
+    // On the card's dark top: light words (see `topColors`).
+    const top = topColors(family);
     // Tempo: the kind of thing it is in small capitals, level with the ⋯ in
     // the corner; under them the name, in condensed capitals, from the left.
     // The name is always whole: a long one comes down in size, then takes
     // two lines, and the card's height never changes.
     return (
       <View style={style}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, minHeight: MORE_BUTTON }}>
+        {/* The label and the name to the left of the ⋯, the label's top
+            level with the ⋯'s; the ⋯ stands in the corner beside them. */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, marginTop: -TITLE_LIFT, paddingRight: MORE_BUTTON + space.s }}>
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.s }}>
-            {family === "cardio" ? <Icon name="heart" size={18} color={colors.text} /> : null}
+            {family === "cardio" ? <Icon name="heart" size={18} color={top.text} /> : null}
             <Text
               ui
               numberOfLines={1}
-              style={{ flex: 1, color: colors.text, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}
+              style={{ flex: 1, color: top.text, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}
             >
-              {kindOf(family, gear)}
+              {kind ?? kindOf(family, gear)}
             </Text>
           </View>
-          {/* The one way into the menu: a disc of ink, its dots in cream. */}
+        </View>
+        <View accessible accessibilityRole="header" accessibilityLabel={fullName(name)} style={{ paddingRight: MORE_BUTTON + space.s }}>
+          <WholeText
+            least={0.75}
+            style={{ color: top.text, fontFamily: fonts.display, fontSize: size, lineHeight: Math.round(size * 0.96), textTransform: "uppercase", letterSpacing: 0.09 }}
+          >
+            {gear && gear !== "stretch" && gear !== "cardio" ? moveName(name) : fullName(name)}
+          </WholeText>
+        </View>
+        <FieldTop family={family}>{children}</FieldTop>
+          {/* The one way into the menu: a disc of the card's colour, darker, its dots in ink.
+              Last, so it lies over the name's box: under it, the name's
+              box (which runs the full width) took every touch on the
+              lower half of the disc, and only a thin strip of it opened
+              the menu. */}
           {onMore ? <Pressable
             ref={(view) => { more.current = view; moreTour.current = view; }}
             accessibilityRole="button"
             accessibilityLabel={`More for ${name}`}
             accessibilityHint="How to do it, swap it, a note and more."
-            hitSlop={8}
+            hitSlop={12}
             onPress={() => more.current && onMore(more.current)}
             style={({ pressed }) => ({
+              position: "absolute",
+              top: -TITLE_LIFT,
+              right: 0,
               width: MORE_BUTTON,
               height: MORE_BUTTON,
               borderRadius: MORE_BUTTON / 2,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: TEMPO.ink,
+              backgroundColor: top.raised,
               opacity: pressed ? dimmed.pressed : 1,
             })}
           >
-            <Icon name="more" size={26} color={TEMPO.onInk} />
-          </Pressable> : <View style={{ width: MORE_BUTTON, height: MORE_BUTTON }} />}
-        </View>
-        <View accessible accessibilityRole="header" accessibilityLabel={fullName(name)}>
-          <WholeText
-            least={0.75}
-            style={{ color: colors.text, fontFamily: fonts.display, fontSize: size, lineHeight: Math.round(size * 0.96), textTransform: "uppercase", letterSpacing: 0.09 }}
-          >
-            {gear && gear !== "stretch" && gear !== "cardio" ? moveName(name) : fullName(name)}
-          </WholeText>
-        </View>
-        {children}
+            <Icon name="more" size={24} color={top.text} />
+          </Pressable> : null}
       </View>
     );
   }
@@ -2632,18 +2740,28 @@ function ToolsMenu({
   useEffect(() => {
     Animated.timing(shown, {
       toValue: 1,
-      duration: 160,
+      duration: 240,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
   }, [shown]);
 
-  const width = 250;
+  // A trial (22 Dec 2026): the menu as a panel of ink hung from the ⋯, in
+  // the card's own terms: each thing a disc of the card's colour, its name
+  // in the condensed capitals, and a line under it saying what it does, so
+  // nothing has to be tried to be understood. The card dims behind it.
+  const field = useColors();
+  const width = Math.min(screen - 2 * space.l, 310);
   // Its right edge on the button's, kept inside the screen's margins.
-  const left = Math.max(22, Math.min(screen - 22 - width, anchor.x + anchor.width - width));
+  const left = Math.max(space.l, Math.min(screen - space.l - width, anchor.x + anchor.width - width));
+  const onInk = TEMPO.onInk;
+  const quiet = mix(TEMPO.ink, onInk, 0.68);
+  const rule = mix(TEMPO.ink, onInk, 0.16);
+  const TAIL = 14;
 
   return (
     <View style={StyleSheet.absoluteFill}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.shade, opacity: shown.interpolate({ inputRange: [0, 1], outputRange: [0, 0.3] }) }]} />
       <Pressable
         accessibilityLabel="Close menu"
         onPress={onClose}
@@ -2653,52 +2771,81 @@ function ToolsMenu({
         accessibilityViewIsModal
         style={{
           position: "absolute",
-          top: anchor.y + anchor.height + 8,
+          top: anchor.y + anchor.height + space.m,
           left,
           width,
-          paddingVertical: space.s,
-          borderRadius: radii.button,
-          borderCurve: "continuous",
-          backgroundColor: TEMPO.foot,
-          boxShadow: CLAY_LOOK.float,
-          opacity: shown,
+          opacity: shown.interpolate({ inputRange: [0, 0.5], outputRange: [0, 1], extrapolate: "clamp" }),
           transformOrigin: "top right",
-          transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
+          transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }],
         }}
       >
-        {tools.map((tool, i) => (
-          <View key={tool.label}>
-            {i > 0 ? (
-              <View
-                style={{ height: StyleSheet.hairlineWidth, marginLeft: 52, backgroundColor: colors.line }}
-              />
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                onClose();
-                tool.onPress();
-              }}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                gap: space.l,
-                minHeight: 52,
-                paddingHorizontal: space.l,
-                backgroundColor: pressed ? colors.surface : "transparent",
-              })}
-            >
-              <Icon name={tool.icon} size={20} color={colors.text} />
-              <Text ui style={{ color: colors.text, fontFamily: fonts.semibold, ...font.kicker, fontSize: font.small.fontSize, letterSpacing: 0.6, textTransform: "uppercase" }}>
-                {tool.label}
-              </Text>
-            </Pressable>
-          </View>
-        ))}
+        {/* Its point, under the middle of the ⋯: where it came from. */}
+        <View
+          style={{
+            position: "absolute",
+            top: -TAIL / 2,
+            left: anchor.x + anchor.width / 2 - left - TAIL / 2,
+            width: TAIL,
+            height: TAIL,
+            backgroundColor: TEMPO.ink,
+            transform: [{ rotate: "45deg" }],
+          }}
+        />
+        <View style={{ overflow: "hidden", borderRadius: radii.card, borderCurve: "continuous", backgroundColor: TEMPO.ink }}>
+          {tools.map((tool, i) => {
+            const hint = TOOL_HINTS[tool.label];
+            // Each row a moment after the one over it.
+            const from = Math.min(0.5, i * 0.1);
+            const along = shown.interpolate({ inputRange: [from, Math.min(1, from + 0.5)], outputRange: [0, 1], extrapolate: "clamp" });
+            return (
+              <Animated.View key={tool.label} style={{ opacity: along, transform: [{ translateY: along.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+                {i > 0 ? <View style={{ height: StyleSheet.hairlineWidth, marginLeft: space.l + MENU_DISC + space.m, backgroundColor: rule }} /> : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={tool.label}
+                  accessibilityHint={hint}
+                  onPress={() => {
+                    onClose();
+                    tool.onPress();
+                  }}
+                  style={({ pressed }) => ({
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: space.m,
+                    minHeight: 68,
+                    paddingVertical: space.m,
+                    paddingHorizontal: space.l,
+                    backgroundColor: pressed ? rule : undefined,
+                  })}
+                >
+                  <View style={{ width: MENU_DISC, height: MENU_DISC, borderRadius: MENU_DISC / 2, alignItems: "center", justifyContent: "center", backgroundColor: field.blank }}>
+                    <Icon name={tool.icon} size={22} color={TEMPO.ink} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text ui style={{ color: onInk, fontFamily: fonts.display, ...font.tile, textTransform: "uppercase" }}>{tool.label}</Text>
+                    {hint ? <Text style={{ color: quiet, fontFamily: fonts.regular, ...font.small }}>{hint}</Text> : null}
+                  </View>
+                </Pressable>
+              </Animated.View>
+            );
+          })}
+        </View>
       </Animated.View>
     </View>
   );
 }
+
+/** The disc a menu's icon sits on. */
+const MENU_DISC = 44;
+/** What each thing in the ⋯ menu does, said under its name. */
+const TOOL_HINTS: Record<string, string> = {
+  "How to do it": "Shown and explained",
+  "Warm-up sets": "Lighter rounds before set one",
+  Swap: "Do another exercise in its place",
+  "Swap for today": "Another one, just this once",
+  "All steps": "Where it sits on the way up",
+  "Add a note": "A reminder for next time",
+};
 
 /**
  * What the number is in: "kg"; "kg / hand" for a dumbbell in each hand; "kg
@@ -2760,19 +2907,25 @@ function Weight({
   // still fit between the steppers.
   const fit = text.length > 4 ? Math.round(size * 0.84) : size;
   if (UNIT_BELOW) {
-    // Spelled out, now it has a line of its own: "kg per hand", "seconds".
-    const said = unit === "s hold" ? "seconds" : unit.replace("/ hand", "per hand");
+    // The unit after the figures, on their baseline: "kg", "s". What it
+    // qualifies ("per hand", "added", "hold") in small type under it.
+    const [said, ...rest] = unit === "s hold" ? ["s", "hold"] : unit.replace("/ hand", "per hand").split(" ");
+    const u = Math.round(fit * UNIT_SIZE);
     return (
-      <View style={{ alignItems: "flex-start" }}>
-        <Underline size={fit} line={line} caret={caret}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: Math.round(fit * 0.08) }}>
+        <Underline size={fit} line={line} caret={caret} below={DASH_GAP}>
           <Rolling weight={weight} typing={!!caret} size={fit}>
+            {/* The font's own line, trimmed to the figures: from the top of
+                the caps (its ascent less the cap height) to the baseline
+                (less its descent). */}
             <Text
               style={{
+                marginTop: -fit * (1 - FIGURE_CAP),
+                marginBottom: -fit * 0.2,
                 color: colors.text,
                 opacity: faint ? 0.4 : 1,
                 fontFamily: fonts.displayBold,
                 fontSize: fit,
-                lineHeight: fit,
                 letterSpacing: -fit * 0.012,
                 fontVariant: ["lining-nums", "tabular-nums"],
               }}
@@ -2781,9 +2934,19 @@ function Weight({
             </Text>
           </Rolling>
         </Underline>
-        <Text ui style={{ marginTop: Math.round(fit * 0.1), color: colors.text, fontFamily: fonts.semibold, ...font.small }}>
-          {said}
-        </Text>
+        {/* Laid out from the top, so it is the same on every platform: its
+            baseline (0.878 of its size down its line, Archivo's ascent) on
+            the figures' (their cap height down), and what it qualifies under it. */}
+        <View style={{ marginTop: fit * FIGURE_CAP - u * 0.878 }}>
+          <Text ui style={{ color: colors.text, fontFamily: fonts.semibold, fontSize: u }}>
+            {said}
+          </Text>
+          {rest.length ? (
+            <Text ui style={{ marginTop: DASH_GAP - u * 0.21, color: colors.text, fontFamily: fonts.semibold, ...font.kicker }}>
+              {rest.join(" ")}
+            </Text>
+          ) : null}
+        </View>
       </View>
     );
   }
@@ -2821,7 +2984,14 @@ function Underline({
   line,
   caret,
   children,
-}: PropsWithChildren<{ size: number; line?: "dashed" | "solid"; caret?: "start" | "end" }>) {
+  below,
+}: PropsWithChildren<{
+  size: number;
+  line?: "dashed" | "solid";
+  caret?: "start" | "end";
+  /** How far under the bottom of what it wraps, when that bottom is the baseline. */
+  below?: number;
+}>) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   const dash = 9;
@@ -2838,7 +3008,7 @@ function Underline({
             right: 0,
             // The figures stand almost on the bottom of the line: this puts
             // the line a small gap under them.
-            bottom: -Math.round(size * 0.07),
+            bottom: below !== undefined ? -below - 2 : -Math.round(size * 0.07),
             flexDirection: "row",
             justifyContent: "space-between",
             opacity: line === "solid" ? 1 : 0.35,
@@ -2906,7 +3076,6 @@ function Conditioning({ item }: { item: Item }) {
   // target is folded away for typing.
   const [titleBottom, setTitleBottom] = useState(0);
   const [targetBottom, setTargetBottom] = useState<number | null>(null);
-  const reduceMotion = useReduceMotion();
   const root = useRef<View>(null);
   const cardio = currentCardio(state);
   const pool = conditioningPool(state, item);
@@ -2932,17 +3101,11 @@ function Conditioning({ item }: { item: Item }) {
     <View ref={root} style={{ flex: 1, backgroundColor: colors.ground }}>
       {titleBottom > 0 ? (
         <>
-          <TempoTop height={(clockOnly ? null : targetBottom) ?? titleBottom + space.l} color={dayTop("cardio")} />
-          {/* The run, on the moon, in the orange to the right of the target. */}
-          {!clockOnly && targetBottom !== null ? (
-            <View pointerEvents="none" aria-hidden style={{ position: "absolute", top: titleBottom - space.xl, height: targetBottom - titleBottom + space.xl, right: 0, width: "64%" }}>
-              <MoonRun playing={onTop && !reduceMotion} />
-            </View>
-          ) : null}
+          <TempoTop height={targetBottom ?? titleBottom + space.l} color={cardTop("cardio")} print={cardPrint("cardio")} long />
         </>
       ) : null}
       <Header />
-      <View style={{ flex: 1, paddingHorizontal: space.l, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>
+      <View style={{ flex: 1, paddingHorizontal: CARD_SIDE, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>
         {/* Out of the scrolling area, so it sits where every card's title does. */}
         <View onLayout={(e) => setTitleBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
         <LiftTitle family="cardio" name={cardio.name} gear="cardio" onMore={openMenu} style={{ marginTop: TITLE_TOP }}>
@@ -2954,6 +3117,8 @@ function Conditioning({ item }: { item: Item }) {
           {clockOnly ? (
             // No machine to read a number off: just the minutes, counting
             // down, and how hard. Running out is done.
+            <CardioTarget onBottom={(y) => setTargetBottom(y)} within={root} row={CLOCK_ROW} at={titleBottom}>
+            <FieldTop family="cardio">
             <CardioClock
               minutes={item.minutes ?? CARDIO_MINUTES}
               clock={item.clock}
@@ -2962,37 +3127,57 @@ function Conditioning({ item }: { item: Item }) {
               onPause={() => setState((s) => pauseClock(s, Date.now()))}
               onFinish={() => setState((s) => finishClock(s))}
             >
-              <Text style={{ textAlign: "center", color: colors.muted, fontFamily: fonts.italic, ...font.body, paddingHorizontal: space.s }}>{effort}</Text>
+              <Text style={{ color: topColors("cardio").text, fontFamily: fonts.semibold, ...font.body }}>{effort}</Text>
             </CardioClock>
+            </FieldTop>
+            </CardioTarget>
           ) : (
             <>
               {/* What to do, as one thing to read: the amount set large in ink,
                   its unit under it, like the weight's on a lift, and how hard,
                   in a line. No shape: no other card has one here. */}
-              <CardioTarget onBottom={(y) => setTargetBottom(y)} within={root}>
+              <CardioTarget onBottom={(y) => setTargetBottom(y)} within={root} at={titleBottom}>
               {/* Tempo: the amount huge on the orange, from the left, its unit
                   beside it in the same capitals; how hard, under the orange. */}
-              <View ref={targetTour} accessible accessibilityLabel={`Target: ${target}. ${effort}`} style={{ gap: space.l + space.l }}>
-                <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.s, paddingTop: space.s }}>
-                  <Text style={{ color: colors.text, fontFamily: fonts.displayBold, ...font.figure, fontVariant: ["lining-nums"] }}>
-                    {amount.value}
-                  </Text>
-                  <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.name, textTransform: "uppercase" }}>{amount.unit}</Text>
+              <FieldTop family="cardio">
+              <View ref={targetTour}>
+                {/* Laid out from the top, like a lift's weight (`WeightFigure`),
+                    not by baseline: a typed-in figure and a line of text
+                    don't agree on where a baseline is, phone to phone. */}
+                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: Math.round(TARGET.size * 0.08), paddingTop: space.s + TARGET.over, paddingBottom: TARGET.under }}>
+                  {/* Dashes under it, as under a lift's weight: it can be changed. */}
+                  <Underline size={TARGET.size} line="dashed" below={DASH_GAP}>
+                  <TargetFigure key={`${cardio.id}:${amount.unit}`} value={amount.value} unit={amount.unit} whole={item.course !== undefined && cardio.metric.decimals === 0}
+                    onSet={(n) => setState((s) => setCardioLengthToday(s, item.course !== undefined ? { course: n } : { minutes: n }))} />
+                  </Underline>
+                  {/* The unit as on a lift: small, in the text face, its
+                      baseline on the figures'. */}
+                  <Text ui style={{ marginTop: TARGET.size * FIGURE_CAP - TARGET.unit * 0.878, color: topColors("cardio").text, fontFamily: fonts.semibold, fontSize: TARGET.unit }}>{amount.unit}</Text>
                 </View>
-                <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.body }}>{effort}</Text>
               </View>
+              </FieldTop>
               </CardioTarget>
 
+              {/* A trial (22 Dec 2026): the foot laid out like a lift's. What
+                  you write in the middle, where the circles are, and how
+                  hard at the bottom, where a lift's line of advice is. */}
+              <AtRest><View style={{ flex: 1 }} /></AtRest>
               <View ref={resultTour}>
                 <CardioResult key={`${cardio.id}:${item.course !== undefined ? "distance" : "time"}:${item.course ?? item.minutes}`}
                   cardio={cardio} item={item} record={cardioRecord(state, item)} onSet={(v) => setState((s) => setScore(s, v))} />
               </View>
+              {/* While it is being written, the result is all there is: right
+                  under the name, its label with it, over the keyboard. */}
+              <AtRest>
+                <View style={{ flex: 1 }} />
+                <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.lead, textAlign: "center" }}>{effort}</Text>
+              </AtRest>
             </>
           )}
         </CardioKeyboardArea>
       </View>
 
-      <View style={{ paddingHorizontal: space.l, paddingBottom: barSpace + space.l }}>
+      <View style={{ paddingHorizontal: CARD_SIDE, paddingBottom: barSpace + space.l }}>
         {/* No Done: what you entered decides that it's done, and a swipe
             moves on. Once it's in, a quiet line says so — and works as a tap,
             for anyone who doesn't swipe. */}
@@ -3021,31 +3206,85 @@ function Conditioning({ item }: { item: Item }) {
   );
 }
 
+/** Part of a cardio card that is there only while nothing on it is being written (see `useCardioEditing`). */
+function AtRest({ children }: PropsWithChildren) {
+  return useCardioEditing() ? null : <>{children}</>;
+}
+
+/**
+ * The cardio target's amount, typed over in place: tap the 1 and make it 1.5.
+ * Just for today; the plan keeps its own. An empty or nonsense entry goes
+ * back to what it was when the keyboard closes.
+ */
+function TargetFigure({ value, unit, whole, onSet }: { value: string; unit: string; whole: boolean; onSet: (n: number) => void }) {
+  const colors = useColors();
+  const [draft, setDraft] = useState(value);
+  const parse = (text: string) => {
+    const n = Number(text.trim().replace(",", "."));
+    return text.trim() && Number.isFinite(n) && n > 0 && (!whole || Number.isInteger(n)) ? n : null;
+  };
+  const style = { color: colors.text, fontFamily: fonts.displayBold, fontSize: TARGET.size, fontVariant: ["lining-nums" as const] };
+  // The font's own line, trimmed to the figures (see `WeightFigure`): the
+  // box is the figures alone, top of the caps to the baseline.
+  const over = TARGET.size * (1 - FIGURE_CAP);
+  const under = TARGET.size * 0.2;
+  return (
+    <View>
+      {/* Sized by its text, so the unit sits right after the number. */}
+      <Text aria-hidden style={{ ...style, marginTop: -over, marginBottom: -under, opacity: 0 }}>{draft || "0"}</Text>
+      <CardioInput stays value={draft} selectTextOnFocus keyboardType={whole ? "number-pad" : "decimal-pad"}
+        accessibilityLabel={`Target, ${value} ${unit}. Change it for today`}
+        onChangeText={(text) => { setDraft(text); const n = parse(text); if (n !== null && String(n) !== value) onSet(n); }}
+        onBlur={() => { if (parse(draft) === null) setDraft(value); }}
+        // The field over it is the font's whole line again, so what is typed
+        // lies exactly where that text would.
+        style={{ ...style, position: "absolute", top: -over, left: 0, right: 0, bottom: -under, padding: 0, margin: 0, borderWidth: 0 }} />
+    </View>
+  );
+}
+
 /**
  * The cardio target, folded away while the result is being written in: see
  * `useCardioEditing`. Says where the orange top under it should end — just
  * under its figures — or null once it is folded away.
  */
-function CardioTarget({ children, onBottom, within }: PropsWithChildren<{ onBottom: (y: number | null) => void; within: RefObject<View | null> }>) {
+function CardioTarget({ children, onBottom, within, row = FIGURE_ROW, at }: PropsWithChildren<{
+  onBottom: (y: number | null) => void;
+  within: RefObject<View | null>;
+  /** How tall its figures are: the target's, or the clock's. */
+  row?: number;
+  /** Where the title ends: measured again when it moves (a name that wraps). */
+  at?: number;
+}>) {
   const editing = useCardioEditing();
   const figures = useRef<View>(null);
   useEffect(() => {
     if (editing) onBottom(null);
   }, [editing, onBottom]);
-  if (editing) return null;
   const measure = () =>
     figures.current?.measureInWindow((_x, y, _w, h) => within.current?.measureInWindow((_rx, ry) => onBottom(y - ry + h + space.l)));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!editing) requestAnimationFrame(measure); }, [at, editing]);
+  if (editing) return null;
   return (
     <View>
       {/* The figures alone, measured: the orange ends under them. */}
-      <View ref={figures} onLayout={measure} pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: FIGURE_ROW }} />
+      <View ref={figures} onLayout={measure} pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: row }} />
       {children}
     </View>
   );
 }
 
+/**
+ * The cardio target's figures: their size, their unit's (as a lift's, `UNIT_SIZE`),
+ * and the room over and under the figures that makes their row the height
+ * of `font.figure`'s line.
+ */
+const TARGET = { size: font.figure.fontSize, unit: Math.round(font.figure.fontSize * UNIT_SIZE), over: 22, under: 11 };
 /** The cardio target's row of figures: their line, and the room over them. */
 const FIGURE_ROW = font.figure.lineHeight + space.s;
+/** The same for a clock on its own (`CardioClock`). */
+const CLOCK_ROW = font.numeral.lineHeight + space.s;
 
 /**
  * The mobility routine: its name and ⋯ like any card, then its moves as a
@@ -3053,6 +3292,7 @@ const FIGURE_ROW = font.figure.lineHeight + space.s;
  * of it held or not (`finishRoutine`).
  */
 function Mobility({ item }: { item: Item }) {
+  const [titleBottom, setTitleBottom] = useState(0);
   const barSpace = useBarSpace();
   const { state, setState } = useSession();
   const [swapping, setSwapping] = useState(false);
@@ -3081,15 +3321,17 @@ function Mobility({ item }: { item: Item }) {
 
   return (
     <View ref={root} style={{ flex: 1, backgroundColor: colors.ground }}>
+      {/* Tempo: the routine's title on lilac, printed like every card's top. */}
+      {titleBottom > 0 ? <TempoTop height={titleBottom + space.l} color={cardTop("mobility")} print={cardPrint("mobility")} long /> : null}
       <Header />
 
       {/* The same title row as every card, smaller and higher: the routine
           is the heading, the move on top is what you read, under it. */}
-      <View style={{ paddingHorizontal: space.l }}>
+      <View style={{ paddingHorizontal: CARD_SIDE }} onLayout={(e) => setTitleBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
         <Column>
           <LiftTitle family="mobility" name={routine.name} gear="stretch" size={font.title.fontSize} onMore={tools.length ? openMenu : undefined} style={{ marginTop: TITLE_TOP }}>
             {shown ? (
-              <WholeText style={{ marginTop: space.xs, textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.heading }}>
+              <WholeText style={{ marginTop: space.xxs, marginBottom: space.s, color: topColors("mobility").text, fontFamily: fonts.semibold, ...font.heading }}>
                 {shown.name}
               </WholeText>
             ) : null}
@@ -3165,9 +3407,10 @@ const PAUSED_BACKDROP = "rgba(28, 18, 12, 0.7)";
  * Circles for timed holds — a plank, a dead hang, a goal's hold step. Tap an
  * empty one and it counts 3, 2, 1 with a tick a second, so there's time to
  * get your hands on the bar or down on the floor; a note says go, and it
- * counts up. At the target a sound and a buzz say you're there, and it keeps
- * counting: every second past it is yours. Tap it again to stop, and what it
- * read is logged — so the phone can stay on the floor until you're done.
+ * counts down from the target. At zero a sound and a buzz say you're there,
+ * and it stops by itself: the set is in, done — so the phone can stay on the
+ * floor. Tapped before then, it stops, and what you held is logged: a set
+ * short of the target. One side at a time, each side counts down in turn.
  * Tapped during 3, 2, 1, it's put away. A hold already in comes down a few
  * seconds a tap, like any set; holding a circle marks it not done.
  *
@@ -3186,8 +3429,11 @@ function HoldSets({
   onCancel,
   onTap,
   onReset,
+  onBusy,
   sides = false,
 }: {
+  /** Another circle was tapped while a clock runs (true), for a moment: the card says so. */
+  onBusy?: (busy: boolean) => void;
   logged: (number | null)[];
   target: number;
   /** The clock running on these circles, if any — see `HoldClock`. */
@@ -3208,6 +3454,9 @@ function HoldSets({
   const [busy, setBusy] = useState(false);
   // The last second announced, so each tick, the go and the target sound once.
   const said = useRef<string | null>(null);
+  // At zero on the last side, the clock stops itself: the latest `onStop`.
+  const stop = useRef(onStop);
+  stop.current = onStop;
   const startAt = hold?.startAt ?? null;
   const perSide = hold?.sides;
   useEffect(() => {
@@ -3221,6 +3470,14 @@ function HoldSets({
       const time = Date.now();
       setNow(time);
       const { side: on, at } = where(time);
+      // The target reached on the last (or only) side: done, it stops.
+      if (on !== "first" && on !== "switch" && at >= target) {
+        clearInterval(timer);
+        cue("end");
+        haptic.done();
+        stop.current();
+        return;
+      }
       const key = `${on}:${at}`;
       if (key === said.current) return;
       said.current = key;
@@ -3236,18 +3493,16 @@ function HoldSets({
       else if (at === 0) {
         cue("start");
         haptic.go();
-      } else if (at === target && on !== "first") {
-        cue("end");
-        haptic.done();
       }
     }, 100);
     return () => clearInterval(timer);
   }, [startAt, perSide, target]);
   useEffect(() => {
+    onBusy?.(busy);
     if (!busy) return;
     const t = setTimeout(() => setBusy(false), 2500);
     return () => clearTimeout(t);
-  }, [busy]);
+  }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Seconds on the side being held, below zero while getting ready or
   // changing sides: the ring fills, and the number counts, for one side.
@@ -3287,16 +3542,6 @@ function HoldSets({
           onReset(i);
         }}
       />
-      {/* Said where you tapped, laid over what's below so nothing moves. */}
-      {busy ? (
-        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: "100%", alignItems: "center", paddingTop: space.s }}>
-          <View style={{ backgroundColor: paper.bg, borderRadius: radii.row, borderCurve: "continuous", paddingHorizontal: space.l, paddingVertical: space.m, boxShadow: CLAY_LOOK.float }}>
-            <Text accessibilityLiveRegion="polite" style={{ color: paper.text, fontFamily: fonts.medium, fontSize: font.body.fontSize }}>
-              Stop the hold that's running first.
-            </Text>
-          </View>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -3743,8 +3988,8 @@ function MobilityDeck({
   useLayoutEffect(() => {
     topAt.value = page;
     if (dropIn.current && !still && size.height) {
-      lift.value = -size.height - 60;
-      lift.value = withTiming(0, { duration: 260 });
+      lift.value = -size.height * MOVE_SWAP.away;
+      lift.value = withTiming(0, { duration: MOVE_SWAP.ms, easing: Ease.out(Ease.cubic) });
     } else lift.value = 0;
     dropIn.current = false;
   }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -3768,7 +4013,7 @@ function MobilityDeck({
   const throwAway = (automatic = false) => {
     if (!automatic) byHand();
     if (still) return advanceRef.current(automatic);
-    lift.value = withTiming(-height - 60, { duration: 260 }, (finished) => {
+    lift.value = withTiming(-height * MOVE_SWAP.away, { duration: MOVE_SWAP.ms, easing: Ease.inOut(Ease.cubic) }, (finished) => {
       if (finished) handOn(automatic, last);
     });
   };
@@ -3794,7 +4039,7 @@ function MobilityDeck({
   // it says so — and offers another round.
   if ((finished || completed?.every(Boolean)) && !again && moves.length) {
     return (
-      <View style={{ flex: 1, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: barSpace + space.l }}>
+      <View style={{ flex: 1, paddingHorizontal: CARD_SIDE, paddingTop: space.s, paddingBottom: barSpace + space.l }}>
         <Column style={{ flex: 1, gap: space.l }}>
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: space.m }}>
             <Icon name="check" size={44} color={colors.text} />
@@ -3912,9 +4157,10 @@ function MobilityDeck({
 
 /**
  * One move's card in the routine's stack: solid, the card's own white running
- * to grey, so the one under it never shows through. On top it follows the
- * thumb up and off; the next lies just under it, a little smaller, and rises
- * into place as the top one goes. Which is which is `topAt`, on the UI thread.
+ * to grey, so the one under it never shows through. On top it rises a little
+ * and fades out as it goes; the next lies just under it, a little smaller,
+ * and grows into place (see `MOVE_SWAP`). Which is which is `topAt`, on the
+ * UI thread.
  */
 function MoveSheet({
   index,
@@ -3926,16 +4172,17 @@ function MoveSheet({
 }: PropsWithChildren<{ index: number; topAt: SharedValue<number>; lift: SharedValue<number>; height: number; onTop: boolean }>) {
   const style = useAnimatedStyle(() => {
     const d = index - topAt.value;
+    // How far the top one is on its way out, 0 to 1.
+    const t = height ? Math.min(1, Math.max(0, -lift.value / (height * MOVE_SWAP.away))) : 0;
     if (d === 0) {
       return {
         zIndex: 3,
-        opacity: 1,
-        shadowOpacity: Math.min(0.16, -lift.value / 400),
-        transform: [{ translateY: lift.value }, { rotate: `${lift.value / 60}deg` }, { scale: 1 }],
+        opacity: 1 - t,
+        shadowOpacity: 0,
+        transform: [{ translateY: lift.value }, { rotate: "0deg" }, { scale: 1 }],
       };
     }
     if (d === 1) {
-      const t = height ? Math.min(1, -lift.value / height) : 0;
       return {
         zIndex: 2,
         opacity: 1,
@@ -3943,10 +4190,10 @@ function MoveSheet({
         // Wholly behind the one on top until that one lifts: it lay 24 lower
         // (until 15 December 2026), and the feet of its arrows showed under
         // the top card's, like a second pair cut off.
-        transform: [{ translateY: 0 }, { rotate: "0deg" }, { scale: 0.96 + 0.04 * t }],
+        transform: [{ translateY: 0 }, { rotate: "0deg" }, { scale: MOVE_SWAP.under + (1 - MOVE_SWAP.under) * t }],
       };
     }
-    return { zIndex: 1, opacity: 0, shadowOpacity: 0, transform: [{ translateY: 0 }, { rotate: "0deg" }, { scale: 0.96 }] };
+    return { zIndex: 1, opacity: 0, shadowOpacity: 0, transform: [{ translateY: 0 }, { rotate: "0deg" }, { scale: MOVE_SWAP.under }] };
   });
   return (
     <Reanimated.View
@@ -3958,7 +4205,8 @@ function MoveSheet({
         style,
       ]}
     >
-      <ClayGround corner={DECK.corner} from={0.55} />
+      {/* Square: it meets the coloured top along a straight line. */}
+      <ClayGround from={0.55} />
       {children}
     </Reanimated.View>
   );
@@ -4063,7 +4311,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
               style={{
                 textAlign: "center",
                 color: colors.text,
-                fontFamily: fonts.medium,
+                fontFamily: fonts.display,
                 ...font.hero,
                 fontVariant: ["lining-nums", "tabular-nums"],
               }}
@@ -4092,7 +4340,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
           <View
             accessible
             accessibilityLabel={`Move ${number} of ${count}${side ? `, ${side.toLowerCase()}` : ""}`}
-            style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.m, paddingHorizontal: space.l }}
+            style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.m, paddingHorizontal: CARD_SIDE }}
           >
             {side ? (
               <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.lead, opacity: turned ? 1 : 0.75 }}>
@@ -4103,7 +4351,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
               style={{
                 textAlign: "center",
                 color: colors.text,
-                fontFamily: fonts.medium,
+                fontFamily: fonts.display,
                 ...font.numeral,
                 fontVariant: ["lining-nums", "tabular-nums"],
               }}
@@ -4134,7 +4382,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
       )}
       {/* Back and on, always at the foot, with where you are between: the
           clock still moves on by itself when a move is done. */}
-      <View ref={movesTour} style={{ marginTop: space.s, paddingHorizontal: space.l, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+      <View ref={movesTour} style={{ marginTop: space.s, paddingHorizontal: CARD_SIDE, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <MoveArrow icon="previous" label="Previous move" onPress={onBack} />
         <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.body, fontVariant: ["tabular-nums"] }}>
           {number} of {count}
@@ -4149,7 +4397,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
           style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, gap: space.s, backgroundColor: colors.bg }}
         >
           <View style={{ flex: 1 }}>{picture}</View>
-          <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.hero, fontVariant: ["lining-nums", "tabular-nums"] }}>
+          <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.display, ...font.hero, fontVariant: ["lining-nums", "tabular-nums"] }}>
             {clock}
           </Text>
         </Reanimated.View>
@@ -4363,15 +4611,14 @@ function Sets({
       useNativeDriver: true,
     }).start();
   }, [cheer, wave]);
-  // Every circle is the same fixed size, centred as a group, and one row
-  // is always the same height — two sets must not make bigger circles than
-  // three, or the screen changes shape from one exercise to the next. Only
-  // when there are too many to fit across do they get smaller, and past
-  // five they wrap.
+  // Two to four sets (see `SETS_RANGE`), in one row, each circle as big as
+  // the row's width allows, up to `full`. The row is always `full` tall, so
+  // the card keeps its shape whatever the count; four sit closer together.
   const [width, setWidth] = useState(0);
   const base = CIRCLES;
   const full = given ?? base.full;
-  const { gap } = base;
+  // Three or four sit close: just room for the next set's ring between them.
+  const gap = logged.length >= 3 ? CIRCLE_GAP_TIGHT : base.gap;
   const font = Math.round((base.font * full) / base.full);
   // What a tap here has just made each set, shown at once; the session — and
   // the rest of the card with it — follows a moment later, as a transition,
@@ -4403,7 +4650,17 @@ function Sets({
       setSettling(null);
     }, SETTLE_SET_MS);
   };
-  const tap = (i: number) => {
+  const tap = (touched: number) => {
+    // Sets are done in order (22 Dec 2026): a tap on any circle not yet
+    // done logs the next one due, wherever in the row the finger came down.
+    // Nobody means to log the third set before the first; they mean "I did
+    // a set", and the whole row of empty circles is the button for it.
+    const reps = (k: number) => (k in pending ? pending[k] : logged[k]);
+    const due = logged.findIndex((_, k) => reps(k) === null);
+    const i = !clock && reps(touched) === null && due >= 0 ? due : touched;
+    // The circle touched only gave under the finger: the firm tap of a set
+    // logged is said here, for the one that filled.
+    if (i !== touched && counts) haptic.set();
     if (counts) {
       const now = i in pending ? pending[i] : logged[i];
       const next = now === null ? target : now === 0 ? null : Math.max(0, now - 1);
@@ -4422,13 +4679,13 @@ function Sets({
   const shownReps = logged.map((saved, i) => (i in pending ? pending[i] : saved));
   // The set to do next: the first not yet logged, once nothing is settling.
   const lead = leading && !settling && !clock ? shownReps.findIndex((r) => r === null) : -1;
+  // The next set due, marked or not: the one an empty circle's tap fills.
+  const due = shownReps.findIndex((r) => r === null);
   const n = logged.length;
-  // Up to five in a row; more wrap onto a second row, or a third — never
-  // squeezed below a thumb's width or past the card's edge. One row keeps
-  // the same height whatever the count, so the card keeps its shape.
-  const perRow = n <= 5 ? n : Math.ceil(n / Math.ceil(n / 5));
+  // One row (an older plan's longer list wraps, never past the card's edge).
+  const perRow = n <= 4 ? Math.max(1, n) : Math.ceil(n / Math.ceil(n / 4));
   const rows = Math.max(1, Math.ceil(n / perRow));
-  const across = width > 0 ? (width - gap * (perRow - 1)) / perRow : full;
+  const across = width > 0 ? Math.floor((width - gap * (perRow - 1)) / perRow) : full;
   const down = rows === 1 ? full : (full * 1.5 - gap * (rows - 1)) / rows;
   const size = Math.max(36, Math.min(full, across, down));
   const tall = rows === 1 ? full : rows * size + (rows - 1) * gap;
@@ -4448,13 +4705,17 @@ function Sets({
         const filled = reps !== null && !running;
         const short = filled && reps < target;
         const zero = filled && reps === 0;
-        const shown = running ? (ready ? Math.ceil(-clock.at) : Math.floor(clock.at)) : filled ? reps : target;
-        // One side at a time: the circle says each side, or which side its clock is on.
-        const captioned = sides && (running || !filled);
+        // A running hold counts down: the seconds left on this side.
+        const shown = running ? (ready ? Math.ceil(-clock.at) : Math.max(0, target - Math.floor(clock.at))) : filled ? reps : target;
+        // One side at a time: while its clock runs, the circle says which side
+        // it is on. That the number is for each side is said once, over the row.
+        const captioned = sides && running;
         const shrink = captioned ? 0.8 : 1;
-        const big = Math.round(fontSize * (seconds ? 0.92 : 1) * shrink);
-        const unit = Math.round(fontSize * 0.4 * shrink);
-        const note = Math.round(Math.min(13, Math.max(size * 0.15, 10)));
+        // Three figures (a 120-second hold) come down to fit the circle.
+        const figures = String(shown).length;
+        const fit = figures > 2 ? 2.2 / (figures + 0.2) : 1;
+        const big = Math.round(fontSize * shrink * fit);
+        const note = Math.round(Math.max(size * 0.14, 10));
         const at = i * stagger;
         const ring = wave.interpolate({
           inputRange: [at, at + 0.55],
@@ -4483,7 +4744,8 @@ function Sets({
               blank={colors.blank}
               line={colors.text}
               edge="transparent"
-              ringColor={TEMPO.ring}
+              // The dashed ring round the set to do next: the card's own colour.
+              ringColor={colors.blank}
               active={lead === i}
               settling={settling?.index === i ? settling.key : null}
               settleMs={SETTLE_SET_MS}
@@ -4493,7 +4755,7 @@ function Sets({
                       running
                         ? ready
                           ? `, ${clock.side === "switch" ? "change sides" : "get ready"}, ${shown}`
-                          : `, ${clock.side === "first" ? "first side, " : clock.side === "second" ? "second side, " : ""}${shown} seconds of ${target}`
+                          : `, ${clock.side === "first" ? "first side, " : clock.side === "second" ? "second side, " : ""}${shown} seconds to go`
                         : filled
                           ? `, ${reps} seconds`
                           : `, target ${target} seconds${sides ? " each side" : ""}, not started`
@@ -4511,7 +4773,9 @@ function Sets({
               }
               onTap={() => tap(i)}
               onReset={() => reset(i)}
-              fillsOnTap={!clocked || filled}
+              // Its own ink only where the tap is its own: an empty circle
+              // that is not the next due passes its tap on (see `tap`).
+              fillsOnTap={filled || (!clocked && i === due)}
             >
               {running ? <HoldRing size={size} fill={ready ? 0 : clock.at / target} /> : null}
               <Roll value={shown} distance={size * 0.34}>
@@ -4528,17 +4792,11 @@ function Sets({
                   fontVariant: ["lining-nums", "tabular-nums"],
                 }}
               >
+                {/* Just the number: that it is seconds, and for each side, is said once over the row. */}
                 {shown}
-                {/* Just the reps: a short set looks as done as any, and the number says it. */}
-                {seconds && !ready ? (
-                  <Text style={{ fontFamily: fonts.semibold, fontSize: unit }}>
-                    {" s"}
-                  </Text>
-                ) : null}
               </Text>
               </Roll>
-              {/* One side at a time: under the number, what it is for — each
-                  side before it starts, and which side while its clock runs. */}
+              {/* One side at a time: under the number, which side its clock is on. */}
               {captioned ? (
                 <Text
                   style={{
@@ -4549,7 +4807,7 @@ function Sets({
                     fontSize: note,
                   }}
                 >
-                  {running ? (clock.side === "switch" ? "Switch" : clock.side === "second" ? "Side 2" : "Side 1") : "each side"}
+                  {clock?.side === "switch" ? "Switch" : clock?.side === "second" ? "Side 2" : "Side 1"}
                 </Text>
               ) : null}
             </SetCircle>
@@ -4572,7 +4830,7 @@ function Sets({
         );
       });
   return (
-    <View ref={tourRef} collapsable={false} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: tall, justifyContent: "center", gap }}>
+    <View ref={tourRef} collapsable={false} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: tall, justifyContent: "center", gap, marginHorizontal: -CIRCLES_REACH }}>
         {/* First, so the circles cover where the marks start from. */}
         {burst && cheer !== null ? (
           <Burst
@@ -4752,7 +5010,7 @@ function WeightControl({
   const half = Math.round(size * 0.5);
 
   return (
-    <View style={{ height: size + (UNIT_BELOW ? UNIT_ROOM : 0), alignItems: "flex-start", justifyContent: "center" }}>
+    <View style={{ height: UNIT_BELOW ? weightHigh(size) : size, alignItems: "flex-start", justifyContent: "flex-start" }}>
       <View ref={tourRef} collapsable={false} onStartShouldSetResponderCapture={mine}>
         <Pressable
           accessibilityRole="adjustable"
@@ -5356,7 +5614,7 @@ function Tray({
             box.current.y = e.nativeEvent.contentOffset.y;
             look();
           }}
-          contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "flex-start", paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.l }}
+          contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "flex-start", paddingHorizontal: CARD_SIDE, paddingTop: space.s, paddingBottom: space.l }}
         >
           {shown.current.content}
         </ScrollView>
@@ -5408,9 +5666,17 @@ function Why({
   if (feel && (result || feel.now)) {
     return (
       <View accessibilityLiveRegion="polite" style={{ alignSelf: "stretch", alignItems: "center", gap: space.m }}>
-        <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, ...font.heading }}>
-          How did that feel?
-        </Text>
+        {/* One line over the answers, in one place: the question, and once
+            it is answered, what the answer means for next time. Never a
+            third row under them: the tray has no room for it, and it sat
+            out of sight until scrolled to (21 Dec 2026). */}
+        {feel.said && result ? (
+          <Text style={{ ...line, fontFamily: fonts.medium, minHeight: font.heading.lineHeight }}>{result.fact}</Text>
+        ) : (
+          <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.italic, ...font.heading }}>
+            How did that feel?
+          </Text>
+        )}
         {/* All three across the tray, whatever its width: each takes a
             third, so none runs off the edge. */}
         <View style={{ flexDirection: "row", alignSelf: "stretch", justifyContent: "center", gap: space.s }}>
@@ -5446,11 +5712,6 @@ function Why({
             );
           })}
         </View>
-        {feel.said && result ? (
-          <Text numberOfLines={1} style={line}>
-            {result.fact}
-          </Text>
-        ) : null}
       </View>
     );
   }
@@ -5675,7 +5936,7 @@ function EndCard({ left, nothing, quip, facts, ups, onFinish }: {
           <Text ui style={{ color: colors.text, opacity: 0.75, fontSize: font.caption.fontSize, fontWeight: "600" }}>
             End of workout
           </Text>
-          <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.medium, ...font.hero }}>
+          <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, ...font.hero }}>
             {headline}
           </Text>
           {nothing ? (
@@ -5993,7 +6254,7 @@ function Finished({
       }}
     >
       <Column style={{ gap: space.m }}>
-        <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.hero }}>
+        <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.hero }}>
           Done.
         </Text>
         {hasSession ? (

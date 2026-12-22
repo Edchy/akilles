@@ -231,6 +231,8 @@ const NEEDS: Record<string, Gear[]> = {
   ez_bar_curl: ["barbell"],
   incline_db_curl: ["dumbbells", "bench"],
   concentration_curl: ["dumbbells"],
+  // A preacher bench is a gym's: the dumbbell is yours or the rack's.
+  db_preacher_curl: ["dumbbells", "gym"],
   machine_curl: ["machine"],
   cable_hammer_curl: ["cable"],
   reverse_curl: ["barbell"],

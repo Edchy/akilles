@@ -2,14 +2,14 @@ import Animated from "react-native-reanimated";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { GearIcon, type Pictured } from "@/components/gear-icon";
+import { kindWord, type Pictured } from "@/components/gear-icon";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { chainFor, ladderNote } from "@/data/chains";
 import { byId, comboNote } from "@/data/exercises";
 import { LevelsMark } from "@/components/levels-mark";
 import { useColors } from "@/components/field";
-import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, fonts, inkOver, lookNow, PICTURE_WHITE, radii, space, stroke, touch, type Palette } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, fonts, inkOver, lookNow, PICTURE_WHITE, radii, space, stroke, touch, flat, type Palette } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { selectedButton } from "@/lib/a11y";
 import { Illustration } from "@/components/illustration";
@@ -392,6 +392,15 @@ export const ROW_GEAR = 20;
 /** The white window a row's picture sits in, at the start of its card. */
 export const PICTURE_WINDOW = 64;
 
+/** A row's gear, over its name: in words and small capitals, as a lift card's is. */
+function GearLine({ gear, color }: { gear: Pictured; color: string }) {
+  return (
+    <Text ui style={{ color, fontFamily: fonts.semibold, fontSize: font.caption.fontSize, lineHeight: font.caption.fontSize + 3, letterSpacing: 0.6, textTransform: "uppercase" }}>
+      {kindWord(gear)}
+    </Text>
+  );
+}
+
 export function ChoiceRow({
   label,
   detail,
@@ -408,7 +417,7 @@ export function ChoiceRow({
   onPress,
 }: {
   label: string;
-  /** What it is done with, as a symbol before the name: then `label` is the movement alone. */
+  /** What it is done with, said over the name in small capitals ("DUMBBELLS"), as a card says it: then `label` is the movement alone. */
   gear?: Pictured | null;
   /** The whole name, for a screen reader, when `label` leaves the tool to the symbol. */
   spoken?: string;
@@ -461,20 +470,18 @@ export function ChoiceRow({
           borderRadius: radii.button,
           borderCurve: "continuous",
           backgroundColor: clay.card,
-          borderWidth: stroke.ink,
-          borderColor: CLAY_LOOK.ink,
-          boxShadow: inkOver(false, pressed),
-          opacity: blocked ? dimmed.disabled : 1,
+          ...flat(false, pressed),
+          ...(blocked ? { opacity: dimmed.disabled } : null),
         })}
       >
-        <View aria-hidden style={{ width: PICTURE_WINDOW, alignItems: "center", justifyContent: "center", backgroundColor: PICTURE_WHITE, borderRightWidth: stroke.ink, borderRightColor: CLAY_LOOK.ink }}>
+        <View aria-hidden style={{ width: PICTURE_WINDOW, alignItems: "center", justifyContent: "center", backgroundColor: PICTURE_WHITE }}>
           <Illustration id={picture} compact style={{ width: ROW_PICTURE, height: ROW_PICTURE }} />
         </View>
         <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s }}>
           <View style={{ flex: 1, gap: space.xs }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-              {gear ? <GearIcon gear={gear} size={ROW_GEAR} color={clay.ink} /> : null}
-              <Text variant="body" style={{ flex: 1, color: clay.ink, fontWeight: picked ? "800" : "600" }}>
+            <View>
+              {gear ? <GearLine gear={gear} color={clay.ink} /> : null}
+              <Text variant="body" style={{ color: clay.ink, fontWeight: picked ? "800" : "600" }}>
                 {label}
               </Text>
             </View>
@@ -524,13 +531,13 @@ export function ChoiceRow({
         // A family's row is drawn in ink: its border the line, picked a
         // second line inside it, pressed a shade of ink.
         ...(inked && lookNow() !== "calm"
-          ? { borderWidth: stroke.ink, borderColor: CLAY_LOOK.ink, boxShadow: inkOver(picked, pressed) }
+          ? flat(picked, pressed)
           : {
               borderWidth: stroke.outline,
               borderColor: picked ? tone.ink : "transparent",
               boxShadow: inked ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
             }),
-        opacity: blocked ? dimmed.disabled : pressed && !inked ? dimmed.pressed : 1,
+        ...(blocked ? { opacity: dimmed.disabled } : pressed && !inked ? { opacity: dimmed.pressed } : null),
       })}
     >
       {picture ? (
@@ -539,9 +546,9 @@ export function ChoiceRow({
         </View>
       ) : null}
       <View style={{ flex: 1, gap: space.xxs }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-          {gear ? <GearIcon gear={gear} size={ROW_GEAR} color={tone.ink} /> : null}
-          <Text variant="body" style={{ flex: 1, color: tone.ink, fontWeight: picked ? "800" : "600" }}>
+        <View>
+          {gear ? <GearLine gear={gear} color={tone.ink} /> : null}
+          <Text variant="body" style={{ color: tone.ink, fontWeight: picked ? "800" : "600" }}>
             {label}
           </Text>
         </View>

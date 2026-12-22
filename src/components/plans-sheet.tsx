@@ -145,7 +145,7 @@ function PlanCard({ name, detail, inUse, onPress }: { name: string; detail: stri
         paddingVertical: space.l,
         borderRadius: radii.card,
         borderCurve: "continuous",
-        backgroundColor: inUse ? colors.text : CLAY_LOOK.well,
+        backgroundColor: inUse ? colors.text : colors.surface,
         boxShadow: pressed ? CLAY_LOOK.dent : inUse ? CLAY_LOOK.puff : CLAY_LOOK.bump,
         opacity: pressed ? dimmed.pressed : 1,
       })}

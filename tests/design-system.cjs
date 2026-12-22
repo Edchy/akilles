@@ -26,7 +26,6 @@ const DRAWINGS = new Set([
   "components/set-circle.tsx",
   "components/tempo-top.tsx",
   "components/gear-art.tsx",
-  "components/moon-run-canvas.tsx",
   "components/fit-text.tsx",
   "components/fit.tsx",
   "components/clay-ground.tsx",

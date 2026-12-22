@@ -18,9 +18,13 @@ type Focus = { focus: (input: NativeTextInput) => void; blur: (input: NativeText
 const InputFocus = createContext<Focus | null>(null);
 
 /** Numeric keyboards need an explicit way out on iOS. */
-export function CardioInput({ onFocus, onBlur, onSubmitEditing, onTouchEnd, ...props }: TextInputProps) {
+export function CardioInput({ onFocus, onBlur, onSubmitEditing, onTouchEnd, stays, ...props }: TextInputProps & {
+  /** Typing here leaves the target in place: the target itself is being typed. */
+  stays?: boolean;
+}) {
   const input = useRef<NativeTextInput>(null);
-  const focus = useContext(InputFocus);
+  const shared = useContext(InputFocus);
+  const focus = stays ? null : shared;
   const accessory = useId();
   return (
     <>
@@ -29,7 +33,10 @@ export function CardioInput({ onFocus, onBlur, onSubmitEditing, onTouchEnd, ...p
         returnKeyType="done" submitBehavior="blurAndSubmit"
         onFocus={(event) => { if (input.current) focus?.focus(input.current); onFocus?.(event); }}
         onBlur={(event) => { if (input.current) focus?.blur(input.current); onBlur?.(event); }}
-        onTouchEnd={(event) => { focus?.touchedInput(); onTouchEnd?.(event); }}
+        // Said for every field, the target's too (`stays`): unsaid, the area
+        // takes the touch for one on the card and puts the keyboard away
+        // as it comes up.
+        onTouchEnd={(event) => { shared?.touchedInput(); onTouchEnd?.(event); }}
         onSubmitEditing={(event) => { onSubmitEditing?.(event); Keyboard.dismiss(); }} />
       {Platform.OS === "ios" ? (
         <InputAccessoryView nativeID={accessory} backgroundColor={colors.bg}>
@@ -71,7 +78,9 @@ export function CardioKeyboardArea({ fade, children }: PropsWithChildren<{
       if (frame.current !== null) cancelAnimationFrame(frame.current);
       frame.current = requestAnimationFrame(() => {
         focused.current?.measureInWindow((_ix, inputY, _iw, inputHeight) => {
-          const bottom = top === null ? y + viewportHeight - 16 : Math.min(y + viewportHeight - 16, top - 60);
+          // Clear of the keyboard by a little: more, and a tall field (a cardio
+          // result's figures) is pushed up until its label is out of sight.
+          const bottom = top === null ? y + viewportHeight - 16 : Math.min(y + viewportHeight - 16, top - 24);
           const delta = inputY + inputHeight > bottom ? inputY + inputHeight - bottom : inputY < y + 12 ? inputY - y - 12 : 0;
           if (delta) scroll.current?.scrollTo({ y: Math.max(0, offset.current + delta), animated: true });
         });

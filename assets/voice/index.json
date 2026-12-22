@@ -498,5 +498,9 @@
  "ready": {
   "text": "Tap the screen when you're ready.",
   "ms": 2000
+ },
+ "combo": {
+  "text": "This one's a combo. Three moves, back to back, then you rest. Tap a move to see how it's done.",
+  "ms": 6640
  }
 }

@@ -675,6 +675,14 @@ const LIFTS: Record<string, Guide> = {
     ],
     "Lifting the elbow off the thigh to swing it up.",
   ),
+  db_preacher_curl: g(
+    [
+      "Seat set so the armpit sits on the top of the pad, the back of one arm flat on it.",
+      "Curl the dumbbell up toward the shoulder, only the elbow bending.",
+      "Lower slowly to just short of straight, then switch arms.",
+    ],
+    "Lifting the elbow off the pad, or dropping into a locked elbow at the bottom.",
+  ),
   machine_curl: g(
     [
       "Seat so the elbows line up with the machine's pivot.",
@@ -1036,6 +1044,7 @@ const OWN: Record<string, string> = {
   ez_bar_curl: "Hold at the top for a second, elbows still.",
   incline_db_curl: "Pause in the stretch at the bottom.",
   concentration_curl: "Hold at the top for a second.",
+  db_preacher_curl: "Lower slowly and pause just short of straight.",
   machine_curl: "Hold at the top for a second.",
   cable_hammer_curl: "Hold at the top for a second, elbows still.",
   reverse_curl: "Hold at the top for a second, wrists straight.",

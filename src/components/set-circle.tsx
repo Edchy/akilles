@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -10,9 +10,10 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withSequence,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Circle, ClipPath, Defs, G, Path } from "react-native-svg";
+import Svg, { Circle } from "react-native-svg";
 
 import { easeOut } from "@/constants/motion";
 import { CLAY_LOOK, stroke } from "@/constants/theme";
@@ -22,10 +23,15 @@ import { useReduceMotion } from "@/lib/use-reduce-motion";
 /**
  * One set's circle, drawn in ink: a flat disc with an ink line round it, and
  * once the set is done, solid ink — whatever its reps: the number says how
- * many. Nothing floats and nothing moves: a press darkens it where it is.
+ * many.
  *
- * Lifting logs the set: a firm haptic, the ink rising from the bottom in a
- * blink, and a ring of it squeezing out. Each tap after counts a rep down —
+ * It is made to be pressed (22 Dec 2026): it gives under the finger the
+ * moment it is touched, like a soft button, and springs back as the finger
+ * lifts, a little past its size and home again. It never leaves its place
+ * and nothing round it moves.
+ *
+ * Lifting logs the set: a firm haptic, the ink blooming out from the middle
+ * to fill it, and a ring of it squeezing out. Each tap after counts a rep down —
  * a light tick, and the number rolls (see `Roll` in the workout). Past 0 it
  * is not logged again.
  *
@@ -34,13 +40,17 @@ import { useReduceMotion } from "@/lib/use-reduce-motion";
  * down (`settling`) — while it runs, another tap takes a rep off; once it
  * has gone, the next set's ring comes on.
  */
-const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** A set logged: how long the ink takes to rise and fill it. Quick: it is there as the finger lifts. */
-const FILL_MS = 140;
+const FILL_MS = 200;
+/** How far it gives under the finger, and how far past its size it springs as a set lands. */
+const GIVE = 0.08;
+const POP = 0.07;
+/** Back from the press: quick, with one small bounce. */
+const BACK = { damping: 11, stiffness: 380, mass: 0.7 };
 /** How far outside the circle its rings run. */
-const RING_OUT = 9;
+export const RING_OUT = 9;
 /** The lead ring: one turn every so many ms, and its dashes. */
 const TURN_MS = 6000;
 const DASH = "7 7";
@@ -106,6 +116,8 @@ export function SetCircle({
   const press = useSharedValue(0);
   // The ring of ink squeezed out when a set lands (1 = just landed).
   const splash = useSharedValue(0);
+  // The spring past its size as a tap lands (1 = just landed).
+  const pop = useSharedValue(0);
   // How much of the circle the ink fills: 0 empty, 1 done.
   const done = filled && !zero ? 1 : 0;
   const lv = useSharedValue(done);
@@ -162,6 +174,11 @@ export function SetCircle({
     lv.value = withTiming(1, { duration: FILL_MS, easing: easeOut });
     splash.value = withSequence(withTiming(1, { duration: 0 }), withTiming(0, { duration: 480, easing: easeOut }));
   };
+  const bounce = () => {
+    "worklet";
+    if (reduce) return;
+    pop.value = withSequence(withTiming(1, { duration: 90, easing: easeOut }), withSpring(0, BACK));
+  };
 
   const gesture = useMemo(() => {
     const tap = Gesture.Tap()
@@ -171,6 +188,7 @@ export function SetCircle({
       })
       .onEnd((_e, success) => {
         if (!success) return;
+        bounce();
         if (!fillsOnTap) {
           runOnJS(onTap)();
           return;
@@ -182,7 +200,7 @@ export function SetCircle({
         runOnJS(onTap)();
       })
       .onFinalize(() => {
-        press.value = withTiming(0, { duration: 180, easing: easeOut });
+        press.value = reduce ? 0 : withSpring(0, BACK);
       });
     const hold = Gesture.LongPress()
       .minDuration(420)
@@ -192,20 +210,18 @@ export function SetCircle({
         runOnJS(onReset)();
       })
       .onFinalize(() => {
-        press.value = withTiming(0, { duration: 180, easing: easeOut });
+        press.value = reduce ? 0 : withSpring(0, BACK);
       });
     return Gesture.Exclusive(hold, tap);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduce, onTap, onReset, fillsOnTap, size]);
 
-  const shade = useAnimatedStyle(() => ({ opacity: press.value * 0.14 }));
-  // The ink, rising from the bottom: drawn as a shape and cut to the circle,
-  // so its edge is sharp the whole way.
-  const water = useAnimatedProps(() => {
+  const shade = useAnimatedStyle(() => ({ opacity: Math.max(0, press.value) * 0.14 }));
+  const give = useAnimatedStyle(() => ({ transform: [{ scale: reduce ? 1 : 1 - GIVE * press.value + POP * pop.value }] }));
+  // The ink, blooming from the middle: a disc of it growing to the edge.
+  const ink = useAnimatedStyle(() => {
     const level = Math.max(0, lv.value);
-    if (level <= 0.002) return { d: "M0,0Z" };
-    const top = level >= 0.998 ? -2 : size * (1 - level);
-    return { d: `M-2,${top} L${size + 2},${top} L${size + 2},${size + 2} L-2,${size + 2} Z` };
+    return { opacity: Math.min(1, level * 4), transform: [{ scale: Math.min(1, level) }] };
   });
   const squeeze = useAnimatedStyle(() => ({
     opacity: splash.value * 0.7,
@@ -216,7 +232,6 @@ export function SetCircle({
   const round = 2 * Math.PI * r;
   const leading = useAnimatedStyle(() => ({ opacity: lead.value, transform: [{ rotate: `${turn.value}deg` }] }));
   const running = useAnimatedProps(() => ({ strokeDashoffset: round * (1 - left.value), opacity: left.value > 0.001 ? 1 : 0 }));
-  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   return (
     <GestureDetector gesture={gesture}>
       <View
@@ -256,6 +271,8 @@ export function SetCircle({
             animatedProps={running}
           />
         </Svg>
+        {/* The disc and its number give under the finger together; the rings round it stay. */}
+        <Animated.View pointerEvents="none" style={[{ position: "absolute", inset: 0 }, give]}>
         <View
           pointerEvents="none"
           style={{
@@ -270,25 +287,17 @@ export function SetCircle({
             overflow: "hidden",
           }}
         >
-          {/* Done: solid ink. */}
-          <Svg width={size} height={size} style={{ position: "absolute", left: -stroke.ink, top: -stroke.ink }}>
-            <Defs>
-              <ClipPath id={`cut${id}`}>
-                <Circle cx={size / 2} cy={size / 2} r={size / 2} />
-              </ClipPath>
-            </Defs>
-            <G clipPath={`url(#cut${id})`}>
-              <AnimatedPath animatedProps={water} fill={wash} />
-            </G>
-          </Svg>
-          {/* Pressed: a shade of ink over it, where it is. */}
-          <Animated.View style={[{ position: "absolute", inset: 0, backgroundColor: line }, shade]} />
         </View>
+        {/* Done: solid ink, over the whole disc, its edge too. */}
+        <Animated.View pointerEvents="none" style={[{ position: "absolute", inset: 0, borderRadius: size / 2, backgroundColor: wash }, ink]} />
+        {/* Pressed: a shade of ink over it, where it is. */}
+        <Animated.View pointerEvents="none" style={[{ position: "absolute", inset: 0, borderRadius: size / 2, backgroundColor: line }, shade]} />
         <Animated.View
           pointerEvents="none"
           style={[{ position: "absolute", inset: 0, borderRadius: size / 2, borderWidth: 2, borderColor: line }, squeeze]}
         />
         <View pointerEvents="none" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" }}>{children}</View>
+        </Animated.View>
       </View>
     </GestureDetector>
   );

@@ -68,6 +68,7 @@ export const VIDEOS: Record<string, Video> = {
   close_grip_pulldown: { youtube: "IjoFCmLX7z0", channel: "PureGym", seconds: 16 }, // How To Do A Close Grip Lat Pulldown
   cobra: { youtube: "YYudWYM5Q9g", channel: "PureGym", seconds: 42 }, // How To Do Cobra Pose
   concentration_curl: { youtube: "llD6MImgqe8", channel: "PureGym", seconds: 22 }, // How To Do Concentration Curls
+  db_preacher_curl: { youtube: "fuK3nFvwgXk", channel: "Renaissance Periodization", seconds: 16 }, // Dumbbell Single Arm Preacher Curl
   couch: { youtube: "yJqGtJscZBs", channel: "The Active Life", seconds: 17 }, // Couch Stretch
   cross_body: { youtube: "aIq0fLi8iak", channel: "React Physical Therapy", seconds: 20 }, // Shoulder Crossbody Stretch
   crow: { youtube: "TJOJH1PS7jw", channel: "Well+Good", seconds: 61 }, // Crow Pose For Beginners | The Right Way
@@ -200,6 +201,9 @@ export const VIDEOS: Record<string, Video> = {
   seated_hamstring: { youtube: "u55F2jOzBVI", channel: "MassGeneralHospital", seconds: 39 }, // How to do a seated hamstring stretch
   seated_leg_curl: { youtube: "Orxowest56U", channel: "Renaissance Periodization", seconds: 11 }, // Seated Leg Curl
   seated_twist: { youtube: "Pjq54qOuE_A", channel: "Rehab My Patient", seconds: 55 }, // How to stretch your glutes part 7 - Seated Spinal Twist
+  shoulder_triple_front: { youtube: "K5dzvQCDm60", channel: "Austin Current", seconds: 12 }, // Facing Away Cable Front Delt Raise
+  shoulder_triple_rear: { youtube: "1u2LbQBx6Vc", channel: "Bret Contreras Glute Guy", seconds: 11 }, // Single Arm Cable Reverse Fly
+  shoulder_triple_side: { youtube: "LLXW6PAsGfQ", channel: "Rachel Scheer", seconds: 27 }, // How to: Single Arm Cable Lateral Raise
   side_kick_swing: { youtube: "IR8013dfcM4", channel: "The Active Life", seconds: 14 }, // Leg Swings - Side to Side
   side_lying_leg_raise: { youtube: "DA4FVJH2PnU", channel: "The Active Life", seconds: 24 }, // Side Lying Leg Raises
   side_plank: { youtube: "Oe9Tp9SvTCE", channel: "PureGym", seconds: 18 }, // How To Do A Side Plank

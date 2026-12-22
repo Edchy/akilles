@@ -25,6 +25,8 @@ const store = load("@/store/session");
 const exercises = load("@/data/exercises");
 const find = load("@/lib/find-exercise");
 const { REVIEWED_GUIDES } = load("@/data/reviewed-guides");
+const { VIDEOS } = load("@/data/videos");
+const { LINES } = load("@/data/spoken");
 
 test("a combo is one exercise with its moves in order, each with a sourced guide", () => {
   for (const id of exercises.COMBO_IDS) {
@@ -37,6 +39,7 @@ test("a combo is one exercise with its moves in order, each with a sourced guide
       assert.ok(guide?.sources?.length, `${move.id} has a sourced guide`);
       assert.ok(guide.steps.length <= 4, move.id);
       assert.ok(guide.avoid, move.id);
+      assert.ok(VIDEOS[move.id], `${move.id} has a video`);
       // A move is not an exercise of its own: it is never offered alone.
       assert.equal(exercises.byId(move.id), undefined);
     }
@@ -71,4 +74,8 @@ test("in a workout a combo is one card: one weight, one circle a set, 10 of each
   for (let i = 0; i < sets; i++) state = store.tapSet(state, i);
   assert.deepEqual([...state.active.items[at].logged], Array(sets).fill(10));
   assert.ok(store.allSetsLogged(state));
+});
+
+test("a combo's first card has a line to say", () => {
+  assert.match(LINES.combo, /combo/);
 });

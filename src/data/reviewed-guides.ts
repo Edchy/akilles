@@ -59,17 +59,17 @@ const sweatReverseFly = { title: "Sweat · Single-arm reverse cable fly", url: "
 
 export const REVIEWED_GUIDES: Record<string, Guide> = {
   // The shoulder triple, a combo (`Exercise.combo`), and each of its moves.
-  // The sources set the cable low for the two raises; waist height is this
-  // combo's own setup, so the handle is at hand for all three.
+  // The cable is low for the two raises, as the sources set it, and goes up
+  // to shoulder height once, before the last move.
   shoulder_triple: reviewedCombo([
-    "D-handle on, cable at waist height. Stand side-on to the machine and lift your arm out to the side. Do your reps with each arm.",
+    "D-handle on, cable at the bottom. Stand side-on to the machine and lift your arm out to the side. Do your reps with each arm.",
     "Same handle, same height. Turn your back to the machine and lift your arm forward. Do your reps with each arm.",
     "Take the handle off and move the cable up to shoulder height. Stand side-on, hold the end of the cable, and sweep your arm out to the side. Do your reps with each arm. That is one set: now rest.",
   ], "Swinging your body, or letting it twist, to move the weight. In all three, only the arm moves.",
   [ggrLateral, wtgFrontRaise, pureGymRearFly],
   "Pause at shoulder height in each one.", ["Side", "Front", "Rear"]),
   shoulder_triple_side: reviewedCombo([
-    "Cable at waist height, D-handle on. Stand side-on to the machine and take the handle in the far hand, across your body. Step away until the cable is taut.",
+    "Cable at the bottom, D-handle on. Stand side-on to the machine and take the handle in the far hand, across your body. Step away until the cable is taut.",
     "Elbow slightly bent, lift your arm out to the side, leading with the elbow, until it reaches shoulder height.",
     "Lower slowly. Do your reps, then turn round and do the other arm.",
   ], "Shrugging the shoulder up toward your ear, or swinging your body to get the weight moving.",

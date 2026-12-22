@@ -52,5 +52,7 @@ video/public/app/*.mp4
 # Site audit working output
 audit/
 
-# Skia for the web (~7 MB): copied from node_modules on install (npm run postinstall)
-public/canvaskit.wasm
+# Visual experiments kept for later, not used by the app (~1.5 GB): the
+# design studies, the cut-paper, sketch and chalk figure trials, and the
+# drafts behind them. See archive/experiments/README.md.
+archive/experiments/

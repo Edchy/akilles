@@ -41,7 +41,7 @@ const SETS: Record<NamedScheme, number> = {
   strength: 4,
   volume: 3,
   pump: 3,
-  speed: 6,
+  speed: 4,
 };
 
 /** Sets for a rep range of your own, unless the slot says otherwise. */
@@ -344,11 +344,25 @@ export const newId = (prefix: string): string =>
 export const defaultScheme = (pattern: Pattern): Scheme =>
   pattern === "jump" ? "speed" : DEFAULT_SCHEME;
 
-/** Set count for an entry: its own override, else two for abs, else the scheme default. */
+/**
+ * Fewest and most sets a slot has: two to four, so its circles are always
+ * two, three or four, as big as the card allows.
+ */
+export const SETS_RANGE = { min: 2, max: 4 } as const;
+
+/** Sets held to `SETS_RANGE`. */
+export const inSetsRange = (sets: number): number => Math.max(SETS_RANGE.min, Math.min(SETS_RANGE.max, Math.round(sets)));
+
+/**
+ * Set count for an entry: its own override, else two for abs, else the
+ * scheme default; always in `SETS_RANGE`, whatever an older plan saved.
+ */
 export const setsFor = (entry: Entry): number =>
-  entry.sets ??
-  (entry.pattern === "abs"
-    ? ABS_SETS
-    : isNamed(entry.scheme)
-      ? SETS[entry.scheme]
-      : DEFAULT_SETS);
+  inSetsRange(
+    entry.sets ??
+      (entry.pattern === "abs"
+        ? ABS_SETS
+        : isNamed(entry.scheme)
+          ? SETS[entry.scheme]
+          : DEFAULT_SETS),
+  );

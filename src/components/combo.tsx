@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Pressable, View } from "react-native";
 
 import { useColors } from "@/components/field";
@@ -7,17 +8,20 @@ import { Segments } from "@/components/segments";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { useTourTarget } from "@/components/tour";
-import { dimmed, font, fonts, PICTURE_WHITE, space, stroke } from "@/constants/theme";
+import { dimmed, font, fonts, PICTURE_WHITE, radii, space } from "@/constants/theme";
 import type { Exercise } from "@/data/exercises";
 
+/** How tall `ComboSteps` is: its line, a gap, its row. The card sizes itself round it. */
+const STEP = 48;
+export const COMBO_STRIP = font.kicker.lineHeight + space.s + STEP;
+
 /**
- * A combo's moves, on its card under the name: numbered, in the order they
- * are done, each with the line that says what changes for it and the reps.
- * Over them, the one thing to know: all of them, back to back, are one set.
- * Each row is a button that opens how that move is done (`ComboGuideSheet`).
+ * A combo's moves, on its card over the circles: one line saying what a set
+ * is here, then the moves in a row, numbered in the order they are done.
+ * Only their short names: what each needs (the handle, the cable's height)
+ * and how it goes is a tap away, with a picture (`ComboGuideSheet`).
  *
- * Always there and always the same height, so nothing on the card moves:
- * the weight and the circles take what room is left (see `TRAY.sizes`).
+ * Always there and always `COMBO_STRIP` tall, so nothing on the card moves.
  */
 export function ComboSteps({ exercise, reps, active, onOpen }: {
   exercise: Exercise;
@@ -30,46 +34,45 @@ export function ComboSteps({ exercise, reps, active, onOpen }: {
   const colors = useColors();
   const tourRef = useTourTarget("combo", active);
   const moves = exercise.combo?.moves ?? [];
-  const each = exercise.sides ? `${reps} with each arm` : `${reps} each`;
+  const each = exercise.sides ? `${reps} each side` : `${reps} each`;
   return (
-    <View ref={tourRef} style={{ marginTop: space.s }}>
-      <Text style={{ textAlign: "center", color: colors.text, fontFamily: fonts.medium, ...font.small }}>
-        {`One set is ${countWord(moves.length)}, back to back: ${each}.`}
+    <View ref={tourRef} style={{ height: COMBO_STRIP, gap: space.s }}>
+      <Text ui style={{ color: colors.text, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}>
+        {`One set is ${countWord(moves.length)} · ${each}`}
       </Text>
-      <View style={{ marginTop: space.s, borderTopWidth: stroke.hair, borderTopColor: colors.text }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
         {moves.map((move, i) => (
-          <Pressable
-            key={move.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${i + 1}: ${move.name}. ${move.line} ${each}.`}
-            accessibilityHint="Shows how it is done."
-            onPress={() => onOpen(i)}
-            style={({ pressed }) => ({
-              minHeight: 48,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: space.m,
-              paddingVertical: space.xs,
-              borderBottomWidth: stroke.hair,
-              borderBottomColor: colors.text,
-              backgroundColor: pressed ? colors.surface : "transparent",
-              opacity: pressed ? dimmed.pressedText : 1,
-            })}
-          >
-            <Text aria-hidden style={{ width: 14, color: colors.text, fontFamily: fonts.bold, ...font.small }}>{i + 1}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.text, fontFamily: fonts.bold, ...font.small }}>{move.short}</Text>
-              <Text style={{ color: colors.text, fontFamily: fonts.regular, ...font.caption }}>{move.line}</Text>
-            </View>
-            <Icon name="forward" size={16} color={colors.text} />
-          </Pressable>
+          <Fragment key={move.id}>
+            {i > 0 ? <Icon name="forward" size={14} color={colors.text} /> : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${i + 1}: ${move.name}. ${move.line}`}
+              accessibilityHint="Shows how it is done."
+              onPress={() => onOpen(i)}
+              style={({ pressed }) => ({
+                flex: 1,
+                height: STEP,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: space.s,
+                borderRadius: radii.button,
+                borderCurve: "continuous",
+                backgroundColor: colors.raised,
+                opacity: pressed ? dimmed.pressed : 1,
+              })}
+            >
+              <Text aria-hidden style={{ color: colors.dim, fontFamily: fonts.display, ...font.heading }}>{i + 1}</Text>
+              <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.heading }}>{move.short}</Text>
+            </Pressable>
+          </Fragment>
         ))}
       </View>
     </View>
   );
 }
 
-const countWord = (n: number): string => (n === 2 ? "both moves" : n === 3 ? "all three moves" : `all ${n} moves`);
+const countWord = (n: number): string => (n === 2 ? "both" : n === 3 ? "all three" : `all ${n}`);
 
 /**
  * How a combo's moves are done: one move at a time, with the others a tap
@@ -82,6 +85,7 @@ export function ComboGuideSheet({ visible, exercise, at, onAt, onClose }: {
   onAt: (at: number) => void;
   onClose: () => void;
 }) {
+  const colors = useColors();
   const moves = exercise.combo?.moves ?? [];
   const move = moves[Math.min(at, moves.length - 1)];
   if (!move) return null;
@@ -93,6 +97,8 @@ export function ComboGuideSheet({ visible, exercise, at, onAt, onClose }: {
           value={String(at)}
           onChange={(v) => onAt(Number(v))}
         />
+        {/* What this move needs, before how it goes: the one thing that changes between them. */}
+        <Text style={{ color: colors.text, fontFamily: fonts.medium, ...font.lead }}>{move.line}</Text>
         <Guide key={move.id} id={move.id} cue={move.line} onWhite />
       </View>
     </Sheet>

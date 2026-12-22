@@ -1,4 +1,4 @@
-import { toolOf } from "@/components/gear-icon";
+import { GEAR_WORDS, gearWord, toolOf, type GearWord } from "@/components/gear-icon";
 import { fullName, moveName } from "@/lib/exercise-name";
 import { dayName } from "@/lib/day-name";
 import { ExercisePreview } from "@/components/exercise-preview";
@@ -10,7 +10,7 @@ import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { SectionLabel, Sheet } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed, inkOver, stroke } from "@/constants/theme";
+import { CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed, inkOver, stroke, flat } from "@/constants/theme";
 import { categoriesOf, type Category, type Exercise } from "@/data/exercises";
 import { familyOf, type Family } from "@/data/families";
 import { newId, type EntryPart, type Workout } from "@/data/split";
@@ -224,10 +224,15 @@ export function LibraryBrowser({
   // narrows the list to one; tapped again, it lets go. (It opened on Push
   // until 18 December 2026, which read as a filter someone had left on.)
   const [tab, setTab] = useState<string | null>(start ?? null);
+  // One kind of gear, or any: narrows whatever the list shows, a search too.
+  const [gear, setGear] = useState<GearWord | null>(null);
   const typed = query.trim();
   // Where you pick, a ladder is offered as its goal only; the Library tab,
   // where you look things up, has every step too.
-  const offered = mode === "edit" ? exercises : exercises.filter((e) => !onlyAStep(e.id));
+  const pickable = mode === "edit" ? exercises : exercises.filter((e) => !onlyAStep(e.id));
+  // Only the gear there is here: away from a gym, no Barbell to tap.
+  const gears = GEAR_WORDS.filter((g) => pickable.some((e) => gearWord(toolOf(e.id)) === g));
+  const offered = gear ? pickable.filter((e) => gearWord(toolOf(e.id)) === gear) : pickable;
   const block = typed ? undefined : blocks.find((b) => b.id === tab);
   const holds = TABS.find((t) => t.value === tab)?.holds ?? [];
   const list = typed
@@ -236,7 +241,7 @@ export function LibraryBrowser({
   // With no tab on: every exercise in one list, A to Z by the name its row
   // shows, so one you know by name is found by eye. (Under Push, Pull, Legs
   // and Core headings for an afternoon on 18 December 2026.)
-  const everything = !typed && tab === null
+  const everything = !typed && tab === null && (!first || gear)
     ? [...offered].sort((x, y) => moveName(x.name).localeCompare(moveName(y.name)) || fullName(x.name).localeCompare(fullName(y.name)))
     : [];
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
@@ -249,11 +254,13 @@ export function LibraryBrowser({
         paddingHorizontal: space.l, borderRadius: radii.pill, borderWidth: 1.5,
         borderColor: colors.line, backgroundColor: colors.bg }}>
         <Icon name="search" size={18} color={colors.muted} />
+        {/* A set height and no line height: with one, iOS sets typed text
+            low in the field (as it was until 21 December 2026). */}
         <TextInput value={query} onChangeText={setQuery}
           placeholder={placeholder}
           placeholderTextColor={colors.muted} accessibilityLabel="Search exercises"
           autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" returnKeyType="search"
-          style={{ flex: 1, minHeight: 54, color: colors.text, ...font.body }} />
+          style={{ flex: 1, height: 54, paddingVertical: 0, color: colors.text, fontSize: font.body.fontSize }} />
       </View>
 
       {/* Six equal buttons, each with its shape: Push, Pull, Legs, Core,
@@ -271,9 +278,19 @@ export function LibraryBrowser({
             onPress={() => { setQuery(""); setTab(!typed && b.id === tab ? null : b.id); }} />
         ))}
       </View>
+      {/* The gear: any, or one kind — a second, quieter row under the tabs. */}
+      {block || gears.length < 2 ? null : (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }} accessibilityRole="radiogroup" accessibilityLabel="Equipment">
+          {gears.map((g) => (
+            <GearChip key={g} label={g} on={gear === g} onPress={() => setGear(gear === g ? null : g)} />
+          ))}
+        </View>
+      )}
       {typed ? (
         <Text style={{ color: colors.muted, ...font.small }}>
-          {`${list.length + foundMoves.length} found in all exercises`}
+          {gear
+            ? `${list.length + foundMoves.length} found, ${gear.toLowerCase()} only`
+            : `${list.length + foundMoves.length} found in all exercises`}
         </Text>
       ) : null}
 
@@ -323,10 +340,8 @@ function FamilyButton({ label, family, on = false, role = "button", row = 3, onP
         paddingHorizontal: row === 4 ? space.xs : space.s,
         borderRadius: radii.button,
         borderCurve: "continuous",
-        backgroundColor: on ? tone.card : colors.bg,
-        borderWidth: stroke.ink,
-        borderColor: CLAY_LOOK.ink,
-        boxShadow: inkOver(false, pressed),
+        backgroundColor: on ? tone.card : colors.surface,
+        ...flat(false, pressed),
       })}
     >
       <Mark family={family} size={16} color={ink} />
@@ -335,6 +350,31 @@ function FamilyButton({ label, family, on = false, role = "button", row = 3, onP
   );
 }
 const FAMILY_BUTTON = 48;
+
+/** One kind of gear to narrow the list to: a word in a pill, filled in ink while on. Tapped again, it lets go. */
+function GearChip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      aria-checked={on}
+      onPress={onPress}
+      hitSlop={{ top: 6, bottom: 6 }}
+      style={({ pressed }) => ({
+        minHeight: 36,
+        justifyContent: "center",
+        paddingHorizontal: space.m,
+        borderRadius: radii.pill,
+        borderWidth: 1.5,
+        borderColor: on ? colors.text : colors.line,
+        backgroundColor: on ? colors.text : "transparent",
+        opacity: pressed ? dimmed.pressed : 1,
+      })}
+    >
+      <Text ui style={{ color: on ? colors.bg : colors.text, fontSize: font.small.fontSize, fontWeight: "600" }}>{label}</Text>
+    </Pressable>
+  );
+}
 
 /** Stretches and mobility moves found by a search: in the stretch's pink, the name, an arrow. */
 function MoveRows({ list, onPick }: { list: { id: string; name: string }[]; onPick: (id: string) => void }) {

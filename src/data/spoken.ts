@@ -156,6 +156,8 @@ export const LINES: Record<string, string> = {
   ),
   ...Object.fromEntries(Object.entries(HONEST_LINES).map(([n, line]) => [`honest:${n}`, line])),
   paused: "Paused.",
+  // The first time a combo card is on top, as its tour opens (`Exercise.combo`).
+  combo: "This one's a combo. Three moves, back to back, then you rest. Tap a move to see how it's done.",
   left: "Left side first.",
   // A routine waits for a tap to start, so you can get to the bar first.
   ready: "Tap the screen when you're ready.",

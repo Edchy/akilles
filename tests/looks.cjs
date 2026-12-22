@@ -27,9 +27,13 @@ const same = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
 
 test("Tempo: a cream page, each day's card top in its colour, ink throughout, Archivo and a condensed extra bold", () => {
   assert.equal(theme.colors.bg, "#F3F1E9");
-  same({ push: theme.dayTop("push"), pull: theme.dayTop("pull"), legs: theme.dayTop("legs") }, { push: "#FF602C", pull: "#7FB7F5", legs: "#E3C44B" });
+  same({ push: theme.dayTop("push"), pull: theme.dayTop("pull"), legs: theme.dayTop("legs") }, { push: "#FF602C", pull: "#14B8C4", legs: "#F7B500" });
   for (const family of ["push", "pull", "legs", "cardio"]) {
-    assert.equal(theme.fieldColors(family).bg, theme.TEMPO.foot, family);
+    // The foot is a tint of the family's colour; a set not done is the colour itself.
+    assert.equal(theme.fieldColors(family).bg, theme.mix(theme.TEMPO.foot, theme.dayTop(family), theme.FOOT_TINT), family);
+    // The top is the colour taken nearly to ink, with light words on it.
+    assert.equal(theme.topColors(family).text, theme.TEMPO.onInk, family);
+    assert.equal(theme.fieldColors(family).blank, theme.dayTop(family), family);
     assert.equal(theme.fieldColors(family).text, theme.TEMPO.ink, family);
   }
   // Colour that says what it is lives in the marks: push, pull and legs apart.

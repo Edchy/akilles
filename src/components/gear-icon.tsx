@@ -57,6 +57,25 @@ export function symbolOf(row: { family: string; exerciseId?: string }): Pictured
  * tool, or a person for none. Nothing for what is not a lift the app knows
  * (a cardio machine, a stretch), which keeps its whole name.
  */
+/**
+ * What a lift is done with, in a word: over its name on a card, and over a
+ * row's name in a list. One machines category (19 Dec 2026): a cable lift is
+ * a machine, as its weight stack shows. No gear is Bodyweight.
+ */
+export const GEAR_WORDS = ["Barbell", "Dumbbells", "Kettlebell", "Machine", "Bodyweight"] as const;
+export type GearWord = (typeof GEAR_WORDS)[number];
+export function gearWord(gear: Pictured | null): GearWord {
+  const WORD: Partial<Record<Pictured, GearWord>> = { barbell: "Barbell", dumbbells: "Dumbbells", kettlebell: "Kettlebell", cable: "Machine", machine: "Machine" };
+  return (gear && WORD[gear]) || "Bodyweight";
+}
+
+/** What a row or a card says over its name: its gear, or Cardio or Mobility for what is not a lift. */
+export function kindWord(gear: Pictured | null): string {
+  if (gear === "cardio") return "Cardio";
+  if (gear === "stretch") return "Mobility";
+  return gearWord(gear);
+}
+
 export const toolOf = (id: string): Pictured | null => (byId(id) ? (gearOf({ id }) ?? "bodyweight") : null);
 
 export function GearIcon({ gear, size, color }: { gear: Pictured; size: number; color: string }) {

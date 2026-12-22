@@ -485,7 +485,7 @@ export const EXERCISES: Exercise[] = [
     aliases: ["cable shoulder triple", "shoulder combo", "delt triple", "single arm cable lateral raise", "single arm cable front raise", "cable front raise",
       "one arm cable reverse fly", "cable reverse fly", "side front rear", "3 way shoulder raise", "three way shoulder raise"],
     combo: { moves: [
-      { id: "shoulder_triple_side", name: "Single-arm cable lateral raise", short: "Side", line: "D-handle, cable waist high. Lift out to the side." },
+      { id: "shoulder_triple_side", name: "Single-arm cable lateral raise", short: "Side", line: "D-handle, cable low. Lift out to the side." },
       { id: "shoulder_triple_front", name: "Single-arm cable front raise", short: "Front", line: "Same handle and height. Back to the machine, lift forward." },
       { id: "shoulder_triple_rear", name: "One-arm cable reverse fly", short: "Rear", line: "No handle, cable at shoulder height. Sweep out to the side." },
     ] } },
@@ -526,6 +526,9 @@ export const EXERCISES: Exercise[] = [
   { id: "concentration_curl", name: "Concentration curl", sides: true, patterns: ["biceps"], increment: 2.5, perHand: true,
     cue: "One arm at a time, elbow braced on the thigh.",
     aliases: ["concentration curls", "seated concentration curl"] },
+  { id: "db_preacher_curl", name: "One-arm DB preacher curl", sides: true, patterns: ["biceps"], increment: 2.5, perHand: true, autoSelect: false,
+    cue: "One arm at a time, the back of the arm flat on the pad.",
+    aliases: ["single arm preacher curl", "one arm preacher curl", "dumbbell preacher curl", "single arm dumbbell preacher curl", "db preacher curl"] },
   { id: "machine_curl", name: "Machine curl", patterns: ["biceps"], increment: 5,
     aliases: ["bicep curl machine", "biceps curl machine", "curl machine", "machine preacher curl"] },
   { id: "cable_hammer_curl", name: "Cable hammer curl", patterns: ["biceps"], increment: 2.5,
@@ -716,6 +719,9 @@ export const comboNote = (exercise: Exercise | undefined): string | undefined =>
 
 /** Frozen batch: the first combo, new in save version 39. */
 export const COMBO_IDS = ["shoulder_triple"];
+
+/** Frozen batch: the one-arm dumbbell preacher curl, new in save version 40. */
+export const PREACHER_IDS = ["db_preacher_curl"];
 
 /** Frozen batch: the steps to a pull-up, new in save version 21. */
 export const PULLUP_STEP_IDS = ["scap_pullup", "pullup_negative"];
