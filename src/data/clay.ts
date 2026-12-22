@@ -1,11 +1,11 @@
 /**
  * The clay figure's pictures of each stretch and lift (see art/clay.mjs), from
- * art/clay/stretches.json and lifts.json by art/clay-export.mjs. Don't edit by
+ * art/clay/{stretches,mobility,lifts}.json by art/clay-export.mjs. Don't edit by
  * hand: change the JSON and run that.
  *
  * A stretch shown in two pictures flips from the first to the second on
- * `breath.to1` and back on `breath.to0`; a hold shown in one picture, or a
- * movement with no set breath, is "steady".
+ * `breath.to1` and back on `breath.to0`. Holds can cue breathing without
+ * changing the picture. A movement with no set breath is "steady".
  *
  * A lift is two pictures, start and other end, moving at lifting pace: the
  * way to `effort` (to the second picture, or back to the first) is the lift.
@@ -20,6 +20,10 @@ export type Breath = "inhale" | "exhale";
 
 export type ClayStretch = {
   frames: ImageSourcePropType[];
+  /** Cutouts need no white backing or edge fade. */
+  transparent?: boolean;
+  /** Time on each intermediate pose between the two ends. */
+  transitionMs?: number;
   /** Static pose for a sequence, including Reduce Motion. */
   restFrame?: number;
   /** Forward sequences restart after landing rather than playing backward. */
@@ -32,49 +36,55 @@ export type ClayStretch = {
 };
 
 export const CLAY: Record<string, ClayStretch> = {
-  figure_four: { frames: [require("../../assets/clay/figure_four-0-in.webp"), require("../../assets/clay/figure_four-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  seated_hamstring: { frames: [require("../../assets/clay/seated_hamstring-0-in.webp"), require("../../assets/clay/seated_hamstring-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  forward_fold: { frames: [require("../../assets/clay/forward_fold-0-in.webp"), require("../../assets/clay/forward_fold-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  supine_twist: { frames: [require("../../assets/clay/supine_twist-1-in.webp"), require("../../assets/clay/supine_twist-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  knees_to_chest: { frames: [require("../../assets/clay/knees_to_chest-1-in.webp"), require("../../assets/clay/knees_to_chest-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  cat_cow: { frames: [require("../../assets/clay/cat_cow-0-in.webp"), require("../../assets/clay/cat_cow-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  childs_pose: { frames: [require("../../assets/clay/childs_pose-0-in.webp"), require("../../assets/clay/childs_pose-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  chest_opener: { frames: [require("../../assets/clay/chest_opener-0-in.webp"), require("../../assets/clay/chest_opener-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  band_external_rotation: { frames: [require("../../assets/clay/band_external_rotation-0-in.webp"), require("../../assets/clay/band_external_rotation-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  wide_stance: { frames: [require("../../assets/clay/wide_stance-0-out.webp"), require("../../assets/clay/wide_stance-1-in.webp")], breath: { to1: "inhale", to0: "exhale" } },
-  side_stance: { frames: [require("../../assets/clay/side_stance-0-out.webp"), require("../../assets/clay/side_stance-1-in.webp")], breath: { to1: "inhale", to0: "exhale" } },
-  leg_swing: { frames: [require("../../assets/clay/leg_swing-0-in.webp"), require("../../assets/clay/leg_swing-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  bodyweight_squat: { frames: [require("../../assets/clay/bodyweight_squat-0-out.webp"), require("../../assets/clay/bodyweight_squat-1-in.webp")], breath: { to1: "inhale", to0: "exhale" } },
-  scapular_pushup: { frames: [require("../../assets/clay/scapular_pushup-0-in.webp"), require("../../assets/clay/scapular_pushup-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  thread_needle: { frames: [require("../../assets/clay/thread_needle-0.webp"), require("../../assets/clay/thread_needle-1.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  downward_dog: { frames: [require("../../assets/clay/downward_dog-0-in.webp"), require("../../assets/clay/downward_dog-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  low_lunge: { frames: [require("../../assets/clay/low_lunge-1-in.webp"), require("../../assets/clay/low_lunge-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  pigeon: { frames: [require("../../assets/clay/pigeon-0-in.webp"), require("../../assets/clay/pigeon-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  cobra: { frames: [require("../../assets/clay/cobra-0-in.webp"), require("../../assets/clay/cobra-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  knee_circles: { frames: [require("../../assets/clay/knee_circles-0.webp"), require("../../assets/clay/knee_circles-1.webp")], breath: "steady" },
-  hamstring_bounce: { frames: [require("../../assets/clay/hamstring_bounce-0-in.webp"), require("../../assets/clay/hamstring_bounce-0-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  front_kick_swing: { frames: [require("../../assets/clay/front_kick_swing-0-in.webp"), require("../../assets/clay/front_kick_swing-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  couch: { frames: [require("../../assets/clay/couch-0-in.webp"), require("../../assets/clay/couch-0-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  standing_hip_flexor: { frames: [require("../../assets/clay/standing_hip_flexor-0-in.webp"), require("../../assets/clay/standing_hip_flexor-0-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  calf_wall: { frames: [require("../../assets/clay/calf_wall-0-in.webp"), require("../../assets/clay/calf_wall-0-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  lat_wall: { frames: [require("../../assets/clay/lat_wall-0-in.webp"), require("../../assets/clay/lat_wall-0-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  cross_body: { frames: [require("../../assets/clay/cross_body-0-in.webp"), require("../../assets/clay/cross_body-0-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  ball_shoulder: { frames: [require("../../assets/clay/ball_shoulder-0-in.webp"), require("../../assets/clay/ball_shoulder-0-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  arm_circles: { frames: [require("../../assets/clay/arm_circles-0-in.webp"), require("../../assets/clay/arm_circles-0-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  worlds_greatest: { frames: [require("../../assets/clay/worlds_greatest-0.webp"), require("../../assets/clay/worlds_greatest-1.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  band_pull_apart: { frames: [require("../../assets/clay/band_pull_apart-0-in.webp"), require("../../assets/clay/band_pull_apart-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  wall_slide: { frames: [require("../../assets/clay/wall_slide-0-in.webp"), require("../../assets/clay/wall_slide-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  prone_y_raise: { frames: [require("../../assets/clay/prone_y_raise-1.webp")], breath: "steady" },
-  hip_switch: { frames: [require("../../assets/clay/hip_switch-0-out.webp"), require("../../assets/clay/hip_switch-1-out.webp")], breath: { to1: "exhale", to0: "exhale" } },
-  hip_opener: { frames: [require("../../assets/clay/hip_opener-0-in.webp"), require("../../assets/clay/hip_opener-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  kickups: { frames: [require("../../assets/clay/kickups-0-in.webp"), require("../../assets/clay/kickups-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  box_stretch: { frames: [require("../../assets/clay/box_stretch-0-out.webp"), require("../../assets/clay/box_stretch-1-out.webp")], breath: { to1: "exhale", to0: "exhale" }, halves: true },
-  side_kick_swing: { frames: [require("../../assets/clay/side_kick_swing-0-in.webp"), require("../../assets/clay/side_kick_swing-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  ankle_rock: { frames: [require("../../assets/clay/ankle_rock-0-in.webp"), require("../../assets/clay/ankle_rock-1-out.webp")], breath: { to1: "exhale", to0: "inhale" } },
-  goblet_hold: { frames: [require("../../assets/clay/goblet_hold-0.webp")], breath: "steady" },
-  hip_ir: { frames: [require("../../assets/clay/hip_ir-0.webp")], breath: "steady" },
-  frog: { frames: [require("../../assets/clay/frog-0.webp")], breath: "steady" },
-  seated_twist: { frames: [require("../../assets/clay/seated_twist-0.webp"), require("../../assets/clay/seated_twist-1.webp")], breath: { to1: "exhale", to0: "inhale" } },
+  figure_four: { frames: [require("../../assets/clay/figure_four-photo-0.webp"), require("../../assets/clay/figure_four-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  seated_hamstring: { frames: [require("../../assets/clay/seated_hamstring-photo-0.webp"), require("../../assets/clay/seated_hamstring-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  forward_fold: { frames: [require("../../assets/clay/forward_fold-photo-0.webp"), require("../../assets/clay/forward_fold-photo-1.webp"), require("../../assets/clay/forward_fold-photo-2.webp")], breath: { to1: "exhale", to0: "inhale" }, restFrame: 2, transparent: true, transitionMs: 650 },
+  supine_twist: { frames: [require("../../assets/clay/supine_twist-photo-0.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  knees_to_chest: { frames: [require("../../assets/clay/knees_to_chest-photo-0.webp"), require("../../assets/clay/knees_to_chest-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  cat_cow: { frames: [require("../../assets/clay/cat_cow-0-in.webp"), require("../../assets/clay/cat_cow-1-out.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  childs_pose: { frames: [require("../../assets/clay/childs_pose-photo-0.webp"), require("../../assets/clay/childs_pose-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  chest_opener: { frames: [require("../../assets/clay/chest_opener-photo-0.webp"), require("../../assets/clay/chest_opener-photo-1.webp"), require("../../assets/clay/chest_opener-photo-2.webp"), require("../../assets/clay/chest_opener-photo-3.webp")], breath: { to1: "exhale", to0: "inhale" }, restFrame: 0, transparent: true, transitionMs: 850 },
+  band_external_rotation: { frames: [require("../../assets/clay/band_external_rotation-photo-0.webp"), require("../../assets/clay/band_external_rotation-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  wide_stance: { frames: [require("../../assets/clay/wide_stance-photo-0.webp"), require("../../assets/clay/wide_stance-photo-1.webp")], breath: "steady", transparent: true, transitionMs: 600 },
+  side_stance: { frames: [require("../../assets/clay/side_stance-photo-0.webp"), require("../../assets/clay/side_stance-photo-1.webp")], breath: "steady", transparent: true, transitionMs: 750 },
+  leg_swing: { frames: [require("../../assets/clay/leg_swing-photo-0.webp"), require("../../assets/clay/leg_swing-photo-1.webp"), require("../../assets/clay/leg_swing-photo-2.webp")], breath: { to1: "exhale", to0: "inhale" }, restFrame: 1, transparent: true, transitionMs: 380 },
+  bodyweight_squat: { frames: [require("../../assets/clay/bodyweight_squat-photo-0.webp"), require("../../assets/clay/bodyweight_squat-photo-1.webp"), require("../../assets/clay/bodyweight_squat-photo-2.webp")], breath: { to1: "inhale", to0: "exhale" }, restFrame: 2, transparent: true, transitionMs: 510 },
+  scapular_pushup: { frames: [require("../../assets/clay/scapular_pushup-photo-0.webp"), require("../../assets/clay/scapular_pushup-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  thread_needle: { frames: [require("../../assets/clay/thread_needle-photo-0.webp"), require("../../assets/clay/thread_needle-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  downward_dog: { frames: [require("../../assets/clay/downward_dog-photo-0.webp"), require("../../assets/clay/downward_dog-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  low_lunge: { frames: [require("../../assets/clay/low_lunge-photo-0.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  pigeon: { frames: [require("../../assets/clay/pigeon-photo-0.webp"), require("../../assets/clay/pigeon-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  cobra: { frames: [require("../../assets/clay/cobra-photo-0.webp"), require("../../assets/clay/cobra-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  knee_circles: { frames: [require("../../assets/clay/knee_circles-photo-0.webp"), require("../../assets/clay/knee_circles-photo-1.webp"), require("../../assets/clay/knee_circles-photo-2.webp"), require("../../assets/clay/knee_circles-photo-3.webp")], breath: "steady", playback: "forward", transparent: true, transitionMs: 1125 },
+  hamstring_bounce: { frames: [require("../../assets/clay/hamstring_bounce-photo-0.webp"), require("../../assets/clay/hamstring_bounce-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, halves: true, transparent: true },
+  front_kick_swing: { frames: [require("../../assets/clay/front_kick_swing-photo-0.webp"), require("../../assets/clay/front_kick_swing-photo-1.webp"), require("../../assets/clay/front_kick_swing-photo-2.webp")], breath: { to1: "exhale", to0: "inhale" }, restFrame: 2, transparent: true, transitionMs: 420 },
+  couch: { frames: [require("../../assets/clay/couch-photo-0.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  standing_hip_flexor: { frames: [require("../../assets/clay/standing_hip_flexor-photo-0.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  calf_wall: { frames: [require("../../assets/clay/calf_wall-photo-0.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  lat_wall: { frames: [require("../../assets/clay/lat_wall-photo-0.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  cross_body: { frames: [require("../../assets/clay/cross_body-photo-0.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  ball_shoulder: { frames: [require("../../assets/clay/ball_shoulder-photo-0.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  arm_circles: { frames: [require("../../assets/clay/arm_circles-photo-0.webp"), require("../../assets/clay/arm_circles-photo-1.webp"), require("../../assets/clay/arm_circles-photo-2.webp"), require("../../assets/clay/arm_circles-photo-3.webp")], breath: "steady", playback: "forward", transparent: true, transitionMs: 360 },
+  worlds_greatest: { frames: [require("../../assets/clay/worlds_greatest-photo-0.webp"), require("../../assets/clay/worlds_greatest-photo-1.webp"), require("../../assets/clay/worlds_greatest-photo-0.webp"), require("../../assets/clay/worlds_greatest-photo-2.webp")], breath: "steady", playback: "forward", transparent: true, transitionMs: 920 },
+  band_pull_apart: { frames: [require("../../assets/clay/band_pull_apart-photo-0.webp"), require("../../assets/clay/band_pull_apart-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  wall_slide: { frames: [require("../../assets/clay/wall_slide-photo-0.webp"), require("../../assets/clay/wall_slide-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  prone_y_raise: { frames: [require("../../assets/clay/prone_y_raise-photo-0.webp"), require("../../assets/clay/prone_y_raise-photo-1.webp")], breath: "steady", transparent: true },
+  hip_switch: { frames: [require("../../assets/clay/hip_switch-0.webp"), require("../../assets/clay/hip_switch-1.webp"), require("../../assets/clay/hip_switch-2.webp"), require("../../assets/clay/hip_switch-3.webp"), require("../../assets/clay/hip_switch-4.webp"), require("../../assets/clay/hip_switch-5.webp"), require("../../assets/clay/hip_switch-6.webp")], breath: "steady", restFrame: 0, transparent: true, transitionMs: 320 },
+  hip_opener: { frames: [require("../../assets/clay/hip_opener-photo-0.webp"), require("../../assets/clay/hip_opener-photo-1.webp"), require("../../assets/clay/hip_opener-photo-0.webp"), require("../../assets/clay/hip_opener-photo-2.webp")], breath: "steady", playback: "forward", transparent: true, transitionMs: 1050 },
+  kickups: { frames: [require("../../assets/clay/kickups-photo-1.webp"), require("../../assets/clay/kickups-photo-0.webp"), require("../../assets/clay/kickups-photo-1.webp"), require("../../assets/clay/kickups-photo-2.webp"), require("../../assets/clay/kickups-photo-3.webp"), require("../../assets/clay/kickups-photo-2.webp"), require("../../assets/clay/kickups-photo-1.webp"), require("../../assets/clay/kickups-photo-0.webp"), require("../../assets/clay/kickups-photo-1.webp"), require("../../assets/clay/kickups-photo-2.webp"), require("../../assets/clay/kickups-photo-4.webp"), require("../../assets/clay/kickups-photo-2.webp"), require("../../assets/clay/kickups-photo-1.webp"), require("../../assets/clay/kickups-photo-0.webp"), require("../../assets/clay/kickups-photo-1.webp"), require("../../assets/clay/kickups-photo-2.webp"), require("../../assets/clay/kickups-photo-5.webp"), require("../../assets/clay/kickups-photo-2.webp")], breath: "steady", playback: "forward", transparent: true, transitionMs: 860 },
+  box_stretch: { frames: [require("../../assets/clay/box_stretch-photo-0.webp"), require("../../assets/clay/box_stretch-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, halves: true, transparent: true },
+  side_kick_swing: { frames: [require("../../assets/clay/side_kick_swing-photo-0.webp"), require("../../assets/clay/side_kick_swing-photo-1.webp"), require("../../assets/clay/side_kick_swing-photo-2.webp")], breath: { to1: "exhale", to0: "inhale" }, restFrame: 2, transparent: true, transitionMs: 420 },
+  ankle_rock: { frames: [require("../../assets/clay/ankle_rock-photo-0.webp"), require("../../assets/clay/ankle_rock-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  goblet_hold: { frames: [require("../../assets/clay/goblet_hold-photo-0.webp")], breath: "steady", transparent: true },
+  hip_ir: { frames: [require("../../assets/clay/hip_ir-photo-0.webp"), require("../../assets/clay/hip_ir-photo-1.webp"), require("../../assets/clay/hip_ir-photo-2.webp")], breath: "steady", restFrame: 1, transparent: true, transitionMs: 750 },
+  frog: { frames: [require("../../assets/clay/frog-photo-0.webp")], breath: "steady", transparent: true },
+  seated_twist: { frames: [require("../../assets/clay/seated_twist-photo-0.webp"), require("../../assets/clay/seated_twist-photo-1.webp")], breath: { to1: "exhale", to0: "inhale" }, transparent: true },
+  back_bend: { frames: [require("../../assets/clay/back_bend-photo-0.webp"), require("../../assets/clay/back_bend-photo-1.webp"), require("../../assets/clay/back_bend-photo-2.webp")], breath: "steady", restFrame: 2, transparent: true, transitionMs: 1000 },
+  alligator_crawl: { frames: [require("../../assets/clay/alligator_crawl-photo-0.webp"), require("../../assets/clay/alligator_crawl-photo-1.webp"), require("../../assets/clay/alligator_crawl-photo-2.webp")], breath: "steady", restFrame: 1, transparent: true, transitionMs: 510 },
+  cobra_pushup: { frames: [require("../../assets/clay/cobra_pushup-photo-0.webp"), require("../../assets/clay/cobra_pushup-photo-1.webp"), require("../../assets/clay/cobra_pushup-photo-2.webp")], breath: "steady", playback: "forward", transparent: true, transitionMs: 660 },
+  mobility_dead_hang: { frames: [require("../../assets/clay/mobility_dead_hang-photo-0.webp")], breath: "steady", transparent: true },
+  mobility_scap_pullup: { frames: [require("../../assets/clay/mobility_scap_pullup-photo-0.webp"), require("../../assets/clay/mobility_scap_pullup-photo-1.webp")], breath: "steady", transparent: true },
+  mobility_turkish_get_up: { frames: [require("../../assets/clay/mobility_turkish_get_up-photo-0.webp"), require("../../assets/clay/mobility_turkish_get_up-photo-1.webp"), require("../../assets/clay/mobility_turkish_get_up-photo-2.webp"), require("../../assets/clay/mobility_turkish_get_up-photo-3.webp"), require("../../assets/clay/mobility_turkish_get_up-photo-4.webp"), require("../../assets/clay/mobility_turkish_get_up-photo-5.webp"), require("../../assets/clay/mobility_turkish_get_up-photo-6.webp"), require("../../assets/clay/mobility_turkish_get_up-photo-7.webp")], breath: "steady", transparent: true, transitionMs: 1700 },
   bench: { frames: [require("../../assets/clay/bench-0.webp"), require("../../assets/clay/bench-1.webp")], breath: "steady", effort: "to0" },
   lat_pulldown: { frames: [require("../../assets/clay/lat_pulldown-0.webp"), require("../../assets/clay/lat_pulldown-1.webp")], breath: "steady", effort: "to1" },
   goblet_squat: { frames: [require("../../assets/clay/goblet_squat-0.webp"), require("../../assets/clay/goblet_squat-1.webp")], breath: "steady", effort: "to0" },
@@ -273,6 +283,8 @@ export const CLAY: Record<string, ClayStretch> = {
   negative_muscle_up: { frames: [require("../../assets/clay/negative_muscle_up-0.webp"), require("../../assets/clay/negative_muscle_up-1.webp")], breath: "steady", effort: "to0" },
   muscle_up: { frames: [require("../../assets/clay/muscle_up-0.webp"), require("../../assets/clay/muscle_up-1.webp")], breath: "steady", effort: "to0" },
   shoulder_triple_side: { frames: [require("../../assets/clay/cable_lateral_raise-0.webp"), require("../../assets/clay/cable_lateral_raise-1.webp")], breath: "steady", effort: "to1" },
+  cable_front_raise: { frames: [require("../../assets/clay/shoulder_triple_front-0.webp"), require("../../assets/clay/shoulder_triple_front-1.webp")], breath: "steady", effort: "to1" },
+  cable_reverse_fly: { frames: [require("../../assets/clay/shoulder_triple_rear-0.webp"), require("../../assets/clay/shoulder_triple_rear-1.webp")], breath: "steady", effort: "to1" },
   shoulder_triple_front: { frames: [require("../../assets/clay/shoulder_triple_front-0.webp"), require("../../assets/clay/shoulder_triple_front-1.webp")], breath: "steady", effort: "to1" },
   shoulder_triple_rear: { frames: [require("../../assets/clay/shoulder_triple_rear-0.webp"), require("../../assets/clay/shoulder_triple_rear-1.webp")], breath: "steady", effort: "to1" },
 };

@@ -2,7 +2,7 @@ import { View, type ViewStyle } from "react-native";
 import { Text } from "@/components/text";
 
 import { useCardActive } from "@/components/card-context";
-import { ClayStretch, hasClay } from "@/components/clay";
+import { ClayStretch, hasClay, isCutout } from "@/components/clay";
 import { EdgeMelt } from "@/components/edge-fade";
 import { Icon } from "@/components/icon";
 import { colors, font, space } from "@/constants/theme";
@@ -40,11 +40,12 @@ export function Illustration({
   const active = useCardActive();
 
   if (hasClay(id)) {
-    const picture = <ClayStretch key={id} id={id} style={melt ? { flex: 1 } : style} still={compact || !active || plays === 0} />;
-    return melt ? (
+    const fade = !isCutout(id) && melt;
+    const picture = <ClayStretch key={id} id={id} style={fade ? { flex: 1 } : style} still={compact || !active || plays === 0} />;
+    return fade ? (
       <View style={style}>
         {picture}
-        <EdgeMelt color={melt} />
+        <EdgeMelt color={fade} />
       </View>
     ) : picture;
   }

@@ -39,6 +39,8 @@ const GRAPHITE = "#E5484D";
 const MINT = "#3CCB8A";
 /** Mobility: Clay's lilac. */
 const LILAC = "#62B0FF";
+/** Next time against this time, on the end card: going up, going down. Deep enough to read on any day's colour. */
+export const MOVE = { up: "#0F6B42", down: "#A1201A" } as const;
 /** Tempo's slate: a lift on the workout's track, whatever its day. */
 export const TEMPO_LIFT = "#2C3433";
 
@@ -236,8 +238,6 @@ export const TEMPO = {
   ring: "#CF3913",
   ink: BLACK_INK,
   onInk: BONE_INK,
-  /** A trial: the pale ply left round a card torn off a carton (see `TornEdge`). */
-  cartonRim: "#E6D3B3",
   /** The tab bar's tabs you are not on, on its ink. */
   barQuiet: "#D9D9CF",
   /** The tab you are on: a lozenge of orange, its words in ink. */
@@ -260,9 +260,12 @@ const ART_SHADE = 0.55;
 /** The top of a workout card: the family's colour, very dark. */
 export const cardTop = (family: Family): string => mix(dayTop(family), TEMPO.ink, TOP_SHADE);
 /** The track lines printed on that top: only just lighter than it. */
-export const cardPrint = (family: Family): string => mix(cardTop(family), TEMPO.onInk, 0.14);
+export const cardPrint = (family: Family): string => mix(cardTop(family), TEMPO.onInk, 0.08);
 /** The gear on that top: the family's colour, dark, a step up from the top itself. */
 export const cardArt = (family: Family): string => mix(dayTop(family), TEMPO.ink, ART_SHADE);
+
+/** The print on a workout card's foot: the foot's own colour, a step towards the family's. */
+export const footPrint = (family: Family): string => mix(mix(TEMPO.foot, dayTop(family), FOOT_TINT), dayTop(family), 0.18);
 
 /** What sits on a workout card's top: light words on the dark of the family's colour. */
 export function topColors(family: Family): Palette {

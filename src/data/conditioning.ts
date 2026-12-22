@@ -148,10 +148,10 @@ export const defaultCourse = (machine: CardioExercise): number =>
   machine.distance ?? (machine.metric.unit === "km" ? 1 : machine.metric.unit === "m" ? 1000 : 100);
 
 /**
- * A stretch the app knows: its clay picture, a how-to guide — both keyed by this id —
+ * A stretch the app knows: its picture, a how-to guide — both keyed by this id —
  * and the hold it starts with when added to a routine.
  *
- * Only stretches with the clay figure's pictures belong here (see
+ * Only stretches with pictures belong here (see
  * `data/clay.ts`); one you type in yourself is just a name and a time, and shows a placeholder.
  */
 export type Stretch = {
@@ -386,11 +386,7 @@ export const RETIRED_PPLPPL: Record<string, string> = {
   pplppl_legs_end: "everyday",
 };
 
-/**
- * A move with no clay picture yet: its name, its count and its cue, and a
- * placeholder where the picture goes. An id that is also a lift's — the dead
- * hang — borrows that lift's picture and guide.
- */
+/** Routine-only moves have mobility photos and can share a lift's guide. */
 const drill = (
   id: string,
   name: string,
@@ -530,7 +526,7 @@ export const MOBILITY: MobilityRoutine[] = [
   },
   {
     // On all fours and on the floor, like an animal: the spine, shoulders
-    // and wrists, for fun, and the get-up to finish. No clay pictures yet, so each shows the placeholder.
+    // and wrists, for fun, and the get-up to finish.
     id: "animal",
     name: "Animal",
     subtitle: "crawl, arch, push and get up, on the floor",
@@ -539,7 +535,7 @@ export const MOBILITY: MobilityRoutine[] = [
       drill("back_bend", "Back bend", { seconds: 45 }, "On your back, hands by your ears. Push up into an arch, twice for 20 seconds."),
       drill("alligator_crawl", "Alligator crawl", { seconds: 30, reps: 10 }, "Low push-up position, hips down. Crawl forward, knee toward elbow each step."),
       drill("cobra_pushup", "Cobra push-up", { seconds: 30, reps: 8 }, "Lower to the floor like a push-up, lift the chest into cobra, then push back up."),
-      // The lift's id, so the drill borrows its picture and guide. Not weighed here.
+      // The drill shares the lift's guide and uses a bodyweight demonstration.
       drill("turkish_get_up", "Turkish get-up", { seconds: 75, reps: 1, perSide: true }, "Slowly, one each side. A light bell or none: eyes on the hand, arm straight, up and back down."),
     ],
   },

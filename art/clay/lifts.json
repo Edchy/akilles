@@ -2585,6 +2585,14 @@
   "artAlias": "cable_lateral_raise",
   "effort": "to1"
  },
+ "cable_front_raise": {
+  "artAlias": "shoulder_triple_front",
+  "effort": "to1"
+ },
+ "cable_reverse_fly": {
+  "artAlias": "shoulder_triple_rear",
+  "effort": "to1"
+ },
  "shoulder_triple_front": {
   "what": "The single-arm cable front raise, standing with the back to the machine.",
   "view": "Seen exactly from the side: the cable column on the left of the picture, the figure standing one step in front of it with their back to it, facing right.",

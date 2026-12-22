@@ -154,6 +154,8 @@ test("Today continues a workout you stepped out of, and End commits it", () => {
     if (name === "@/components/place") return { PlaceLine: "PlaceLine" };
     if (name === "@/components/edge-fade") return { EdgeFade: "EdgeFade", FADE: 64 };
     if (name === "@/components/tempo-top") return { TempoTop: "TempoTop" };
+    if (name === "@/components/workout-list") return { WorkoutRow: "WorkoutRow" };
+    if (name === "@/components/card-pattern") return { FootPrint: "FootPrint", CardHeight: { Provider: ({ children }) => children } };
     return load(name);
   };
   const module = { exports: {} };

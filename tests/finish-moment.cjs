@@ -59,6 +59,9 @@ test("time away from an open workout is not counted in how long it took", () => 
   const start = new Date(2026, 11, 2, 18, 0).getTime();
   const min = 60000;
   let s = trained(start);
+  // The first thing logged starts the clock (here, straight after Start).
+  s = store.touched(s, start);
+  assert.equal(s.active.beganAt, start);
   // Twenty minutes at it, touched as it goes; a rest or a run is never time away.
   s = store.touched(s, start + 10 * min);
   s = store.touched(s, start + 20 * min);
@@ -71,6 +74,49 @@ test("time away from an open workout is not counted in how long it took", () => 
   assert.equal(store.sessionNumbers(s, start + 150 * min).minutes, 30);
   // Within half a minute of the last note, nothing changes.
   assert.equal(store.touched(s, start + 90 * min + 5000), s);
+});
+
+test("the clock starts at the first thing logged, not at Start", () => {
+  const start = new Date(2026, 11, 2, 18, 0).getTime();
+  const min = 60000;
+  let s = store.buildWorkout(store.setNextWorkout(fresh(), "pull"));
+  s = { ...s, active: { ...s.active, startedAt: start } };
+  // Started, then twelve minutes of getting changed: looked at, nothing logged.
+  s = store.touched(s, start + 5 * min);
+  s = store.touched(s, start + 12 * min);
+  assert.equal(s.active.beganAt, undefined);
+  // The first set goes in: the clock runs from here.
+  const at = s.active.items.findIndex((it) => !it.kind || it.kind === "lift");
+  s = { ...s, active: { ...s.active, items: s.active.items.map((it, i) => (i === at ? { ...it, logged: it.logged.map((r, k) => (k === 0 ? 8 : r)) } : it)) } };
+  s = store.touched(s, start + 12 * min);
+  assert.equal(s.active.beganAt, start + 12 * min);
+  assert.equal(store.sessionNumbers(s, start + 42 * min).minutes, 30);
+});
+
+test("how long a workout took is kept, and says how long the next one is", () => {
+  const start = new Date(2026, 11, 2, 18, 0).getTime();
+  const min = 60000;
+  const pull = (s) => store.workoutById(s, "pull");
+  const before = store.workoutMinutes(fresh(), pull(fresh()));
+  let s = store.touched(trained(start), start);
+  // What the sum counted for the sets done, and twice that on the clock.
+  const sets = s.active.items.filter((it) => !it.kind || it.kind === "lift").reduce((n, it) => n + it.logged.length, 0);
+  const counted = sets * 2.25;
+  let at = start;
+  while (at < start + counted * 2 * min) s = store.touched(s, (at += 10 * min));
+  s = store.finishWorkout(s, start + counted * 2 * min);
+  const done = s.log.at(-1);
+  assert.equal(done.estimate, counted);
+  assert.equal(done.minutes, counted * 2);
+  assert.equal(store.workoutPace(s, "pull"), 2);
+  // Other workouts keep the plain sum; this one is said at your pace.
+  assert.equal(store.workoutPace(s, "push"), 1);
+  const after = store.workoutMinutes(s, pull(s));
+  assert.ok(after > before * 1.6 && after <= before * 2 + 5, `${before} -> ${after}`);
+  // An exercise taken out: shorter, by that exercise at your pace, not the old total.
+  const w = pull(s);
+  const cut = { ...s, workouts: s.workouts.map((x) => (x.id === "pull" ? { ...x, exercises: x.exercises.slice(1) } : x)) };
+  assert.ok(store.workoutMinutes(cut, pull(cut)) < after);
 });
 
 test("after a workout, Today knows it was today, and the week counts it", () => {

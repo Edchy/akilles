@@ -201,9 +201,8 @@ export const VIDEOS: Record<string, Video> = {
   seated_hamstring: { youtube: "u55F2jOzBVI", channel: "MassGeneralHospital", seconds: 39 }, // How to do a seated hamstring stretch
   seated_leg_curl: { youtube: "Orxowest56U", channel: "Renaissance Periodization", seconds: 11 }, // Seated Leg Curl
   seated_twist: { youtube: "Pjq54qOuE_A", channel: "Rehab My Patient", seconds: 55 }, // How to stretch your glutes part 7 - Seated Spinal Twist
-  shoulder_triple_front: { youtube: "K5dzvQCDm60", channel: "Austin Current", seconds: 12 }, // Facing Away Cable Front Delt Raise
-  shoulder_triple_rear: { youtube: "1u2LbQBx6Vc", channel: "Bret Contreras Glute Guy", seconds: 11 }, // Single Arm Cable Reverse Fly
-  shoulder_triple_side: { youtube: "LLXW6PAsGfQ", channel: "Rachel Scheer", seconds: 27 }, // How to: Single Arm Cable Lateral Raise
+  cable_front_raise: { youtube: "K5dzvQCDm60", channel: "Austin Current", seconds: 12 }, // Facing Away Cable Front Delt Raise
+  cable_reverse_fly: { youtube: "1u2LbQBx6Vc", channel: "Bret Contreras Glute Guy", seconds: 11 }, // Single Arm Cable Reverse Fly
   side_kick_swing: { youtube: "IR8013dfcM4", channel: "The Active Life", seconds: 14 }, // Leg Swings - Side to Side
   side_lying_leg_raise: { youtube: "DA4FVJH2PnU", channel: "The Active Life", seconds: 24 }, // Side Lying Leg Raises
   side_plank: { youtube: "Oe9Tp9SvTCE", channel: "PureGym", seconds: 18 }, // How To Do A Side Plank

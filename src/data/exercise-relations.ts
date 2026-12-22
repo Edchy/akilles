@@ -40,8 +40,8 @@ const GROUPS: Record<string, Record<string, string[]>> = {
   split_squat: { split: ["split_squat"], elevated: ["bulgarian"], walking: ["walking_lunge"], reverse: ["reverse_lunge"], step: ["step_up"] },
   knee_extension: { both: ["leg_ext"], single: ["single_leg_ext"] },
   knee_flexion: { lying: ["leg_curl"], seated: ["seated_leg_curl"], nordic: ["nordic_curl"], ball: ["ball_hamstring_curl"] },
-  shoulder_raise: { lateral: ["lateral_raise"], cable: ["cable_lateral_raise"], machine: ["machine_lateral_raise"], front: ["front_raise"] },
-  rear_delt: { dumbbell: ["rear_delt_fly"], cable: ["cable_rear_delt_fly"], face_pull: ["face_pull"] },
+  shoulder_raise: { lateral: ["lateral_raise"], cable: ["cable_lateral_raise"], machine: ["machine_lateral_raise"], front: ["front_raise", "cable_front_raise"] },
+  rear_delt: { dumbbell: ["rear_delt_fly"], cable: ["cable_rear_delt_fly", "cable_reverse_fly"], face_pull: ["face_pull"] },
   shrug: { standing: ["db_shrug", "bb_shrug"] },
   curl: {
     standing: ["db_curl", "bb_curl", "ez_bar_curl"], kettlebell: ["kb_curl"], hammer: ["hammer_curl"],

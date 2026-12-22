@@ -5,6 +5,7 @@ import { Text, TextInput } from "@/components/text";
 import { Count, Setting, Step } from "@/components/controls";
 import { DragList } from "@/components/drag-list";
 import { Button, ChoiceRow, ConfirmRemove, UndoLine } from "@/components/buttons";
+import { mobilityArt } from "@/components/clay";
 import { GuideSheet } from "@/components/guide";
 import { hasIllustration } from "@/components/illustration";
 import { AddRow, Field, Part, Row } from "@/components/modules";
@@ -133,7 +134,7 @@ export function RoutineSheet({
               <Row
                 family="mobility"
                 gear="stretch"
-                picture={hasIllustration(pictureOf(move)) ? pictureOf(move) : undefined}
+                picture={hasIllustration(mobilityArt(pictureOf(move))) ? mobilityArt(pictureOf(move)) : undefined}
                 title={move.name}
                 detail={holdLabel(move)}
                 drag={drag}
@@ -296,7 +297,7 @@ function MoveSheet({
           ) : null}
         </View>
       </View>
-      <GuideSheet visible={guide} id={picture} name={move.name} cue={move.cue} onClose={() => setGuide(false)} />
+      <GuideSheet visible={guide} id={picture} picture={mobilityArt(picture)} name={move.name} cue={move.cue} onClose={() => setGuide(false)} />
     </Sheet>
   );
 }

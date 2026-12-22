@@ -450,3 +450,11 @@ test("a routine finished counts as done, even with a move left out", () => {
   state = store.finishRoutine(state);
   assert.equal(store.cardMark(state, at), "done");
 });
+
+test("a cardio swap offers every machine, as the Library does: the bike and the stair climber too", () => {
+  const state = store.buildWorkout(store.setNextWorkout(fresh(), "push"));
+  const cardio = state.active.items.find((it) => store.isCardio(it));
+  const offered = store.conditioningPool(state, cardio).map((c) => c.id);
+  for (const c of conditioning.cardioPool()) assert.ok(offered.includes(c.id), `${c.id} is offered`);
+  for (const id of ["bike", "assault_bike", "stair", "elliptical"]) assert.ok(offered.includes(id));
+});

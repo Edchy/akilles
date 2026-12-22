@@ -5,6 +5,7 @@
 //   node art/clay.mjs <lift-id> [0|1]       # a lift's start and finish, from art/clay/lifts.json
 //   node art/clay.mjs <stretch-id> [0|1]    # a stretch's two moments, from art/clay/stretches.json
 //   node art/clay.mjs <scene-id>            # an intro picture, from art/clay/scenes.json
+//   node art/clay.mjs machine <id>          # a cardio machine alone: art/clay/machine-<id>.png
 //   node art/clay.mjs together [n]          # the welcome page: everyone, art/clay/together-<n>.png
 //   node art/clay.mjs <id> <n> in|out       # picture n again, only the face breathing in or out:
 //                                           # art/clay/<id>-<n>-in.png (or -out)
@@ -73,6 +74,17 @@ const named = (n) => join(dir, castId ? `${id}@${castId}-${n}.png` : `${id}-${n}
 
 /** An equipment sheet by number: 1 is gear.png, the rest gear-<n>.png. */
 const gearFile = (n = 1) => join(dir, n === 1 ? "gear.png" : `gear-${n}.png`);
+
+/** The cardio machines, each drawn alone for the top of its card: `node art/clay.mjs machine <id>`. */
+const MACHINES = {
+  treadmill: "A treadmill: a long low running deck with a belt, a motor cover at the front, two uprights, side handrails and a console.",
+  row: "An air rowing machine: a long low rail with a sliding seat, foot plates, a round fan flywheel in a cage at the front, a small monitor on an arm, and the handle resting in its hook.",
+  ski_erg: "A ski ergometer on its floor stand: a tall narrow frame, a round fan flywheel in a cage, a small monitor, and two cords with handles hanging from the top.",
+  bike: "An upright exercise bike: a saddle, handlebars with a console, pedals and a covered flywheel.",
+  assault_bike: "An air bike: a large fan wheel in a cage at the front, a saddle, pedals, and two tall moving handles.",
+  stair: "A stair climber machine: a short flight of revolving steps, tall side handrails and a console at the top.",
+  elliptical: "An elliptical trainer: two long foot pedals on rails, a covered flywheel, two tall moving handles and a console.",
+};
 
 /** Every piece the lifts use, in one sheet, so each picture copies it. */
 const GEAR = [
@@ -189,6 +201,25 @@ if (breathArg) {
   // The second sheet copies the first, so every piece is from one world.
   images = [n === 1 ? join(dir, "gym_lost-0.png") : gearFile(1)];
   out = gearFile(n);
+} else if (id === "machine") {
+  // A cardio machine on its own, for the top of its card: the machine from
+  // the app's picture of it (assets/clay/<id>-0.webp, as a PNG in
+  // refs/machines), with nobody on it. Saves art/clay/machine-<id>.png.
+  const which = frameArg;
+  if (!MACHINES[which]) throw new Error(`machine: one of ${Object.keys(MACHINES).join(", ")}`);
+  prompt = ask(
+    "Generate one picture of a piece of gym equipment for an exercise app whose pictures are stop-motion clay.\n\n" +
+      `THE MACHINE\n${MACHINES[which]} The attached picture shows this exact machine with a person using it:` +
+      " draw the same machine, the same design, the same parts in the same places, at rest, with NOBODY on" +
+      " it. No person, no figure, no hands, no feet anywhere in the picture.\n\n" +
+      "THE STYLE\nSculpted from matte modelling clay, like a prop on a stop-motion set: smooth soft forms," +
+      " slightly rounded edges, faint handmade imperfections, in true real-world proportions, so it reads as" +
+      " the real thing at a glance. Colours only charcoal, mid grey and silver-grey clay.\n\n" +
+      "THE VIEW\nExactly side-on, as in the attached picture, the machine facing the same way.\n\n" +
+      `THE PICTURE\n${PICTURE.replace("the whole figure in frame, centred", "the whole machine in frame, centred and large").replace("under the figure", "under the machine")}`,
+  );
+  images = [join(dir, "refs", "machines", `${which}.png`)];
+  out = join(dir, `machine-${which}.png`);
 } else if (id === "together") {
   // The welcome page's picture: the first figure and the whole cast, side by
   // side, glad to see you. Each version is its own try (together-<n>.png).

@@ -29,6 +29,9 @@ const root = join(here, "..");
 const out = join(root, "assets", "clay");
 mkdirSync(out, { recursive: true });
 const spec = JSON.parse(readFileSync(join(here, "clay", "stretches.json"), "utf8"));
+// Photos have their own pose order. Keep the older stretch art as editable sources.
+const photos = JSON.parse(readFileSync(join(here, "clay", "mobility.json"), "utf8"));
+for (const [id, entry] of Object.entries(photos)) spec[id] = { ...entry, transparent: true };
 const lifts = JSON.parse(readFileSync(join(here, "clay", "lifts.json"), "utf8"));
 for (const [id, l] of Object.entries(lifts)) {
   // A hold (a dead hang, a plank) is one picture; a rep is two, with its effort one way.
@@ -60,7 +63,9 @@ for (const [id, s0] of Object.entries(spec)) {
   // pair gets each picture's face for the breath that brings it.
   // A stretch shown as a run of pictures, in the order given (`sequence`): it
   // plays through and back, with no breath to flip on, like a lift's sequence.
-  if (s.sequence) {
+  if (s.photos) {
+    names = s.photos.map(n => `${artId}-photo-${n}`);
+  } else if (s.sequence) {
     names = s.sequence.map((n) => `${artId}${who}-${n}`);
     s = { ...s, breath: "steady", restFrame: s.restFrame ?? 0 };
   } else if (!s.effort && !s.lift && s.faces !== false) {
@@ -78,13 +83,15 @@ for (const [id, s0] of Object.entries(spec)) {
   const shown = names;
   const pngs = names.map(png);
   if (!pngs.every(existsSync)) {
+    if (s.photos) throw new Error(`${id}: missing mobility photo source`);
     console.log(`skipping ${id}: not every picture is made`);
     continue;
   }
   const files = await Promise.all(
     shown.map(async (n, i) => {
       const file = `${n.replace(/@[a-z]+/, "")}.webp`;
-      await webp(pngs[i], join(out, file));
+      // Some drills revisit the starting pose before the next step.
+      if (shown.indexOf(n) === i) await webp(pngs[i], join(out, file));
       written.add(file);
       return file;
     }),
@@ -95,7 +102,9 @@ for (const [id, s0] of Object.entries(spec)) {
   const halves = s.halves ? ", halves: true" : "";
   const restFrame = s.restFrame === undefined ? "" : `, restFrame: ${s.restFrame}`;
   const playback = s.playback ? `, playback: "${s.playback}"` : "";
-  entries.push(`  ${id}: { frames: [${frames}], breath: ${breath}${effort}${halves}${restFrame}${playback} },`);
+  const transparent = s.transparent ? ", transparent: true" : "";
+  const transition = s.transitionMs ? `, transitionMs: ${s.transitionMs}` : "";
+  entries.push(`  ${id}: { frames: [${frames}], breath: ${breath}${effort}${halves}${restFrame}${playback}${transparent}${transition} },`);
 }
 
 // The film's scenes (art/clay/scenes.json) aren't the app's: video/ copies its own
@@ -106,12 +115,12 @@ writeFileSync(
   join(root, "src", "data", "clay.ts"),
   `/**
  * The clay figure's pictures of each stretch and lift (see art/clay.mjs), from
- * art/clay/stretches.json and lifts.json by art/clay-export.mjs. Don't edit by
+ * art/clay/{stretches,mobility,lifts}.json by art/clay-export.mjs. Don't edit by
  * hand: change the JSON and run that.
  *
  * A stretch shown in two pictures flips from the first to the second on
- * \`breath.to1\` and back on \`breath.to0\`; a hold shown in one picture, or a
- * movement with no set breath, is "steady".
+ * \`breath.to1\` and back on \`breath.to0\`. Holds can cue breathing without
+ * changing the picture. A movement with no set breath is "steady".
  *
  * A lift is two pictures, start and other end, moving at lifting pace: the
  * way to \`effort\` (to the second picture, or back to the first) is the lift.
@@ -126,6 +135,10 @@ export type Breath = "inhale" | "exhale";
 
 export type ClayStretch = {
   frames: ImageSourcePropType[];
+  /** Cutouts need no white backing or edge fade. */
+  transparent?: boolean;
+  /** Time on each intermediate pose between the two ends. */
+  transitionMs?: number;
   /** Static pose for a sequence, including Reduce Motion. */
   restFrame?: number;
   /** Forward sequences restart after landing rather than playing backward. */

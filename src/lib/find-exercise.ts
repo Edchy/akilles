@@ -5,7 +5,7 @@ import { relatedExerciseOrder } from "@/data/exercise-relations";
 import { needsOf, type Gear } from "@/data/kit";
 
 export const GEAR_NAME: Record<Gear, string> = {
-  barbell: "Barbell", dumbbells: "Dumbbells", kettlebell: "Kettlebell", cable: "Cable",
+  barbell: "Barbell", dumbbells: "Dumbbell", kettlebell: "Kettlebell", cable: "Cable",
   machine: "Machine", pullup_bar: "Pull-up bar", bench: "Bench", gym: "Gym",
   resistance_band: "Resistance band", band_anchor: "Band anchor", stability_ball: "Stability ball",
   medicine_ball: "Medicine ball", slam_ball: "Slam ball", rings: "Rings",

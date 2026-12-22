@@ -47,7 +47,7 @@ const antranikHolds = { title: "Antranik · Progression exercises for static hol
 const gymsharkMuscleUp = { title: "Gymshark · How to do a muscle-up", url: "https://www.gymshark.com/blog/article/how-to-do-a-muscle-up" };
 const pelotonWheel = { title: "Peloton · How to practice wheel pose", url: "https://www.onepeloton.com/blog/wheel-pose" };
 
-/** As `reviewed`, for the shoulder triple and its three moves, checked on 2026-12-19. */
+/** As `reviewed`, for the shoulder triple and the three lifts it is made of, checked on 2026-12-19. */
 const reviewedCombo = (steps: string[], avoid: string, sources: NonNullable<Guide["sources"]>, own: string, stepTitles: string[]): Guide =>
   ({ ...reviewed(steps, avoid, sources, own, stepTitles), reviewedOn: "2026-12-19" });
 const ggrLateral = { title: "Garage Gym Reviews · Lateral raises", url: "https://www.garagegymreviews.com/lateral-raises" };
@@ -58,7 +58,8 @@ const pureGymRearFly = { title: "PureGym · Cable rear delt flyes", url: "https:
 const sweatReverseFly = { title: "Sweat · Single-arm reverse cable fly", url: "https://sweat.com/exercises/single-arm-reverse-cable-fly" };
 
 export const REVIEWED_GUIDES: Record<string, Guide> = {
-  // The shoulder triple, a combo (`Exercise.combo`), and each of its moves.
+  // The shoulder triple, a combo (`Exercise.combo`), and each of its moves:
+  // lifts of their own, so each is set up from nothing, not from the move before.
   // The cable is low for the two raises, as the sources set it, and goes up
   // to shoulder height once, before the last move.
   shoulder_triple: reviewedCombo([
@@ -68,22 +69,22 @@ export const REVIEWED_GUIDES: Record<string, Guide> = {
   ], "Swinging your body, or letting it twist, to move the weight. In all three, only the arm moves.",
   [ggrLateral, wtgFrontRaise, pureGymRearFly],
   "Pause at shoulder height in each one.", ["Side", "Front", "Rear"]),
-  shoulder_triple_side: reviewedCombo([
+  cable_lateral_raise: reviewedCombo([
     "Cable at the bottom, D-handle on. Stand side-on to the machine and take the handle in the far hand, across your body. Step away until the cable is taut.",
     "Elbow slightly bent, lift your arm out to the side, leading with the elbow, until it reaches shoulder height.",
     "Lower slowly. Do your reps, then turn round and do the other arm.",
   ], "Shrugging the shoulder up toward your ear, or swinging your body to get the weight moving.",
   [ggrLateral, athleanCableLateral],
   "Pause at shoulder height, shoulder down.", ["Stand side-on", "Lift out to the side", "Lower slowly"]),
-  shoulder_triple_front: reviewedCombo([
-    "Same handle, same height. Turn your back to the machine, handle in one hand, and step forward until the cable is taut with your arm by your side.",
+  cable_front_raise: reviewedCombo([
+    "Cable at the bottom, D-handle on. Turn your back to the machine, handle in one hand, and step forward until the cable is taut with your arm by your side.",
     "Elbow slightly bent, lift your arm forward and up to shoulder height.",
     "Lower slowly to your side. Do your reps, then the other arm.",
   ], "Letting your body twist or lean back to lift it. Only the arm moves. If your shoulder hurts, you are probably lifting too high.",
   [wtgFrontRaise, pureGymFrontRaise],
   "Pause at shoulder height, body still.", ["Back to the machine", "Lift forward", "Lower slowly"]),
-  shoulder_triple_rear: reviewedCombo([
-    "Take the handle off and move the cable up to shoulder height. Stand side-on, take a small step away, and hold the end of the cable in the far hand, palm down.",
+  cable_reverse_fly: reviewedCombo([
+    "Cable at shoulder height, with no handle on it. Stand side-on, take a small step away, and hold the end of the cable in the far hand, palm down.",
     "Elbow slightly bent, pull the cable across your chest and out to the side in a wide arc, until your arm points straight out.",
     "Come back slowly along the same arc. Do your reps, then turn round and do the other arm.",
   ], "Letting your torso turn with the arm. If it does, go lighter or hold the machine with your free hand.",

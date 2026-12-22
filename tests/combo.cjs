@@ -40,12 +40,33 @@ test("a combo is one exercise with its moves in order, each with a sourced guide
       assert.ok(guide.steps.length <= 4, move.id);
       assert.ok(guide.avoid, move.id);
       assert.ok(VIDEOS[move.id], `${move.id} has a video`);
-      // A move is not an exercise of its own: it is never offered alone.
-      assert.equal(exercises.byId(move.id), undefined);
+      // A move is an exercise of its own: a combo only puts existing ones in a row.
+      const own = exercises.byId(move.id);
+      assert.ok(own, `${move.id} is an exercise`);
+      assert.ok(!own.combo, `${move.id} is not itself a combo`);
+      assert.ok(own.sides === combo.sides, `${move.id} is done a side at a time, as the combo is`);
+    }
+    // Each move is called what its exercise is called.
+    assert.deepEqual(exercises.comboMoves(combo).map((m) => m.name), combo.combo.moves.map((m) => exercises.byId(m.id).name));
+    {
     }
     assert.equal(exercises.comboNote(combo), `Combo: ${combo.combo.moves.length} moves, one set`);
   }
   assert.equal(exercises.comboNote(exercises.byId("bench")), undefined);
+});
+
+test("the triple's moves can be added to a workout alone, like any lift", () => {
+  const fresh = store.resetToDefault();
+  for (const id of exercises.COMBO_MOVE_IDS) {
+    assert.ok(fresh.hidden.includes(id), `${id} starts in the library`);
+    let state = store.buildWorkout(store.setNextWorkout(store.addExerciseToWorkout(fresh, "push", id), "push"));
+    const at = state.active.items.findIndex((it) => it.exerciseId === id);
+    assert.ok(at >= 0, id);
+    state = store.goToCard(state, at);
+    const p = store.currentPrescription(state);
+    assert.equal(p.exercise.id, id);
+    assert.ok(p.weight > 0, id);
+  }
 });
 
 test("the shoulder triple starts in the library and is found by its moves' names", () => {
@@ -58,7 +79,7 @@ test("the shoulder triple starts in the library and is found by its moves' names
   assert.equal(find.searchExercises(exercises.EXERCISES, "cable lateral raise")[0].id, "cable_lateral_raise");
 });
 
-test("in a workout a combo is one card: one weight, one circle a set, 10 of each move", () => {
+test("in a workout a combo is one card: one weight, one circle a set, 8 of each move to start, 10 at most", () => {
   let state = store.addExerciseToWorkout(store.resetToDefault(), "push", "shoulder_triple");
   assert.ok(!state.hidden.includes("shoulder_triple"), "in use, it leaves the library");
   state = store.buildWorkout(store.setNextWorkout(state, "push"));
@@ -67,12 +88,13 @@ test("in a workout a combo is one card: one weight, one circle a set, 10 of each
   state = store.goToCard(state, at);
   const p = store.currentPrescription(state);
   assert.equal(p.exercise.id, "shoulder_triple");
-  assert.equal(p.reps, 10);
+  assert.equal(p.reps, 8);
+  assert.deepEqual({ ...p.exercise.range }, { min: 8, max: 10 });
   assert.ok(p.weight > 0);
   // One tap a set logs the whole set.
   const sets = state.active.items[at].logged.length;
   for (let i = 0; i < sets; i++) state = store.tapSet(state, i);
-  assert.deepEqual([...state.active.items[at].logged], Array(sets).fill(10));
+  assert.deepEqual([...state.active.items[at].logged], Array(sets).fill(8));
   assert.ok(store.allSetsLogged(state));
 });
 

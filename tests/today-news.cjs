@@ -119,6 +119,8 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
     if (name === "@/components/card-clay") return { ClaySheen: "ClaySheen" };
     if (name === "@/components/edge-fade") return { EdgeFade: "EdgeFade", FADE: 64 };
     if (name === "@/components/tempo-top") return { TempoTop: "TempoTop" };
+    if (name === "@/components/workout-list") return { WorkoutRow: "WorkoutRow" };
+    if (name === "@/components/card-pattern") return { FootPrint: "FootPrint", CardHeight: { Provider: ({ children }) => children } };
     if (name === "@/components/easy-week") return { EasyWeek: "EasyWeek", easyWeekShowing: () => false };
     if (name === "@/lib/use-reduce-motion") return { useReduceMotion: () => true };
     if (name === "react-native-reanimated") return { __esModule: true, default: { View: "AnimatedView" }, useSharedValue: (v) => ({ value: v }), useAnimatedStyle: () => ({}), withSpring: (v) => v, withTiming: (v) => v, withRepeat: (v) => v, withSequence: (v) => v };
@@ -146,7 +148,8 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
   // under the weight. The number is in full ink, and the reason is spoken.
   assert.doesNotMatch(text, /Heavier|Lighter|Build back up|previously/);
   assert.ok(nodes.some((n) => n.props?.accessibilityLabel?.includes("Lighter this time")));
-  assert.match(text, /Goblet squat 20 kg/);
+  // The row itself (`WorkoutRow`): the lift's name, its weight at the row's end.
+  assert.ok(nodes.some((n) => n.type === "WorkoutRow" && /goblet squat/i.test(n.props.name) && n.props.detail === "20 kg"));
   assert.doesNotMatch(text, /Weights adjusted|weeks away|since your last workout/);
   assert.ok(nodes.some((n) => n.props?.accessibilityLabel?.includes("Goblet squat. 20 kg. Heavier this time")));
   const before = JSON.stringify(state.history);

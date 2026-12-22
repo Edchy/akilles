@@ -67,6 +67,7 @@ export function GuideButton({
 
 /** The how-to on its own, for opening from elsewhere: the lift screen's ⋯. */
 export function GuideSheet({
+  picture,
   visible,
   id,
   name,
@@ -74,6 +75,7 @@ export function GuideSheet({
   onClose,
 }: {
   visible: boolean;
+  picture?: string;
   id: string;
   name: string;
   cue?: string;
@@ -81,16 +83,18 @@ export function GuideSheet({
 }) {
   return (
     <Sheet visible={visible} title={fullName(name)} closeLabel="Done" onClose={onClose} background={PICTURE_WHITE}>
-      <Guide id={id} cue={cue} onWhite />
+      <Guide id={id} picture={picture} cue={cue} onWhite />
     </Sheet>
   );
 }
 
 export function Guide({
   id,
+  picture = id,
   cue,
   onWhite = false,
 }: {
+  picture?: string;
   id: string;
   cue?: string;
   /** On the pictures' own white (`PICTURE_WHITE`): the picture's box is that white too, with no edge. */
@@ -100,8 +104,8 @@ export function Guide({
 
   return (
     <View style={{ gap: space.xl, paddingTop: space.s, width: "100%", maxWidth: 640, alignSelf: "center" }}>
-      {hasIllustration(id) ? <Illustration
-        id={id}
+      {hasIllustration(picture) ? <Illustration
+        id={picture}
         melt={onWhite ? PICTURE_WHITE : undefined}
         style={{ height: 240, borderRadius: radii.card, borderCurve: "continuous", ...(onWhite ? { backgroundColor: PICTURE_WHITE } : {}) }}
       /> : guide?.demonstration ? <ReferenceDemonstration key={`demo:${id}`} source={guide.demonstration} /> : null}

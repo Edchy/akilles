@@ -1,8 +1,10 @@
-import { memo, useState } from "react";
+import { memo, useContext, useState } from "react";
 import { View } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
+import { CardHeight, PrintMarks, PRINT_OF } from "@/components/card-pattern";
 import { TEMPO } from "@/constants/theme";
+import type { Family } from "@/data/families";
 
 /**
  * The top of a Tempo card: a flat colour, its day's, printed with track lines that
@@ -12,7 +14,7 @@ import { TEMPO } from "@/constants/theme";
  * moves. It sits behind the card's content, from the card's top edge down
  * to `height`, and never takes a touch.
  */
-export const TempoTop = memo(function TempoTop({ height: asked, color = TEMPO.top, fade, print = TEMPO.print, long = false }: {
+export const TempoTop = memo(function TempoTop({ height: asked, color = TEMPO.top, fade, print = TEMPO.print, long = false, family }: {
   /** How far down it runs; left out, the whole of what it sits in. */
   height?: number;
   /** The day's colour: push orange, pull blue, legs yellow. */
@@ -23,7 +25,10 @@ export const TempoTop = memo(function TempoTop({ height: asked, color = TEMPO.to
   print?: string;
   /** The lines run on past the bottom edge, not to a stop just short of it. */
   long?: boolean;
+  /** A workout card's: its kind's own print in place of the lines, drawn at the whole card's size so it meets the foot's (`FootPrint`). */
+  family?: Family;
 }) {
+  const card = useContext(CardHeight);
   const [width, setWidth] = useState(0);
   const [whole, setWhole] = useState(0);
   const height = asked ?? whole;
@@ -34,7 +39,9 @@ export const TempoTop = memo(function TempoTop({ height: asked, color = TEMPO.to
       onLayout={(e) => { setWidth(e.nativeEvent.layout.width); if (asked === undefined) setWhole(e.nativeEvent.layout.height); }}
       style={{ position: "absolute", top: 0, left: 0, right: 0, ...(asked === undefined ? { bottom: 0 } : { height }), backgroundColor: fade ? undefined : color, overflow: "hidden" }}
     >
-      {lines.length ? (
+      {family && width > 0 && height > 0 ? (
+        <PrintMarks print={PRINT_OF[family]} width={width} height={card || height} color={print} />
+      ) : lines.length ? (
         <Svg width={width} height={height}>
           {fade ? (
             <>

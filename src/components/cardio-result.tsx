@@ -34,7 +34,8 @@ const clocked = (typed: string) => {
 export function CardioResult({ cardio, item, record, onSet }: {
   cardio: CardioExercise;
   item: Item;
-  record: ReturnType<typeof cardioRecord>;
+  /** Last time and best, when they are to be said here; the workout card says them on its top. */
+  record?: ReturnType<typeof cardioRecord>;
   onSet: (score: number | null) => void;
 }) {
   const colors = useColors();

@@ -1,5 +1,4 @@
-import { fullName, moveName } from "@/lib/exercise-name";
-import { GearIcon, symbolOf, type Pictured } from "@/components/gear-icon";
+import { fullName } from "@/lib/exercise-name";
 import { dayName } from "@/lib/day-name";
 import { router, usePathname } from "expo-router";
 import { Button } from "@/components/buttons";
@@ -20,20 +19,28 @@ import { Column, COLUMN } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { Tour, useTourTarget, type TourStep } from "@/components/tour";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
-import { CLAY_LOOK, CLAY_TONE, colors, FAMILY, fonts, mix, radii, font, space, stroke, TEMPO } from "@/constants/theme";
+import { cardPrint, cardTop, CLAY_LOOK, CLAY_TONE, colors, FAMILY, fieldColors, fonts, mix, radii, font, space, stroke, TEMPO, topColors } from "@/constants/theme";
 import { TempoTop } from "@/components/tempo-top";
+import { WorkoutRow } from "@/components/workout-list";
+import { CardHeight, FootPrint } from "@/components/card-pattern";
 import type { Family } from "@/data/families";
 import type { Workout } from "@/data/split";
 import type { PreviewRow, SessionState } from "@/store/session";
 import {
   buildWorkout,
+  cardMinutesLeft,
   cardMark,
   cardName,
   currentWorkout,
   didTrain,
   finishWorkout,
+  goToCard,
+  isCardio,
+  isMobility,
+  itemFamily,
   loopInUse,
   loopName,
+  minutesLeft,
   seeTip,
   seenTip,
   sittingOut,
@@ -467,31 +474,42 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
   const [atFoot, setAtFoot] = useState(false);
   const [top, setTop] = useState(0);
   const overflows = box > 0 && content > box + 1;
-  // Tempo: the list on the card's cream foot, in ink, a hairline between rows.
-  const body: CardInk = { field: TEMPO.foot, ink: TEMPO.ink, soft: colors.muted, line: TEMPO.edge };
+  // A trial (22 Dec 2026): the card made like a workout's own cards. A top
+  // in the day's colour taken nearly to ink, light words on it; a foot
+  // tinted with the colour, the list on it in ink; the kind's faint print
+  // over the whole card.
+  const foot = fieldColors(family).bg;
+  const onTop = topColors(family).text;
+  const body: CardInk = { field: foot, ink: TEMPO.ink, soft: mix(TEMPO.ink, foot, 0.4), line: TEMPO.edge };
+  const [whole, setWhole] = useState(0);
+  const length = inProgress ? (minutesLeft(state) ? `about ${minutesLeft(state)} min left` : "") : `about ${workoutMinutes(state, workout)} min`;
   return (
+    <CardHeight.Provider value={whole}>
     <View
+      onLayout={(e) => setWhole(e.nativeEvent.layout.height)}
       style={{
         flex: 1,
         borderRadius: radii.hero,
         borderCurve: "continuous",
-        backgroundColor: TEMPO.foot,
+        backgroundColor: foot,
         overflow: "hidden",
       }}
     >
-      {/* Tempo: the day's name on a top in the day's colour, printed with track lines. */}
-      {top > 0 ? <TempoTop height={top} color={CLAY_TONE[family].card} /> : null}
-      <View onLayout={(e) => setTop(e.nativeEvent.layout.height)} style={{ paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.l, marginBottom: space.s }}>
+      <FootPrint family={family} />
+      {top > 0 ? <TempoTop height={top} color={cardTop(family)} print={cardPrint(family)} family={family} /> : null}
+      <View onLayout={(e) => setTop(e.nativeEvent.layout.height)} style={{ paddingHorizontal: space.xl, paddingTop: space.l, paddingBottom: space.l }}>
+        {/* About how long it takes: what is asked before starting, said first and small. */}
+        {length ? (
+          <Text ui style={{ color: onTop, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}>{length}</Text>
+        ) : null}
         <Text
           accessibilityRole="header"
-          style={{ color: card.ink, fontFamily: fonts.display, ...font.dayCard, textTransform: "uppercase" }}
+          style={{ color: onTop, fontFamily: fonts.display, ...font.dayCard, textTransform: "uppercase" }}
         >
           {dayName(workout.name) || "Untitled"}
         </Text>
-        {/* What it trains and about how long it takes: what is asked before starting. */}
-        <Text style={{ color: card.ink, fontFamily: fonts.medium, ...font.small }}>
-          {[workout.subtitle, inProgress ? "" : `about ${workoutMinutes(state, workout)} min`].filter(Boolean).join(" · ")}
-        </Text>
+        {/* What it trains. */}
+        {workout.subtitle ? <Text style={{ color: onTop, fontFamily: fonts.medium, ...font.small }}>{workout.subtitle}</Text> : null}
       </View>
       <View style={{ flex: 1 }}>
       <ScrollView
@@ -501,17 +519,17 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         onScroll={(e) => setAtFoot(e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height >= e.nativeEvent.contentSize.height - 4)}
         scrollEventThrottle={32}
         // Room under the last row, so it can be scrolled clear of the fade.
-        contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: overflows ? FADE : space.m, gap: space.m }}
+        contentContainerStyle={{ paddingBottom: overflows ? FADE : space.m, gap: space.m }}
       >
         {inProgress ? <Progress ink={body} /> : <Preview rows={rows} ink={body} />}
         {missing.length > 0 ? (
-          <Text style={{ color: body.soft, ...font.small }}>
+          <Text style={{ color: body.soft, ...font.small, paddingHorizontal: space.xl }}>
             {missingLine(missing.map((e) => e.slot))}
           </Text>
         ) : null}
       </ScrollView>
       {/* More below: the list fades into the card's foot, rather than being cut by its edge. */}
-      {overflows && !atFoot ? <EdgeFade color={TEMPO.foot} /> : null}
+      {overflows && !atFoot ? <EdgeFade color={foot} /> : null}
       </View>
       {/* The line of ink round the card, drawn last, over everything in it:
           under the list, the fade at the foot painted over it and the card's
@@ -521,8 +539,44 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, borderRadius: radii.hero, borderCurve: "continuous", boxShadow: CLAY_LOOK.puff }}
       />
     </View>
+    </CardHeight.Provider>
   );
 });
+
+/** The three parts of a workout, as Today's list sets them out. */
+const PARTS = ["Warm-up and mobility", "Lifts", "Cool-down and stretch"] as const;
+/** How much lighter each part's band is than the card's foot: each its own ground, all the card's colour. */
+const PART_WASH = [0.42, 0, 0.22] as const;
+
+/**
+ * Today's list in its three parts, each on a band of its own shade from
+ * edge to edge of the card, under a small heading with about how long it
+ * takes: what comes before the first lift, the lifts, what comes after the
+ * last. A workout with no lift in it is one list, with no headings.
+ */
+function Parts({ rows, ink }: { rows: { lift: boolean; minutes: number; row: ReactNode }[]; ink: CardInk }) {
+  const first = rows.findIndex((r) => r.lift);
+  const last = rows.findLastIndex((r) => r.lift);
+  if (first < 0) return <View accessibilityRole="list" style={{ paddingHorizontal: space.xl, paddingTop: space.xs }}>{rows.map((r) => r.row)}</View>;
+  const parts = [rows.slice(0, first), rows.slice(first, last + 1), rows.slice(last + 1)];
+  return (
+    <View accessibilityRole="list">
+      {parts.map((part, k) => {
+        if (part.length === 0) return null;
+        const minutes = Math.round(part.reduce((n, r) => n + r.minutes, 0));
+        return (
+          <View key={k} style={{ paddingHorizontal: space.xl, paddingTop: space.m, paddingBottom: space.xs }}>
+            <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: TEMPO.foot, opacity: PART_WASH[k] }} />
+            <Text ui accessibilityRole="header" style={{ color: ink.soft, fontFamily: fonts.semibold, ...font.kicker, letterSpacing: 0.63, textTransform: "uppercase" }}>
+              {minutes > 0 ? `${PARTS[k]} · ${minutes} min` : PARTS[k]}
+            </Text>
+            {part.map((r) => r.row)}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
 /** Explain why exercises are left out with the equipment available. */
 function missingLine(slots: string[]): string {
@@ -539,100 +593,61 @@ const cardInk = (family: Family): CardInk => {
   return { field: card, ink, soft: mix(ink, card, 0.15) };
 };
 
-/**
- * The left column every row's symbol sits in, and the gap before the words.
- * The symbol is what the row is done with (`symbolOf`), in the card's ink;
- * until 17 December 2026 it was the family's shape in its colour.
- */
-const MARKS = 22;
-const GAP = 14;
-
-/** Every row on Today is this tall, in one size of words, on one line. */
-const ROW = 42;
-
 const isTimed = (r: PreviewRow): boolean => r.family === "cardio" || r.family === "mobility";
 
-/** One line of Today's list: a lift, or what opens or closes the workout. */
-type Line = { id: string; family: Family; symbol: Pictured; name: string; figure?: string; changed?: boolean; lift: boolean; level?: LevelOf; label: string };
+/** One line of Today's list: a card of the workout, as it will be once started. */
+type Line = { id: string; family: Family; name: string; figure?: string; changed?: boolean; level?: LevelOf; label: string; lift: boolean; minutes: number };
 
 /**
- * Today's list is the lifts. What comes before them is one line, Warm-up,
- * and what comes after is one line too, however many parts each has: listed
- * one by one, with a weight and a note on every lift, the card was crowded
- * and its rows broke over two lines (14 Dec 2026). The parts are all there
- * once you start.
+ * Today's list before the workout is started: a row for every card, in the
+ * same marks as the workout left part way (`Progress`) and the workout's own
+ * list, so the card looks one way whether or not you have begun. At a row's
+ * end, what it asks: a lift's weight, a routine's time.
  */
-const toLines = (rows: PreviewRow[]): Line[] => {
-  const first = rows.findIndex((r) => !isTimed(r));
-  const last = rows.findLastIndex((r) => !isTimed(r));
-  const one = (r: PreviewRow): Line => {
+const toLines = (rows: PreviewRow[]): Line[] =>
+  rows.map((r) => {
     const timed = isTimed(r);
-    // Short enough for one line: the time of a routine, the weight of a lift without "per hand".
-    const figure = timed
-      ? r.amount.split(" · ").at(-1)
-      : r.guess
-        ? undefined
-        : (r.weight?.replace(/ per \w+$/, "") ?? r.amount);
     return {
       id: r.id,
       family: r.family,
-      symbol: symbolOf(r),
-      // Beside its tool's symbol a lift's name is the movement alone.
       // A ladder is named for the step you are on, as its card will be.
-      name: timed ? r.name : moveName(r.level?.name || r.name),
-      figure,
+      name: fullName(r.level?.name || r.name),
+      // Short enough for one line: the time of a routine, the weight of a lift without "per hand".
+      figure: timed ? r.amount.split(" · ").at(-1) : r.guess ? undefined : (r.weight?.replace(/ per \w+$/, "") ?? r.amount),
       changed: !!r.adjustmentLabel,
       lift: !timed,
+      minutes: r.minutes,
       level: r.level,
       label: [fullName(r.name), r.level ? `level ${r.level.at} of ${r.level.of}, ${r.level.name}` : undefined, timed ? r.amount : (r.weight ?? r.amount), r.adjustment].filter(Boolean).join(". "),
     };
-  };
-  const together = (name: string, run: PreviewRow[]): Line[] =>
-    run.length < 2
-      ? run.map(one)
-      : [{ id: `${name}-${run[0].id}`, family: run[0].family, symbol: symbolOf(run[run.length - 1]), name, figure: `${run.length} parts`, lift: false, label: `${name}: ${run.map((r) => r.name).join(", ")}` }];
-  if (first < 0) return rows.map(one);
-  return [...together("Warm-up", rows.slice(0, first)), ...rows.slice(first, last + 1).map(one), ...together("To finish", rows.slice(last + 1))];
-};
+  });
 
-/** The next workout: every line the same height and size, the lifts in a heavier hand. */
+/** The next workout, card by card (`toLines`), in its three parts. */
 function Preview({ rows, ink }: { rows: PreviewRow[]; ink: CardInk }) {
   return (
-    <View accessibilityRole="list">
-      {toLines(rows).map((l, i) => (
-        <View
-          key={l.id}
-          accessible
-          role="listitem"
-          accessibilityLabel={l.label}
-          style={{ flexDirection: "row", alignItems: "center", gap: GAP, minHeight: ROW, borderTopWidth: i ? stroke.hair : 0, borderTopColor: ink.line }}
-        >
-          <View style={{ width: MARKS, alignItems: "center" }}>
-            <GearIcon gear={l.symbol} size={MARKS} color={ink.ink} />
-          </View>
-          <Text style={{ flex: 1, color: ink.ink, fontFamily: fonts.medium, ...font.small }}>
-            {l.name}
-          </Text>
-          {/* A ladder's step, as its pips: which level it is, beside the name. */}
-          {l.level ? <Level level={l.level} ink={ink} /> : null}
-          {l.figure ? (
-            <Text
-              style={{
-                flexShrink: 0,
-                // A number that changed since last time is in full ink; the rest sit back.
-                color: l.changed ? ink.ink : ink.soft,
-                fontFamily: l.lift ? fonts.semibold : fonts.regular,
-                ...font.caption,
-                textAlign: "right",
-                fontVariant: ["lining-nums", "tabular-nums"],
-              }}
-            >
-              {l.figure}
-            </Text>
-          ) : null}
-        </View>
-      ))}
-    </View>
+    <Parts
+      ink={ink}
+      rows={toLines(rows).map((l) => ({
+        lift: l.lift,
+        minutes: l.minutes,
+        row: (
+          <WorkoutRow
+            key={l.id}
+            name={l.name}
+            color={FAMILY[l.family].mark}
+            height={PROGRESS_ROW}
+            ground={ink.field}
+            accessibilityLabel={l.label}
+            // A number that changed since last time is in full ink; the rest sit back.
+            detail={l.figure}
+            strong={l.changed}
+          >
+            {/* A ladder's step, as its pips: which level it is, beside the name. */}
+            {l.level ? <Level level={l.level} ink={ink} /> : null}
+          </WorkoutRow>
+        ),
+      }))}
+    />
   );
 }
 
@@ -661,69 +676,43 @@ function Level({ level, ink }: { level: LevelOf; ink: CardInk }) {
  * marks as the workout card in the session.
  */
 function Progress({ ink }: { ink: CardInk }) {
-  const { state } = useSession();
+  const { state, setState } = useSession();
   const active = state.active;
   if (!active) return null;
   return (
-    <View accessibilityRole="list" style={{ gap: space.xs }}>
-      {active.items.map((it, i) => {
+    <Parts
+      ink={ink}
+      rows={active.items.map((it, i) => {
         const done = cardMark(state, i) === "done";
-        // The card's ink, as every shape on a card is.
-        const color = ink.ink;
-        // Done is a band in its own colour with a tick, as in the workout's
-        // own list (the pull-down): the same list, marked the same way.
-        // Padded out past the column, so the words stay where they were.
-        return (
-          <View
-            key={i}
-            accessible
-            role="listitem"
-            accessibilityLabel={`${fullName(cardName(state, i))}, ${done ? "done" : "not done"}`}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: GAP,
-              minHeight: 44,
-              marginHorizontal: -space.m,
-              paddingHorizontal: space.m,
-              borderRadius: radii.button,
-              borderCurve: "continuous",
-              // Done: a solid band, a clear shade darker than the card.
-              backgroundColor: done ? mix(ink.field, ink.ink, 0.2) : "transparent",
-            }}
-          >
-            <View style={{ width: MARKS, alignItems: "center" }}>
-              <View
-                style={{
-                  width: 18,
-                  height: 18,
-                  borderRadius: radii.pill,
-                  borderWidth: 2,
-                  borderColor: color,
-                  backgroundColor: done ? color : "transparent",
-                }}
-              />
-            </View>
-            <Text
-              numberOfLines={1}
-              style={{
-                flex: 1,
-                color: ink.ink,
-                fontFamily: fonts.regular,
-                fontSize: font.body.fontSize,
-                textDecorationLine: done ? "line-through" : "none",
-
+        const current = i === active.cursor;
+        // The workout's own list (its pull-down), row for row: `WorkoutRow`.
+        // A tap carries on at that card.
+        return {
+          lift: !isCardio(it) && !isMobility(it),
+          minutes: cardMinutesLeft(state, i),
+          row: (
+            <WorkoutRow
+              key={i}
+              name={fullName(cardName(state, i))}
+              color={FAMILY[itemFamily(it)].mark}
+              done={done}
+              current={current}
+              height={PROGRESS_ROW}
+              ground={ink.field}
+              accessibilityLabel={`${fullName(cardName(state, i))}. ${current ? "You are here. " : ""}${done ? "Done" : "Not done"}`}
+              onPress={() => {
+                setState((s) => (s.active ? goToCard(s, i) : s));
+                router.push("/workout");
               }}
-            >
-              {fullName(cardName(state, i))}
-            </Text>
-            {done ? <Icon name="check" size={20} color={ink.ink} /> : null}
-          </View>
-        );
+            />
+          ),
+        };
       })}
-    </View>
+    />
   );
 }
+/** A row of the workout left part way: a full thumb high. */
+const PROGRESS_ROW = 48;
 
 function BigButton({
   label,

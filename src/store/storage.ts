@@ -40,6 +40,7 @@ import {
   SKILL_IDS,
   FLOOR_BACK_IDS,
   COMBO_IDS,
+  COMBO_MOVE_IDS,
   PREACHER_IDS,
   byId,
   leanHiddenExercises,
@@ -261,7 +262,8 @@ export const keepAside = async (state: SessionState): Promise<void> => {
 // 38: gym lists put away on the shelf become plans of their own (see `shelfToPlans`).
 // 39: the first combo, the shoulder triple, starts in the library — see `COMBO_IDS`.
 // 40: the one-arm dumbbell preacher curl starts in the library — see `PREACHER_IDS`.
-const VERSION = 40;
+// 41: the shoulder triple's front raise and reverse fly are lifts of their own, in the library — see `COMBO_MOVE_IDS`.
+const VERSION = 41;
 
 /**
  * Version 14: lifts for training away from a gym. They start in the library
@@ -837,6 +839,9 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
     }
     if (saved.version < 40) {
       migrated.hidden = [...migrated.hidden, ...PREACHER_IDS.filter((id) => !migrated.hidden.includes(id))];
+    }
+    if (saved.version < 41) {
+      migrated.hidden = [...migrated.hidden, ...COMBO_MOVE_IDS.filter((id) => !migrated.hidden.includes(id))];
     }
     if (saved.version < 37 && migrated.growth && "grew" in migrated.growth) {
       const { grew: _said, ...growth } = migrated.growth as typeof migrated.growth & { grew?: unknown };

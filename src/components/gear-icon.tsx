@@ -62,10 +62,10 @@ export function symbolOf(row: { family: string; exerciseId?: string }): Pictured
  * row's name in a list. One machines category (19 Dec 2026): a cable lift is
  * a machine, as its weight stack shows. No gear is Bodyweight.
  */
-export const GEAR_WORDS = ["Barbell", "Dumbbells", "Kettlebell", "Machine", "Bodyweight"] as const;
+export const GEAR_WORDS = ["Barbell", "Dumbbell", "Kettlebell", "Machine", "Bodyweight"] as const;
 export type GearWord = (typeof GEAR_WORDS)[number];
 export function gearWord(gear: Pictured | null): GearWord {
-  const WORD: Partial<Record<Pictured, GearWord>> = { barbell: "Barbell", dumbbells: "Dumbbells", kettlebell: "Kettlebell", cable: "Machine", machine: "Machine" };
+  const WORD: Partial<Record<Pictured, GearWord>> = { barbell: "Barbell", dumbbells: "Dumbbell", kettlebell: "Kettlebell", cable: "Machine", machine: "Machine" };
   return (gear && WORD[gear]) || "Bodyweight";
 }
 

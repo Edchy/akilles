@@ -9,7 +9,7 @@ import { BigButton } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { colors, font, PICTURE_WHITE, space } from "@/constants/theme";
 import { chainFor } from "@/data/chains";
-import { byId } from "@/data/exercises";
+import { byId, comboMoves } from "@/data/exercises";
 import { guideFor } from "@/data/guides";
 import { fullName } from "@/lib/exercise-name";
 
@@ -111,7 +111,7 @@ export function ExercisePreview({
             <View style={{ gap: space.m, alignSelf: "stretch" }}>
               <Text accessibilityRole="header" style={heading}>The moves</Text>
               <Text style={{ color: colors.text, ...font.body }}>A combo: these are done one after the other, without resting. All of them together are one set.</Text>
-              {exercise.combo.moves.map((m, i) => (
+              {comboMoves(exercise).map((m, i) => (
                 <View key={m.id} style={{ flexDirection: "row", gap: space.m, alignItems: "flex-start" }}>
                   <Text aria-hidden style={{ width: 20, color: colors.muted, ...font.body, fontWeight: "700" }}>{i + 1}</Text>
                   <View style={{ flex: 1, gap: space.xxs }}>

@@ -131,14 +131,14 @@ test("twenty-card overview keeps every row scrollable and its current progress s
   const tree = render(WorkoutCard, { opened: { value: 1 }, open: true, shut: 100, room: 500, list, onShut() {}, onToggle() {}, onPick: (i) => { picked = i; }, onLeave() {} });
   const scroll = findAll(tree, (n) => n.type === "ScrollView")[0];
   assert.ok(scroll);
-  const rows = findAll(scroll, (n) => n.type === "Pressable");
+  const rows = findAll(scroll, (n) => n.type === "WorkoutRow");
   // Twenty cards, and Wrap up last.
   assert.equal(rows.length, 21);
   // Twenty don't fit: every row at its tightest, still a full thumb high, and the list scrolls.
-  assert.ok(rows.every((n) => n.props.style({ pressed: false }).height === 48));
-  // The current row is the one outlined; no "Now" beside it to cut its name short.
-  const outlined = rows.filter((n) => n.props.style({ pressed: false }).borderColor !== "transparent");
-  assert.equal(outlined.length, 1, "only the current row is outlined");
+  assert.ok(rows.every((n) => n.props.height === 52));
+  // The current row is the one marked as where you are; no "Now" beside it to cut its name short.
+  const here = rows.filter((n) => n.props.current);
+  assert.equal(here.length, 1, "only the current row is marked as where you are");
   assert.equal(findAll(scroll, (n) => n.props?.children === "Now").length, 0, "no row says Now");
   rows[19].props.onPress();
   assert.equal(picked, 19);

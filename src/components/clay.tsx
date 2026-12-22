@@ -31,6 +31,9 @@ const REP_END_MS = 1600;
 
 /** Whether a stretch or a lift has the clay figure's pictures. */
 export const hasClay = (id: string) => id in CLAY;
+export const isCutout = (id: string) => !!CLAY[id]?.transparent;
+/** A drill can share its coaching guide with a lift but use the mobility model. */
+export const mobilityArt = (id: string) => hasClay(`mobility_${id}`) ? `mobility_${id}` : id;
 
 /** Whether a stretch is done two ways, half of each side each: see `halves` in data/clay.ts. */
 export const inHalves = (id: string) => !!CLAY[id]?.halves;
@@ -51,39 +54,53 @@ export function ClayStretch(props: Parameters<typeof ClayPair>[0]) {
 }
 
 /** Sequences either return through their poses or restart after the landing. */
-function ClaySequence({ id, style, still, fill, frame, mirror, onBreath }: Parameters<typeof ClayPair>[0]) {
+function ClaySequence({ id, style, still, fill, frame, mirror, onBreath, reverse }: Parameters<typeof ClayPair>[0]) {
   const reduce = useReduceMotion();
-  const { frames, restFrame = 0, playback } = CLAY[id];
+  const { frames, restFrame = 0, playback, breath, transitionMs = REP_END_MS } = CLAY[id];
   const moving = !still && !reduce && frame === undefined;
   const rest = Math.min(frame ?? restFrame, frames.length - 1);
   const [pose, setPose] = useState(rest);
 
-  useEffect(() => { onBreath?.(null); }, [onBreath]);
+  const [cue, setCue] = useState<Breath | null>(null);
+  useEffect(() => { onBreath?.(moving ? cue : null); }, [onBreath, moving, cue]);
 
   useEffect(() => {
-    setPose(rest);
+    setCue(null);
+    // A thumbnail may show the finish. Start the guided movement at setup.
+    const start = moving && rest === frames.length - 1 ? 0 : rest;
+    setPose(start);
     if (!moving) return;
-    let position = rest;
+    let position = start;
     let direction = 1;
     let timer: ReturnType<typeof setTimeout>;
     const advance = () => {
-      if (playback === "forward") position = (position + 1) % frames.length;
+      if (playback === "forward") position = (position + (reverse ? frames.length - 1 : 1)) % frames.length;
       else {
         if (position === frames.length - 1) direction = -1;
         else if (position === 0) direction = 1;
         position += direction;
       }
       setPose(position);
-      timer = setTimeout(advance, REP_END_MS);
+      const atEnd = position === 0 || position === frames.length - 1;
+      let delay = atEnd ? REP_END_MS : transitionMs;
+      if (playback === "forward" && CLAY[id].transitionMs) delay = transitionMs;
+      if (breath !== "steady") {
+        const phase = direction === 1 ? breath.to1 : breath.to0;
+        setCue(phase);
+        // The intermediate poses fit inside a single breath.
+        if (atEnd) delay = Math.max(transitionMs, BREATH_MS[phase] - (frames.length - 2) * transitionMs);
+      }
+      timer = setTimeout(advance, delay);
     };
     timer = setTimeout(advance, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [id, moving, rest, frames.length, playback]);
+  }, [id, moving, rest, frames.length, playback, transitionMs, breath, reverse]);
 
   return (
-    <View aria-hidden style={[{ overflow: "hidden", backgroundColor: PICTURE_WHITE }, style, mirror ? { transform: [{ scaleX: -1 }] } : null]}>
-      {frames.map((source, index) => (
-        <Image key={index} source={source} resizeMode={fill ? "cover" : "contain"} style={[FILL, { opacity: index === pose ? 1 : 0 }]} />
+    <View aria-hidden style={[{ overflow: "hidden", backgroundColor: isCutout(id) ? "transparent" : PICTURE_WHITE }, style, mirror ? { transform: [{ scaleX: -1 }] } : null]}>
+      {/* Returning through a setup pose should reuse the already loaded image. */}
+      {frames.map((source, index) => frames.indexOf(source) === index && (
+        <Image key={index} source={source} resizeMode={fill ? "cover" : "contain"} style={[FILL, { opacity: source === frames[pose] ? 1 : 0 }]} />
       ))}
     </View>
   );
@@ -115,11 +132,13 @@ function ClayPair({
   frame?: 0 | 1;
   /** Flipped left to right: the pictures show one leg; this is the other. */
   mirror?: boolean;
+  /** Change direction for the second half of a circular drill. */
+  reverse?: boolean;
 }) {
   const reduce = useReduceMotion();
-  const { frames, breath, effort } = CLAY[id];
+  const { frames, breath, effort, transitionMs } = CLAY[id];
   const pair = frames.length > 1;
-  const moving = pair && !still && !reduce && frame === undefined;
+  const moving = (pair || breath !== "steady") && !still && !reduce && frame === undefined;
   // Which picture the body is moving to, or resting on: 0 the first, 1 the second.
   // At rest a stretch shows the stretch itself (its second picture); a lift, where it starts.
   const rest: 0 | 1 = frame !== undefined ? (pair ? frame : 0) : pair && !effort ? 1 : 0;
@@ -145,7 +164,7 @@ function ClayPair({
       const length = effort
         ? REP_END_MS
         : breath === "steady"
-          ? STEADY_MS
+          ? transitionMs ?? STEADY_MS
           : BREATH_MS[target === 1 ? breath.to1 : breath.to0];
       timer = setTimeout(() => breathe(target === 1 ? 0 : 1), length);
     };
@@ -155,7 +174,7 @@ function ClayPair({
     // A moment on the first picture before the first breath.
     timer = setTimeout(() => breathe(1), SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [moving, pair, rest, breath, effort, second]);
+  }, [moving, pair, rest, breath, effort, second, transitionMs]);
 
   const secondStyle = useAnimatedStyle(() => ({ opacity: second.value }));
   // The breath being taken now: the one moving the body to the picture it heads for.
@@ -167,12 +186,22 @@ function ClayPair({
   return (
     <View
       aria-hidden
-      style={[{ overflow: "hidden", backgroundColor: PICTURE_WHITE }, style, mirror ? { transform: [{ scaleX: -1 }] } : null]}
+      style={[{ overflow: "hidden", backgroundColor: isCutout(id) ? "transparent" : PICTURE_WHITE }, style, mirror ? { transform: [{ scaleX: -1 }] } : null]}
     >
-      <Image source={frames[0]} resizeMode={fill ? "cover" : "contain"} style={FILL} />
-      {pair ? (
-        <Animated.Image source={frames[1]} resizeMode={fill ? "cover" : "contain"} style={[FILL, secondStyle]} />
-      ) : null}
+      {/* Transparent poses cannot cover the previous silhouette. Keep both loaded and cut directly. */}
+      {isCutout(id) && pair ? (
+        frames.map((source, index) => (
+          <Image key={index} source={source} resizeMode={fill ? "cover" : "contain"}
+            style={[FILL, { opacity: index === (moving ? to : rest) ? 1 : 0 }]} />
+        ))
+      ) : (
+        <>
+          <Image source={frames[0]} resizeMode={fill ? "cover" : "contain"} style={FILL} />
+          {pair ? (
+            <Animated.Image source={frames[1]} resizeMode={fill ? "cover" : "contain"} style={[FILL, secondStyle]} />
+          ) : null}
+        </>
+      )}
       {words && now ? (
         <Text
           ui

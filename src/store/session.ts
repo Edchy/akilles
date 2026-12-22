@@ -40,6 +40,8 @@ import {
   cardioById,
   cardioPool,
   courseLabel,
+  distanceLabel,
+  timeLabel,
   GROWS,
   holdOf,
   hiddenCardio,
@@ -303,6 +305,15 @@ export type SessionLog = {
   name: string;
   startedAt: number;
   finishedAt: number;
+  /**
+   * How long it really took, in minutes, from the first thing logged to
+   * Finish, time away left out (`trainedMinutes`). With `estimate` it is how
+   * the next one's length is said: see `workoutPace`. Absent on old entries,
+   * and for one left open for hours.
+   */
+  minutes?: number;
+  /** What the app's sum counted for what was done that day, in minutes: sets, cardio, routines. */
+  estimate?: number;
   entries: LogEntry[];
   /** Trained in an easy week: lighter, and not counted for progress. */
   easy?: true;
@@ -552,6 +563,13 @@ export type SessionState = {
      * whether a saved session is still today's — see `storage.ts`.
      */
     startedAt: number;
+    /**
+     * When training began: the moment the first thing was logged (a set, a
+     * cardio result, a move of a routine), put back by that cardio's own
+     * time when it is the first thing. How long the workout took is counted
+     * from here, not from Start: see `touched` and `trainedMinutes`.
+     */
+    beganAt?: number;
     /** When the workout was last touched: see `touched`. */
     touchedAt?: number;
     /** Milliseconds away from it, left out of how long it took: see `touched`. */
@@ -1251,6 +1269,8 @@ export type PreviewRow = {
   moves?: number;
   /** Which shape and colour it gets. */
   family: Family;
+  /** About how long it takes, in minutes, not rounded: what `workoutMinutes` counts for it. */
+  minutes: number;
 };
 
 /** Compare today's actual prescription with the last target, including rep-only changes. */
@@ -1333,14 +1353,15 @@ export const workoutPreview = (state: SessionState, workout: Workout, now = Date
       adjustmentLabel: adjustment?.label,
       level: levelOf(state, ex.id),
       family: familyOf(ex),
+      minutes: p.sets * SET_MINUTES,
     };
   });
   const block = (where: CardioWhere, id: string): PreviewRow[] => {
     const plan = cardioHere(state, workout, where);
-    return plan ? [{ id, name: plan.machine.name, amount: cardioAmount(plan), family: "cardio" }] : [];
+    return plan ? [{ id, name: plan.machine.name, amount: cardioAmount(plan), family: "cardio", minutes: plan.minutes ?? CARDIO_MINUTES }] : [];
   };
   const routine = (r: MobilityRoutine | null, id: string): PreviewRow[] =>
-    r ? [{ id, name: r.name, amount: `${r.moves.length} ${r.moves.length === 1 ? "move" : "moves"} · ${routineMinutes(r)} min`, moves: r.moves.length, family: "mobility" }] : [];
+    r ? [{ id, name: r.name, amount: `${r.moves.length} ${r.moves.length === 1 ? "move" : "moves"} · ${routineMinutes(r)} min`, moves: r.moves.length, family: "mobility", minutes: routineMinutes(r) }] : [];
   // As the session runs them: see `buildWorkout`.
   const lift = new Map(lifts.map((l) => [l.id, l]));
   const rows = (part: Block): PreviewRow[] =>
@@ -1349,7 +1370,9 @@ export const workoutPreview = (state: SessionState, workout: Workout, now = Date
       : "cardio" in p ? block(p.cardio, p.id)
       : routine(p.routine === "warmup" ? warmupHere(state, workout) : routinePlan(state, workout, p.routine), p.id),
     );
-  return [...rows("start"), ...rows("main"), ...rows("finish")];
+  // Each at your own pace at this workout, as the whole is (`workoutMinutes`).
+  const pace = workoutPace(state, workout.id);
+  return [...rows("start"), ...rows("main"), ...rows("finish")].map((row) => ({ ...row, minutes: row.minutes * pace }));
 };
 
 /** A set with its rest, in minutes, for saying how long a workout takes. */
@@ -1360,6 +1383,8 @@ const SET_MINUTES = 2.25;
  * cardio and routines as long as they are, and each set of a lift with its
  * rest. (A short version of the day, the warm-up and two lifts, was
  * offered under Start for a day, 18 December 2026: not liked, taken out.)
+ * Once you have done the workout, the sum is taken at your own pace at it:
+ * see `workoutPace`.
  */
 export const workoutMinutes = (state: SessionState, workout: Workout): number => {
   const sets = new Map(liftsToRun(state, workout).map(({ entry }) => [entry.id, setsFor(entry)]));
@@ -1373,7 +1398,7 @@ export const workoutMinutes = (state: SessionState, workout: Workout): number =>
       const r = p.routine === "warmup" ? warmupHere(state, workout) : routinePlan(state, workout, p.routine);
       return n + (r ? routineMinutes(r) : 0);
     }, 0);
-  return Math.max(5, Math.round((of("start") + of("main") + of("finish")) / 5) * 5);
+  return Math.max(5, Math.round(((of("start") + of("main") + of("finish")) * workoutPace(state, workout.id)) / 5) * 5);
 };
 
 /**
@@ -3339,6 +3364,55 @@ export const goingUp = (state: SessionState): { name: string; up: string }[] =>
     return up ? [{ name: byId(item.exerciseId)!.name, up }] : [];
   });
 
+/** A lift's next time against this time, for the end card: which way it moves, and from what to what. */
+export type Change = { name: string; way: "up" | "down" | "same"; from?: string; to?: string };
+
+/**
+ * What changes next time, a row a lift done in full, in the order they
+ * were done: the ones going up, the ones going down, and the ones that stay
+ * (`way`). The end card lists the first two and counts the third. Said from
+ * the same reckoning as each lift's own verdict (`verdictFor`).
+ */
+export const changesNextTime = (state: SessionState): Change[] =>
+  (state.active?.items ?? []).flatMap((item): Change[] => {
+    const verdict = verdictFor(state, item);
+    if (!verdict) return [];
+    const exercise = byId(item.exerciseId)!;
+    const name = exercise.name;
+    // Lighter for today only: nothing moves.
+    if (lighterToday(state, item)?.todayOnly) return [{ name, way: "same" }];
+    const st = dueRecord(state, item.exerciseId, item.scheme);
+    const before = servedAt(state, st, item.weight);
+    const weights = weightsFor(exercise, kitAt(state));
+    const step = stepFrom(state, exercise, st, item.weight) ?? undefined;
+    const after = withFeel(step ? { ...exercise, increment: step } : exercise, applyResult(before, item.scheme, item.logged, Date.now(), weights, step), item.feel, weights);
+    const ladder = ladderOf(exercise, item.scheme);
+    const amount = (x: ExerciseState) => `${targetOf(ladder, x)}${exercise.timed ? " s" : " reps"}`;
+    if (after.weight !== before.weight) {
+      return [{ name, way: after.weight > before.weight ? "up" : "down", from: weightLabel(exercise, before.weight), to: weightLabel(exercise, after.weight) }];
+    }
+    const was = targetOf(ladder, before);
+    const next = targetOf(ladder, after);
+    if (next === was) return [{ name, way: "same" }];
+    return [{ name, way: next > was ? "up" : "down", from: amount(before), to: amount(after) }];
+  });
+
+/**
+ * The cardio bests set in this session, before it is committed: further in
+ * the minutes or faster over the course than ever before, with what it beat.
+ */
+export const bestsToday = (state: SessionState): { name: string; from: string; to: string }[] =>
+  (state.active?.items ?? []).flatMap((item) => {
+    const record = cardioRecord(state, item);
+    const score = scoreOf(item);
+    const cardio = isCardio(item) ? cardioById(item.exerciseId) : undefined;
+    if (!record || score === null || !cardio) return [];
+    const timed = isTimed(item);
+    if (timed ? score >= record.best : score <= record.best) return [];
+    const say = (v: number) => (timed ? timeLabel(v) : distanceLabel(cardio, v));
+    return [{ name: timed ? `${cardio.name} ${courseLabel(cardio, item.course!)}` : cardio.name, from: say(record.best), to: say(score) }];
+  });
+
 /**
  * How the whole session went, lift by lift, for the finished screen. Only
  * lifts that progress are counted; cardio, mobility and speed work are not
@@ -3833,12 +3907,16 @@ export const finishWorkout = (
   }
 
   const active = state.active!;
+  // How long it took and what the sum counted for it: next time's length is said from these (`workoutPace`).
+  const took = active.beganAt === undefined ? null : trainedMinutes(state, now);
+  const timing = took === null ? {} : { minutes: Math.round(took * 10) / 10, estimate: Math.round(estimateDone(state) * 10) / 10 };
   const session: SessionLog = {
     workoutId: active.workoutId,
     name: workoutById(state, active.workoutId)?.name ?? "Workout",
     // Very old saves carried no start time.
     startedAt: typeof active.startedAt === "number" ? active.startedAt : now,
     finishedAt: now,
+    ...timing,
     entries,
     ...(active.easy ? { easy: true as const } : {}),
   };
@@ -3887,6 +3965,29 @@ export const cardMark = (state: SessionState, index: number): CardMark => {
   if (isCardio(item)) return cardioDone(item) ? "done" : "todo";
   if (isMobility(item)) return item.finished || (item.moves?.length && item.moves.every(Boolean)) ? "done" : "todo";
   return allSetsLogged(atCard(state, index)) ? "done" : "todo";
+};
+
+/**
+ * About how long is left of the workout under way, in minutes, to the
+ * nearest five: what `workoutMinutes` counts, less every card done and
+ * every set already in. Nothing left is 0.
+ */
+export const minutesLeft = (state: SessionState): number => {
+  const left = (state.active?.items ?? []).reduce((n, _, i) => n + cardMinutesLeft(state, i), 0);
+  return left <= 0 ? 0 : Math.max(5, Math.round(left / 5) * 5);
+};
+
+/** What is left of one card of the workout under way, in minutes, not rounded: nothing once it is done. */
+export const cardMinutesLeft = (state: SessionState, index: number): number => {
+  const it = state.active?.items[index];
+  if (!it || cardMark(state, index) === "done") return 0;
+  const pace = workoutPace(state, state.active!.workoutId);
+  if (isCardio(it)) return (it.minutes ?? CARDIO_MINUTES) * pace;
+  if (isMobility(it)) {
+    const routine = mobilityById(it.exerciseId);
+    return routine ? routineMinutes(routine) * pace : 0;
+  }
+  return it.logged.filter((r) => r === null).length * SET_MINUTES * pace;
 };
 
 /** A card's name: the lift, the machine, the routine. */
@@ -4534,13 +4635,18 @@ export const swapConditioning = (state: SessionState, id: string): SessionState 
 export const setCardioLengthToday = (state: SessionState, length: CardioLength): SessionState =>
   patchItem(state, (it) => (isCardio(it) ? { ...it, ...lengthFields(length) } : it));
 
-/** The machines or routines this block could use, minus anything removed. */
+/**
+ * The machines or routines this block could use today. Every machine, as the
+ * Library's Cardio tab and Plan's picker show: the old "removed" list no
+ * longer keeps a bike or a stair climber out of a swap. Routines still leave
+ * out the ones removed.
+ */
 export const conditioningPool = (
   state: SessionState,
   item: Item,
 ): { id: string; name: string }[] =>
   isCardio(item)
-    ? (hasMachines(state) ? cardioPool(state.hiddenConditioning) : AWAY_CARDIO.filter((c) => !state.hiddenConditioning.includes(c.id))).map((c) => ({
+    ? (hasMachines(state) ? cardioPool() : AWAY_CARDIO.filter((c) => !state.hiddenConditioning.includes(c.id))).map((c) => ({
         id: c.id,
         name: c.name,
       }))
@@ -4993,9 +5099,70 @@ const AWAY = 30 * 60000;
 export const touched = (state: SessionState, now: number): SessionState => {
   const active = state.active;
   if (!active) return state;
+  // The clock starts with the first thing logged, and what was away before it is not its business.
+  if (active.beganAt === undefined) {
+    const first = active.items.find(logged);
+    if (first) {
+      const ran = isCardio(first) ? (first.seconds ?? (first.ran ? (first.minutes ?? CARDIO_MINUTES) * 60 : 0)) : 0;
+      return { ...state, active: { ...active, beganAt: Math.max(active.startedAt, now - ran * 1000), touchedAt: now, idle: 0 } };
+    }
+  }
   const gap = now - (active.touchedAt ?? active.startedAt);
   if (gap < 30000) return state;
   return { ...state, active: { ...active, touchedAt: now, ...(gap > AWAY ? { idle: (active.idle ?? 0) + gap } : {}) } };
+};
+
+/** Whether anything has been logged on a card: a set, a result, a move. */
+const logged = (it: Item): boolean =>
+  isCardio(it)
+    ? cardioDone(it)
+    : isMobility(it)
+      ? !!it.finished || !!it.moves?.some(Boolean) || !!it.routineSteps?.some((x) => x !== null && x !== undefined)
+      : it.logged.some((r) => r !== null);
+
+/**
+ * How long the workout under way has taken, in minutes, not rounded: from
+ * the first thing logged (`beganAt`; before anything is, from Start), with
+ * time away left out. Null for one left open for hours.
+ */
+export const trainedMinutes = (state: SessionState, now: number = Date.now()): number | null => {
+  const active = state.active;
+  if (!active) return null;
+  const from = active.beganAt ?? active.startedAt;
+  const tail = now - (active.touchedAt ?? from);
+  const away = (active.idle ?? 0) + (active.touchedAt !== undefined && tail > AWAY ? tail : 0);
+  const minutes = (now - from - away) / 60000;
+  return minutes > LONGEST_MINUTES ? null : Math.max(0, minutes);
+};
+
+/** What the app's own sum counts for what has been done so far, in minutes: the sets in, the cardio and routines done. */
+const estimateDone = (state: SessionState): number =>
+  (state.active?.items ?? []).reduce((n, it, i) => {
+    if (isCardio(it)) return n + (cardioDone(it) ? (it.minutes ?? CARDIO_MINUTES) : 0);
+    if (isMobility(it)) {
+      const routine = mobilityById(it.exerciseId);
+      return n + (routine && cardMark(state, i) === "done" ? routineMinutes(routine) : 0);
+    }
+    return n + it.logged.filter((r) => r !== null).length * SET_MINUTES;
+  }, 0);
+
+/** Under this much counted, a session says too little about your pace to go by. */
+const PACE_FROM = 10;
+/** A pace is kept within these: one odd day never halves or triples what Today says. */
+const PACE = { least: 0.6, most: 2.5 } as const;
+
+/**
+ * How you take this workout against the app's sum: the last time you did
+ * it, how long it really took over what the sum counted for what you did
+ * that day. 1 until you have done it once. Because it is a rate and not a
+ * number of minutes, a workout changed since (an exercise taken out,
+ * swapped, a set added) is still said right: the sum is made again from
+ * what is in it now, and taken at your pace.
+ */
+export const workoutPace = (state: SessionState, workoutId: string): number => {
+  const last = state.log.findLast((l) => l.workoutId === workoutId && l.minutes !== undefined && (l.estimate ?? 0) >= PACE_FROM);
+  if (!last) return 1;
+  return Math.min(PACE.most, Math.max(PACE.least, last.minutes! / last.estimate!));
 };
 
 /**
@@ -5009,16 +5176,14 @@ export const sessionNumbers = (
 ): { minutes: number | null; sets: number; up: number } => {
   const active = state.active;
   if (!active) return { minutes: null, sets: 0, up: 0 };
-  const tail = now - (active.touchedAt ?? active.startedAt);
-  const away = (active.idle ?? 0) + (active.touchedAt !== undefined && tail > AWAY ? tail : 0);
-  const minutes = Math.max(1, Math.round((now - active.startedAt - away) / 60000));
+  const took = trainedMinutes(state, now);
   const sets = active.items
     .filter(isLift)
     .reduce(
       (n, it) => n + it.logged.filter((r) => r !== null && r > 0).length,
       0,
     );
-  return { minutes: minutes > LONGEST_MINUTES ? null : minutes, sets, up: goingUp(state).length };
+  return { minutes: took === null ? null : Math.max(1, Math.round(took)), sets, up: goingUp(state).length };
 };
 
 /** Workouts finished since Monday began, this one included once it is in. */
