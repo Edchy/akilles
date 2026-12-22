@@ -6,6 +6,7 @@
  * never affect progression — their only job is to get you ready to lift.
  */
 
+import { amount, unitNow } from "@/lib/units";
 import type { Exercise } from "@/data/exercises";
 
 export type WarmupSet = { weight: number; reps: number };
@@ -21,9 +22,9 @@ export const weightLabel = (exercise: Exercise, weight: number): string => {
     // A holds lift's number is seconds held at the hardest point of a rep.
     if (exercise.holds) return `${weight} s hold`;
     // Negative is assistance from a machine; positive is added load.
-    return weight < 0 ? `−${Math.abs(weight)} kg assist` : `+${weight} kg`;
+    return weight < 0 ? `−${Math.abs(weight)} ${unitNow()} assist` : `+${weight} ${unitNow()}`;
   }
-  return exercise.perHand ? `${weight} kg per hand` : `${weight} kg`;
+  return exercise.perHand && !exercise.steps ? `${amount(exercise, weight)} per hand` : amount(exercise, weight);
 };
 
 /** Fractions of the working weight, with the reps that suit each. */

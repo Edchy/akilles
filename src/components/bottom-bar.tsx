@@ -10,9 +10,9 @@ import { BAR, fonts, radii, space, TEMPO } from "@/constants/theme";
 
 /** The bar's words and the current tab's fill. */
 type Ink = { ink: string; quiet: string; pressed: string };
-// Tempo: a bar of ink, the tabs you are not on in a pale grey, the one you
-// are on a lozenge of orange with its words in ink.
-const WHITE_INK: Ink = { ink: TEMPO.ink, quiet: TEMPO.barQuiet, pressed: TEMPO.barOn };
+// Tempo: a bar of ink, the tabs you are not on sat back in grey, the one you
+// are on in light words on a lozenge a shade lighter than the bar.
+const WHITE_INK: Ink = { ink: TEMPO.onInk, quiet: TEMPO.barQuiet, pressed: TEMPO.barOn };
 const InkContext = createContext<Ink>(WHITE_INK);
 
 /** How far the capsule floats above the bottom edge of the screen. */
@@ -118,7 +118,7 @@ export function Slot({
         borderRadius: radii.bar - BAR.padding,
         alignItems: "center",
         justifyContent: "center",
-        gap: space.xs,
+        gap: 0,
         overflow: "hidden",
         backgroundColor: fill ?? "transparent",
         opacity: dim ? 0.45 : 1,

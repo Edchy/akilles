@@ -122,9 +122,14 @@ test("Today has no Skip: picking another workout only looks, and Start begins th
   assert.equal(button("Skip"), undefined);
   assert.equal(find(render(), (node) => node.props?.accessibilityLabel?.startsWith("Undo skipping")), undefined);
 
-  // Tapping another workout's shape only changes what you look at.
-  const other = state.workouts.find((w) => w.id === ids[4]);
-  find(render(), (node) => node.props?.accessibilityLabel === `Show ${other.name || "Untitled"}`).props.onPress();
+  // Turning the deck to another workout only changes what you look at.
+  // (Its shapes under the deck did this until 22 December 2026; now a swipe, or these actions.)
+  const turns = state.workouts.filter((w) => !w.paused).length;
+  for (let i = 0; i < turns && find(render(), (node) => node.props?.label === "Start")?.props.primary !== undefined; i++) {
+    find(render(), (node) => node.props?.onAccessibilityAction).props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } });
+    let top; find(render(), (node) => { if (node.props?.onTop && node.props.children?.props?.workout) top = node.props.children.props.workout.id; });
+    if (top === ids[4]) break;
+  }
   assert.equal(state, before);
   assert.equal(next(state), ids[2]);
 

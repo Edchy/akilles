@@ -34,7 +34,7 @@ function load(name) {
   return module.exports;
 }
 const { CardioTarget } = load("@/components/cardio-target");
-const { CardioResult } = load("@/components/cardio-result");
+const { CardioRecord, CardioResult } = load("@/components/cardio-result");
 const { cardioById } = load("@/data/conditioning");
 const plain = (value) => JSON.parse(JSON.stringify(value));
 function nodes(root) {
@@ -81,8 +81,10 @@ test("the default treadmill target is 1 km, with last time and fastest shown sep
   assert.equal(input.props.value, "");
   assert.equal(input.props.placeholder, "0:00");
   assert.equal(list.filter((node) => node.type === "TextInput").length, 1);
-  assert.match(text(list), /Last time: 5:47/);
-  assert.match(text(list), /Fastest: 5:30/);
+  // Last time and the fastest are rows of their own, under the lane (22 December 2026).
+  const rows = text(render(CardioRecord, props));
+  assert.match(rows, /Last time\s+5:47/);
+  assert.match(rows, /Fastest\s+5:30/);
   assert.doesNotMatch(text(list), /type 5:30|min:sec|Warm-up/);
   for (const value of ["5:30", "530", "5.30"]) {
     input.props.onChangeText(value);

@@ -220,7 +220,7 @@ Defined in `theme.ts`: `colors`, `CLAY_LOOK`, `TEMPO`, `CLAY_TONE`, `HUE`, `fiel
 | `TEMPO.foot` | `#FFFDF6` | The cream a card's foot starts from |
 | `TEMPO.blank` | `#EEEADE` | A set not done yet |
 | `TEMPO.ring` | `#CF3913` | The dashed ring on the next set |
-| `TEMPO.barQuiet` / `barOn` | `#D9D9CF` / `#FF6939` | The tab bar: the tabs you are not on, and the lozenge of the one you are |
+| `TEMPO.barQuiet` / `barOn` | `#A3A398` / `#34362F` | The tab bar: the tabs you are not on, and the lozenge of the one you are, a shade lighter than the bar (no colour: it is not part of any workout) |
 | `TEMPO.pencil` | `#FF7746` | The pencil on a dark box |
 | `TEMPO_LIFT` | `#2C3433` slate | A lift on the workout's track; a full-body day's mark |
 | `MOVE.up` / `down` | `#0F6B42` / `#A1201A` | Next time against this time, on the end card |
@@ -318,7 +318,7 @@ Always the whole role (`...font.body`), so a size never goes without its line. T
 | `button` | 64 | The big button you move on with (`<Button size="large">`) |
 | `slop` | 8 | `hitSlop` round a control smaller than `min` |
 
-The bottom bar (`BAR`) is 80 tall with thumb-sized slots, because it is used mid-set.
+The bottom bar (`BAR`) is `touch.button` (64) tall.
 
 ### Icons
 

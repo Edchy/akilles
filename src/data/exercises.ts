@@ -127,6 +127,8 @@ export type Exercise = {
    * dumbbell you pick up, not the total you are moving.
    */
   perHand?: boolean;
+  /** Counted in the machine's numbered steps, not a weight: your choice, from `ExerciseEdit`. */
+  steps?: boolean;
   /**
    * Done one side at a time — a pistol squat, a DB row, a side plank. The
    * reps (or seconds) are for each side, and a set is both sides: 3 × 5 is
@@ -982,7 +984,11 @@ export const setCustomExercises = (list: Exercise[]) => {
  * the definition, so a built-in keeps its id and history and its original
  * values stay underneath. Kept in sync by the store, like the custom list.
  */
-export type ExerciseEdit = { name?: string; increment?: number; startWeight?: number };
+/**
+ * `steps`: counted in the machine's own numbered steps (1, 2, 3 on the
+ * stack), not in a weight; it then moves one step at a time.
+ */
+export type ExerciseEdit = { name?: string; increment?: number; startWeight?: number; steps?: boolean };
 
 let exerciseEdits: Record<string, ExerciseEdit> = {};
 

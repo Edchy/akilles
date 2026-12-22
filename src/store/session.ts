@@ -81,6 +81,7 @@ import {
   inSetsRange,
 } from "@/data/split";
 import { warmupFor, weightLabel, type WarmupSet } from "@/lib/warmup";
+import { amount } from "@/lib/units";
 import { feelWeight, firstWeight, type Feel, type Lifter } from "@/lib/start-weight";
 import { BODYWEIGHT, GYM, fits, gymSteps, nearestWeight, needsOf, TWIN, TWO_BELLS, weightsFor, type Gear, type Kit } from "@/data/kit";
 import { closestFirst } from "@/lib/similar";
@@ -739,9 +740,23 @@ export const editExercise = (
   if (patch.increment !== undefined && Number.isFinite(patch.increment) && patch.increment > 0) {
     next.increment = patch.increment;
   }
+  // A numbered machine moves a step at a time; back in a weight, it steps as it did before.
+  if (patch.steps === true) {
+    next.steps = true;
+    next.increment = 1;
+  } else if (patch.steps === false) {
+    delete next.steps;
+    delete next.increment;
+  }
   const exerciseEdits = { ...state.exerciseEdits, [id]: next };
   setExerciseEdits(exerciseEdits);
-  return { ...state, exerciseEdits };
+  const edited = { ...state, exerciseEdits };
+  // A step is a whole number: 12.5 kg of dumbbell becomes step 13, not step 12.5.
+  if (patch.steps === true) {
+    const now = nextWeight(edited, id);
+    if (Number.isFinite(now) && !Number.isInteger(now)) return setExerciseWeight(edited, id, Math.max(1, Math.round(now)));
+  }
+  return edited;
 };
 
 /**
@@ -3260,7 +3275,7 @@ const readOutcome = (
 
 /** The step this lift teaches, done at `lifted` when `due` was offered: see `learnedStep`. */
 const stepFrom = (state: SessionState, exercise: Exercise, due: ExerciseState, lifted: number): number | null =>
-  state.active?.easy ? null : learnedStep(exercise, due, lifted, !!(weightsFor(exercise, kitAt(state)) ?? gymSteps(exercise)));
+  state.active?.easy || exercise.steps ? null : learnedStep(exercise, due, lifted, !!(weightsFor(exercise, kitAt(state)) ?? gymSteps(exercise)));
 
 /**
  * The steps this session teaches, a row a lift, for the moment after
@@ -3271,7 +3286,7 @@ export const stepsLearned = (state: SessionState): { name: string; step: string 
     if (!isLift(item) || item.skipped || item.derive || !item.logged.some((r) => r !== null && r > 0)) return [];
     const exercise = byId(item.exerciseId)!;
     const step = stepFrom(state, exercise, dueRecord(state, item.exerciseId, item.scheme), item.weight);
-    return step ? [{ name: exercise.name, step: `${step} kg` }] : [];
+    return step ? [{ name: exercise.name, step: amount(exercise, step) }] : [];
   });
 
 const verdictFor = (state: SessionState, item: Item): Verdict | null => {

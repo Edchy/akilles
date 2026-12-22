@@ -10,6 +10,7 @@
 
 import { cardioById, courseLabel, distanceLabel, timeLabel } from "@/data/conditioning";
 import { byId } from "@/data/exercises";
+import { change, unitNow } from "@/lib/units";
 import { weightLabel } from "@/lib/warmup";
 import type { LogEntry, SessionLog, SessionState } from "@/store/session";
 
@@ -46,7 +47,7 @@ export const totalLifted = (log: SessionLog[]): number => {
   for (const s of log) {
     for (const e of lifts(s)) {
       const ex = byId(e.exerciseId);
-      if (!ex || !done(e) || ex.bodyweight || ex.unloaded || ex.timed) continue;
+      if (!ex || !done(e) || ex.bodyweight || ex.unloaded || ex.timed || ex.steps) continue;
       const load = e.weight * (ex.perHand ? 2 : 1);
       for (const r of e.reps) if (r !== null) kg += load * r;
     }
@@ -252,8 +253,8 @@ export const strengthGains = (state: SessionState): Gain[] => {
     const label = ex.holds
       ? `+${diff} s hold`
       : ex.assistable && now.weight <= 0
-        ? `${diff} kg less assist`
-        : `+${diff} kg${ex.perHand ? " per hand" : ""}`;
+        ? `${diff} ${unitNow()} less assist`
+        : `+${change(ex, diff)}${ex.perHand && !ex.steps ? " per hand" : ""}`;
     const gain: Gain = {
       exerciseId: ex.id,
       name: ex.name,

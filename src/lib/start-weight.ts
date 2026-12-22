@@ -190,11 +190,17 @@ export type Feel = "light" | "right" | "heavy";
 
 /** How far each answer moves next time's weight. */
 const FEEL_STEP = { light: 1.2, heavy: 0.85 } as const;
+/**
+ * And the most it moves it, either way (22 December 2026). A share of the
+ * weight is right for a light guess, 10 to 12.5, and absurd for a heavy
+ * one: a 150 kg squat said to be too light went to 180.
+ */
+export const FEEL_MOST = 10;
 
 /**
  * Next time's weight after a first time that felt too light or too heavy:
- * about a fifth more, or 15% less — at least one step either way, never
- * under the smallest weight or the bar. Where the place has only some
+ * about a fifth more, or 15% less — at least one step either way, at most
+ * `FEEL_MOST`, never under the smallest weight or the bar. Where the place has only some
  * weights, the one nearest that, past today's.
  * "About right" leaves it as the ladder had it.
  */
@@ -212,9 +218,9 @@ export const feelWeight = (
   const nearest = (aim: number, side: number[], fallback: number) =>
     side.length ? side.reduce((best, w) => (Math.abs(w - aim) < Math.abs(best - aim) ? w : best)) : fallback;
   if (feel === "light") {
-    if (weights) return nearest(weight * FEEL_STEP.light, weights.filter((w) => w > weight), weights[weights.length - 1]);
-    return Math.max(weight + step, Math.ceil((weight * FEEL_STEP.light) / step) * step);
+    if (weights) return nearest(Math.min(weight * FEEL_STEP.light, weight + FEEL_MOST), weights.filter((w) => w > weight), weights[weights.length - 1]);
+    return Math.max(weight + step, Math.min(Math.ceil((weight * FEEL_STEP.light) / step) * step, Math.floor((weight + FEEL_MOST) / step) * step));
   }
-  if (weights) return nearest(weight * FEEL_STEP.heavy, weights.filter((w) => w < weight), weights[0]);
-  return Math.max(floor, Math.min(weight - step, Math.floor((weight * FEEL_STEP.heavy) / step) * step));
+  if (weights) return nearest(Math.max(weight * FEEL_STEP.heavy, weight - FEEL_MOST), weights.filter((w) => w < weight), weights[0]);
+  return Math.max(floor, Math.min(weight - step, Math.max(Math.floor((weight * FEEL_STEP.heavy) / step) * step, Math.ceil((weight - FEEL_MOST) / step) * step)));
 };

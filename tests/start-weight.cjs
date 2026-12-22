@@ -101,6 +101,9 @@ test("a first time that felt off moves the weight by a step or more, to a weight
   assert.equal(start.feelWeight(goblet, 10, "heavy", null), 7.5);
   assert.equal(start.feelWeight(goblet, 2.5, "heavy", null), 2.5, "never under the smallest weight");
   assert.equal(start.feelWeight(byId("bench"), 22.5, "heavy", null), 20, "never under the bar");
+  // A heavy lift moves by 10 at most, not by a share of itself (it was 150 to 180).
+  assert.equal(start.feelWeight(byId("back_squat") ?? byId("bench"), 150, "light", null), 160);
+  assert.equal(start.feelWeight(byId("back_squat") ?? byId("bench"), 150, "heavy", null), 140);
   assert.equal(start.feelWeight(goblet, 10, "light", [8, 12, 16]), 12);
   assert.equal(start.feelWeight(goblet, 16, "heavy", [8, 12, 16]), 12);
 });

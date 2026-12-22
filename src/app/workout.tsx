@@ -58,7 +58,7 @@ import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg"
 
 import { CardioInput, CardioKeyboardArea, useCardioEditing } from "@/components/cardio-keyboard";
 import { CardioClock } from "@/components/cardio-clock";
-import { CardioResult } from "@/components/cardio-result";
+import { CardioRecord, CardioResult } from "@/components/cardio-result";
 import { Column, COLUMN } from "@/components/screen";
 import { useHideBar } from "@/components/bar-actions";
 import { useBarSpace } from "@/components/bottom-bar";
@@ -76,6 +76,7 @@ import { FloatingTip, HINT_LABELS, firstUnseen, isHint, playedHint, tipText, use
 import { GestureHint } from "@/components/hint";
 import { Tour, setTourDue, useTourDue, useTourTarget, type TourStep } from "@/components/tour";
 import { ClayStretch, hasClay, inHalves, isCutout, mobilityArt } from "@/components/clay";
+import { YMovePreview } from "@/components/ymove-preview";
 import { Sheet } from "@/components/sheet";
 import { MOVE, CLAY_CARD, CLAY_LOOK, CLAY_TONE, colors, colors as paper, FAMILY, fieldColors, fonts, mix, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, dayTop, cardTop, cardArt, cardPrint, topColors, iconSize, touch, kicker } from "@/constants/theme";
 import { TempoTop } from "@/components/tempo-top";
@@ -122,6 +123,7 @@ import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { duration, spring } from "@/constants/motion";
 import { cue, hush, say, sayAll, sayAllMs, sayMs, warm } from "@/lib/chime";
 import { logSound } from "@/lib/sound-log";
+import { unitNow } from "@/lib/units";
 import { weightLabel, type WarmupSet } from "@/lib/warmup";
 import type { Feel } from "@/lib/start-weight";
 import {
@@ -1925,6 +1927,7 @@ function StepBody() {
                 assistable={p.exercise.assistable}
                 holds={p.exercise.holds}
                 perHand={p.exercise.perHand}
+                steps={p.exercise.steps}
                 size={size}
                 tapAway={tapAway}
                 onNudge={(d) => setState((s) => nudgeWeight(s, d))}
@@ -2353,7 +2356,7 @@ function WarmupSheet({
   sets: WarmupSet[];
   onClose: () => void;
 }) {
-  const what = (weight: number) => (exercise.perHand ? `${weight} kg per hand` : `${weight} kg`);
+  const what = (weight: number) => weightLabel(exercise, weight);
   return (
     <Sheet visible={visible} title="Warm up first" closeLabel="Done" onClose={onClose} swipeToDismiss>
       <View style={{ gap: space.l, paddingTop: space.s }}>
@@ -2871,12 +2874,14 @@ const TOOL_HINTS: Record<string, string> = {
  * "s hold" on a lift that progresses by holding, where it is seconds.
  */
 function unitFor(
-  { perHand, bodyweight, holds }: { perHand?: boolean; bodyweight?: boolean; holds?: boolean },
+  { perHand, bodyweight, holds, steps }: { perHand?: boolean; bodyweight?: boolean; holds?: boolean; steps?: boolean },
   weight: number,
 ) {
   if (holds) return "s hold";
+  // A numbered machine: the number is its step, with no weight to name.
+  if (steps) return "step";
   return [
-    "kg",
+    unitNow(),
     perHand ? "/ hand" : null,
     weight < 0 ? "assist" : bodyweight && weight > 0 ? "added" : null,
   ]
@@ -3127,6 +3132,7 @@ function Conditioning({ item }: { item: Item }) {
   const clockOnly = onTheClock(cardio);
   const target = item.course !== undefined ? `${item.course} ${cardio.metric.unit}` : `${item.minutes} min`;
   const effort = EFFORT[cardioEnd(item) === "open" ? "open" : "close"];
+  const record = cardioRecord(state, item);
   const amount = item.course !== undefined
     ? { value: `${item.course}`, unit: cardio.metric.unit }
     : { value: `${item.minutes}`, unit: "min" };
@@ -3205,7 +3211,6 @@ function Conditioning({ item }: { item: Item }) {
                   {/* The unit as on a lift: small, in the text face, its
                       baseline on the figures'. */}
                   <Text ui style={{ marginTop: TARGET.size * FIGURE_CAP - TARGET.unit * 0.878, color: topColors("cardio").text, fontFamily: fonts.strong, fontSize: TARGET.unit }}>{amount.unit}</Text>
-                  <CardioBefore cardio={cardio} item={item} record={cardioRecord(state, item)} />
                 </View>
               </View>
               </FieldTop>
@@ -3222,6 +3227,8 @@ function Conditioning({ item }: { item: Item }) {
               {/* While it is being written, the result is all there is: right
                   under the name, its label with it, over the keyboard. */}
               <AtRest>
+                {/* Last time and the best, under the lane (22 December 2026: they were on the top, over the machine's picture). */}
+                {record ? <><View style={{ flex: 1 }} /><CardioRecord cardio={cardio} item={item} record={record} /></> : null}
                 <View style={{ flex: 1 }} />
                 <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body, textAlign: "center" }}>{effort}</Text>
               </AtRest>
@@ -3324,35 +3331,6 @@ function CardioTarget({ children, onBottom, within, row = FIGURE_ROW, at }: Prop
  * and the room over and under the figures that makes their row the height
  * of `font.figure`'s line.
  */
-/**
- * What you did before, to the right of a cardio card's target: last time and
- * your best, read before you start. Laid over the row from its right, its
- * foot on the figures' baseline, so it takes no room and moves nothing;
- * nothing is here until there is a record.
- */
-function CardioBefore({ cardio, item, record }: { cardio: NonNullable<ReturnType<typeof currentCardio>>; item: Item; record: ReturnType<typeof cardioRecord> }) {
-  const top = topColors("cardio");
-  if (!record) return null;
-  const timed = isTimed(item);
-  const counted = cardio.metric.unit === "skips" || cardio.metric.unit === "reps";
-  const label = (value: number) => (timed ? timeLabel(value) : distanceLabel(cardio, value));
-  const rows = [
-    { word: "Last time", value: label(record.last), color: top.text },
-    { word: timed ? "Fastest" : counted ? "Most reps" : "Furthest", value: label(record.best), color: fieldColors("cardio").bg },
-  ];
-  return (
-    <View pointerEvents="none" style={{ position: "absolute", right: 0, top: space.s + TARGET.over + TARGET.size * FIGURE_CAP - BEFORE_HEIGHT, height: BEFORE_HEIGHT, justifyContent: "space-between", paddingLeft: space.m, borderLeftWidth: stroke.ink, borderLeftColor: top.raised }}>
-      {rows.map((row) => (
-        <View key={row.word}>
-          <Text ui style={{ color: top.muted, ...kicker }}>{row.word}</Text>
-          <Text style={{ color: row.color, fontFamily: fonts.display, ...font.title, lineHeight: font.title.fontSize, fontVariant: ["lining-nums", "tabular-nums"] }}>{row.value}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-/** Two rows of a label and a number, and a gap between them. */
-const BEFORE_HEIGHT = 2 * (font.caption.lineHeight + font.title.fontSize) + space.s;
 
 const TARGET = { size: font.figure.fontSize, unit: Math.round(font.figure.fontSize * UNIT_SIZE), over: 22, under: 11 };
 /** The cardio target's row of figures: their line, and the room over them. */
@@ -4326,6 +4304,9 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
   const halves = clay ? inHalves(clay) : false;
   const secondHalf = left <= holdOf(move) / 2;
   const frame: 0 | 1 | undefined = halves ? (secondHalf ? 1 : 0) : undefined;
+  const clip = pictureOf(move);
+  const trial = __DEV__ && process.env.EXPO_PUBLIC_YMOVE_PREVIEW === "1" &&
+    top && active && !done && (clip === "cat_cow" || clip === "hip_switch");
 
   // The move's picture: the clay figure where the stretch has it, else its mark.
   const picture = (
@@ -4369,7 +4350,9 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
             accessibilityLabel={`Move ${number} of ${count}${side ? `, ${side.toLowerCase()}` : ""}`}
             style={{ flex: 1, minHeight: 160 }}
           >
-            {picture}
+            {trial ? (
+              <YMovePreview key={clip} move={clip} paused={!!paused}>{picture}</YMovePreview>
+            ) : picture}
           </View>
 
           <View ref={clockTour} style={{ alignItems: "center", gap: space.xs, paddingHorizontal: space.l }}>
@@ -4396,7 +4379,7 @@ function MobilityCard({ move, side, turned, left, number, count, paused, status,
               accessibilityLiveRegion="polite"
               style={{ height: 26, textAlign: "center", color: colors.text, fontFamily: status && turned ? fonts.strong : fonts.text, ...font.body }}
             >
-              {status || (breath === "inhale" ? "Breathe in" : breath === "exhale" ? "Breathe out" : "")}
+              {status || (trial ? "" : breath === "inhale" ? "Breathe in" : breath === "exhale" ? "Breathe out" : "")}
             </Text>
             {/* The pace, for a move done for reps: every move runs on a clock;
                 the reps are a pace, not a count. How to do it is under the ⋯. */}
@@ -5012,6 +4995,7 @@ function WeightControl({
   assistable,
   holds,
   perHand,
+  steps,
   size,
   tapAway,
   onNudge,
@@ -5025,6 +5009,8 @@ function WeightControl({
   holds?: boolean;
   /** Held in each hand: the number shown is one dumbbell, marked per hand. */
   perHand?: boolean;
+  /** A numbered machine: the number is its step. */
+  steps?: boolean;
   /** How big the number is drawn — see `LAYOUT`. */
   size: number;
   tapAway: RefObject<TapAway>;
@@ -5101,7 +5087,7 @@ function WeightControl({
   const typed = editing && draft !== "";
   const typedNumber = (assist ? -1 : 1) * parseFloat(draft);
   const unit = unitFor(
-    { perHand, bodyweight, holds },
+    { perHand, bodyweight, holds, steps },
     typed && !Number.isNaN(typedNumber) ? typedNumber : weight,
   );
   const line = editing ? "solid" : "dashed";

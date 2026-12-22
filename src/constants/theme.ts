@@ -238,10 +238,10 @@ export const TEMPO = {
   ring: "#CF3913",
   ink: BLACK_INK,
   onInk: BONE_INK,
-  /** The tab bar's tabs you are not on, on its ink. */
-  barQuiet: "#D9D9CF",
-  /** The tab you are on: a lozenge of orange, its words in ink. */
-  barOn: "#FF6939",
+  /** The tab bar's tabs you are not on, on its ink: sat back. */
+  barQuiet: "#A3A398",
+  /** The tab you are on: a lozenge a shade lighter than the bar, its words light (22 December 2026: it was orange). */
+  barOn: "#34362F",
   /** The pencil on a dark box: the orange lifted, to stand out on ink. */
   pencil: "#FF7746",
   /** The card's hairline edge. */
@@ -500,8 +500,8 @@ export const stroke = { hair: 1, outline: 2, ink: 1.5 } as const;
  * platform minimum, and the glyphs and labels read at arm's length.
  */
 export const BAR = {
-  /** Capsule height. */
-  height: 80,
+  /** Capsule height: the big button's. */
+  height: touch.button,
   /** Inset of the slots from the capsule's edge. */
   padding: 6,
   /**
@@ -510,8 +510,8 @@ export const BAR = {
    * a home bar.
    */
   margin: gutter,
-  glyph: 24,
-  label: 15,
+  glyph: iconSize.m,
+  label: font.caption.fontSize,
 } as const;
 
 /**

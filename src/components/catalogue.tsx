@@ -14,6 +14,7 @@ import { CLAY_LOOK, PICTURE_WHITE, cardOf, colors, fonts, inkOver, radii, font, 
 import { kitSummary } from "@/components/place";
 import { bodyAreasOf, BODY_AREA_LABEL, musclesOf, MUSCLE_LABEL } from "@/data/exercise-tags";
 import { needsOf } from "@/data/kit";
+import { unitNow, unitSpoken } from "@/lib/units";
 import { GEAR_NAME } from "@/lib/find-exercise";
 import { fullName } from "@/lib/exercise-name";
 import { guideFor } from "@/data/guides";
@@ -199,6 +200,8 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
   const { state, setState } = useSession();
   const [name, setName] = useState(exercise.name);
   const [weightStep, setWeightStep] = useState(String(exercise.increment || 2.5));
+  // Back from numbered steps, the field shows the step the weight goes by again.
+  useEffect(() => setWeightStep(String(exercise.increment || 2.5)), [exercise.steps]); // eslint-disable-line react-hooks/exhaustive-deps
   const parsedStep = Number(weightStep.trim().replace(",", "."));
   const validStep = /^\d*([.,]\d*)?$/.test(weightStep.trim()) &&
     Number.isFinite(parsedStep) && parsedStep > 0;
@@ -233,7 +236,7 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
 
       {/* A hold steps a second at a time and a timed hold not at all:
           there is no weight step to choose. */}
-      {exercise.unloaded || exercise.holds || exercise.timed ? null : (
+      {exercise.unloaded || exercise.holds || exercise.timed || exercise.steps ? null : (
         <View style={{ gap: space.s }}>
           <SectionLabel>How much to add each time</SectionLabel>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
@@ -250,7 +253,7 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
               onBlur={() => setWeightStep(String(exercise.increment || 2.5))}
               keyboardType="decimal-pad"
               selectTextOnFocus
-              accessibilityLabel="How much to add each time, in kilograms"
+              accessibilityLabel={`How much to add each time, in ${unitSpoken()}`}
               selectionColor={colors.text}
               style={{
                 flex: 1,
@@ -263,7 +266,7 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
                 fontFamily: fonts.strong,
               }}
             />
-            <Text style={{ color: colors.muted, ...font.body }}>kg</Text>
+            <Text style={{ color: colors.muted, ...font.body }}>{unitNow()}</Text>
           </View>
           <Text style={{ color: validStep ? colors.muted : colors.bend, ...font.caption }}>
             {validStep

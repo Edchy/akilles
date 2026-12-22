@@ -3,8 +3,9 @@ import { fullName } from "@/lib/exercise-name";
 import { dayName } from "@/lib/day-name";
 import { router, usePathname } from "expo-router";
 import { Button } from "@/components/buttons";
-import { EdgeFade, FADE } from "@/components/edge-fade";
+import { EdgeFade } from "@/components/edge-fade";
 import { memo, useEffect, useState, type ReactNode } from "react";
+import { belowFold, LIST_ROW, type FoldRow } from "@/lib/below-fold";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
@@ -15,10 +16,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBarSpace } from "@/components/bottom-bar";
 import { EasyWeek, easyWeekShowing } from "@/components/easy-week";
 import { Icon } from "@/components/icon";
-import { Mark } from "@/components/mark";
 import { Column, COLUMN } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
-import { Tour, useTourTarget, type TourStep } from "@/components/tour";
+import { Tour, type TourStep } from "@/components/tour";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { cardPrint, cardTop, CLAY_LOOK, CLAY_TONE, colors, FAMILY, fieldColors, fonts, mix, radii, font, space, stroke, TEMPO, topColors, touch, kicker, iconSize } from "@/constants/theme";
 import { TempoTop } from "@/components/tempo-top";
@@ -55,7 +55,6 @@ import {
   workoutPreview,
   type Level as LevelOf,
 } from "@/store/session";
-import { selectedButton } from "@/lib/a11y";
 
 
 export default function TodayScreen() {
@@ -124,7 +123,6 @@ function Deck() {
 
   const family = workoutFamily(state, workout);
   // The same workouts as the round, but in the plan's order, each once.
-  const inPlanOrder = state.workouts.filter((w) => round.some((r) => r.id === w.id));
   // The next two in the round after the one on top, under it: the deck's edges.
   const behind = [1, 2]
     .filter((k) => round.length > k)
@@ -143,9 +141,9 @@ function Deck() {
   // takes its new place — nothing is drawn again, nothing jumps.
   const base = useSharedValue(look);
   const n = round.length;
-  // The shapes under the deck move the moment you let go, not when it lands.
+  // Which one is on top is known the moment you let go, not when it lands.
   const turn = (by: number) => setLook((l) => l + by);
-  // Straight to one (a tap on its shape, or Start): the deck goes with it.
+  // Straight to one (Start, or a turn without a swipe): the deck goes with it.
   const goTo = (i: number) => {
     setLook(i);
     base.value = i;
@@ -180,7 +178,6 @@ function Deck() {
   // deck can be swiped to do another one today. Not before the first Start:
   // there the card and the button are all there is to know.
   const still = useReduceMotion();
-  const shapesTour = useTourTarget("today-shapes", round.length > 1);
   const onToday = usePathname() === "/";
   const tourDue = onToday && !inProgress && !ending && round.length > 1 && (state.log ?? []).length > 0 && !seenTip(state, "tour-today");
   const [touring, setTouring] = useState(false);
@@ -192,9 +189,8 @@ function Deck() {
   }, [tourDue]);
   const tourSteps: TourStep[] = [
     {
-      target: "today-shapes",
       title: "They take turns",
-      text: `${dayName(workout.name) || "This one"} is next. Each time you train, the next workout moves to the top by itself. The big shape shows which one you're on.`,
+      text: `${dayName(workout.name) || "This one"} is next. Each time you train, the next workout moves to the top by itself.`,
     },
     {
       // Said as skipping (17 December 2026): "another one today" did not say the day could be passed over.
@@ -261,7 +257,13 @@ function Deck() {
           {/* Every card of the round, each always itself: the deck only
               moves them — on top, under it, or waiting off to the left. */}
           <GestureDetector gesture={swipe}>
-            <View style={{ flex: 1 }}>
+            {/* Without a swipe (a screen reader, a switch): the same turn, as actions. The
+                shapes under the deck did this until 22 December 2026. */}
+            <View
+              style={{ flex: 1 }}
+              accessibilityActions={n > 1 ? [{ name: "increment", label: "Next workout" }, { name: "decrement", label: "Workout before" }] : undefined}
+              onAccessibilityAction={(e) => goTo((at + (e.nativeEvent.actionName === "decrement" ? n - 1 : 1)) % n)}
+            >
               {round.map((w, i) => (
                 <DeckSlot key={`${w.id}-${i}`} index={i} count={n} base={base} x={x} away={away} width={width} onTop={i === at}>
                   <DayCard
@@ -275,32 +277,6 @@ function Deck() {
           </GestureDetector>
         </View>
 
-        {/* The plan, one shape a workout, always in the plan's own order —
-            push, pull, legs — so it is learned once and never read again.
-            Only the light moves: the one on top full size, which on opening
-            is today's, so it says where you are in the cycle. A tap goes
-            straight to one. */}
-        {round.length > 1 ? (
-          <View ref={shapesTour} style={{ marginTop: -space.s, alignSelf: "center", flexDirection: "row", justifyContent: "center", alignItems: "center", gap: space.s }}>
-            {inPlanOrder.map((w) => {
-              const lit = w.id === workout.id;
-              return (
-                <Pressable
-                  key={w.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Show ${dayName(w.name) || "Untitled"}`}
-                  {...selectedButton(lit)}
-                  hitSlop={touch.slop}
-                  onPress={() => goTo(round.findIndex((r) => r.id === w.id))}
-                  style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
-                >
-                  {/* Size alone says which: faded, the others read as switched off. */}
-                  <Mark family={workoutFamily(state, w)} size={lit ? iconSize.m : iconSize.s} />
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
       </View>
 
       {/* Always a clear gap between the card and the buttons. */}
@@ -432,10 +408,10 @@ function Week() {
     >
       {days.map((d, i) => {
         const workout = d.workoutId ? all.get(d.workoutId) : undefined;
-        // Tempo: a day trained is filled with its day's mark colour, in ink.
-        const mark = workout ? FAMILY[workoutFamily(state, workout)].mark : undefined;
-        const fill = !d.workoutId ? "transparent" : (mark ?? colors.text);
-        const ink = !d.workoutId ? (d.today ? colors.text : colors.muted) : mark ? TEMPO.ink : colors.ground;
+        // A day trained is filled with ink (22 December 2026: it was the day's
+        // own colour, one colour more on a screen that had too many).
+        const fill = d.workoutId ? colors.text : "transparent";
+        const ink = d.workoutId ? colors.ground : d.today ? colors.text : colors.muted;
         return (
           <View
             key={i}
@@ -473,8 +449,16 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
   const [box, setBox] = useState(0);
   const [content, setContent] = useState(0);
   const [atFoot, setAtFoot] = useState(false);
+  // How far the list has been scrolled, in whole rows: enough to say what is still below.
+  const [scrolled, setScrolled] = useState(0);
+  const active = state.active;
+  const fold: FoldRow[] = inProgress
+    ? (active?.items ?? []).map((it, i) => ({ lift: !isCardio(it) && !isMobility(it), minutes: cardMinutesLeft(state, i) }))
+    : toLines(rows).map((l) => ({ lift: l.lift, minutes: l.minutes }));
   const [top, setTop] = useState(0);
   const overflows = box > 0 && content > box + 1;
+  // What is out of sight, said at the card's foot: the line stands on the last `touch.min` of the box, a short fade over it.
+  const below = overflows && !atFoot ? belowFold(fold, scrolled + box - touch.min - space.l / 2) : "";
   // A trial (22 Dec 2026): the card made like a workout's own cards. A top
   // in the day's colour taken nearly to ink, light words on it; a foot
   // tinted with the colour, the list on it in ink; the kind's faint print
@@ -517,10 +501,14 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         style={{ flex: 1 }}
         onLayout={(e) => setBox(e.nativeEvent.layout.height)}
         onContentSizeChange={(_, h) => setContent(h)}
-        onScroll={(e) => setAtFoot(e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height >= e.nativeEvent.contentSize.height - 4)}
+        onScroll={(e) => {
+          const y = e.nativeEvent.contentOffset.y;
+          setAtFoot(y + e.nativeEvent.layoutMeasurement.height >= e.nativeEvent.contentSize.height - 4);
+          setScrolled(Math.round(y / (LIST_ROW / 2)) * (LIST_ROW / 2));
+        }}
         scrollEventThrottle={32}
-        // Room under the last row, so it can be scrolled clear of the fade.
-        contentContainerStyle={{ paddingBottom: overflows ? FADE : space.m, gap: space.s }}
+        // Room under the last row, so it can be scrolled clear of the line at the foot.
+        contentContainerStyle={{ paddingBottom: overflows ? touch.min + space.l : space.m, gap: space.s }}
       >
         {inProgress ? <Progress ink={body} /> : <Preview rows={rows} ink={body} />}
         {missing.length > 0 ? (
@@ -530,7 +518,23 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         ) : null}
       </ScrollView>
       {/* More below: the list fades into the card's foot, rather than being cut by its edge. */}
-      {overflows && !atFoot ? <EdgeFade color={foot} /> : null}
+      {overflows && !atFoot && !below ? <EdgeFade color={foot} /> : null}
+      {/* And what is below, counted (22 December 2026): a real workout never fits, so
+          the foot says how many lifts are still to come and that a cool-down follows.
+          The fade stands on the line's own band; both go once the end is in sight. */}
+      {below ? (
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+          <View style={{ height: space.l }}><EdgeFade color={foot} height={space.l} /></View>
+          <View
+            accessible
+            accessibilityLabel={`Further down: ${below}`}
+            style={{ flexDirection: "row", alignItems: "center", gap: space.s, height: touch.min, paddingHorizontal: space.l, backgroundColor: foot }}
+          >
+            <Text ui style={{ flex: 1, color: body.ink, ...kicker }}>{below}</Text>
+            <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="open" size={iconSize.s} color={body.ink} /></View>
+          </View>
+        </View>
+      ) : null}
       </View>
       {/* The line of ink round the card, drawn last, over everything in it:
           under the list, the fade at the foot painted over it and the card's
@@ -712,8 +716,8 @@ function Progress({ ink }: { ink: CardInk }) {
     />
   );
 }
-/** A row of the workout left part way: a full thumb high. */
-const PROGRESS_ROW = 48;
+/** A row of the list, started or not: `LIST_ROW`, which the fold line counts by. */
+const PROGRESS_ROW = LIST_ROW;
 
 function BigButton({
   label,
