@@ -115,7 +115,15 @@ test("Today has no Skip: picking another workout only looks, and Start begins th
       if (found) return found;
     }
   }
-  const button = (label) => find(render(), (node) => node.props?.label === label);
+  // Start, Continue and End are on the card on top (23 December 2026), not under the deck: found there.
+  const onCard = (label) => {
+    const card = find(render(), (node) => node.props?.onStart && node.props?.workout);
+    if (!card) return undefined;
+    if (label === (card.props.inProgress ? "Continue" : "Start")) return { props: { onPress: card.props.onStart, primary: true } };
+    if (label === "End" && card.props.inProgress) return { props: { onPress: card.props.onEnd } };
+    return undefined;
+  };
+  const button = (label) => find(render(), (node) => node.props?.label === label) ?? onCard(label);
   const before = state;
 
   // The deck replaced Skip: there is no way to skip from Today.
@@ -125,7 +133,7 @@ test("Today has no Skip: picking another workout only looks, and Start begins th
   // Turning the deck to another workout only changes what you look at.
   // (Its shapes under the deck did this until 22 December 2026; now a swipe, or these actions.)
   const turns = state.workouts.filter((w) => !w.paused).length;
-  for (let i = 0; i < turns && find(render(), (node) => node.props?.label === "Start")?.props.primary !== undefined; i++) {
+  for (let i = 0; i < turns && button("Start")?.props.primary !== undefined; i++) {
     find(render(), (node) => node.props?.onAccessibilityAction).props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } });
     let top; find(render(), (node) => { if (node.props?.onTop && node.props.children?.props?.workout) top = node.props.children.props.workout.id; });
     if (top === ids[4]) break;

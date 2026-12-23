@@ -18,7 +18,9 @@ type Focus = { focus: (input: NativeTextInput) => void; blur: (input: NativeText
 const InputFocus = createContext<Focus | null>(null);
 
 /** Numeric keyboards need an explicit way out on iOS. */
-export function CardioInput({ onFocus, onBlur, onSubmitEditing, onTouchEnd, stays, ...props }: TextInputProps & {
+export function CardioInput({ onFocus, onBlur, onSubmitEditing, onTouchEnd, stays, handle, ...props }: TextInputProps & {
+  /** Filled with a way to put the cursor here, for a button elsewhere on the card ("Write your time"). */
+  handle?: { current: (() => void) | null };
   /** Typing here leaves the target in place: the target itself is being typed. */
   stays?: boolean;
 }) {
@@ -26,6 +28,7 @@ export function CardioInput({ onFocus, onBlur, onSubmitEditing, onTouchEnd, stay
   const shared = useContext(InputFocus);
   const focus = stays ? null : shared;
   const accessory = useId();
+  if (handle) handle.current = () => input.current?.focus();
   return (
     <>
       <TextInput {...props} ref={input} inputAccessoryViewID={Platform.OS === "ios" ? accessory : undefined}
@@ -53,9 +56,14 @@ export function CardioInput({ onFocus, onBlur, onSubmitEditing, onTouchEnd, stay
 }
 
 /** Fixed at rest; only an open keyboard allows scrolling to the focused field. */
-export function CardioKeyboardArea({ fade, children }: PropsWithChildren<{
+export function CardioKeyboardArea({ fade, side = 0, children }: PropsWithChildren<{
   /** The card's colour: anything scrolled up past the top fades into it. */
   fade?: string;
+  /**
+   * The card's margin each side, kept in here and not round it: so the dock
+   * at its foot can run out to the card's edges, and down to what is under it.
+   */
+  side?: number;
 }>) {
   const scroll = useRef<ScrollView>(null);
   const focused = useRef<NativeTextInput | null>(null);
@@ -121,7 +129,7 @@ export function CardioKeyboardArea({ fade, children }: PropsWithChildren<{
         contentContainerStyle={{ flexGrow: 1, paddingBottom: inset }}>
         {/* Tempo: from the top, under the name — the target on the orange, then
             how hard and the result on the cream — at rest and while writing. */}
-        <View style={{ minHeight: height, justifyContent: "flex-start", paddingTop: space.xs, paddingBottom: space.m, gap: space.m }}>
+        <View style={{ minHeight: height, justifyContent: "flex-start", paddingTop: space.xs, paddingBottom: side ? 0 : space.m, paddingHorizontal: side, gap: space.m }}>
           <Editing.Provider value={editing}>{children}</Editing.Provider>
         </View>
       </ScrollView>

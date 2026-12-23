@@ -15,7 +15,7 @@ const FADE_SOLID = 0.75;
  * text being cut by a hard line: at the foot while there is more below, at
  * the top once something has scrolled up past it. Never takes a touch.
  */
-export function EdgeFade({ color, edge = "bottom", height = FADE }: { color: string; edge?: "top" | "bottom"; height?: number }) {
+export function EdgeFade({ color, edge = "bottom", height = FADE, solid = FADE_SOLID }: { color: string; edge?: "top" | "bottom"; height?: number; /** How far along it turns solid: 1 for a fade that never hides anything whole. */ solid?: number }) {
   // Each gradient needs its own id: two on one screen must not share one.
   const id = `edge-fade-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const top = edge === "top";
@@ -25,7 +25,7 @@ export function EdgeFade({ color, edge = "bottom", height = FADE }: { color: str
         <Defs>
           <LinearGradient id={id} x1="0" y1={top ? "1" : "0"} x2="0" y2={top ? "0" : "1"}>
             <Stop offset="0" stopColor={color} stopOpacity={0} />
-            <Stop offset={FADE_SOLID} stopColor={color} stopOpacity={1} />
+            <Stop offset={solid} stopColor={color} stopOpacity={1} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />

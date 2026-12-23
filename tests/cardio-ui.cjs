@@ -21,6 +21,8 @@ function load(name) {
   if (name === "@/components/cardio-keyboard") return { CardioInput: "TextInput" };
   if (name === "@/components/text") return { Text: "Text", TextInput: "TextInput" };
   if (name === "@/components/icon") return { Icon: "Icon" };
+  // The result's lane (`components/lane.tsx`) brings the haptics with it.
+  if (name === "@/lib/haptics") return { haptic: { tick: () => {} } };
   if (!name.startsWith("@/")) return require(name);
   const base = path.resolve(__dirname, "../src", name.slice(2));
   const file = fs.existsSync(base + ".ts") ? base + ".ts" : base + ".tsx";
@@ -107,7 +109,8 @@ test("a time target asks for distance, accepts a decimal comma and rejects inval
   const list = render(CardioResult, { cardio: cardioById("treadmill"), item: { kind: "cardio", minutes: 10 }, onSet: (v) => { result = v; } });
   const input = field(list, "Result in km");
   assert.equal(input.props.placeholder, "0.00");
-  assert.match(text(list), /Your distance/);
+  // On today's line of the label since 23 December 2026: "Today · your distance (km)".
+  assert.match(text(list), /your distance \(km\)/);
   assert.doesNotMatch(text(list), /type 5:30|min:sec|In 10 minutes/);
   input.props.onChangeText("1,25");
   assert.equal(result, 1.25);

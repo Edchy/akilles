@@ -44,7 +44,13 @@ test("a combo is one exercise with its moves in order, each with a sourced guide
       const own = exercises.byId(move.id);
       assert.ok(own, `${move.id} is an exercise`);
       assert.ok(!own.combo, `${move.id} is not itself a combo`);
-      assert.ok(own.sides === combo.sides, `${move.id} is done a side at a time, as the combo is`);
+      if (combo.perHand) {
+        assert.ok(own.perHand, `${move.id} uses the shared weight per hand`);
+        // A one-arm move says it may be done one arm or both (23 December 2026; it said to switch arms, which ruled out both).
+        if (own.sides) assert.match(move.line, /One arm or both/);
+      } else {
+        assert.equal(own.sides, combo.sides, move.id);
+      }
     }
     // Each move is called what its exercise is called.
     assert.deepEqual(exercises.comboMoves(combo).map((m) => m.name), combo.combo.moves.map((m) => exercises.byId(m.id).name));
@@ -100,4 +106,53 @@ test("in a workout a combo is one card: one weight, one circle a set, 8 of each 
 
 test("a combo's first card has a line to say", () => {
   assert.match(LINES.combo, /combo/);
+});
+
+test("biceps triple reuses three curl guides and logs a single set with a shared per-hand load", () => {
+  const storage = load("@/store/storage");
+  let s = store.resetToDefault();
+  assert.ok(s.hidden.includes("biceps_triple"));
+  const old = JSON.parse(storage.toSaved(s));
+  old.version = 41;
+  old.state.hidden = old.state.hidden.filter(id => id !== "biceps_triple");
+  s = storage.fromSaved(JSON.stringify(old));
+  assert.ok(s.hidden.includes("biceps_triple"));
+  s = store.addExerciseToWorkout(s, "pull", "biceps_triple");
+  s = storage.fromSaved(storage.toSaved(s));
+  s = store.buildWorkout(store.setNextWorkout(s, "pull"));
+  const index = s.active.items.findIndex(i => i.exerciseId === "biceps_triple");
+  assert.ok(index >= 0);
+  s = store.goToCard(s, index);
+  const p = store.currentPrescription(s);
+  assert.equal(p.exercise.perHand, true);
+  assert.equal(p.reps, 8);
+  assert.equal(exercises.comboMoves(p.exercise).map(m => m.id).join(), "db_preacher_curl,incline_db_curl,hammer_curl");
+  assert.equal(store.tapSet(s, 0).active.items[index].logged[0], 8);
+  assert.equal(find.searchExercises(exercises.EXERCISES, "hammer curl")[0].id, "hammer_curl");
+});
+
+test("a combo and one of its own moves can share a workout, either way round", () => {
+  // 23 December 2026: until then each refused the other.
+  for (const id of exercises.COMBO_IDS) {
+    for (const m of exercises.comboMoves(exercises.byId(id))) {
+      for (const [first, second] of [[id, m.id], [m.id, id]]) {
+        const s = store.addExerciseToWorkout(store.resetToDefault(), "legs", first);
+        const before = store.workoutById(s, "legs").exercises.length;
+        const both = store.addExerciseToWorkout(s, "legs", second);
+        assert.equal(store.workoutById(both, "legs").exercises.length, before + 1, `${first} then ${second}`);
+        // The very same thing twice is still refused.
+        assert.equal(store.addExerciseToWorkout(both, "legs", second), both);
+      }
+    }
+  }
+});
+
+test("library format filters match whole cards, independent of component membership", () => {
+  const { chainFor } = load("@/data/chains");
+  const ids = format => exercises.EXERCISES.filter(e => find.cardFormat(e) === format).map(e => e.id);
+  assert.deepEqual(new Set(ids("combo")), new Set(exercises.COMBO_IDS));
+  const ladders = ids("ladder");
+  assert.ok(ladders.includes("pullup"));
+  assert.ok(!ladders.includes("scap_pullup"));
+  assert.ok(ladders.every(id => chainFor(id)?.id === id));
 });

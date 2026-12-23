@@ -2,10 +2,9 @@
 //
 //   node art/clay-export.mjs
 //
-// Shrinks each picture in art/clay to app size (assets/clay/<id>-<n>.webp) and
-// writes src/data/clay.ts (and the intro's pictures, from scenes.json): for every stretch in
-// art/clay/stretches.json with its pictures made, the frames and the breath between them;
-// for every lift in art/clay/lifts.json, its two frames and which way is the effort.
+// Export lift sources and register the already-sized Klay frames in classic.json.
+// --catalog-only rebuilds the registry without rewriting or pruning artwork.
+// The experimental photo set stays outside the app bundle.
 // Don't edit clay.ts by hand: change the JSON and run this again.
 //
 // The pictures are WebP (about half a jpg's size, 23 November 2026), made with
@@ -28,10 +27,8 @@ const webp = (from, to) => sharp(from).resize({ width: 960 }).webp({ quality: 80
 const root = join(here, "..");
 const out = join(root, "assets", "clay");
 mkdirSync(out, { recursive: true });
-const spec = JSON.parse(readFileSync(join(here, "clay", "stretches.json"), "utf8"));
-// Photos have their own pose order. Keep the older stretch art as editable sources.
-const photos = JSON.parse(readFileSync(join(here, "clay", "mobility.json"), "utf8"));
-for (const [id, entry] of Object.entries(photos)) spec[id] = { ...entry, transparent: true };
+const catalogOnly = process.argv.includes("--catalog-only");
+const spec = JSON.parse(readFileSync(join(here, "clay", "classic.json"), "utf8"));
 const lifts = JSON.parse(readFileSync(join(here, "clay", "lifts.json"), "utf8"));
 for (const [id, l] of Object.entries(lifts)) {
   // A hold (a dead hang, a plank) is one picture; a rep is two, with its effort one way.
@@ -40,6 +37,7 @@ for (const [id, l] of Object.entries(lifts)) {
 }
 
 const entries = [];
+const required = new Set();
 /** Every picture this run puts in the app: anything else in assets/clay is left over. */
 const written = new Set();
 // A picture set aside for a redraw keeps showing from art/clay/standin/ until the new one is made.
@@ -48,54 +46,30 @@ const png = (name) => {
   const standin = join(here, "clay", "standin", `${name}.png`);
   return existsSync(made) || !existsSync(standin) ? made : standin;
 };
-const face = (b) => (b === "inhale" ? "in" : "out");
 
 for (const [id, s0] of Object.entries(spec)) {
   // Shared artwork stays shared when the catalogue is exported again.
   const artId = s0.artAlias ?? id;
   let s = spec[artId];
   if (!s) throw new Error(`${id}: unknown artAlias ${artId}`);
-  // A lift drawn with one of the cast is <id>@<who>-<n>.png; in the app it is still <id>-<n>.jpg.
-  const who = s.cast ? `@${s.cast}` : "";
-  let names = (s.single === undefined ? Array.from({ length: s.lift ? s.frames.length : 2 }, (_, n) => n) : [s.single]).map((n) => `${artId}${who}-${n}`);
-  // The breathing faces (art/clay.mjs <id> <n> in|out), where they are made:
-  // a hold becomes two pictures, in and out, flipping with the breath; a
-  // pair gets each picture's face for the breath that brings it.
-  // A stretch shown as a run of pictures, in the order given (`sequence`): it
-  // plays through and back, with no breath to flip on, like a lift's sequence.
-  if (s.photos) {
-    names = s.photos.map(n => `${artId}-photo-${n}`);
-  } else if (s.sequence) {
-    names = s.sequence.map((n) => `${artId}${who}-${n}`);
-    s = { ...s, breath: "steady", restFrame: s.restFrame ?? 0 };
-  } else if (!s.effort && !s.lift && s.faces !== false) {
-    if (s.single !== undefined) {
-      const breathing = [`${id}-${s.single}-in`, `${id}-${s.single}-out`];
-      if (breathing.every((n) => existsSync(png(n)))) {
-        names = breathing;
-        s = { ...s, breath: { to1: "exhale", to0: "inhale" } };
+  let files = s.frames;
+  if (s.lift) {
+    const who = s.cast ? `@${s.cast}` : "";
+    const poses = s.sequence ?? (s.single === undefined ? s.frames.map((_, n) => n) : [s.single]);
+    if (s.sequence) s = { ...s, restFrame: s.restFrame ?? 0 };
+    const names = poses.map(n => `${artId}${who}-${n}`);
+    files = names.map(name => `${name.replace(/@[a-z]+/, "")}.webp`);
+    if (!catalogOnly) {
+      if (!names.every(name => existsSync(png(name)))) {
+        throw new Error(`${id}: missing lift source. Use --catalog-only to reuse existing WebPs.`);
       }
-    } else if (s.breath !== "steady") {
-      const breathing = [`${id}-0-${face(s.breath.to0)}`, `${id}-1-${face(s.breath.to1)}`];
-      if (breathing.every((n) => existsSync(png(n)))) names = breathing;
+      for (const [i, file] of files.entries()) {
+        if (!written.has(file)) await webp(png(names[i]), join(out, file));
+        written.add(file);
+      }
     }
   }
-  const shown = names;
-  const pngs = names.map(png);
-  if (!pngs.every(existsSync)) {
-    if (s.photos) throw new Error(`${id}: missing mobility photo source`);
-    console.log(`skipping ${id}: not every picture is made`);
-    continue;
-  }
-  const files = await Promise.all(
-    shown.map(async (n, i) => {
-      const file = `${n.replace(/@[a-z]+/, "")}.webp`;
-      // Some drills revisit the starting pose before the next step.
-      if (shown.indexOf(n) === i) await webp(pngs[i], join(out, file));
-      written.add(file);
-      return file;
-    }),
-  );
+  for (const file of files) required.add(file);
   const frames = files.map((f) => `require("../../assets/clay/${f}")`).join(", ");
   const breath = s.breath === "steady" ? '"steady"' : `{ to1: "${s.breath.to1}", to0: "${s.breath.to0}" }`;
   const effort = s.effort ? `, effort: "${s.effort}"` : "";
@@ -111,11 +85,14 @@ for (const [id, s0] of Object.entries(spec)) {
 // (npm run pictures there). The intro plays the film, so no scene is exported here.
 const scenes = JSON.parse(readFileSync(join(here, "clay", "scenes.json"), "utf8"));
 
+for (const file of required) {
+  if (!existsSync(join(out, file))) throw new Error(`Missing Klay picture: ${file}`);
+}
 writeFileSync(
   join(root, "src", "data", "clay.ts"),
   `/**
  * The clay figure's pictures of each stretch and lift (see art/clay.mjs), from
- * art/clay/{stretches,mobility,lifts}.json by art/clay-export.mjs. Don't edit by
+ * art/clay/{classic,lifts}.json by art/clay-export.mjs. Don't edit by
  * hand: change the JSON and run that.
  *
  * A stretch shown in two pictures flips from the first to the second on
@@ -159,7 +136,7 @@ ${entries.join("\n")}
 // Only pictures of a stretch, lift or scene this script knows: anything else in
 // assets/clay was put there by hand (gym_ready.jpg) and stays.
 // (The jpgs of before 23 November 2026 go this way too, now that each is a .webp.)
-const ours = (f) => Object.keys(spec).concat(Object.keys(scenes)).some((id) => f === `${id}.jpg` || f.startsWith(`${id}-`));
-for (const f of readdirSync(out))
-  if (/\.(jpg|webp)$/.test(f) && !written.has(f) && ours(f)) rmSync(join(out, f));
+const ours = (f) => Object.keys(lifts).concat(Object.keys(scenes)).some((id) => f === `${id}.jpg` || f.startsWith(`${id}-`));
+if (!catalogOnly) for (const f of readdirSync(out))
+  if (/\.(jpg|webp)$/.test(f) && !required.has(f) && ours(f)) rmSync(join(out, f));
 console.log(`wrote ${entries.length} stretches and lifts`);

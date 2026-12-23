@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Klay · Library comparison</title><link rel="stylesheet" href="/style.css">
+<style>
+body{padding:24px 3vw}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(36px,4vw,54px)}p{color:var(--muted);max-width:85ch;font-size:14px}nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}nav button,select,input{border-radius:10px;border:1px solid #ccc9bc;background:var(--paper);padding:10px 12px;font-size:14px;max-width:100%}nav button[aria-pressed=true]{background:var(--navy);color:white}input{margin-left:auto}main{display:grid;grid-template-columns: minmax(236px, .7fr) 2fr;gap:20px}aside,article{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:auto;max-height:calc(100svh - 218px);min-height:320px}aside button{display:block;width:100%;text-align:left;border-bottom:1px solid var(--line);padding:13px 15px}aside button[aria-pressed=true]{background:#d7eee3}aside small{font-size:12px}.cols{display:grid;grid-template-columns:1fr 1.25fr}.cols section{min-width:0;padding:20px}.cols section+section{border-left:1px solid var(--line)}h2{font-size:32px;margin:12px 0}li{font-size:15px}.maps{margin-top:20px}.maps svg{height:185px}section select{width:100%}h3{margin:22px 0 0;font-size:16px}article:empty:after{content:"No results for this filter";display:block;padding:24px}#summary{display:flex;gap:6px;flex-wrap:wrap}.notice{background:#f9edc9;padding:10px;border-radius:8px}
+@media(max-width:900px){main,.cols{grid-template-columns:1fr}aside{min-height:0;max-height:24svh}article{max-height:none}input{margin:0}.cols section+section{border-top:1px solid var(--line);border-left:none}}
+</style>
+<header><h1>Exercise comparison</h1><a href="/">← Try the cards</a></header>
+<p id="progress">Checking matches…</p>
+<nav><div id="summary"></div><input aria-label="Search exercises" placeholder="Search exercises"><select aria-label="Category"><option>All types</option><option>Mobility</option><option>Strength</option><option>Cardio</option></select></nav>
+<main><aside></aside><article></article></main>
+<script src="/anatomy.js"></script><script>
+const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let rows=[],selected="rdl",status="All",subset=[];
+const steps=arr=>'<ol>'+(arr||[]).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>';
+function show(i=0){
+ const r=rows.find(x=>x.id===selected),el=$('article');
+ el.scrollTop=0;
+ if(!r){el.innerHTML='';return}
+ const y=r.options[i]?.item;
+ el.innerHTML='<div class="cols"><section><div class="eyebrow">Klay · '+r.kind+'</div><h2>'+esc(r.name)+'</h2><small>'+esc(r.id)+'</small><p>'+esc(r.gear.map(label).join(' · '))+'</p>'+(r.muscles.length?'<h3>Muscle tags</h3><p>'+esc(r.muscles.map(label).join(', '))+'</p>':'')+'<h3>Current instructions</h3>'+steps(r.steps)+'</section><section><div class="eyebrow">YMove · '+(i?'Alternative':r.status)+'</div>'+
+ (y?'<h2>'+esc(y.title)+'</h2><small>'+esc([y.equipment,y.difficulty].filter(Boolean).map(label).join(' · '))+(y.hasVideo?' · Video available':'')+'</small>'+
+ (r.options.length>1?'<p><select aria-label="Other candidates">'+r.options.map(({item},j)=>'<option '+(i===j?'selected':'')+'>'+esc(item.title)+'</option>').join('')+'</select></p>':'')+
+ (r.options[i].conflict?'<p class="notice">Check equipment. The listed gear differs.</p>':i||r.status!=='Exact name'?'<p class="notice">Check the setup and movement before linking.</p>':'')+
+ anatomy(y)+'<h3>Instructions</h3>'+steps(y.instructions)+'<h3>Technique tips</h3>'+steps(y.importantPoints):'<p>No clear match in the searches. Keep the existing guide.</p>')+'</section></div>';
+ if(el.querySelector('select'))el.querySelector('select').onchange=e=>show(e.target.selectedIndex);
+ document.querySelectorAll('aside button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===selected));
+}
+function filter(){
+ const q=$('input').value.toLowerCase(),kind=$('nav select').value;
+ const base=rows.filter(r=>(kind==='All types'||r.kind===kind)&&[r.name,r.id,...r.aliases,...r.options.map(x=>x.item.title)].join(' ').toLowerCase().includes(q));
+ $('#summary').innerHTML=['All','Exact name','Review','Variation','Unmatched'].map(s=>'<button aria-pressed="'+(s===status)+'" data-type="'+s+'">'+s+' · '+base.filter(r=>s==='All'||r.status===s).length+'</button>').join('');
+ subset=base.filter(r=>status==='All'||r.status===status);
+ if(!subset.some(r=>r.id===selected))selected=subset[0]?.id;
+ $('aside').innerHTML=subset.map(r=>'<button data-id="'+esc(r.id)+'">'+esc(r.name)+'<small>'+r.kind+' · '+r.status+'</small></button>').join('');
+ show();$('aside [aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+}
+$('#summary').onclick=e=>{if(e.target.dataset.type){status=e.target.dataset.type;filter()}};
+$('aside').onclick=e=>{const b=e.target.closest('button');if(b){selected=b.dataset.id;show()}};
+$('input').oninput=filter;$('nav select').onchange=filter;
+async function load(){
+ const data=await(await fetch('/matches')).json();rows=data.rows;
+ $('#progress').textContent=(data.done<data.total?'Searching '+data.done+' / '+data.total+'. ':'')+(data.failed.length?data.failed.length+' searches failed. ':'')+'Exact names allow abbreviations and word order changes. All matches are suggestions. Unmatched means no clear candidate surfaced.';
+ filter();if(data.done<data.total)setTimeout(load,5000);
+}
+load().catch(()=>$('#progress').textContent='The local review server is unavailable.');
+</script></html>

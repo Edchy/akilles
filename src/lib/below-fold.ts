@@ -1,32 +1,22 @@
-import { font, space } from "@/constants/theme";
+import { space } from "@/constants/theme";
 
-/** A row of Today's list: a full thumb high. */
-export const LIST_ROW = 48;
+/** A row of Today's list: the least a thumb needs, so more of the workout shows. */
+export const LIST_ROW = 44;
 
 /** What the fold line needs of a row: which part it is in, and about how long it takes. */
 export type FoldRow = { lift: boolean; minutes: number };
 
 /**
  * Where each row of Today's list starts, from the list's top, as `Parts`
- * lays it out: under each part's heading, a row after a row. The rows are a
- * set height, so this is known without measuring.
+ * lays it out: one list, a row after a row, with no headings (23 December
+ * 2026; until then each part had one). The rows are a set height, so this
+ * is known without measuring. A row's part is still known, for the line at
+ * the fold.
  */
 export function rowTops(rows: FoldRow[]): { top: number; part: 0 | 1 | 2 }[] {
   const first = rows.findIndex((r) => r.lift);
   const last = rows.findLastIndex((r) => r.lift);
-  if (first < 0) return rows.map((_, i) => ({ top: space.xs + i * LIST_ROW, part: 0 }));
-  const out: { top: number; part: 0 | 1 | 2 }[] = [];
-  let y = 0;
-  ([rows.slice(0, first), rows.slice(first, last + 1), rows.slice(last + 1)] as const).forEach((part, k) => {
-    if (part.length === 0) return;
-    y += space.m + font.caption.lineHeight;
-    for (let i = 0; i < part.length; i++) {
-      out.push({ top: y, part: k as 0 | 1 | 2 });
-      y += LIST_ROW;
-    }
-    y += space.xs;
-  });
-  return out;
+  return rows.map((_, i) => ({ top: space.s + i * LIST_ROW, part: first < 0 || i < first ? 0 : i <= last ? 1 : 2 }));
 }
 
 const count = (n: number, one: string, many: string) => `${n} more ${n === 1 ? one : many}`;

@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { useColors } from "@/components/field";
 import { Text } from "@/components/text";
 import { CardioInput } from "@/components/cardio-keyboard";
-import { dimmed, FAMILY, fonts, radii, font, space, stroke, kicker } from "@/constants/theme";
+import { dimmed, FAMILY, fonts, font, mix, radii, space, stroke, kicker, TEMPO, touch } from "@/constants/theme";
 import { distanceLabel, parseTime, timeLabel, type CardioExercise } from "@/data/conditioning";
 import { cardioRecord, isTimed, scoreOf, type Item } from "@/store/session";
 
@@ -33,9 +33,17 @@ const clocked = (typed: string) => {
 };
 
 /** One result field: 5:30 and 530 both mean five minutes, thirty seconds. */
-export function CardioResult({ cardio, item, onSet }: {
+export function CardioResult({ cardio, item, record, onSet, handle }: {
+  /** Filled with a way to start writing, for the button in the band. */
+  handle?: { current: (() => void) | null };
   cardio: CardioExercise;
   item: Item;
+  /**
+   * Last time and the best, said small beside the label (23 December 2026):
+   * on the top they were two more rows to read, and pushed the lane off the
+   * card on a phone.
+   */
+  record?: { last: number; best: number } | null;
   onSet: (score: number | null) => void;
 }) {
   const colors = useColors();
@@ -50,37 +58,39 @@ export function CardioResult({ cardio, item, onSet }: {
   const invalid = draft.trim() !== "" && parse(draft) === null;
   const blank = timed ? "0:00" : counted || cardio.metric.decimals === 0 ? "0" : "0.00";
 
+  // The words round the lane are the dock's, light; what is written on the
+  // lane is ink on cardio's green, wherever the lane sits.
   const ink = colors.text;
+  const onLane = TEMPO.ink;
   const size = figureSize(draft);
+  const past = (value: number) => (timed ? timeLabel(value) : distanceLabel(cardio, value));
   return (
-    // What you write, in one wide lane of cardio's own green (22 December
-    // 2026): the foot's one thing to press, as a lift's circles are. Before
-    // it was figures alone on the field, and the foot read as empty.
-    <View style={{ gap: space.s }}>
-      <Text ui style={{ color: ink, ...kicker }}>
-        {/* The unit in the label, where it is read before writing: not left beside the number. */}
-        {timed ? "Your time" : counted ? "Reps completed" : `Your distance (${cardio.metric.unit})`}
-      </Text>
-      <View style={{ height: LANE, justifyContent: "center", borderRadius: radii.pill, backgroundColor: FAMILY.cardio.mark }}>
-        <CardioInput value={draft} placeholder={blank}
-          placeholderTextColor={colors.dim} selectTextOnFocus keyboardType={timed || counted ? "number-pad" : "decimal-pad"}
+    // Today's line on the label (23 December 2026, late; the user's choice
+    // from the board): a ruled row like the target's over it, what you write
+    // at its right end in the card's figures. (It was a round-ended field in
+    // the band at the foot, under a label of its own.)
+    <View>
+      <View style={{ minHeight: touch.button, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.m, borderBottomWidth: stroke.ink, borderColor: TEMPO.ink }}>
+        <Text ui style={{ color: ink, ...kicker }}>
+          {/* The unit in the label, where it is read before writing: not left beside the number. */}
+          {timed ? "Today · your time" : counted ? "Today · reps" : `Today · your distance (${cardio.metric.unit})`}
+        </Text>
+        <CardioInput handle={handle} value={draft} placeholder={blank}
+          placeholderTextColor={mix(FAMILY.cardio.mark, TEMPO.ink, 0.45)} selectTextOnFocus keyboardType={timed || counted ? "number-pad" : "decimal-pad"}
           returnKeyType="done" submitBehavior="blurAndSubmit" accessibilityLabel={timed ? "Your time, minutes and seconds" : `Result in ${cardio.metric.unit}`}
           onChangeText={(typed) => { const text = timed ? clocked(typed) : typed; setDraft(text); onSet(parse(text)); }}
           onBlur={() => { const value = parse(draft); if (value !== null) setDraft(timed ? timeLabel(value) : value.toFixed(cardio.metric.decimals)); }}
-          // The lane's whole width, so 1020 or 20.00 is seen whole: in a
-          // narrower one iOS scrolls the figures and shows only some of them.
-          // Past what fits at full size, they come down rather than be cut.
-          // Tall enough for the whole of the figures: shorter, and iOS cuts
-          // their foot off.
-          style={{ minWidth: 0, height: FIGURE_ROOM, paddingVertical: 0, paddingHorizontal: space.m, textAlign: "center", color: ink, fontFamily: fonts.display, fontSize: size, fontVariant: ["lining-nums", "tabular-nums"] }} />
+          // Half the row, from the right: room for 1020 or 20.00 whole, and tall enough that iOS never cuts the figures' foot.
+          style={{ flex: 1, minWidth: 0, height: touch.button, paddingVertical: 0, paddingHorizontal: 0, textAlign: "right", color: onLane, fontFamily: fonts.card, ...font.display, fontVariant: ["lining-nums", "tabular-nums"] }} />
       </View>
-      {/* One line under the lane, always there, so nothing on the card moves when it changes. */}
-      <Text style={{ minHeight: font.caption.lineHeight, textAlign: "center", color: ink, opacity: invalid ? 1 : dimmed.quiet, ...font.caption }}>
-        {invalid ? (timed ? "Enter a valid time." : "Enter a result greater than zero.") : draft.trim() === "" ? "Tap to write it when you're done" : ""}
-      </Text>
+      {/* Only when what was typed can't be read. */}
+      {invalid ? <Text style={{ paddingTop: space.xs, textAlign: "right", color: ink, ...font.caption }}>{timed ? "Enter a valid time." : "Enter a result greater than zero."}</Text> : null}
     </View>
   );
 }
+
+/** A past result as the card says it: a time, or a distance in the machine's unit. */
+export const pastResult = (cardio: CardioExercise, item: Item, value: number): string => (isTimed(item) ? timeLabel(value) : distanceLabel(cardio, value));
 
 /**
  * Last time and the best, under the lane: a label and a number to a ruled

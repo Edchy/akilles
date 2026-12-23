@@ -4,7 +4,8 @@ import { GuideVideo } from "@/components/guide-video";
 import { hasIllustration, Illustration } from "@/components/illustration";
 import { PreviewHeading, PreviewPage } from "@/components/preview-page";
 import { Text } from "@/components/text";
-import { colors, font, fonts, PICTURE_WHITE, space } from "@/constants/theme";
+import { cardFormat } from "@/lib/find-exercise";
+import { cardGround, colors, font, fonts, PICTURE_WHITE, space } from "@/constants/theme";
 import { chainFor } from "@/data/chains";
 import { byId, comboMoves } from "@/data/exercises";
 import { guideFor } from "@/data/guides";
@@ -59,6 +60,7 @@ export function ExercisePreview({
   onPick: () => void;
 }) {
   const exercise = byId(id);
+  const format = exercise && cardFormat(exercise);
   const name = given ?? (exercise ? fullName(exercise.name) : "Exercise");
   const cue = givenCue ?? exercise?.cue;
   // A lift's combo and a routine are both a list of moves, set the same way.
@@ -76,7 +78,7 @@ export function ExercisePreview({
   //   the demo video   last, for whoever wants to see a person do it
   // No cards in it: headings and space do the dividing.
   return (
-    <PreviewPage name={name} verb={verb} taken={taken} takenNote={takenNote} also={also} onBack={onBack} onPick={onPick}>
+    <PreviewPage background={format ? cardGround(format) : undefined} name={name} verb={verb} taken={taken} takenNote={takenNote} also={also} onBack={onBack} onPick={onPick}>
           {hasIllustration(id) || cue || exercise?.sides ? (
           <View style={{ gap: space.s, alignSelf: "stretch" }}>
             {hasIllustration(id) ? (

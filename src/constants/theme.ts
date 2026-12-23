@@ -1,44 +1,20 @@
 import type { Family } from "@/data/families";
 
 /**
- * Tempo (19 December 2026), from design/visual-studies/Klay-III: a cream
- * page in one dark ink, every card's top a flat orange printed with track
- * lines, its foot cream; names and numbers in a condensed extra bold, words
- * in Archivo. Colour that says what something is — push, pull, legs, cardio —
- * lives in the marks, not the cards.
- *
- * Until then: Fresh Clay (lab, 30 November 2026). Bright plasticine cards, lit from above
- * and sitting on a cool shadow, on a cool putty page, in one dark ink. Colour
- * lives only on the cards; the page, the bar and the buttons stay putty and
- * ink. Rubik throughout: 800 for names and numbers, 400 to 700 for the rest.
- *
- * (Until 23 November 2026 there were looks to choose between in a Lab:
- * Dusk, Poster, Concrete and Clay. Clay stayed; see git history for the rest.)
- *
- * Each family of exercise — push, pull, legs, core, cardio, stretch — has
- * its own card colour (`CLAY_TONE`) and mark colour (`HUE`).
+ * Tempo uses one dark ink on cream. Family colours carry from the small
+ * movement marks to the workout cards. Push shares the app's orange.
  */
-
-/**
- * Five colours, picked by the user on 23 November 2026: salmon #E9967A,
- * sand #E3C7A1, tan #A98467, slate #4A4E69 and navy #22223B. Each family
- * has its own card in one of them (stretch a light slate from the same
- * family), so you see at once what is what.
- */
-/** Tempo's orange: every card's top, the Start button, the tab you are on. */
 export const TEMPO_ORANGE = "#FF602C";
-const CORAL = TEMPO_ORANGE;
-// A trial (22 Dec 2026), "track and field": orange and mint kept; pull a
-// petrol teal, legs a sun yellow, core a red clay, mobility a sky blue.
-// (Before: pull #7FB7F5, legs #E3C44B, core #AAABB3, mobility #B79CFF.)
-const COBALT = "#14B8C4";
-const MARIGOLD = "#F7B500";
-/** Core: Clay's graphite, lightened so Tempo's ink reads on it. */
-const GRAPHITE = "#E5484D";
-/** Cardio: Clay's mint. */
-const MINT = "#3CCB8A";
-/** Mobility: Clay's lilac. */
-const LILAC = "#62B0FF";
+const RACE_BLUE = "#679FFF";
+const KHAKI = "#C6B48D";
+const CLAY_RED = "#D68D7F";
+const SEA_GLASS = "#73B4A7";
+const DUSK = "#A6A1C2";
+const STEEL = "#98A9B6";
+
+/** Format takes colour priority over family without changing exercise classification. */
+export const FORMAT_TONE = { ladder: "#D1FF38", combo: "#54F1FF" } as const;
+export type CardTone = Family | keyof typeof FORMAT_TONE;
 /** Next time against this time, on the end card: going up, going down. Deep enough to read on any day's colour. */
 export const MOVE = { up: "#0F6B42", down: "#A1201A" } as const;
 /** Tempo's slate: a lift on the workout's track, whatever its day. */
@@ -46,15 +22,14 @@ export const TEMPO_LIFT = "#2C3433";
 
 /** Each family's colour as a mark: the little shape for push, pull, legs and the rest. */
 export const HUE: Record<Family, string> = {
-  push: CORAL,
-  pull: COBALT,
-  legs: MARIGOLD,
-  core: GRAPHITE,
-  cardio: MINT,
-  mobility: LILAC,
-  goal: MARIGOLD,
-  // Slate: two Full body days must not read as two Pull days.
-  full: TEMPO_LIFT,
+  push: TEMPO_ORANGE,
+  pull: RACE_BLUE,
+  legs: KHAKI,
+  core: CLAY_RED,
+  cardio: SEA_GLASS,
+  mobility: DUSK,
+  goal: KHAKI,
+  full: STEEL,
 };
 
 /** Light words, for a dark card. */
@@ -68,17 +43,15 @@ const BLACK_INK = "#171914";
  * card, and salmon on a dark one, so it always stands out.
  */
 export const CLAY_TONE: Record<Family, { card: string; deep: string; ink: string }> = {
-  // Tempo: a card's top is its own kind's colour — push orange, pull blue,
-  // legs yellow, core graphite, cardio mint, mobility lilac — in ink; a done
-  // set is filled with ink. A full-body day is orange.
+  // Exercise colours stay the same on mixed days.
   push: { card: TEMPO_ORANGE, deep: BLACK_INK, ink: BLACK_INK },
-  pull: { card: COBALT, deep: BLACK_INK, ink: BLACK_INK },
-  legs: { card: MARIGOLD, deep: BLACK_INK, ink: BLACK_INK },
-  core: { card: GRAPHITE, deep: BLACK_INK, ink: BLACK_INK },
-  cardio: { card: MINT, deep: BLACK_INK, ink: BLACK_INK },
-  mobility: { card: LILAC, deep: BLACK_INK, ink: BLACK_INK },
+  pull: { card: RACE_BLUE, deep: BLACK_INK, ink: BLACK_INK },
+  legs: { card: KHAKI, deep: BLACK_INK, ink: BLACK_INK },
+  core: { card: CLAY_RED, deep: BLACK_INK, ink: BLACK_INK },
+  cardio: { card: SEA_GLASS, deep: BLACK_INK, ink: BLACK_INK },
+  mobility: { card: DUSK, deep: BLACK_INK, ink: BLACK_INK },
   goal: { card: TEMPO_ORANGE, deep: BLACK_INK, ink: BLACK_INK },
-  full: { card: TEMPO_ORANGE, deep: BLACK_INK, ink: BLACK_INK },
+  full: { card: STEEL, deep: BLACK_INK, ink: BLACK_INK },
 };
 
 /** The colour of a card's top for this kind of card, or of a day's card on Today (see `CLAY_TONE`). */
@@ -332,6 +305,55 @@ export function fieldColors(family: Family): Palette {
 export const setBlank = (family: Family): string =>
   darkCard(family) ? mix(CLAY_TONE[family].card, "#FFFFFF", 0.14) : TEMPO.blank;
 
+/**
+ * The dock at the foot of a workout card (23 December 2026): the tab bar's
+ * ink, holding everything that is pressed. Light words; a set to do is a
+ * lane of the family's own colour (`blank`).
+ */
+/**
+ * A workout card's paper (23 December 2026): every kind of card, both its
+ * sides, on the clay pictures' own white, in ink. The family's colour is a
+ * dash on it — the mark by the kicker, the lanes on the dock — and no more.
+ */
+export const CARD_PAPER = PICTURE_WHITE;
+/** The dock at the card's foot: an off-white a step under the paper (it was the bar's ink for a day). */
+export const CARD_DOCK = "#EFEBDF";
+/** What sits on a workout card's paper: ink on white. */
+export function paperColors(family: CardTone): Palette {
+  // A trial, 23 December 2026 (evening): the card is its family's colour
+  // again, all of it, in ink. The set to do next is the one light thing on it.
+  const ground = cardGround(family);
+  return { ...colors, bg: ground, ground, panel: ground, blank: TEMPO.onInk, muted: mix(TEMPO.ink, ground, 0.28), line: mix(ground, TEMPO.ink, 0.22) };
+}
+/** One ground for both faces, plan rows, previews and the workout track. */
+export const cardGround = (tone: CardTone): string =>
+  tone === "ladder" || tone === "combo" ? FORMAT_TONE[tone] : dayTop(tone);
+/** The print on a workout card in its family's colour (23 December 2026): that colour, a step towards white. */
+export const cardLines = (family: CardTone): string => mix(cardGround(family), TEMPO.onInk, 0.1);
+/** The band on a card's front, as a shade of ink laid over the card, so the print runs on under it. The same tone as `cardBand`. */
+export const CARD_BAND_OVER = "rgba(23, 25, 20, 0.13)";
+/** What sits on the dock: ink on its off-white, a lane not yet done in the family's colour. */
+export function dockColors(family: CardTone): Palette {
+  const step = (n: number) => mix(CARD_DOCK, TEMPO.ink, n);
+  return {
+    ...paperColors(family),
+    bg: CARD_DOCK,
+    ground: CARD_DOCK,
+    surface: step(0.06),
+    raised: step(0.12),
+    line: step(0.2),
+  };
+}
+/**
+ * A set's lane on the dock. Three states that cannot be mistaken for each
+ * other (23 December 2026: done and waiting were both pale): done is solid
+ * ink with a light number; the one to do is the family's colour, beating;
+ * the ones after it are that colour, paler.
+ */
+/** The band at a card's foot: the card's colour, a shade deeper. */
+export const cardBand = (family: CardTone): string => mix(cardGround(family), TEMPO.ink, 0.13);
+export const dockSet = (family: CardTone) => ({ wash: TEMPO.ink, onWash: cardGround(family), onBlank: TEMPO.ink });
+
 /** Mix two colours: `amount` of the way from one to the other. */
 export function mix(from: string, to: string, amount: number): string {
   return `#${[1, 3, 5].map((at) => {
@@ -351,11 +373,29 @@ export function mix(from: string, to: string, amount: number): string {
  */
 export const fonts = {
   /** Words: sentences, details, anything read. */
-  text: "Archivo_500Medium",
+  text: "BarlowCondensed_500Medium",
   /** Words that carry weight: a label, a button, a name in a row, a heading. */
-  strong: "Archivo_700Bold",
-  /** Names, headings and numbers: Barlow Condensed's extra bold, set in capitals. */
+  strong: "BarlowCondensed_700Bold",
+  /**
+   * Names, headings and numbers: Barlow Condensed's extra bold, set in
+   * capitals. Two families in the whole app (23 December 2026): Barlow
+   * Condensed in three weights, and Instrument Serif for a card's band.
+   * Until then words were Archivo.
+   */
   display: "BarlowCondensed_800ExtraBold",
+  /**
+   * A workout card's name, numbers and cue (a trial, 23 December 2026):
+   * the same condensed extra bold as every heading, in capitals.
+   * (Instrument Serif, Rubik, then Bricolage Grotesque, before it.)
+   */
+  card: "BarlowCondensed_800ExtraBold",
+  /**
+   * What the band at a card's foot says (23 December 2026): Instrument
+   * Serif, large, a calmer voice than the label above it. Its italic for a
+   * word that leads a line ("Own it:").
+   */
+  band: "InstrumentSerif_400Regular",
+  bandItalic: "InstrumentSerif_400Regular_Italic",
 };
 
 /**
@@ -380,6 +420,15 @@ export const radii = {
   /** Round ends, whatever the height; a circle. */
   pill: 999,
 } as const;
+
+/**
+ * The lean of a lane mark (23 December 2026): the slanted stripe of the
+ * workout's track, taken as the shape of what is pressed on a card. The
+ * track's own stripes are small and lean further; a lane is big enough to
+ * hold a number, so it leans less. `reach` is how far a lane's corners run
+ * past its box each side, as a share of its height (half the lean's tangent).
+ */
+export const slant = { lane: "-14deg", track: "-20deg", reach: 0.125 } as const;
 
 /**
  * Space: between things (`gap`), inside things (`padding`), and around them

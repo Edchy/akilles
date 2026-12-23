@@ -107,7 +107,7 @@ export const PrintMarks = memo(function PrintMarks({ print, width, height, color
  * in a shade just off the foot's own. The dark top is laid over its upper
  * part with the same marks (`TempoTop`'s `family`).
  */
-export function FootPrint({ family }: { family: Family }) {
+export function FootPrint({ family, color }: { family: Family; /** Its own shade, on a card that is not a foot. */ color?: string }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const whole = useContext(CardHeight);
   return (
@@ -117,7 +117,7 @@ export function FootPrint({ family }: { family: Family }) {
       onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
       style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }}
     >
-      {size.width > 0 ? <PrintMarks print={PRINT_OF[family]} width={size.width} height={whole || size.height} color={footPrint(family)} /> : null}
+      {size.width > 0 ? <PrintMarks print={PRINT_OF[family]} width={size.width} height={whole || size.height} color={color ?? footPrint(family)} /> : null}
     </View>
   );
 }

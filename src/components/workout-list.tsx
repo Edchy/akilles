@@ -21,7 +21,9 @@ const MARK = { size: 22, edge: 2, dot: 10, tick: 13 } as const;
  * - where you are: a ring of ink with a dot of the colour, the name in bold.
  * A tap, where there is one, goes to that card.
  */
-export function WorkoutRow({ name, color, done = false, current = false, height, ground, accessibilityLabel, onPress, detail, strong = false, children }: {
+export function WorkoutRow({ name, color, done = false, current = false, height, ground, accessibilityLabel, onPress, detail, strong = false, inked = false, children }: {
+  /** On a band of colour (Today's card): every mark ringed in ink and filled with its kind's colour, a done one filled with ink. */
+  inked?: boolean;
   name: string;
   /** The card's own colour: its kind's. */
   color: string;
@@ -50,16 +52,16 @@ export function WorkoutRow({ name, color, done = false, current = false, height,
           height: MARK.size,
           borderRadius: MARK.size / 2,
           borderWidth: MARK.edge,
-          borderColor: current ? ink : color,
-          backgroundColor: done && !current ? color : "transparent",
+          borderColor: current || inked ? ink : color,
+          backgroundColor: inked ? (done && !current ? ink : color) : done && !current ? color : "transparent",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
         {current ? (
-          <View style={{ width: MARK.dot, height: MARK.dot, borderRadius: MARK.dot / 2, backgroundColor: color }} />
+          <View style={{ width: MARK.dot, height: MARK.dot, borderRadius: MARK.dot / 2, backgroundColor: inked ? ink : color }} />
         ) : done ? (
-          <Icon name="check" size={MARK.tick} color={ink} />
+          <Icon name="check" size={MARK.tick} color={inked ? ground : ink} />
         ) : null}
       </View>
       <WholeText

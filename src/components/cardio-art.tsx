@@ -1,3 +1,4 @@
+import { CLAY } from "@/data/clay";
 import { useState } from "react";
 import { Image, View } from "react-native";
 
@@ -29,7 +30,13 @@ const SHOWS = { alone: 1, under: 0.28 };
 export function CardioArt({ id, under = false }: { id: string; under?: boolean }) {
   const [box, setBox] = useState({ width: 0, height: 0 });
   const machine = MACHINES[id];
-  if (!machine) return null;
+  if (!machine) {
+    const source = CLAY[id]?.frames[0];
+    return source ? (
+      <Image aria-hidden source={source} resizeMode="contain"
+        style={{ flex: 1, width: "100%", opacity: under ? SHOWS.under : SHOWS.alone }} />
+    ) : null;
+  }
   const fit = box.width > 0 ? Math.min(box.width / machine.width, box.height / DRAWN) : 0;
   return (
     <View

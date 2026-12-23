@@ -1,3 +1,4 @@
+import { usePathname } from "expo-router";
 import { useEventListener } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -38,9 +39,11 @@ export function IntroProvider({ children }: { children: ReactNode }) {
   const { state, setState } = useSession();
   const [again, setAgain] = useState(false);
   // The plan's questions come first; the intro follows them.
+  const path = usePathname();
   const asking = wantsOnboarding(state);
   const first = wantsIntro(state) && !asking;
 
+  if (__DEV__ && path === "/card-test") return <>{children}</>;
   return (
     <Open.Provider value={() => setAgain(true)}>
       {children}

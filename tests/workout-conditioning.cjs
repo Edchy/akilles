@@ -160,7 +160,7 @@ test("editing the everyday stretch keeps the changes beside it, and putting it b
   state = store.addHold(state, "everyday", { stretch: "calf_wall" }, "h_calf");
   state = store.addHold(state, "everyday", { name: "  Neck rolls " }, "h_neck");
   assert.deepEqual(plain(everyday().moves.slice(-2).map((m) => [m.name, m.seconds, !!m.perSide, m.stretch ?? null])), [
-    ["Calf stretch", 30, true, "calf_wall"],
+    ["Standing wall calf stretch", 30, true, "calf_wall"],
     ["Neck rolls", 45, false, null],
   ]);
 
@@ -457,4 +457,33 @@ test("a cardio swap offers every machine, as the Library does: the bike and the 
   const offered = store.conditioningPool(state, cardio).map((c) => c.id);
   for (const c of conditioning.cardioPool()) assert.ok(offered.includes(c.id), `${c.id} is offered`);
   for (const id of ["bike", "assault_bike", "stair", "elliptical"]) assert.ok(offered.includes(id));
+});
+
+test("extended timed exercises can be selected, saved and played without changing default routines",()=>{
+  const { EXTENDED, ACTIVITIES, activitiesOf }=load("@/data/activities");
+  let state=fresh();
+  const original=plain(conditioning.mobilityById("everyday").moves);
+  const ids=new Set(conditioning.STRETCHES.map(m=>m.id));
+  const tags=new Set();
+  for(const entry of EXTENDED){
+    assert.ok(!ids.has(entry.id),entry.id);
+    ids.add(entry.id);
+    assert.ok(entry.muscles.length && entry.seconds%15===0);
+    assert.equal(guides.guideFor(entry.id).steps.length,3);
+    for(const a of activitiesOf(entry.id,"Mobility"))tags.add(a);
+    state=store.addHold(state,"everyday",{stretch:entry.id},"test_"+entry.id);
+  }
+  assert.ok(ACTIVITIES.every(t=>tags.has(t)));
+  state=storage.fromSaved(storage.toSaved(state));
+  const running=store.buildWorkout(state);
+  running.active.cursor=running.active.items.length-1;
+  const moves=store.currentRoutine(running).moves;
+  for(const e of EXTENDED){
+    const m=moves.find(m=>m.stretch===e.id);
+    assert.equal(m?.cue,e.cue,e.id);
+    assert.equal(m.seconds,e.seconds);
+    assert.equal(!!m.perSide,!!e.perSide);
+  }
+  fresh();
+  assert.deepEqual(plain(conditioning.mobilityById("everyday").moves),original);
 });

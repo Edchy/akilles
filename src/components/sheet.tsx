@@ -1,6 +1,7 @@
-import type { PropsWithChildren, ReactNode } from "react";
+import { useEffect, type PropsWithChildren, type ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, View } from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import {
   SafeAreaProvider,
   initialWindowMetrics,
@@ -13,7 +14,10 @@ import { Column } from "@/components/screen";
 import { Icon } from "@/components/icon";
 import { BackButton, Button, LinkButton } from "@/components/buttons";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
-import { colors, radii, font, space, dimmed, touch, kicker, fonts, rowBox, iconSize } from "@/constants/theme";
+import { colors, radii, font, space, dimmed, touch, kicker, fonts, rowBox, iconSize, stroke } from "@/constants/theme";
+
+/** The dimming behind a short drawer. */
+const SCRIM = "rgba(23, 25, 20, 0.45)";
 
 /**
  * A native iOS sheet for picking from a list mid-workout.
@@ -36,6 +40,8 @@ export function Sheet({
   full = false,
   background = colors.bg,
   over,
+  foot,
+  short = false,
   children,
 }: PropsWithChildren<{
   visible: boolean;
@@ -68,7 +74,18 @@ export function Sheet({
    * where you left it, search and scroll and all.
    */
   over?: ReactNode;
+  /**
+   * The drawer's main button, held at its foot by the thumb whatever is
+   * above it (23 December 2026): a drawer's one action is always there.
+   */
+  foot?: ReactNode;
+  /**
+   * A drawer as tall as what it holds, at the foot of the screen with the
+   * screen dimmed behind it: for a sentence and a button. A tap outside closes it.
+   */
+  short?: boolean;
 }>) {
+  const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
   const scroll = (
         <ScrollView
@@ -84,7 +101,7 @@ export function Sheet({
         </ScrollView>
   );
   const body = page ?? (
-    <View style={{ flex: 1, backgroundColor: background, display: over ? "none" : "flex" }}>
+    <View style={{ flex: short ? undefined : 1, backgroundColor: background, display: over ? "none" : "flex" }}>
         <Column
           style={{
             flexDirection: onBack ? "column" : "row",
@@ -96,10 +113,11 @@ export function Sheet({
           }}
         >
           {onBack ? <BackButton onPress={onBack} /> : null}
-          <Text style={{ flex: onBack ? undefined : 1, color: colors.text, fontSize: onBack ? font.heading.fontSize : font.body.fontSize, fontFamily: fonts.strong }}>
+          {/* The drawer's name, big, in the card's capitals, over a line of ink: one head for every drawer. */}
+          <Text accessibilityRole="header" style={{ flex: onBack ? undefined : 1, color: colors.text, fontFamily: fonts.card, ...font.title }}>
             {title}
           </Text>
-          {onBack ? null : <Pressable
+          {onBack || short ? null : <Pressable
             accessibilityRole="button"
             onPress={onClose}
             hitSlop={touch.slop}
@@ -110,18 +128,12 @@ export function Sheet({
               opacity: pressed ? dimmed.pressedText : 1,
             })}
           >
-            <Text ui
-              style={{
-                color: closeLabel === "Done" ? colors.text : colors.muted,
-                ...font.caption,
-                fontFamily: fonts.strong,
-              }}
-            >
-              {closeLabel}
-            </Text>
+            <Text ui style={{ color: colors.text, ...kicker }}>{closeLabel}</Text>
           </Pressable>}
         </Column>
-        {scroll}
+        <Column style={{ paddingHorizontal: space.l }}><View style={{ borderTopWidth: stroke.ink, borderColor: colors.text }} /></Column>
+        {short ? <Column style={{ paddingHorizontal: space.l }}>{children}</Column> : scroll}
+        {foot ? <Column style={{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.m + (embedded ? 0 : insets.bottom) }}>{foot}</Column> : null}
     </View>
   );
   // Always the same shape, so the sheet underneath stays mounted as a page
@@ -133,6 +145,20 @@ export function Sheet({
     </View>
   );
   if (embedded) return content;
+  if (short) return (
+    // The dimming fades in on its own; only the drawer slides (it used to
+    // ride up with the drawer, which looked wrong).
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} aria-label={title}>
+      <Plain>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <View style={{ flex: 1, justifyContent: "flex-end" }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: SCRIM }} />
+            <ShortDrawer background={background} onClose={onClose} still={reduce}>{body}</ShortDrawer>
+          </View>
+        </GestureHandlerRootView>
+      </Plain>
+    </Modal>
+  );
   return (
     <Modal
       visible={visible}
@@ -156,6 +182,37 @@ export function Sheet({
         </GestureHandlerRootView>
       </Plain>
     </Modal>
+  );
+}
+
+/** How far a short drawer is pulled down, or how fast, before letting go closes it. */
+const PULL = { far: 80, fast: 800, from: 400 };
+
+/**
+ * A short drawer's panel: it slides up from the foot, and its handle means
+ * what it says: pulled down and let go, it closes; let go early, it
+ * springs back.
+ */
+function ShortDrawer({ background, onClose, still, children }: PropsWithChildren<{ background: string; onClose: () => void; still: boolean }>) {
+  const y = useSharedValue(still ? 0 : PULL.from);
+  useEffect(() => {
+    y.value = still ? 0 : withTiming(0, { duration: 220 });
+  }, [still, y]);
+  const pull = Gesture.Pan()
+    .activeOffsetY(8)
+    .onUpdate((e) => { y.value = Math.max(0, e.translationY); })
+    .onEnd((e) => {
+      if (e.translationY > PULL.far || e.velocityY > PULL.fast) runOnJS(onClose)();
+      else y.value = withTiming(0, { duration: 160 });
+    });
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return (
+    <GestureDetector gesture={pull}>
+      <Animated.View style={[{ backgroundColor: background, borderTopLeftRadius: radii.bar, borderTopRightRadius: radii.bar, overflow: "hidden" }, slide]}>
+        <View aria-hidden style={{ alignSelf: "center", marginTop: space.s, width: touch.min, height: space.xs, borderRadius: radii.pill, backgroundColor: colors.text, opacity: dimmed.quiet }} />
+        {children}
+      </Animated.View>
+    </GestureDetector>
   );
 }
 

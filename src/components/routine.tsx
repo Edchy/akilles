@@ -6,6 +6,7 @@ import { Count, Setting, Step } from "@/components/controls";
 import { DragList } from "@/components/drag-list";
 import { AddRow, Button, ChoiceRow, ConfirmRemove, UndoLine } from "@/components/buttons";
 import { mobilityArt } from "@/components/clay";
+import { useMoveSearch } from "@/components/move-search";
 import { GuideSheet } from "@/components/guide";
 import { hasIllustration } from "@/components/illustration";
 import { Field, Part, Row } from "@/components/modules";
@@ -15,7 +16,6 @@ import { colors, font, pictureList, radii, space, stroke, fonts, touch } from "@
 import {
   HOLD_RANGE,
   MOBILITY,
-  STRETCHES,
   mobilityById,
   pictureOf,
   type MobilityMove,
@@ -284,7 +284,7 @@ function MoveSheet({
             {move.perSide
               ? `${move.seconds} seconds on one side, then ${move.seconds} on the other.`
               : `${move.seconds} seconds on the clock.`}
-            {move.reps ? ` At a slow pace that is about ${move.reps} reps${side}.` : ""}
+            {move.reps ? " Slow reps for as long as the clock runs." : ""}
           </Text>
         </View>
 
@@ -320,17 +320,20 @@ function AddStretch({
   onAdd: (add: { stretch: string } | { name: string }) => void;
 }) {
   const [name, setName] = useState("");
+  const search = useMoveSearch();
   const submit = () => {
     if (!name.trim()) return;
+    search.clear();
     onAdd({ name });
     setName("");
   };
 
   return (
-    <Sheet visible={visible} title="Add a move" onClose={onClose} background={pictureList()}>
+    <Sheet visible={visible} title="Add a move" onClose={() => { search.clear(); onClose(); }} background={pictureList()}>
       <View style={{ gap: space.l, paddingTop: space.m }}>
+        {search.controls}
         <View style={{ gap: space.s }}>
-          {STRETCHES.map((s) => (
+          {search.moves.map((s) => (
             <ChoiceRow
               key={s.id}
               family="mobility"
@@ -340,7 +343,7 @@ function AddStretch({
               taken={inRoutine.has(s.id)}
               action="plus"
               accessibilityLabel={inRoutine.has(s.id) ? `${s.name}, already in this routine` : `Add ${s.name}`}
-              onPress={() => onAdd({ stretch: s.id })}
+              onPress={() => { search.clear(); onAdd({ stretch: s.id }); }}
             />
           ))}
         </View>

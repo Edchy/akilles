@@ -1,21 +1,25 @@
+import { selectedButton } from "@/lib/a11y";
 import { GEAR_WORDS, gearWord, toolOf, type GearWord } from "@/components/gear-icon";
 import { fullName, moveName } from "@/lib/exercise-name";
 import { dayName } from "@/lib/day-name";
 import { ExercisePreview } from "@/components/exercise-preview";
 import { useState, type ReactNode } from "react";
 import { AddRow, Button, Chip, ChoiceRow } from "@/components/buttons";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { SectionLabel, Sheet } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed, inkOver, stroke, flat, iconSize, fonts, touch } from "@/constants/theme";
-import { categoriesOf, type Category, type Exercise } from "@/data/exercises";
-import { familyOf, type Family } from "@/data/families";
+import { FORMAT_TONE, TEMPO, CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed, inkOver, stroke, flat, iconSize, fonts, touch } from "@/constants/theme";
+import { ACTIVITIES, activitiesOf, extendedById, type Activity } from "@/data/activities";
+import { cardioById, distinctMoves } from "@/data/conditioning";
+import { matchesMove } from "@/data/exercise-details";
+import { categoriesOf, type Exercise } from "@/data/exercises";
+import { familiesOf, familyOf, FAMILY_LABEL, LIFT_FAMILIES, type Family, type LiftFamily } from "@/data/families";
 import { newId, PART_NAME, type EntryPart, type Workout } from "@/data/split";
-import { onlyAStep } from "@/data/chains";
-import { filterExercises, hasName } from "@/lib/find-exercise";
+import { FormatMark } from "@/components/combo-badge";
+import { cardFormat, type CardFormat, filterExercises, hasName } from "@/lib/find-exercise";
 import { kindOf, type WorkoutKind } from "@/data/kinds";
 import {
   addExerciseToWorkout,
@@ -161,19 +165,11 @@ export function SwapBrowser({
  * Legs takes the hip hinges too (a deadlift is a leg day lift), and Core
  * the carries.
  */
-export type LibraryTab = "push" | "pull" | "legs" | "core";
-const TABS: { value: LibraryTab; label: string; holds: Category[] }[] = [
-  { value: "push", label: "Push", holds: ["push"] },
-  { value: "pull", label: "Pull", holds: ["pull"] },
-  { value: "legs", label: "Legs", holds: ["legs", "hinge"] },
-  { value: "core", label: "Core", holds: ["core", "carry"] },
-];
+export type LibraryTab = LiftFamily;
+const TABS = LIFT_FAMILIES.map(value => ({ value, label: FAMILY_LABEL[value] }));
 
-/** The tab an exercise is found under: its first group. */
-export const tabOf = (e: Exercise | undefined): LibraryTab | undefined => {
-  const first = e ? categoriesOf(e)[0] : undefined;
-  return TABS.find((t) => first && t.holds.includes(first))?.value;
-};
+/** The tab an exercise opens on. It can also be found in its other families. */
+export const tabOf = (e: Exercise | undefined): LibraryTab | undefined => e && familyOf(e);
 
 /** The tab a workout opens on: its own kind, where it has one. */
 const tabForKind = (kind: WorkoutKind): LibraryTab | undefined =>
@@ -185,7 +181,7 @@ const tabForKind = (kind: WorkoutKind): LibraryTab | undefined =>
  * Skills and suggestions were too much at once). A search over everything —
  * names, muscles, equipment — and under it four tabs, Push, Pull, Legs and
  * Core, opening on the workout's own kind; then one list, with pictures. A
- * ladder shows once, as its goal ("4 steps"), never its steps one by one.
+ * ladder and its steps share the same exercise definitions.
  * Cardio and Mobility are tabs too, listing machines and routines; "ask for
  * it" is a quiet row at the end. Only what
  * a tap on an exercise does differs: `add` puts it in the workout, `swap`
@@ -218,6 +214,8 @@ export function LibraryBrowser({
   moves?: { id: string; name: string }[];
   onMove?: (id: string) => void;
 }) {
+  const [format, setFormat] = useState<CardFormat | null>(null);
+  const [activity, setActivity] = useState<Activity | null>(null);
   const [query, setQuery] = useState("");
   // No tab on until you tap one, unless a workout or a swap names its own:
   // on Exercises you see everything first, A to Z. A tab
@@ -227,25 +225,26 @@ export function LibraryBrowser({
   // One kind of gear, or any: narrows whatever the list shows, a search too.
   const [gear, setGear] = useState<GearWord | null>(null);
   const typed = query.trim();
-  // Where you pick, a ladder is offered as its goal only; the Library tab,
-  // where you look things up, has every step too.
-  const pickable = mode === "edit" ? exercises : exercises.filter((e) => !onlyAStep(e.id));
+  // Level exercises can also be chosen directly, without a progression.
+
   // Only the gear there is here: away from a gym, no Barbell to tap.
-  const gears = GEAR_WORDS.filter((g) => pickable.some((e) => gearWord(toolOf(e.id)) === g));
-  const offered = gear ? pickable.filter((e) => gearWord(toolOf(e.id)) === gear) : pickable;
+  const gears = GEAR_WORDS.filter((g) => exercises.some((e) => gearWord(toolOf(e.id)) === g));
+  const scoped = format ? exercises.filter(e => cardFormat(e) === format) : activity ? exercises.filter(e => activitiesOf(e.id, "Strength", e.timed, categoriesOf(e).includes("core")).includes(activity)) : exercises;
+  const offered = gear ? scoped.filter((e) => gearWord(toolOf(e.id)) === gear) : scoped;
   const block = typed ? undefined : blocks.find((b) => b.id === tab);
-  const holds = TABS.find((t) => t.value === tab)?.holds ?? [];
+  const selectedFamily = TABS.find((t) => t.value === tab)?.value;
   const list = typed
     ? filterExercises(offered, {}, typed)
-    : filterExercises(offered.filter((e) => categoriesOf(e).some((c) => holds.includes(c))), {});
+    : filterExercises(offered.filter((e) => selectedFamily && familiesOf(e).includes(selectedFamily)), {});
   // With no tab on: every exercise in one list, A to Z by the name its row
   // shows, so one you know by name is found by eye. (Under Push, Pull, Legs
   // and Core headings for an afternoon on 18 December 2026.)
   const everything = !typed && tab === null && (!first || gear)
     ? [...offered].sort((x, y) => moveName(x.name).localeCompare(moveName(y.name)) || fullName(x.name).localeCompare(fullName(y.name)))
     : [];
-  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
-  const foundMoves = typed && onMove ? moves.filter((m) => words.every((w) => m.name.toLowerCase().includes(w))) : [];
+  const foundMoves = !format && onMove && !gear && !block && (typed || tab === null)
+    ? distinctMoves(moves.filter(m => matchesMove(m, typed, activity)), typed ? list : everything)
+    : [];
 
   const row = TABS.length + blocks.length === 4 ? 4 : 3;
   return (
@@ -262,12 +261,41 @@ export function LibraryBrowser({
           style={{ flex: 1, height: touch.row, paddingVertical: 0, color: colors.text, ...font.body }} />
       </View>
 
+      {mode === "edit" ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>
+          <Chip label="All" radio on={!activity && !format && !tab && !gear}
+            onPress={() => { setActivity(null); setFormat(null); setTab(null); setGear(null); }} />
+          {(["ladder", "combo"] as const).map(f => {
+            const on = format === f;
+            const color = on ? FORMAT_TONE[f] : TEMPO.ink;
+            return (
+              <Pressable key={f} accessibilityRole="button" {...selectedButton(on)}
+                onPress={() => {
+                  setQuery(""); setTab(null); setGear(null); setActivity(null);
+                  setFormat(on ? null : f);
+                }}
+                style={({ pressed }) => ({
+                  flexDirection: "row", alignItems: "center", gap: space.s, minHeight: touch.min,
+                  paddingHorizontal: space.m, borderRadius: radii.corner, borderCurve: "continuous",
+                  backgroundColor: on ? TEMPO.ink : FORMAT_TONE[f], opacity: pressed ? dimmed.pressed : 1,
+                })}>
+                <FormatMark format={f} color={color} />
+                <Text style={{ ...font.caption, fontFamily: fonts.strong, color }}>{f === "ladder" ? "Ladder" : "Combo"}</Text>
+              </Pressable>
+            );
+          })}
+          {ACTIVITIES.map(a => (
+            <Chip key={a} label={a} radio on={activity === a}
+              onPress={() => { setFormat(null); setActivity(a); setTab(null); setGear(null); }} />
+          ))}
+        </ScrollView>
+      ) : null}
       {/* Six equal buttons, each with its shape: Push, Pull, Legs, Core,
           then Cardio and Mobility, each a tab with its own list. The tab in use is
           filled with its family's colour; while a search is typed none is,
           since the search looks through them all. */}
       {/* Four (a swap: no cardio or mobility) sit in one row; six, three to a row. Never one left over on a row of its own. */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
+      {activity || format ? null : <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
         {TABS.map((t) => (
           <FamilyButton key={t.value} label={t.label} family={t.value} role="tab" row={row} on={!typed && t.value === tab}
             onPress={() => { setQuery(""); setTab(!typed && t.value === tab ? null : t.value); }} />
@@ -276,9 +304,9 @@ export function LibraryBrowser({
           <FamilyButton key={b.id} label={b.label} family={b.family} role="tab" row={row} on={!typed && b.id === tab}
             onPress={() => { setQuery(""); setTab(!typed && b.id === tab ? null : b.id); }} />
         ))}
-      </View>
+      </View>}
       {/* The gear: any, or one kind — a second, quieter row under the tabs. */}
-      {block || gears.length < 2 ? null : (
+      {activity || format || block || gears.length < 2 ? null : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }} accessibilityRole="radiogroup" accessibilityLabel="Equipment">
           {gears.map((g) => (
             <Chip key={g} radio label={g} on={gear === g} onPress={() => setGear(gear === g ? null : g)} />
@@ -289,20 +317,20 @@ export function LibraryBrowser({
         <Text style={{ color: colors.muted, ...font.caption }}>
           {gear
             ? `${list.length + foundMoves.length} found, ${gear.toLowerCase()} only`
-            : `${list.length + foundMoves.length} found in all exercises`}
+            : `${list.length + foundMoves.length} found in ${format ? format + "s" : activity ?? "all exercises"}`}
         </Text>
       ) : null}
 
       {block ? block.list : first && !typed && tab === null ? first : everything.length ? (
         <Rows list={everything} mode={mode} inIt={inIt} onPick={onPick} />
       ) : list.length === 0 && foundMoves.length === 0 ? (
-        <Text style={{ color: colors.muted, ...font.body }}>{`Nothing called “${typed}”.`}</Text>
+        <Text style={{ color: colors.muted, ...font.body }}>{typed ? `Nothing called “${typed}”.` : "No matching exercises."}</Text>
       ) : (
         <Rows list={list} mode={mode} inIt={inIt} onPick={onPick} />
       )}
       {foundMoves.length ? <MoveRows list={foundMoves} onPick={onMove!} /> : null}
 
-      {block ? null : !typed || (list.length === 0 && foundMoves.length === 0 && !hasName(exercises, typed)) ? <AskForIt typed={typed} /> : null}
+      {block || format ? null : !typed || (list.length === 0 && foundMoves.length === 0 && !hasName(exercises, typed)) ? <AskForIt typed={typed} /> : null}
     </View>
   );
 }
@@ -356,7 +384,7 @@ function MoveRows({ list, onPick }: { list: { id: string; name: string }[]; onPi
   return (
     <View style={{ gap: space.s }}>
       {list.map((m) => (
-        <ChoiceRow key={m.id} family="mobility" label={fullName(m.name)} detail="Stretch" action="forward" onPress={() => onPick(m.id)} />
+        <ChoiceRow key={m.id} family={cardioById(m.id) ? "cardio" : "mobility"} label={fullName(m.name)} detail={extendedById.get(m.id)?.activities[0] ?? (cardioById(m.id) ? "Cardio" : "Mobility")} action="forward" onPress={() => onPick(m.id)} />
       ))}
     </View>
   );
@@ -394,7 +422,6 @@ function Rows({
           picture={e.id}
           // Adding and swapping both open the exercise to look at first.
           action="forward"
-          accessibilityLabel={mode !== "edit" && inIt.has(e.id) ? undefined : fullName(e.name)}
           onPress={() => onPick(e.id)}
         />
       ))}

@@ -38,11 +38,11 @@ colors:
   move-up: "#0F6B42"
   move-down: "#A1201A"
   push-card: "#FF602C"
-  pull-card: "#14B8C4"
-  legs-card: "#F7B500"
-  core-card: "#E5484D"
-  cardio-card: "#3CCB8A"
-  mobility-card: "#62B0FF"
+  pull-card: "#679FFF"
+  legs-card: "#C6B48D"
+  core-card: "#D68D7F"
+  cardio-card: "#73B4A7"
+  mobility-card: "#A6A1C2"
   goal-card: "#FF602C"
   full-card: "#FF602C"
 typography:
@@ -222,22 +222,25 @@ Defined in `theme.ts`: `colors`, `CLAY_LOOK`, `TEMPO`, `CLAY_TONE`, `HUE`, `fiel
 | `TEMPO.ring` | `#CF3913` | The dashed ring on the next set |
 | `TEMPO.barQuiet` / `barOn` | `#A3A398` / `#34362F` | The tab bar: the tabs you are not on, and the lozenge of the one you are, a shade lighter than the bar (no colour: it is not part of any workout) |
 | `TEMPO.pencil` | `#FF7746` | The pencil on a dark box |
-| `TEMPO_LIFT` | `#2C3433` slate | A lift on the workout's track; a full-body day's mark |
+| `TEMPO_LIFT` | `#2C3433` slate | A lift on the workout's track |
 | `MOVE.up` / `down` | `#0F6B42` / `#A1201A` | Next time against this time, on the end card |
 
 ### The families
-Each family of exercise has one colour (`CLAY_TONE[family].card`, the same as its mark, `HUE`). The words on it and a done set are both ink. The colours below are a trial from 22 December 2026 ("track and field"); orange and mint are settled, the other four may still move, and `theme.ts` is the truth.
+Each family of exercise has one colour (`CLAY_TONE[family].card`, the same as its mark, `HUE`). The words on it and a done set are both ink. Orange stays fixed for Push. This palette is a trial from 23 December 2026. See `theme.ts` for current values.
+
+Ladder cards use lime `#D1FF38` and climbing bars. Combo cards use cyan `#54F1FF` and slanted stripes. These colours fill each card from header to footer, including library rows, plan previews, workout tracks and both faces in the deck. Separate exercises keep their family colours.
 
 | Family | Colour | Words |
 |---|---|---|
 | Push | orange `#FF602C` | ink |
-| Pull | petrol teal `#14B8C4` | ink |
-| Legs | sun yellow `#F7B500` | ink |
-| Core | red clay `#E5484D` | ink |
-| Cardio | mint `#3CCB8A` | ink |
-| Mobility | sky blue `#62B0FF` | ink |
+| Pull | race blue `#679FFF` | ink |
+| Legs | khaki `#C6B48D` | ink |
+| Core | clay red `#D68D7F` | ink |
+| Cardio | sea glass `#73B4A7` | ink |
+| Mobility | dusk `#A6A1C2` | ink |
+| Full body | steel `#98A9B6` | ink |
 
-A goal day and a full-body day take push's orange as a card; a full-body day's mark is slate (`TEMPO_LIFT`), so two full-body days don't read as two pull days.
+Bodyweight and mixed workouts classified as full body use steel in Plan and Today. Each exercise keeps its own colour. Goal cards use orange.
 
 **On a workout card** the colour is used twice, both worked out in `theme.ts`, never typed:
 - the **top** (`cardTop`) is the family's colour taken 80% of the way to ink, printed with track lines a step lighter (`cardPrint`), the gear drawn on it in the colour at 55% (`cardArt`); what sits on it reads from `topColors(family)`: light words;
@@ -354,6 +357,9 @@ There is no depth. Everything lies flat on the page and is told apart by its **f
 
 One corner for every shape, so they read as one family. Always pair it with `borderCurve: "continuous"` so it rounds like iOS does.
 
+### The lane (`slant`, `components/lane.tsx`) — a trial, 23 December 2026
+What is pressed on a workout card is a **lane mark**: the slanted stripe of the workout's track, with the track's `hair` corner. Only the shape leans (`slant.lane`, 14°; the track's own small stripes lean 20°); what is written on it stands upright. A lane's corners run past its box by `slant.reach` of its height each side, so a row of lanes keeps that much clear. Use `Lane` (the shape), `LaneButton` (How to), `LaneChoice` (one answer among a few) and `SetCircle lane` (a set). A workout card's own corners are `hair` too. The rest of the app still has the one `corner`.
+
 ### Lines (`stroke`)
 `hair` (1) for dividers, `outline` (2) for the remove button, and `ink` (1.5) for the fine line of ink: round a button, inside a picked row, over a card of the deck.
 
@@ -425,12 +431,13 @@ Top left, a chevron and the word **Back**. It is the same on every screen (Setti
   - hold lifts a row to move it
 
 ### Cards
-- A workout card has a dark top in its family's colour, printed with track lines (`TempoTop`, `cardTop`), and a foot in the same colour paled (`fieldColors`), with a `hero` corner. It **always fits**: wrap the body in `Fit`, and it never scrolls or clips.
-- On the top: a kicker in small capitals (the gear, or what kind of card it is: Barbell, Cardio, Combo), the name in condensed capitals on the left, a round ⋯ button (44 pt) on the right, the weight under the name, and the gear drawn into the colour, bleeding off the right edge. The ⋯ is the only way into the card's menu.
-- On the foot: the set circles, then one fixed area for what Klay says. Name, weight, circles and that area never move or resize while the card is on screen.
-- A set not done is a disc in the family's colour; a done one fills with ink; the next one to do has a slow dashed ring.
+- A workout card, of every kind (lift, cardio, mobility), is white paper on both sides (`CARD_PAPER`, `paperColors`; settled 23 December 2026 after a day of dark tops and an ink dock). The **top** is for what is read; the **dock** at the foot (`CardDock`, `CARD_DOCK`, an off-white a step under the paper, with a line of ink over it) is for what is pressed. The family's colour is a dash: the slanted mark by the kicker, and the lanes on the dock. No print, no gear and no picture on the front. It **always fits**: wrap the top's body in `Fit`, and it never scrolls or clips.
+- The top reads in one order down one left edge: the mark and a kicker in small capitals (the gear, or what kind of card it is), the name in condensed capitals, the ⋯ in the corner (dots only, 44 pt to press), the one number asked of you (the weight, the distance, the hold's clock), then one line of words. Nothing is centred. A bodyweight lift has no big figure: its level is one quiet row (`StepLine`).
+- On the dock: a line of small capitals saying what the lanes are (`DockLabel`), the lanes (a lift's sets, cardio's result, a move's Start), last time written under each set's own lane ("last time 5"), and Next at the right (`DockFoot`). No How to button: a tap on the card turns it over. Name, number, lanes and the words' area never move or resize while the card is on screen.
+- A set to do is a lane in the family's colour with its number in ink; the one to do next beats gently in size and the ones after it wait paler; a done one pales toward the dock, its number quiet (`dockSet`). With Reduce Motion nothing beats.
+- The back is the same card: the same mark, kicker and name in the same place, tabs as underlined words (`Tabs`), the picture, the steps as a plain numbered list under hairlines (`GuideInstructions plain`), and a slim foot in the dock's off-white saying how to turn back and where you were. A combo's back is its own guide (`ComboGuide`).
 - No panel inside a card: nothing on a card is boxed off as a card of its own.
-- A combo's card lists its moves down the card as numbered stops on one line, over the circles (`ComboSteps`): the moves are the steps inside a set, the circles are the sets.
+- A combo's card lists its moves under the weight as a plain list (`ComboSteps`): one rule ("One set = all three, no rest"), each move by name with what it needs, then "Then tap the set, and rest."
 
 ### Text input
 `TextInput` from `text.tsx`, on a `surface` with the one corner, `body` size, at least `touch.min` tall. Saving happens as you type. There is no Save button.

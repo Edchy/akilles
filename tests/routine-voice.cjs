@@ -11,6 +11,7 @@ const ts = require("typescript");
 
 // Whether the routine's card is the one on top of the workout's deck.
 let onTop = true;
+let selected;
 let slots = [], at = 0, effects = [], dirty = false, rendering = false, flushing = false, rerender = () => {};
 const changed = (a, b) => !a || !b || a.length !== b.length || a.some((v, i) => !Object.is(v, b[i]));
 const hook = (kind) => (fn, deps) => {
@@ -36,7 +37,7 @@ const react = {
   useRef(initial) { const i = at++; return (slots[i] ??= { current: initial }); },
   useMemo(fn, deps) { const i = at++; if (!slots[i] || changed(slots[i].deps, deps)) slots[i] = { v: fn(), deps }; return slots[i].v; },
   useCallback(fn) { return fn; },
-  useContext() { return undefined; },
+  useContext(context) { return context === load("@/app/workout").CardSelected ? selected : undefined; },
   useEffect: hook("effect"),
   useLayoutEffect: hook("layout"),
   useSyncExternalStore(_w, get) { return get(); },
@@ -77,7 +78,7 @@ function load(name) {
   if (name === "react-native-gesture-handler") { const c = new Proxy({}, { get: () => () => c }); return { Gesture: { Pan: () => c }, GestureDetector: "GestureDetector" }; }
   if (name === "@/lib/haptics") return { haptic: new Proxy({}, { get: () => () => {} }) };
   if (name.startsWith("expo-") || name.startsWith("react-native-") || name === "@react-native-async-storage/async-storage") return {};
-  if (name === "@/store/session" && store) return { ...store, useSession: () => ({ state, setState() {} }) };
+  if (name === "@/store/session" && store) return { ...store, useSession: () => ({ state, setState(update) { state = update(state); } }) };
   if (name === "@/components/field") return { useColors: () => load("@/constants/theme").colors };
   if (name === "@/components/card-context") return { useCardActive: () => onTop };
   if (name === "@/components/tour") return { Tour: "Tour", useTourTarget: () => ({ current: null }), setTourDue() {}, useTourDue: () => false };
@@ -89,7 +90,7 @@ function load(name) {
   if (cache.has(file)) return cache.get(file).exports;
   const module = { exports: {} }; cache.set(file, module);
   let source = fs.readFileSync(file, "utf8");
-  if (name === "@/app/workout") source += "\nexport { MobilityDeck };";
+  if (name === "@/app/workout") source += "\nexport { MobilityDeck, CardSelected };";
   const timers = {
     setTimeout: (...a) => globalThis.setTimeout(...a), clearTimeout: (t) => globalThis.clearTimeout(t),
     setInterval: (...a) => globalThis.setInterval(...a), clearInterval: (t) => globalThis.clearInterval(t),
@@ -515,4 +516,158 @@ test("any mix of taps, swipes, next, back and how-to keeps the rules, and still 
       }
     }
   }
+});
+
+test("mobility transitions reveal timer fronts and only the active move owns the guide", () => {
+  const t = open("daily_quick");
+  const m = t.m;
+  try {
+    m.set({ flipMode: "surface", pictures: true });
+    const fronts = findAll(m.tree(), n => n.type?.name === "MobilityCard");
+    assert.ok(fronts.length > 1);
+    assert.ok(fronts.every(n => n.props.comparing));
+    const guides = () => findAll(m.tree(), n => n.type === "FlipGuide");
+    assert.deepEqual(guides().filter(n => n.props.onOpen).map(n => n.props.movementName), [card(m).move.name]);
+    tapTarget(m).onPress();
+    assert.deepEqual(guides().filter(n => n.props.open).map(n => n.props.movementName), [card(m).move.name]);
+  } finally { t.end(); }
+});
+
+test("quick changes keep the mobility title, timer, and guide on the same move", () => {
+  const t = open("daily_quick");
+  const { m, r } = t;
+  try {
+    m.set({ flipMode: "surface", renderTitle: (index, active) => ({ type: "Title", props: { index, active } }) });
+    for (const index of [1, 2, 1, 0, 1]) {
+      if (index > card(m).number - 1) card(m).onNext();
+      else card(m).onBack();
+      const titles = findAll(m.tree(), n => n.type === "Title" && n.props.active);
+      assert.deepEqual(titles.map(n => n.props.index), [index]);
+      assert.equal(card(m).number, index + 1);
+      assert.equal(card(m).move.name, r.moves[index].name);
+      const panels = findAll(m.tree(), n => n.type?.name === "MovePanel" && n.props.index === index);
+      assert.equal(panels[0].props.position, card(m).position);
+      const guides = findAll(m.tree(), n => n.type === "FlipGuide" && n.props.onOpen);
+      assert.deepEqual(guides.map(n => n.props.movementName), [r.moves[index].name]);
+    }
+  } finally { t.end(); }
+});
+
+test("manual navigation during the completion beat cancels the pending automatic move", () => {
+  const t = open("daily_quick");
+  const m = t.m;
+  try {
+    tapTarget(m).onPress();
+    for (let tick = 0; tick < 600 && card(m).left > 0; tick++) run(0.1);
+    assert.equal(card(m).left, 0);
+    card(m).onNext();
+    run(2);
+    assert.equal(card(m).number, 2);
+  } finally { t.end(); }
+});
+
+test("flip controls keep the routine timer independent of the selected tap mode", () => {
+  const t = open("daily_quick");
+  const m = t.m;
+  const guide = () => findAll(m.tree(), n => n.type === "FlipGuide")[0].props;
+  const button = () => findAll(m.tree(), n => n.type === "FlipAction")[0].props;
+  try {
+    m.set({ flipMode:"button" });
+    assert.equal(button().label, "Guide");
+    button().onPress();
+    assert.equal(guide().open, true);
+    run(6);
+    guide().onClose();
+    assert.equal(card(m).status, "Tap to start");
+    m.set({ flipMode:"surface" });
+    tapTarget(m).onPress();
+    assert.equal(guide().open,true);
+    guide().onClose();
+    assert.equal(button().label, "Start");
+    button().onPress();
+    run(11);
+    assert.ok(card(m).left < 30);
+    tapTarget(m).onPress();
+    const left=card(m).left;
+    run(10);
+    assert.equal(card(m).left,left);
+    guide().onClose();
+    run(8);
+    assert.ok(card(m).left < left);
+    button().onPress();
+    assert.equal(button().label, "Resume");
+    tapTarget(m).onPress();
+    guide().onClose();
+    assert.equal(button().label, "Resume");
+  } finally { t.end(); }
+});
+
+test("tapping a move opens its guide while only the timer button starts, pauses and resumes", () => {
+  const t = open("daily_quick");
+  const m = t.m;
+  const guide = () => findAll(m.tree(), n => n.type === "FlipGuide")[0].props;
+  const button = () => findAll(m.tree(), n => n.type === "FlipAction")[0].props;
+  try {
+    m.set({ flipMode: "surface" });
+    tapTarget(m).onPress();
+    assert.equal(guide().open, true);
+    guide().onClose();
+    assert.equal(button().label, "Start");
+    button().onPress();
+    run(12);
+    assert.ok(card(m).left < 30);
+    assert.equal(button().label, "Pause");
+    button().onPress();
+    const remaining = card(m).left;
+    tapTarget(m).onPress();
+    run(5);
+    guide().onClose();
+    assert.equal(card(m).left, remaining);
+    assert.equal(button().label, "Resume");
+    button().onPress();
+    run(8);
+    assert.ok(card(m).left < remaining);
+  } finally { t.end(); }
+});
+
+test("the mobility guide hint retires after opening the guide, including in a new routine", () => {
+  const saved = state;
+  state = store.resetToDefault();
+  try {
+    for (const first of [true, false]) {
+      const t = open("daily_quick");
+      try {
+        t.m.set({ flipMode: "surface" });
+        assert.equal(card(t.m).status, first ? "Tap card for guide" : "");
+        tapTarget(t.m).onPress();
+        findAll(t.m.tree(), n => n.type === "FlipGuide")[0].props.onClose();
+        assert.equal(card(t.m).status, "");
+      } finally { t.end(); }
+    }
+  } finally { state = saved; }
+});
+
+test("opening the overview keeps the same guide until a different card is selected", () => {
+  const t = open("daily_quick");
+  const m = t.m;
+  const guide = () => findAll(m.tree(), n => n.type === "FlipGuide")[0].props;
+  try {
+    selected = true;
+    m.set({ flipMode: "surface" });
+    tapTarget(m).onPress();
+    assert.equal(guide().open, true);
+    onTop = false;
+    m.set({});
+    assert.equal(guide().open, true);
+    onTop = true;
+    m.set({});
+    assert.equal(guide().open, true);
+    onTop = false;
+    selected = false;
+    m.set({});
+    assert.equal(guide().open, false);
+    selected = onTop = true;
+    m.set({});
+    assert.equal(guide().open, false);
+  } finally { selected = undefined; onTop = true; t.end(); }
 });

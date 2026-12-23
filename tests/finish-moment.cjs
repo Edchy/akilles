@@ -108,11 +108,14 @@ test("how long a workout took is kept, and says how long the next one is", () =>
   const done = s.log.at(-1);
   assert.equal(done.estimate, counted);
   assert.equal(done.minutes, counted * 2);
-  assert.equal(store.workoutPace(s, "pull"), 2);
+  // Twice as long, but a pace is never said as more than half again.
+  assert.equal(store.workoutPace(s, "pull"), 1.5);
+  assert.equal(store.lastMinutes(s, "pull"), Math.round(counted * 2));
+  assert.equal(store.lastMinutes(s, "push"), undefined);
   // Other workouts keep the plain sum; this one is said at your pace.
   assert.equal(store.workoutPace(s, "push"), 1);
   const after = store.workoutMinutes(s, pull(s));
-  assert.ok(after > before * 1.6 && after <= before * 2 + 5, `${before} -> ${after}`);
+  assert.ok(after > before * 1.3 && after <= before * 1.5 + 5, `${before} -> ${after}`);
   // An exercise taken out: shorter, by that exercise at your pace, not the old total.
   const w = pull(s);
   const cut = { ...s, workouts: s.workouts.map((x) => (x.id === "pull" ? { ...x, exercises: x.exercises.slice(1) } : x)) };
@@ -186,20 +189,3 @@ test("a short set beaten later, at the same weight or more, came back stronger",
   assert.match(back[0].note, /12\.5 kg per hand, since/);
 });
 
-test("the first short set ever gets its own line, and so do the 10th and beyond, once each", () => {
-  const spoken = load("@/data/spoken");
-  let s = store.buildWorkout(store.setNextWorkout(fresh(), "pull"));
-  const at = s.active.items.findIndex((it) => it.exerciseId === "lat_pulldown");
-  s = store.goToCard(s, at);
-  const due = store.currentPrescription(s).reps;
-  const logAll = (st, reps) => ({ ...st, active: { ...st.active, items: st.active.items.map((it, i) => (i === at ? { ...it, logged: it.logged.map(() => reps) } : it)) } });
-  assert.equal(store.honestMilestone(logAll(s, due)), null, "on target: nothing special");
-  assert.equal(store.honestMilestone(logAll(s, due - 2)), 1);
-  assert.ok(spoken.HONEST_LINES[1].startsWith("First short set"));
-  // Eight honest sets already: three more pass ten.
-  const past = { ...s, log: [session(1, [lift("db_row", 12.5, [5, 5, 5, 5, 5, 5, 5, 5], 8, "miss")])] };
-  assert.equal(store.honestMilestone(logAll(past, due - 2)), 10);
-  // Nine already, and one more short: the 10th is this one; with eleven, it was earlier.
-  const later = { ...s, log: [session(1, [lift("db_row", 12.5, Array(11).fill(5), 8, "miss")])] };
-  assert.equal(store.honestMilestone(logAll(later, due - 2)), null);
-});

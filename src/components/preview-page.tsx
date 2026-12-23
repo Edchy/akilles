@@ -18,6 +18,7 @@ import { colors, font, fonts, space } from "@/constants/theme";
  */
 export function PreviewPage({
   name,
+  background,
   verb,
   taken = false,
   takenNote = "Already in this workout.",
@@ -27,6 +28,7 @@ export function PreviewPage({
   children,
 }: {
   name: string;
+  background?: string;
   /** What picking it does: "Swap for today", "Add this". */
   verb: string;
   /** Already in the workout, or the one in use now: it can be looked at, not picked. */
@@ -40,7 +42,7 @@ export function PreviewPage({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: background }}>
       {/* The margin outside the column, as below, so the name starts where the words under it do. */}
       <View style={{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.s }}>
         <Column style={{ gap: space.s }}>

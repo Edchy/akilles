@@ -63,11 +63,14 @@ test("new sets restart rest; corrections, resets of logged sets and clearing do 
   });
 });
 
-test("a set marked not done with a long press starts no rest", () => {
+test("a long press puts a set back to not yet done, and starts no rest", () => {
   withClock((advance) => {
     advance();
+    // Done, then one short, then held: back to not yet done.
+    const undone = store.skipSet(store.tapSet(store.tapSet(lifting(), 1), 1), 1);
+    assert.equal(undone.active.items[undone.active.cursor].logged[1], null);
     const state = store.skipSet(lifting(), 0);
-    assert.equal(state.active.items[state.active.cursor].logged[0], 0);
+    assert.equal(state.active.items[state.active.cursor].logged[0], null);
     assert.equal(state.active.lastSetAt, undefined);
   });
 });

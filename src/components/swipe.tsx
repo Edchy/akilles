@@ -33,7 +33,9 @@ let swipedAt = 0;
  */
 export const swipedRecently = () => Date.now() - swipedAt < 600;
 
-export function Swipe({ label, disabled = false, radius, onAction, actions, children }: {
+export function Swipe({ label, disabled = false, radius, onAction, actions, ground = colors.bg, children }: {
+  /** What the row lies on, so it covers its actions until swiped: the page's sand unless it is on a card. */
+  ground?: string;
   label?: string;
   disabled?: boolean;
   radius: number;
@@ -101,7 +103,7 @@ export function Swipe({ label, disabled = false, radius, onAction, actions, chil
         </ActionTray>
       )}
     >
-      <View style={{ borderRadius: radius, borderCurve: "continuous", backgroundColor: colors.bg }}>
+      <View style={{ borderRadius: radius, borderCurve: "continuous", backgroundColor: ground }}>
         {children}
         {open ? <Pressable accessibilityRole="button" accessibilityLabel="Close actions" onPress={close}
           style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }} /> : null}

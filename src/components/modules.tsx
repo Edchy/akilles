@@ -4,7 +4,7 @@ import { dayName } from "@/lib/day-name";
 import { EXAMPLES } from "@/lib/plan-advice";
 import { READY_ABOUT, READY_NAME } from "@/data/ready-plans";
 import { ExercisePreview } from "@/components/exercise-preview";
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { AddRow, Button, ChoiceRow, ConfirmRemove, ROW_GEAR, UndoLine, LinkButton } from "@/components/buttons";
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
@@ -12,7 +12,6 @@ import { router } from "expo-router";
 
 import { CardioChoices, CardioTarget } from "@/components/cardio-target";
 import { AddExerciseSheet, SwapBrowser, type AddBlock } from "@/components/add-exercise";
-import { onlyAStep } from "@/data/chains";
 import { Count, Setting, Step } from "@/components/controls";
 import { DragList, type Drag } from "@/components/drag-list";
 import { useDraft } from "@/components/draft-scope";
@@ -25,14 +24,20 @@ import { useTourTarget } from "@/components/tour";
 import { OpenRow, SectionLabel, Sheet } from "@/components/sheet";
 import { NoteField } from "@/components/note";
 import { WeightField } from "@/components/weight-field";
-import { CLAY_LOOK, cardOf, colors, fonts, inkOver, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, flat, iconSize, kicker, touch, rowBox } from "@/constants/theme";
-import { TempoTop } from "@/components/tempo-top";
+import { CLAY_LOOK, CARD_BAND_OVER, cardBand, mix, cardGround, cardLines, cardOf, colors, fonts, inkOver, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, flat, iconSize, kicker, touch, rowBox } from "@/constants/theme";
+import { FootPrint } from "@/components/card-pattern";
+import { Numeral } from "@/components/numeral";
+
+/** The numerals on the exercise editor's card: how tall, and how wide each may be for that. */
+const FIGURE_HIGH = 112;
+const FIGURE_WIDE = 0.9;
 import {
   cardioPool,
   mobilityPool,
   routineUse,
 } from "@/data/conditioning";
 import { byId, isPattern } from "@/data/exercises";
+import { cardFormat, type CardFormat } from "@/lib/find-exercise";
 import { familyOf, type Family } from "@/data/families";
 import { KIND_NAME, KIND_ORDER, KIND_SUBTITLE, type WorkoutKind } from "@/data/kinds";
 import {
@@ -47,6 +52,9 @@ import {
 import { ownRange, repBounds, schemeOf } from "@/lib/progression";
 import {
   SETS_RANGE,
+  workoutPreview,
+  workoutMinutes,
+  lastMinutes,
   canStartOver,
   placeNow,
   startOver,
@@ -350,15 +358,19 @@ function WorkoutRow({
   const { state } = useSession();
   const tourRef = useTourTarget("plan-card", first);
   const family = workoutFamily(state, workout);
-  const count = workout.exercises.length;
+  // Every card of the workout is an exercise here: the cardio, the mobility and the lifts.
+  const count = workoutPreview(state, workout).length;
   const name = dayName(workout.name) || "Untitled";
   // Active: the day's colour at full strength. Paused: grey, stepped back.
   // The one up today (next, or under way) says so in a word at its end, and
   // alone wears its colour in Calm. No second ring of ink round it: with
   // the card's own outline it read as a mistake. Every card is the same height.
   const now = isNext && !paused;
-  const fill = cardOf(family);
+  const fill = { bg: cardGround(family), ink: TEMPO.ink };
   const ink = paused ? colors.text : fill.ink;
+  const exercises = `${count} exercise${count === 1 ? "" : "s"}`;
+  // Short, so it shares a line with what the workout trains: the minutes it took last time, or will about take.
+  const length = `${lastMinutes(state, workout.id) ?? workoutMinutes(state, workout)} min`;
   const [tall, setTall] = useState(0);
   const about = [paused ? "Paused" : "", workout.subtitle, `${count} exercise${count === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
   return (
@@ -381,15 +393,15 @@ function WorkoutRow({
         borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: paused ? colors.surface : fill.bg,
-        // Tempo: flat, no line round it; a line of ink only while it is dragged.
+        // A label card, as Today's (23 December 2026): the day's colour, a line of ink round it.
         borderWidth: stroke.ink,
-        borderColor: drag.active ? colors.text : "transparent",
+        borderColor: paused ? colors.line : TEMPO.ink,
         overflow: "hidden",
       }}
       onLayout={(e) => setTall(e.nativeEvent.layout.height)}
     >
       {/* The day's colour, printed with track lines, as on its card. */}
-      {!paused && tall > 0 ? <TempoTop height={tall} color={fill.bg} /> : null}
+      {!paused && tall > 0 ? <FootPrint family={family} color={cardLines(family)} /> : null}
       {
         // Pressed, the card lifts and follows the finger.
         <Pressable
@@ -419,20 +431,23 @@ function WorkoutRow({
           flexDirection: "row",
           alignItems: "center",
           gap: space.m,
-          paddingRight: space.l,
-          paddingVertical: space.m,
+          paddingRight: space.m,
+          paddingTop: space.s,
           opacity: pressed && !drag.active ? dimmed.pressed : 1,
         })}
       >
-        <View style={{ flex: 1, gap: space.xs, opacity: paused ? dimmed.disabled : 1 }}>
-          <Text style={{ color: ink, fontFamily: fonts.display, ...font.title }}>{name}</Text>
-          <Text style={{ color: paused ? colors.muted : ink, fontFamily: fonts.strong, ...font.caption }}>{about}</Text>
+        <View style={{ flex: 1, opacity: paused ? dimmed.disabled : 1 }}>
+          {/* The name, and at its end the word for the one that is up. */}
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.s }}>
+            <Text numberOfLines={2} style={{ flexShrink: 1, color: ink, fontFamily: fonts.display, ...font.title, lineHeight: font.title.fontSize }}>{name}</Text>
+            {now ? <Text ui style={{ color: ink, ...kicker }}>{nextWord(state)}</Text> : paused ? <Text ui style={{ color: ink, ...kicker }}>Paused</Text> : <Icon name="open" size={iconSize.s} color={ink} />}
+          </View>
+          {/* One ruled line under it: what it trains, how much and how long. */}
+          <View style={{ marginTop: space.s, minHeight: touch.min - space.s, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.m, borderTopWidth: stroke.ink, borderColor: ink }}>
+            <Text ui style={{ flexShrink: 1, color: ink, ...kicker }}>{workout.subtitle || exercises}</Text>
+            <Text ui style={{ color: ink, ...kicker }}>{workout.subtitle ? `${exercises} · ${length}` : length}</Text>
+          </View>
         </View>
-        {now ? (
-          <Text ui style={{ color: ink, ...font.caption, fontFamily: fonts.strong }}>{nextWord(state)}</Text>
-        ) : paused ? null : (
-          <Icon name="open" size={iconSize.s} color={ink} />
-        )}
       </Pressable>
     </View>
     </Swipe>
@@ -501,6 +516,7 @@ export function WorkoutSheet({
   if (!workout) return <Sheet visible={false} title="" onClose={close} />;
 
   const entry = workout.exercises.find((e) => e.id === slot);
+  const family = workoutFamily(state, workout);
 
   // One block: everything in it — exercises, cardio, routines — in the order
   // it runs, held and dragged among themselves. Tap to change, swipe left to
@@ -514,7 +530,7 @@ export function WorkoutSheet({
       <DragList
         data={list}
         keyOf={(p) => p.id}
-        gap={8}
+        gap={0}
         onDragChange={setDragging}
         onMove={(from, to) => {
           const ids = list.map((p) => p.id);
@@ -623,44 +639,57 @@ export function WorkoutSheet({
       page={entry ? <SlotSheet key={entry.id} embedded workoutId={workout.id} entry={entry} onClose={() => setSlot(null)} /> : undefined}
     >
       <View style={{ gap: space.l, paddingTop: space.xs }}>
-        {/* The name, and what it trains, ready to type in: no Rename step. */}
-        <View style={{ gap: space.s }}>
-          <Field
-            value={workout.name}
-            // Klay's own days are said "Push day": that is what you start typing from.
-            onFocus={() => setState((s) => (dayName(workout.name) === workout.name ? s : renameWorkout(s, workout.id, { name: dayName(workout.name) })))}
-            placeholder="Name"
-            size="large"
-            autoFocus={naming || !!draft?.isNew}
-            onChange={(name) => setState((s) => renameWorkout(s, workout.id, { name }))}
-          />
-          <Field
-            value={workout.subtitle}
-            placeholder="What it trains (optional)"
-            onChange={(subtitle) => setState((s) => renameWorkout(s, workout.id, { subtitle }))}
-          />
+        {/* The workout's own card, opened up (23 December 2026, night): its
+            colour with the name typed straight into it, then its three
+            parts as ruled lines on the darker band. */}
+        <View style={{ borderWidth: stroke.ink, borderColor: TEMPO.ink, borderRadius: radii.corner, overflow: "hidden", backgroundColor: cardGround(family) }}>
+          <FootPrint family={family} color={cardLines(family)} />
+          <View style={{ paddingHorizontal: space.m, paddingTop: space.s, paddingBottom: space.s }}>
+            <Field
+              onCard
+              value={workout.name}
+              // Klay's own days are said "Push day": that is what you start typing from.
+              onFocus={() => setState((s) => (dayName(workout.name) === workout.name ? s : renameWorkout(s, workout.id, { name: dayName(workout.name) })))}
+              placeholder="Name"
+              size="large"
+              autoFocus={naming || !!draft?.isNew}
+              onChange={(name) => setState((s) => renameWorkout(s, workout.id, { name }))}
+            />
+            <View style={{ borderTopWidth: stroke.ink, borderColor: TEMPO.ink }}>
+              <Field
+                onCard
+                value={workout.subtitle}
+                placeholder="What it trains (optional)"
+                onChange={(subtitle) => setState((s) => renameWorkout(s, workout.id, { subtitle }))}
+              />
+            </View>
+          </View>
+
+          {/* Three blocks, in the order you do them, named by where they sit
+              and not by what goes in them: anything can go anywhere. Every row:
+              tap to change, swipe left to remove; exercises also hold to move. */}
+          <RowGround.Provider value={cardBand(family)}>
+          <View style={{ gap: space.l, paddingHorizontal: space.m, paddingTop: space.m, paddingBottom: space.m, backgroundColor: cardBand(family) }}>
+            <Part label={BLOCK_NAME.start}>
+              {part("start")}
+              {addButton("start")}
+            </Part>
+
+            <Part label={BLOCK_NAME.main}>
+              {part("main")}
+              {addButton("main")}
+              {balanceNotes(state, workout).map((note) => (
+                <Text key={note} style={{ color: TEMPO.ink, ...font.caption, fontStyle: "italic" }}>{note}</Text>
+              ))}
+            </Part>
+
+            <Part label={BLOCK_NAME.finish}>
+              {part("finish")}
+              {addButton("finish")}
+            </Part>
+          </View>
+          </RowGround.Provider>
         </View>
-
-        {/* Three blocks, in the order you do them, named by where they sit
-            and not by what goes in them: anything can go anywhere. Every row:
-            tap to change, swipe left to remove; exercises also hold to move. */}
-        <Part label={BLOCK_NAME.start}>
-          {part("start")}
-          {addButton("start")}
-        </Part>
-
-        <Part label={BLOCK_NAME.main}>
-          {part("main")}
-          {addButton("main")}
-          {balanceNotes(state, workout).map((note) => (
-            <Text key={note} style={{ color: colors.text, ...font.caption, fontStyle: "italic" }}>{note}</Text>
-          ))}
-        </Part>
-
-        <Part label={BLOCK_NAME.finish}>
-          {part("finish")}
-          {addButton("finish")}
-        </Part>
 
         {/* Pausing and deleting the workout itself: its own part at the foot,
             set well apart from the exercises. Both are a swipe on Plan too. */}
@@ -730,11 +759,14 @@ export function WorkoutSheet({
 const BLOCK_NAME = PART_NAME;
 
 
+/** What a workout's lines lie on, in its editor: the band of its own card. */
+const RowGround = createContext<string | undefined>(undefined);
+
 /** One part of a workout: its name, small, and what is in it. */
 export function Part({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <View style={{ gap: space.s }}>
-      <SectionLabel>{label}</SectionLabel>
+    <View>
+      <View style={{ paddingBottom: space.s }}><SectionLabel color={TEMPO.ink}>{label}</SectionLabel></View>
       {children}
     </View>
   );
@@ -747,6 +779,7 @@ export function Part({ label, children }: { label: string; children: ReactNode }
  */
 export function Row({
   family,
+  format,
   gear,
   picture,
   title,
@@ -760,6 +793,7 @@ export function Row({
   picture?: string;
   /** Its type: the row is that colour, so a workout reads at a glance as mostly legs, say. */
   family: Family;
+  format?: CardFormat;
   /** A lift's tool, as the symbol the row starts with, in place of the family's shape: the row's colour says the family already. */
   gear?: Pictured | null;
   title: string;
@@ -770,10 +804,14 @@ export function Row({
   a11y?: object;
 }) {
   const lifted = !!drag?.active;
-  const fill = cardOf(family);
-  const ink = fill.ink;
+  const ink = TEMPO.ink;
+  const ground = useContext(RowGround);
+  // A ruled line of the workout's card (23 December 2026, night; it was a
+  // rounded block in the kind's colour): the kind's shape, the name big,
+  // what it comes to in small capitals at the end. Lifted to be moved, it
+  // takes its kind's colour so it is plain which line is in the hand.
   return (
-    <Swipe actions={[{ label: "Remove", onPress: onRemove, destructive: true }]} disabled={lifted} radius={radii.corner}>
+    <Swipe ground={ground} actions={[{ label: "Remove", onPress: onRemove, destructive: true }]} disabled={lifted} radius={radii.hair}>
       <Pressable
         accessibilityRole="button"
         accessibilityActions={[{ name: "remove", label: "Remove" }]}
@@ -785,32 +823,31 @@ export function Row({
         delayLongPress={250}
         unstable_pressDelay={90}
         style={({ pressed }) => ({
-          ...rowBox,
-          backgroundColor: fill.bg,
-          ...flat(lifted, pressed && !lifted),
-          overflow: "hidden",
+          minHeight: touch.row,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: space.m,
+          paddingVertical: space.s,
+          borderTopWidth: stroke.hair,
+          borderColor: ink,
+          backgroundColor: lifted ? cardGround(family) : "transparent",
+          opacity: pressed && !lifted ? dimmed.pressed : 1,
         })}
       >
         {drag ? <Icon name="grip" size={iconSize.s} color={ink} /> : null}
         {picture ? (
-          <View aria-hidden style={{ width: ROW_WINDOW, height: ROW_WINDOW, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: PICTURE_WHITE }}>
+          <View aria-hidden style={{ width: ROW_WINDOW, height: ROW_WINDOW, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: PICTURE_WHITE }}>
             <Illustration id={picture} compact style={{ width: ROW_WINDOW, height: ROW_WINDOW }} />
           </View>
         ) : (
           <View style={{ width: ROW_GEAR, alignItems: "center" }}><Mark family={family} size={iconSize.s} color={ink} /></View>
         )}
-        <View style={{ flex: 1, gap: space.xs }}>
-          {/* What it is done with, in words over the name, as a lift card says it (21 December 2026: was an icon). */}
-          {gear ? (
-            <Text ui style={{ color: ink, ...kicker, marginBottom: 0 }}>
-              {kindWord(gear)}
-            </Text>
-          ) : null}
+        <View style={{ flex: 1 }}>
           {/* An exercise's name is never cut: it comes down a little, then wraps. */}
-          <WholeText least={0.85} style={{ color: ink, ...font.body, fontFamily: fonts.strong }}>{title}</WholeText>
-          {detail ? <Text style={{ color: ink, opacity: dimmed.quiet, ...font.caption }}>{detail}</Text> : null}
+          <WholeText least={0.85} style={{ color: ink, fontFamily: fonts.card, ...font.heading }}>{title}</WholeText>
+          {/* What it is done with and what it comes to, under the name: beside it, a long one squeezed the name onto two lines. */}
+          {gear || detail ? <Text ui style={{ color: ink, ...kicker }}>{[gear ? kindWord(gear) : "", detail].filter(Boolean).join(" · ")}</Text> : null}
         </View>
-        <Icon name="open" size={iconSize.s} color={ink} />
       </Pressable>
     </Swipe>
   );
@@ -841,9 +878,11 @@ function LiftRow({
   return (
     <Row
       family={family}
+      format={exercise && cardFormat(exercise)}
       gear={exercise ? toolOf(exercise.id) : null}
-      title={exercise ? moveName(exercise.name) : "—"}
-      detail={level ? `Level ${level.at} of ${level.of} · ${fullName(level.name)}` : `${setsFor(entry)} × ${repLabel(schemeOf(exercise, entry.scheme))}${exercise?.sides ? " each side" : ""}`}
+      // A ladder is named as one, as on its card: "Push-up ladder", then where you are on it.
+      title={exercise ? (level ? `${moveName(exercise.name)} ladder` : moveName(exercise.name)) : "—"}
+      detail={level ? `Level ${level.at} of ${level.of} · ${fullName(level.name)}` : exercise?.combo ? `Combo, ${exercise.combo.moves.length} moves · ${setsFor(entry)} × ${repLabel(schemeOf(exercise, entry.scheme))}` : `${setsFor(entry)} × ${repLabel(schemeOf(exercise, entry.scheme))}${exercise?.sides ? " each side" : ""}`}
       onPress={onOpen}
       onRemove={onRemove}
       drag={drag}
@@ -1004,6 +1043,8 @@ export function SlotSheet({
 }) {
   const { state, setState } = useSession();
   const [choosing, setChoosing] = useState(false);
+  // The card's width, for its numerals.
+  const [wide, setWide] = useState(0);
   // A replacement looked at before it is picked: see `ExercisePreview`.
   const [peek, setPeek] = useState<string | null>(null);
 
@@ -1024,6 +1065,10 @@ export function SlotSheet({
   const fixedRange = entry.scheme === "speed" || !!entry.derive;
   const sets = setsFor(entry);
   const exercise = byId(exerciseId);
+  const family = familyOf(exercise);
+  // The lift's own colour, ladder or not (it was lime for a ladder, which said nothing).
+  const tone = family;
+  const level = exercise ? levelOf(state, exercise.id) : undefined;
   // A lift with a range of its own — 10 to 14 for a small muscle — climbs it
   // in any slot, and the buttons stay inside it. See `schemeOf`.
   const reps = repRange(schemeOf(exercise, entry.scheme));
@@ -1058,8 +1103,7 @@ export function SlotSheet({
             onPick={setPeek}
             similar={
               <View style={{ gap: space.s }}>
-                {/* A ladder's in-between steps are reached through its goal. */}
-                {[...options, ...library.map((e) => e.id)].filter((id) => id !== exerciseId && !onlyAStep(id)).map((id) => (
+                {[...new Set([...options, ...library.map((e) => e.id)])].filter((id) => id !== exerciseId).map((id) => (
                   <Choice
                     key={id}
                     label={moveName(byId(id)!.name)}
@@ -1081,26 +1125,29 @@ export function SlotSheet({
   }
 
   return (
-    <Sheet embedded={embedded} visible onBack={close} scrollKey="settings" title={exercise ? fullName(exercise.name) : "Exercise"} closeLabel="Done" onClose={close}>
+    <Sheet embedded={embedded} visible onBack={close} scrollKey="settings" title={exercise ? (level ? `${fullName(exercise.name)} ladder` : fullName(exercise.name)) : "Exercise"} closeLabel="Done" onClose={close}>
       <View style={{ gap: space.xl, paddingTop: space.m }}>
-        <View style={{ flexDirection: "row", gap: space.s }}>
-          <Button kind="secondary" flex={1} icon="swap" label="Swap" onPress={() => embedded ? router.push({ pathname: "/plan-editor/replacements", params: { id: workoutId, slot: entry.id } }) : setChoosing(true)} />
-          <Button kind="secondary" flex={1} icon="info" label="How to do it" onPress={() => preview(exerciseId)} />
-        </View>
-
-        {entry.derive ? null : <WeightField key={exerciseId} exerciseId={exerciseId} />}
-
-        <View style={{ gap: space.s }}>
-          <SectionLabel>Sets and reps</SectionLabel>
-          <View
-            style={{
-              borderRadius: radii.corner,
-              borderCurve: "continuous",
-              backgroundColor: colors.surface,
-              paddingHorizontal: space.m,
-              paddingVertical: space.s,
-            }}
-          >
+        {/* The card it changes (23 December 2026, night; the user's choice
+            from the board): the lift's colour, its sets as the card's own
+            numerals, and under them, on the band, the three things that
+            set them. What shows here is what the workout will show. */}
+        <View style={{ borderWidth: stroke.ink, borderColor: TEMPO.ink, borderRadius: radii.corner, overflow: "hidden", backgroundColor: cardGround(tone) }}>
+          <FootPrint family={family} color={cardLines(tone)} />
+          <View style={{ paddingHorizontal: space.m }}>
+            <View style={{ minHeight: touch.min, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.m, borderBottomWidth: stroke.ink, borderColor: TEMPO.ink }}>
+              <Text ui style={{ flexShrink: 1, color: TEMPO.ink, ...kicker }}>{level ? `Ladder · level ${level.at} of ${level.of} · ${fullName(level.name)}` : exercise?.combo ? `Combo · ${exercise.combo.moves.length} moves` : toolOf(exerciseId) ? kindWord(toolOf(exerciseId)!) : "Exercise"}</Text>
+              <View style={{ flexDirection: "row", gap: space.m }}>
+                <LinkButton label="Swap" onPress={() => embedded ? router.push({ pathname: "/plan-editor/replacements", params: { id: workoutId, slot: entry.id } }) : setChoosing(true)} />
+                <LinkButton label="How to" onPress={() => preview(exerciseId)} />
+              </View>
+            </View>
+            <View aria-hidden onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ flexDirection: "row", justifyContent: "center", paddingVertical: space.l }}>
+              {wide > 0 ? Array.from({ length: sets }, (_, i) => (
+                <Numeral key={i} value={fixedRange ? repLabel(entry.scheme) : reps.min} width={Math.min(wide / sets, FIGURE_HIGH * FIGURE_WIDE)} height={FIGURE_HIGH} figures={2} on={false} ink={TEMPO.ink} ground={cardGround(tone)} />
+              )) : null}
+            </View>
+          </View>
+          <View style={{ paddingHorizontal: space.m, backgroundColor: CARD_BAND_OVER }}>
             <Setting label="Sets">
               <Step
                 icon="minus"
@@ -1127,7 +1174,7 @@ export function SlotSheet({
               // The ladder climbs from the bottom of the range to the top, then
               // adds weight. Rep ranges share the exercise's latest weight.
               <>
-                <Setting label="Fewest reps">
+                <Setting label="Reps, from">
                   <Step
                     icon="minus"
                     label="Lower the bottom of the rep range"
@@ -1142,7 +1189,7 @@ export function SlotSheet({
                     onPress={() => range(reps.min + REP_STEP, reps.max)}
                   />
                 </Setting>
-                <Setting label="Most reps" last>
+                <Setting label="Reps, up to" last>
                   <Step
                     icon="minus"
                     label="Lower the top of the rep range"
@@ -1160,14 +1207,15 @@ export function SlotSheet({
               </>
             )}
           </View>
-          {fixedRange ? null : (
-            <Text style={{ color: colors.faint, ...font.caption }}>
-              You aim for the lower number first and add reps each time. At the top number, the
-              weight goes up and you start low again.
-              {own ? ` This one does its best work at ${own.min} to ${own.max} reps, so it stays there.` : ""}
-            </Text>
-          )}
         </View>
+        {fixedRange ? null : (
+          <Text style={{ color: colors.text, fontFamily: fonts.band, ...font.heading }}>
+            {`You start at ${reps.min} and add reps each time. At ${reps.max}, the weight goes up and you start low again.`}
+            {own ? ` This one does its best work at ${own.min} to ${own.max} reps, so it stays there.` : ""}
+          </Text>
+        )}
+
+        {entry.derive ? null : <WeightField key={exerciseId} exerciseId={exerciseId} />}
 
         {/* The exercise's own note: the one the Library edits and the
             workout shows under the name. */}
@@ -1275,7 +1323,10 @@ export function Field({
   onChange,
   onSubmit,
   onFocus,
+  onCard,
 }: {
+  /** On the workout's own card: no box, ink on the card's colour, the name in the card's capitals. */
+  onCard?: boolean;
   onFocus?: () => void;
   value: string;
   placeholder: string;
@@ -1292,13 +1343,19 @@ export function Field({
       onSubmitEditing={onSubmit}
       onFocus={onFocus}
       placeholder={placeholder}
-      placeholderTextColor={colors.faint}
       autoFocus={autoFocus}
       // Opened to be named — a new workout or a copy — the name starts
       // selected, so typing replaces "Push 2" rather than adding to it.
       selectTextOnFocus={autoFocus}
       returnKeyType="done"
-      style={{
+      placeholderTextColor={onCard ? mix(TEMPO.ink, TEMPO.onInk, 0.45) : colors.faint}
+      style={onCard ? {
+        minHeight: size ? touch.row : touch.min,
+        paddingHorizontal: 0,
+        color: TEMPO.ink,
+        fontSize: size ? font.display.fontSize : font.body.fontSize,
+        fontFamily: size ? fonts.card : fonts.strong,
+      } : {
         minHeight: size ? 64 : 52,
         paddingHorizontal: space.m,
         borderRadius: radii.corner,

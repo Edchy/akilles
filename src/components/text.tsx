@@ -73,7 +73,7 @@ function serif(
   return { style: [style, extra, room], face };
 }
 
-/** The condensed face is only ever set in capitals, unless a style says otherwise. */
+/** The condensed extra bold is only ever set in capitals, unless a style says otherwise. */
 function capitals(flat: TextStyle): TextStyle | null {
   return flat.fontFamily === fonts.display && flat.textTransform === undefined ? { textTransform: "uppercase" } : null;
 }

@@ -3,87 +3,95 @@ import { Pressable, View } from "react-native";
 import { useColors } from "@/components/field";
 import { Guide } from "@/components/guide";
 import { Icon } from "@/components/icon";
-import { Segments } from "@/components/segments";
-import { Sheet } from "@/components/sheet";
+import { Tabs } from "@/components/tabs";
 import { Text } from "@/components/text";
 import { useTourTarget } from "@/components/tour";
-import { colors as base, dimmed, font, fonts, PICTURE_WHITE, radii, space, iconSize, kicker } from "@/constants/theme";
+import { colors as base, dimmed, font, fonts, radii, space, iconSize, kicker, stroke, touch } from "@/constants/theme";
+import { fullName } from "@/lib/exercise-name";
 import { comboMoves, type Exercise } from "@/data/exercises";
 
-/** A move's row, the disc its number stands in, and the line that joins the discs. */
-const ROW = 38;
-const DISC = 24;
-const RAIL = 2;
-/** The room a move's short name has, so what each needs starts at the same place on every row. */
-const NAME = 64;
-/** How tall `ComboSteps` is: its line, a gap, a row a move. The card sizes itself round it. */
-const HEAD = font.caption.lineHeight + space.s;
-export const comboStrip = (moves: number) => HEAD + ROW * moves;
+/** A move's row: its number, big, with its name and what it needs beside it. */
+const ROW = 48;
+/** The room a move's number has, so every name starts at the same place. */
+const NUMBER = 20;
+/** How far a long move name may come down in size to stay on its line. */
+const NAME_LEAST = 0.7;
+/** How tall `ComboSteps` is: a row a move. The card sizes itself round it. */
+export const comboStrip = (moves: number) => ROW * moves;
 
 /**
- * A combo's moves, on its card over the circles: one line saying what a set
- * is here, then the moves down the card, one under the other, as stops on
- * one line — the order they are done in, with nothing between them.
+ * A combo's moves, on its card under the weight: one rule saying what a set
+ * is here, then the moves down the card by name, in the order they are
+ * done, then what to do after the last.
+ *
+ * A plain list (23 December 2026): until then the moves were stops on a
+ * line, numbered discs with one word each ("Side", "Front", "Rear"), under
+ * a sentence in capitals. Read cold, it was not clear that the three were
+ * one set, nor what a tap on a lane counted. Now the rule says it in its
+ * own words, each move has its name, and the last line says when to tap.
  *
  * Down, not across (until 22 December 2026 they were three chips in a row):
- * three across sat right over the three circles and read as one circle a
- * move. A list down reads as what it is, the steps inside a set, and the
- * circles under it stay the sets.
+ * three across sat right over the three sets and read as one set a move.
  *
- * Each row says the one thing that changes from the move before: the
- * handle, the cable's height, which way to face. How it goes is a tap away,
- * with a picture (`ComboGuideSheet`).
+ * How each goes is a tap away, with a picture, on the back of the card
+ * (`ComboGuide`).
  *
  * Always there and always `comboStrip` tall, so nothing on the card moves.
  */
-export function ComboSteps({ exercise, reps, active, onOpen }: {
+export function ComboSteps({ exercise, reps, active, compact, onOpen }: {
   exercise: Exercise;
-  /** The reps of each move, each arm: the number in the circles. */
+  /** The reps of each move, each arm: the number in the lanes. */
   reps: number;
   /** On the card on top: the tour can point at it. */
   active: boolean;
+  compact?: boolean;
   onOpen: (at: number) => void;
 }) {
   const colors = useColors();
   const tourRef = useTourTarget("combo", active);
   const moves = comboMoves(exercise);
-  const each = exercise.sides ? `${reps} each side` : `${reps} each`;
-  return (
-    <View ref={tourRef} style={{ height: comboStrip(moves.length) }}>
-      <Text ui style={{ height: HEAD, color: colors.text, ...kicker }}>
-        {`One set is ${countWord(moves.length)} · ${each}`}
-      </Text>
-      <View>
-        {/* The line through the discs: one go, from the first move to the last. */}
-        <View
-          pointerEvents="none"
-          style={{ position: "absolute", left: (DISC - RAIL) / 2, width: RAIL, top: ROW / 2, bottom: ROW / 2, backgroundColor: colors.text }}
-        />
+  const each = exercise.perHand ? `${reps} per arm` : exercise.sides ? `${reps} each side` : `${reps} each`;
+  if (compact) return (
+    <View ref={tourRef} style={{ borderBottomWidth: stroke.ink, borderColor: colors.text }}>
+      <Text ui style={{ color: colors.text, ...kicker }}>{`${each} · no rest between moves`}</Text>
+      <View style={{ flexDirection: "row" }}>
         {moves.map((move, i) => (
-          <Pressable
-            key={move.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${i + 1}: ${move.name}. ${move.line}`}
-            accessibilityHint="Shows how it is done."
-            onPress={() => onOpen(i)}
-            style={({ pressed }) => ({ height: ROW, flexDirection: "row", alignItems: "center", gap: space.s, opacity: pressed ? dimmed.pressed : 1 })}
-          >
-            <View style={{ width: DISC, height: DISC, borderRadius: DISC / 2, alignItems: "center", justifyContent: "center", backgroundColor: colors.text }}>
-              <Text aria-hidden style={{ color: colors.bg, fontFamily: fonts.display, ...font.caption, lineHeight: DISC }}>{i + 1}</Text>
-            </View>
-            <Text style={{ width: NAME, color: colors.text, fontFamily: fonts.display, ...font.heading }}>{move.short}</Text>
-            <Text style={{ flex: 1, color: colors.text, ...font.caption }}>{move.setup}</Text>
-            <Icon name="forward" size={iconSize.s} color={colors.text} />
+          <Pressable key={move.id} accessibilityRole="button" accessibilityLabel={fullName(move.name)}
+            onPress={() => onOpen(i)} style={{ flex: 1, minHeight: touch.min, justifyContent: "center" }}>
+            <Text style={{ color: colors.text, ...font.caption, fontFamily: fonts.strong }}>{`${i + 1} ${move.title ?? move.short}`}</Text>
           </Pressable>
         ))}
       </View>
+    </View>
+  );
+  return (
+    // The moves are the hero (23 December 2026, late; the user's choice from
+    // the board): each a big number and its name on a ruled line of its own,
+    // what it needs small under the name. What a set is ("8 each, no rest")
+    // is said on the line over the weight.
+    <View ref={tourRef} style={{ height: comboStrip(moves.length) }}>
+      {moves.map((move, i) => (
+        <Pressable
+          key={move.id}
+          accessibilityRole="button"
+          accessibilityLabel={`${i + 1}: ${move.name}. ${move.line}`}
+          accessibilityHint="Shows how it is done."
+          onPress={() => onOpen(i)}
+          style={({ pressed }) => ({ height: ROW, flexDirection: "row", alignItems: "center", gap: space.m, borderBottomWidth: stroke.ink, borderBottomColor: colors.text, opacity: pressed ? dimmed.pressed : 1 })}
+        >
+          <Text aria-hidden style={{ width: NUMBER, color: colors.text, fontFamily: fonts.card, ...font.title }}>{i + 1}</Text>
+          {/* One line a move: its name big, what it needs small at the far end. (Under the name it made each line taller, and the set numbers paid for it.) */}
+          <Text numberOfLines={1} style={{ color: colors.text, fontFamily: fonts.card, ...font.title }}>{move.title ?? move.short}</Text>
+          <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={NAME_LEAST} style={{ flex: 1, textAlign: "right", color: colors.text, ...font.caption }}>{move.setup}</Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
 
 const countWord = (n: number): string => (n === 2 ? "both" : n === 3 ? "all three" : `all ${n}`);
 
-/** The sheet's first page, before the moves: how a combo goes. */
+/** The guide's first page, before the moves: how a combo goes. */
 export const COMBO_HOW = 0;
 
 /**
@@ -96,83 +104,56 @@ export const COMBO_HOW = 0;
  *
  * `at` is `COMBO_HOW` for the first page, then 1 for the first move.
  */
-export function ComboGuideSheet({ visible, exercise, reps, at, onAt, onClose }: {
-  visible: boolean;
+export function ComboGuide({ exercise, reps, at, onAt, paused }: {
   exercise: Exercise;
   /** The reps of each move: the number in the circles. */
   reps: number;
   at: number;
   onAt: (at: number) => void;
-  onClose: () => void;
+  /** The card is not showing this side: its video waits. */
+  paused?: boolean;
 }) {
-  const colors = useColors();
   const moves = comboMoves(exercise);
   if (!moves.length) return null;
-  const move = at === COMBO_HOW ? undefined : moves[Math.min(at, moves.length) - 1];
-  // What a set comes to: the number in the circle, of every move.
-  const total = `${moves.length} × ${reps} = ${moves.length * reps} reps${exercise.sides ? ", each side" : ""}`;
+  const shown = Math.max(1, Math.min(at || 1, moves.length));
+  // One page (23 December 2026, night; it was a badge, four tabs and a page
+  // a move, and read as confusing): what a set is in a sentence, the moves
+  // in order, and what to do after. A tap on a move puts it in the picture.
   return (
-    <Sheet visible={visible} title={move ? move.name : exercise.name} closeLabel="Done" onClose={onClose} background={PICTURE_WHITE} scrollKey={move?.id ?? "how"}>
-      <View style={{ gap: space.m, paddingTop: space.s, width: "100%", maxWidth: 640, alignSelf: "center" }}>
-        <Segments
-          options={[{ value: String(COMBO_HOW), label: "How" }, ...moves.map((m, i) => ({ value: String(i + 1), label: `${i + 1} ${m.short}` }))]}
-          value={String(move ? at : COMBO_HOW)}
-          onChange={(v) => onAt(Number(v))}
-        />
-        {move ? (
-          <>
-            {/* What this move needs, before how it goes: the one thing that changes between them. */}
-            <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body }}>{move.line}</Text>
-            <Guide key={move.id} id={move.id} cue={move.line} onWhite />
-          </>
-        ) : (
-          <>
-            <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body }}>
-              {`This is a combo, a superset: ${numberWord(moves.length)} exercises done back to back, with no rest between them. All ${numberWord(moves.length)} together are one set.`}
-            </Text>
-            {/* The set, in the order it is done. Each move opens its own page. */}
-            <View style={{ gap: space.s }}>
-              {moves.map((m, i) => (
-                <Pressable
-                  key={m.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${i + 1}: ${m.name}. ${m.line}`}
-                  accessibilityHint="Shows how it is done."
-                  onPress={() => onAt(i + 1)}
-                  style={({ pressed }) => ({ ...CARD, alignItems: "center", opacity: pressed ? dimmed.pressed : 1 })}
-                >
-                  <Text aria-hidden style={{ width: 30, color: base.text, fontFamily: fonts.strong, ...font.display }}>{i + 1}</Text>
-                  <View style={{ flex: 1, gap: space.xs }}>
-                    <Text ui style={{ color: base.text, ...font.body, fontFamily: fonts.strong }}>{m.name}</Text>
-                    <Text style={{ color: base.text, ...font.body }}>{i === 0 ? m.line : `Straight on, no rest. ${m.line}`}</Text>
-                  </View>
-                  <Icon name="forward" size={iconSize.m} color={base.text} />
-                </Pressable>
-              ))}
-              <View style={CARD}>
-                <View style={{ width: 30, paddingTop: space.xs }}><Icon name="check" size={iconSize.l} color={base.text} /></View>
-                <View style={{ flex: 1, gap: space.xs }}>
-                  <Text ui style={{ color: base.text, ...font.body, fontFamily: fonts.strong }}>Then tap the circle, and rest</Text>
-                  <Text style={{ color: base.text, ...font.body }}>
-                    {`That was one set. The circle says ${reps}: that is ${reps} of each exercise, so a set is ${total}.`}
-                  </Text>
+      <View style={{ gap: space.m, width: "100%", maxWidth: 640, alignSelf: "center" }}>
+        <Text style={{ color: base.text, fontFamily: fonts.strong, ...font.body }}>
+          {`One set is all ${numberWord(moves.length)} moves back to back, ${reps} of each${exercise.perHand ? " per arm" : ""}, with the same weight. Then rest.`}
+        </Text>
+        <View>
+          {moves.map((m, i) => (
+            <Pressable
+              key={m.id}
+              accessibilityRole="button"
+              aria-selected={shown === i + 1}
+              accessibilityLabel={`${i + 1}: ${m.name}. ${m.line}`}
+              accessibilityHint="Shows it in the picture."
+              onPress={() => onAt(i + 1)}
+              style={({ pressed }) => ({ ...CARD, opacity: pressed ? dimmed.pressed : 1 })}
+            >
+              <Text aria-hidden style={{ width: 30, color: base.text, fontFamily: fonts.card, ...font.display }}>{i + 1}</Text>
+              <View style={{ flex: 1, gap: space.xs }}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.s }}>
+                  <Text ui style={{ flexShrink: 1, color: base.text, ...font.body, fontFamily: fonts.strong }}>{fullName(m.name)}</Text>
+                  {shown === i + 1 ? <Text ui style={{ color: base.text, ...kicker }}>In the picture</Text> : null}
                 </View>
+                <Text style={{ color: base.text, ...font.body }}>{m.line}</Text>
               </View>
-            </View>
-            <View style={{ gap: space.s, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: base.text, padding: space.l }}>
-              <Text ui accessibilityRole="header" style={{ color: base.white, ...font.body, fontFamily: fonts.strong }}>One weight, one count</Text>
-              <Text style={{ color: base.white, ...font.body }}>
-                The weight is the same for every move, so it has to be one you control on the hardest of them. If a move comes up short, count the fewest you did.
-              </Text>
-            </View>
-          </>
-        )}
+            </Pressable>
+          ))}
+        </View>
+        <Text style={{ color: base.text, ...font.body }}>
+          Pick a weight you control on the hardest of them. If a move comes up short, count the fewest you did.
+        </Text>
       </View>
-    </Sheet>
   );
 }
 
-/** A step on the first page: the same box as a step of any guide (`GuideInstructions`). */
-const CARD = { flexDirection: "row", gap: space.m, alignItems: "flex-start", padding: space.l, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: base.surface } as const;
+/** A step on the first page: a row on the paper under a hairline, as a step of any guide on a card's back (`GuideInstructions`, `plain`). */
+const CARD = { flexDirection: "row", gap: space.m, alignItems: "flex-start", paddingVertical: space.m, borderTopWidth: stroke.hair, borderTopColor: base.line } as const;
 
 const numberWord = (n: number): string => (n === 2 ? "two" : n === 3 ? "three" : String(n));

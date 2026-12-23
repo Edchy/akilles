@@ -57,7 +57,33 @@ const pureGymFrontRaise = { title: "PureGym · Cable front raise", url: "https:/
 const pureGymRearFly = { title: "PureGym · Cable rear delt flyes", url: "https://www.puregym.com/exercises/arms-and-shoulders/rear-delt-exercises/cable-rear-delt-flyes" };
 const sweatReverseFly = { title: "Sweat · Single-arm reverse cable fly", url: "https://sweat.com/exercises/single-arm-reverse-cable-fly" };
 
+const preacher = { title: "Weight Training Guide · One-arm preacher curl", url: "https://weighttraining.guide/exercises/one-arm-dumbbell-preacher-curl/" };
+const incline = { title: "Weight Training Guide · Incline curl", url: "https://weighttraining.guide/exercises/incline-dumbbell-curl/" };
+const hammer = { title: "Weight Training Guide · Hammer curl", url: "https://weighttraining.guide/exercises/dumbbell-hammer-curl/" };
+const curlGuide = (steps: string[], avoid: string, sources: Guide["sources"], stepTitles?: string[]): Guide =>
+  ({ steps, avoid, sources, stepTitles, own: "Pause at the top and lower each curl slowly.", reviewedOn: "2026-12-23" });
+
 export const REVIEWED_GUIDES: Record<string, Guide> = {
+  biceps_triple: curlGuide([
+    "Use one pair of dumbbells throughout. Curl with one upper arm supported on the preacher pad. Finish both sides.",
+    "Lean back on the incline bench and curl with your arms hanging down. Keep your upper arms still.",
+    "Stand and curl with your palms facing in. Finish all three moves before resting. Log the lowest rep count you completed per arm.",
+  ], "Choosing a weight you need to swing to finish the last curl.", [preacher, incline, hammer], ["Preacher curl", "Incline curl", "Hammer curl"]),
+  db_preacher_curl: curlGuide([
+    "Sit at the preacher bench with one dumbbell. Rest your upper arm on the pad, palm facing up.",
+    "Curl toward your shoulder without lifting your upper arm.",
+    "Lower slowly until your arm is nearly straight. Finish your reps and switch arms.",
+  ], "Letting the weight drop at the bottom.", [preacher]),
+  incline_db_curl: curlGuide([
+    "Set the bench to 45–60°. Lean back with a dumbbell in each hand and your arms hanging down.",
+    "Curl toward your shoulders, turning your palms up. Keep your upper arms still.",
+    "Lower slowly with your back against the bench.",
+  ], "Sitting up or letting the elbows drift forward.", [incline]),
+  hammer_curl: curlGuide([
+    "Stand with a dumbbell in each hand, palms facing your thighs.",
+    "Keep your elbows by your sides and curl with your thumbs up.",
+    "Lower under control until your arms are straight.",
+  ], "Swinging the torso or bending the wrists.", [hammer]),
   // The shoulder triple, a combo (`Exercise.combo`), and each of its moves:
   // lifts of their own, so each is set up from nothing, not from the move before.
   // The cable is low for the two raises, as the sources set it, and goes up

@@ -3,10 +3,8 @@ const { readFileSync, existsSync } = require("node:fs");
 const { resolve } = require("node:path");
 const { parseEnv } = require("node:util");
 
-const clips = new Map([
-  ["hip_switch", "5dd6543f-47d5-4a6a-819c-71eb0389eabe"],
-  ["cat_cow", "9766ff60-5e25-4535-bfc7-6385620a9f48"],
-]);
+// IDs only. Links are requested on demand and never bundled with the app.
+const clips = new Map(Object.entries(require("../src/data/ymove-clips.json")));
 
 function key() {
   for (const name of [".local.env", ".env"]) {

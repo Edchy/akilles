@@ -91,7 +91,7 @@ export function CardioClock({
         accessibilityLiveRegion={done ? "polite" : "none"}
         style={{
           color: colors.text,
-          fontFamily: fonts.display,
+          fontFamily: fonts.card,
           ...font.numeral,
           paddingTop: space.s,
           fontVariant: ["lining-nums", "tabular-nums"],

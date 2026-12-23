@@ -3,6 +3,9 @@ import { ChoiceRow, ConfirmRemove, LinkButton, UndoLine } from "@/components/but
 import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 
+import { FormatBadge } from "@/components/combo-badge";
+import { Illustration } from "@/components/illustration";
+import { chainFor } from "@/data/chains";
 import { LibraryBrowser } from "@/components/add-exercise";
 import { Icon } from "@/components/icon";
 import { NoteField, NoteLine } from "@/components/note";
@@ -10,31 +13,31 @@ import { RoutineSheet, holdLabel } from "@/components/routine";
 import { Swipe, swipedRecently } from "@/components/swipe";
 import { OpenRow, SHEET_SWAP_MS, SectionLabel, Sheet } from "@/components/sheet";
 import { WeightField } from "@/components/weight-field";
-import { CLAY_LOOK, PICTURE_WHITE, cardOf, colors, fonts, inkOver, radii, font, space, stroke, touch, dimmed, flat, TEMPO, iconSize } from "@/constants/theme";
+import { cardGround, CLAY_LOOK, PICTURE_WHITE, cardOf, colors, fonts, inkOver, radii, font, space, stroke, touch, dimmed, flat, TEMPO, iconSize } from "@/constants/theme";
 import { kitSummary } from "@/components/place";
-import { bodyAreasOf, BODY_AREA_LABEL, musclesOf, MUSCLE_LABEL } from "@/data/exercise-tags";
-import { needsOf } from "@/data/kit";
+import { useMoveSearch } from "@/components/move-search";
+import { exerciseDetails } from "@/data/exercise-details";
+import { ExerciseDetails } from "@/components/exercise-details";
 import { unitNow, unitSpoken } from "@/lib/units";
-import { GEAR_NAME } from "@/lib/find-exercise";
 import { fullName } from "@/lib/exercise-name";
-import { guideFor } from "@/data/guides";
-import { hasIllustration, Illustration } from "@/components/illustration";
-import { Guide, GuideInstructions } from "@/components/guide";
-import { GuideVideo } from "@/components/guide-video";
+import { Guide } from "@/components/guide";
 import {
   METRICS,
+  CARDIO,
+  AWAY_CARDIO,
   cardioById,
   cardioPool,
   courseLabel,
   mobilityPool,
   onTheClock,
   routineUse,
-  STRETCHES,
+  ROUTINE_MOVES,
+  distinctMoves,
   stretchById,
   type MobilityRoutine,
 } from "@/data/conditioning";
 import {
-  CATEGORY_LABEL, categoriesOf, type Exercise,
+  byId, comboMoves, type Exercise,
   type Pattern,
 } from "@/data/exercises";
 import { newId } from "@/data/split";
@@ -53,7 +56,7 @@ import {
   hiddenConditioningList,
   isCustom,
   isCustomConditioning,
-  noteFor,
+  placedOn, noteFor,
   removeConditioning,
   removeExercise,
   restoreConditioning,
@@ -79,6 +82,7 @@ export function Catalogue() {
   // "All moves" open, and the stretch it opens on, if any.
   const [moves, setMoves] = useState<{ start: string | null } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [demo, setDemo] = useState<string | null>(null);
   // Every exercise the app knows, and any you made, that the plan in use
   // can do with its equipment: at a full gym, all of them. Which ones the
   // app picks for your workouts is separate.
@@ -97,15 +101,23 @@ export function Catalogue() {
       <LibraryBrowser
         mode="edit"
         exercises={all}
-        moves={STRETCHES}
+        moves={[...ROUTINE_MOVES, ...(gym ? CARDIO : AWAY_CARDIO)]}
         // A stretch found by the search opens in All moves.
-        onMove={(id) => setMoves({ start: id })}
+        onMove={(id) => cardioById(id) ? setDemo(id) : setMoves({ start: id })}
         blocks={[
           { id: "cardio", label: "Cardio", family: "cardio", list: <CardioList /> },
           { id: "mobility", label: "Mobility", family: "mobility", list: <MobilityList onAllMoves={() => setMoves({ start: null })} /> },
         ]}
         onPick={setEditing}
       />
+      {demo ? (
+        <Sheet visible title={fullName(cardioById(demo)!.name)} closeLabel="Done" onClose={() => setDemo(null)} background={PICTURE_WHITE}>
+          <View style={{ gap: space.m }}>
+            <Guide id={demo} cue={cardioById(demo)?.cue} onWhite />
+            <LibraryDetails key={demo} id={demo} />
+          </View>
+        </Sheet>
+      ) : null}
       <ExerciseSheet exercise={all.find((e) => e.id === editing)} onClose={() => setEditing(null)} />
       <MovesSheet visible={!!moves} start={moves?.start ?? null} onClose={() => setMoves(null)} />
     </View>
@@ -125,73 +137,99 @@ function ExerciseSheet({
 }) {
   const { state } = useSession();
   const [editing, setEditing] = useState(false);
-  const [details, setDetails] = useState(false);
+  const [member, setMember] = useState<string | null>(null);
   useEffect(() => {
     setEditing(false);
-    setDetails(false);
+    setMember(null);
   }, [exercise?.id]);
-  const note = exercise ? noteFor(state, exercise.id) : "";
+  const ladder = exercise && chainFor(exercise.id);
+  const format = ladder ? "ladder" : exercise?.combo ? "combo" : undefined;
+  const level = ladder && placedOn(state, ladder);
+  const parts = ladder
+    ? ladder.steps.map(step => ({ id: step.exerciseId, hint: step.why }))
+    : comboMoves(exercise).map(move => ({ id: move.id, hint: move.setup }));
+  const shown = member ? byId(member) : exercise;
+  const note = shown ? noteFor(state, shown.id) : "";
+  const overview = member ? undefined : format;
+  const title = fullName(shown?.name ?? "Exercise");
 
   return (
     <Sheet
       visible={!!exercise}
-      title={editing ? "Edit exercise" : fullName(exercise?.name ?? "Exercise")}
+      title={editing ? "Edit exercise" : overview && ladder ? `${title} ladder` : title}
       closeLabel="Done"
       onClose={onClose}
-      onBack={editing ? () => setEditing(false) : undefined}
-      background={PICTURE_WHITE}
-      scrollKey={`${exercise?.id}/${editing ? "edit" : "guide"}`}
+      onBack={editing ? () => setEditing(false) : member ? () => setMember(null) : undefined}
+      background={overview && !editing ? cardGround(overview) : PICTURE_WHITE}
+      scrollKey={`${exercise?.id}/${member ?? "overview"}/${editing ? "edit" : "guide"}`}
     >
-      {exercise ? editing ? (
-        <ExerciseEditor key={exercise.id} exercise={exercise} onRemoved={onClose} />
+      {shown ? editing ? (
+        <ExerciseEditor key={shown.id} exercise={shown} onRemoved={onClose} />
       ) : (
         <View style={{ gap: space.m }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
             <View style={{ flex: 1 }}>
+              {overview ? <FormatBadge format={overview} count={parts.length} /> : null}
               {note ? <NoteLine text={note} onPress={() => setEditing(true)} /> : null}
             </View>
             <LinkButton label="Edit exercise" onPress={() => setEditing(true)} />
           </View>
-          <Guide id={exercise.id} cue={exercise.cue} onWhite />
-          <View style={{ gap: space.s }}>
-            <Pressable
-              accessibilityRole="button"
-              aria-expanded={details}
-              onPress={() => setDetails((open) => !open)}
-              style={({ pressed }) => ({
-                minHeight: touch.min,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: space.s,
-                opacity: pressed ? dimmed.pressedText : 1,
+          {overview ? (
+            <>
+              <Text style={{ color: colors.text, ...font.body }}>
+                {ladder ? "Train one level at a time. Tap a level to see how to do it." : "Do these moves in order without resting between them. Together they count as one set."}
+              </Text>
+              {parts.map(({ id, hint }, index) => {
+                const name = fullName(byId(id)?.name ?? id);
+                const current = level === index;
+                return (
+                  <Pressable key={id} accessibilityRole="button"
+                    accessibilityLabel={`${ladder ? "Level" : "Move"} ${index + 1}, ${name}${current ? ", your level" : ""}`}
+                    onPress={() => setMember(id)}
+                    style={({ pressed }) => ({
+                      flexDirection: "row", alignItems: "center", gap: space.s, paddingVertical: space.s,
+                      borderTopWidth: stroke.hair, borderColor: colors.line, opacity: pressed ? dimmed.pressed : 1,
+                    })}>
+                    <Illustration id={id} compact style={{ width: touch.row, height: touch.row, borderRadius: radii.corner }} />
+                    <View style={{ flex: 1, gap: space.xs }}>
+                      <Text ui style={{ color: colors.muted, ...font.caption }}>{ladder ? `Level ${index + 1}${current ? " · Your level" : ""}` : `Move ${index + 1}`}</Text>
+                      <Text style={{ ...font.body, fontFamily: fonts.strong, color: colors.text }}>{name}</Text>
+                      {hint ? <Text style={{ color: colors.muted, ...font.caption }}>{hint}</Text> : null}
+                    </View>
+                    <Icon name="forward" size={iconSize.s} color={colors.text} />
+                  </Pressable>
+                );
               })}
-            >
-              <Text ui style={{ color: colors.muted, ...font.caption, fontFamily: fonts.strong }}>Exercise details</Text>
-              <Icon name={details ? "minus" : "plus"} size={iconSize.m} color={colors.muted} />
-            </Pressable>
-            {details ? <ExerciseDetails exercise={exercise} /> : null}
-          </View>
+            </>
+          ) : <Guide key={shown.id} id={shown.id} cue={shown.cue} onWhite />}
+          <LibraryDetails key={shown.id} id={shown.id} exercise={shown} />
         </View>
       ) : null}
     </Sheet>
   );
 }
 
-function ExerciseDetails({ exercise }: { exercise: Exercise }) {
+function LibraryDetails({ id, exercise }: { id: string; exercise?: Exercise }) {
+  const [details, setDetails] = useState(false);
   return (
-    <View style={{ gap: space.s, paddingBottom: space.s }}>
-      {[
-        ["Movement", categoriesOf(exercise).map((c) => CATEGORY_LABEL[c]).join(", ")],
-        ["Body area", bodyAreasOf(exercise).map((a) => BODY_AREA_LABEL[a]).join(", ")],
-        ["Muscles", musclesOf(exercise).map((m) => MUSCLE_LABEL[m]).join(", ")],
-        ["Equipment", needsOf(exercise).length ? needsOf(exercise).map((g) => GEAR_NAME[g]).join(", ") : "No equipment"],
-      ].map(([label, value]) => (
-        <View key={label} style={{ flexDirection: "row", alignItems: "baseline", gap: space.m }}>
-          <Text ui style={{ flex: 1, color: colors.muted, ...font.caption }}>{label}</Text>
-          <Text style={{ flex: 2, color: colors.text, ...font.caption, fontFamily: fonts.text }}>{value}</Text>
-        </View>
-      ))}
+    <View style={{ gap: space.s }}>
+      <Pressable
+        accessibilityRole="button"
+        aria-expanded={details}
+        onPress={() => setDetails((open) => !open)}
+        style={({ pressed }) => ({
+          minHeight: touch.min,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: space.s,
+          opacity: pressed ? dimmed.pressedText : 1,
+        })}
+      >
+        <Text ui style={{ color: colors.muted, ...font.caption, fontFamily: fonts.strong }}>Exercise details</Text>
+        <Icon name={details ? "minus" : "plus"} size={iconSize.m} color={colors.muted} />
+      </Pressable>
+      {details ? <ExerciseDetails data={exerciseDetails(id, exercise)} /> : null}
     </View>
   );
 }
@@ -453,7 +491,7 @@ function MobilityList({ onAllMoves }: { onAllMoves: () => void }) {
           <SectionLabel>Moves</SectionLabel>
           <OpenRow
             title="All moves"
-            detail={`${STRETCHES.length} stretches and mobility moves, and how to do each`}
+            detail={`${distinctMoves(ROUTINE_MOVES).length} routine moves, and how to do each`}
             onPress={onAllMoves}
           />
         </View>
@@ -508,19 +546,17 @@ function MovesSheet({ visible, start, onClose }: {
 }) {
   const { state } = useSession();
   const [move, setMove] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
+  const search = useMoveSearch();
   useEffect(() => {
     if (visible) setMove(start);
   }, [visible, start]);
   const routines = mobilityPool(state.hiddenConditioning);
   const close = () => {
     setMove(null);
-    setQuery("");
+    search.clear();
     onClose();
   };
   const shown = move ? stretchById(move) : undefined;
-  const typed = query.trim().toLowerCase();
-  const moves = STRETCHES.filter((m) => !typed || m.name.toLowerCase().includes(typed));
   const inRoutines = (id: string) => routines.filter((r) => r.moves.some((m) => m.stretch === id));
 
   return (
@@ -529,16 +565,9 @@ function MovesSheet({ visible, start, onClose }: {
         <View style={{ gap: space.l, paddingTop: space.s }}>
           <LinkButton kind="back" label="All moves" onPress={() => setMove(null)} />
           <Text style={{ color: colors.text, ...font.title, fontFamily: fonts.strong }}>{shown.name}</Text>
-          {hasIllustration(shown.id) ? (
-            <Illustration key={`picture:${shown.id}`} id={shown.id} style={{ height: 240, borderRadius: radii.corner, borderCurve: "continuous" }} />
-          ) : null}
           <Text ui style={{ color: colors.muted, ...font.caption }}>{holdLabel(shown)}</Text>
-          <GuideVideo key={`video:${shown.id}`} id={shown.id} />
-          {guideFor(shown.id) ? (
-            <GuideInstructions key={`guide:${shown.id}`} id={shown.id} />
-          ) : shown.cue ? (
-            <Text style={{ color: colors.text, ...font.body }}>{shown.cue}</Text>
-          ) : null}
+          {visible ? <Guide key={shown.id} id={shown.id} cue={shown.cue} /> : null}
+          <LibraryDetails key={shown.id} id={shown.id} />
           <Text ui style={{ color: colors.muted, ...font.caption }}>
             {inRoutines(shown.id).length > 0
               ? `In ${inRoutines(shown.id).map((r) => r.name).join(", ")}.`
@@ -547,19 +576,9 @@ function MovesSheet({ visible, start, onClose }: {
         </View>
       ) : (
         <View style={{ gap: space.m, paddingTop: space.s }}>
-          <TextInput
-            ui
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search moves"
-            placeholderTextColor={colors.faint}
-            accessibilityLabel="Search moves"
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-            style={{ minHeight: touch.min, paddingHorizontal: space.m, borderRadius: radii.corner, backgroundColor: colors.surface, color: colors.text, ...font.body }}
-          />
+          {search.controls}
           <View style={{ gap: space.s }}>
-            {moves.map((m) => (
+            {search.moves.map((m) => (
               <OpenRow key={m.id} title={m.name} detail={holdLabel(m)} onPress={() => setMove(m.id)} />
             ))}
           </View>

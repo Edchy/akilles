@@ -39,7 +39,7 @@ const legs = (history) => {
 const row = (rows, id) => rows.find((r) => r.name === id);
 
 test("a lift never done is new, and its opening guess is marked as a guess", () => {
-  const squat = row(legs({}), "Goblet squat");
+  const squat = row(legs({}), "DB goblet squat");
   assert.equal(squat.change, "new");
   assert.equal(squat.guess, true);
 });
@@ -50,7 +50,7 @@ test("a weight above last time is up, below is down, the same is no news", () =>
     "db_rdl:6-10": done("db_rdl", 16, 18),
     "leg_press:6-10": done("leg_press", 60, 60),
   });
-  const squat = row(rows, "Goblet squat");
+  const squat = row(rows, "DB goblet squat");
   assert.equal(squat.change, "up");
   assert.equal(squat.guess, false);
   assert.equal(squat.weight, "20 kg");
@@ -69,12 +69,12 @@ test("Today explains actual heavier and lighter weights beside their exercises",
     "goblet_squat:6-10": done("goblet_squat", 20, 18),
     "db_rdl:6-10": done("db_rdl", 16, 18),
   });
-  assert.equal(row(rows, "Goblet squat").adjustment, "Heavier this time — up from 18 kg.");
+  assert.equal(row(rows, "DB goblet squat").adjustment, "Heavier this time — up from 18 kg.");
   assert.equal(row(rows, "DB Romanian deadlift").adjustment, "Lighter this time — down from 18 kg per hand.");
 });
 
 test("Today distinguishes fewer reps, more reps and consolidating the same weight", () => {
-  const preview = (extra) => row(legs({ "goblet_squat:6-10": { ...done("goblet_squat", 20, 20), ...extra } }), "Goblet squat");
+  const preview = (extra) => row(legs({ "goblet_squat:6-10": { ...done("goblet_squat", 20, 20), ...extra } }), "DB goblet squat");
   assert.equal(preview({ rung: 0, deloads: 1 }).adjustment, "Same weight, fewer reps this time: 6. Build back up.");
   assert.equal(preview({ rung: 2 }).adjustment, "Same weight, up to 10 reps this time.");
   assert.match(preview({ rung: 1, reloading: true, lastPerformed: { weight: 20, target: 10, reps: [10, 10, 10] } }).adjustment, /back to 8 reps to practise control/);
@@ -84,7 +84,7 @@ test("Today distinguishes fewer reps, more reps and consolidating the same weigh
 test("an older accepted adjustment is explained as today's number, without claiming time away", () => {
   const r = row(legs({ "goblet_squat:6-10": {
     ...done("goblet_squat", 18, 20), pendingDecay: { kind: "layoff", fraction: 0.05, days: 21 },
-  } }), "Goblet squat");
+  } }), "DB goblet squat");
   assert.equal(r.change, "down");
   assert.equal(r.adjustment, "Lighter this time — down from 20 kg.");
 });
@@ -151,7 +151,7 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
   // The row itself (`WorkoutRow`): the lift's name, its weight at the row's end.
   assert.ok(nodes.some((n) => n.type === "WorkoutRow" && /goblet squat/i.test(n.props.name) && n.props.detail === "20 kg"));
   assert.doesNotMatch(text, /Weights adjusted|weeks away|since your last workout/);
-  assert.ok(nodes.some((n) => n.props?.accessibilityLabel?.includes("Goblet squat. 20 kg. Heavier this time")));
+  assert.ok(nodes.some((n) => n.props?.accessibilityLabel?.includes("Dumbbell goblet squat. 20 kg. Heavier this time")));
   const before = JSON.stringify(state.history);
   const start = nodes.find((n) => n.type === "Button" && n.props.label === "Start");
   assert.ok(start);

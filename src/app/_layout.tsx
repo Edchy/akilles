@@ -1,9 +1,5 @@
-import {
-  Archivo_500Medium,
-  Archivo_700Bold,
-  useFonts,
-} from "@expo-google-fonts/archivo";
-import { BarlowCondensed_800ExtraBold } from "@expo-google-fonts/barlow-condensed";
+import { BarlowCondensed_500Medium, BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold, useFonts } from "@expo-google-fonts/barlow-condensed";
+import { InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic } from "@expo-google-fonts/instrument-serif";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Stack, usePathname } from "expo-router";
 import Head from "expo-router/head";
@@ -159,9 +155,12 @@ function Root() {
   const [fontsLoaded, fontError] = useFonts({
     // Tempo's two faces (see `fonts` in theme.ts): Archivo for words, and
     // Barlow Condensed's extra bold for names and numbers.
-    Archivo_500Medium,
-    Archivo_700Bold,
+    // The workout cards' face, on trial (see `fonts.card`).
+    BarlowCondensed_500Medium,
+    BarlowCondensed_700Bold,
     BarlowCondensed_800ExtraBold,
+    InstrumentSerif_400Regular,
+    InstrumentSerif_400Regular_Italic,
   });
   // The web page's clay K (see `+html.tsx`) stays until there is something
   // to show in its place.

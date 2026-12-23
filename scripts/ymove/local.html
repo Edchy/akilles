@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klay · Local cards</title>
+<style>
+@font-face{font-family:Archivo;src:url(../node_modules/@expo-google-fonts/archivo/600SemiBold/Archivo_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#e7ebe9;color:#122522;font:16px/1.45 Archivo,system-ui}
+main{min-height:100svh;display:flex;align-items:center;justify-content:center;gap:clamp(36px,9vw,142px);padding:24px}
+aside{width:380px}
+#filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#filters button{padding:7px 12px;border:1px solid #bec9c5;border-radius:30px;font-size:14px}
+#filters button[aria-pressed=true]{color:white;background:#122522;border-color:#122522}
+#find{width:100%;padding:12px 15px;border-radius:12px;border:1px solid #bec9c5;font:inherit;background:#ffffffa8}
+#cue{padding:24px 32px;font-size:23px;line-height:1.28;letter-spacing:-.03em}
+#cue small{display:block;color:#274fec;margin-bottom:16px}
+nav{position:relative;height:228px;overflow:auto;margin-top:8px}
+nav button{font-size:15px}
+#mode{font-size:14px}
+[hidden]{display:none!important}
+small,.meta{font-size:12px;letter-spacing:.11em;text-transform:uppercase}
+h1,h2{line-height:1.04;letter-spacing:-.055em;font-weight:600;margin:16px 0}
+h1{font-size:44px}h2{font-size:clamp(30px,5svh,42px)}
+button,select{cursor:pointer;background:none;font:inherit;color:inherit;border:none}
+select{max-width:100%;width:100%;padding:14px 8px;border-block:1px solid #b8c2be;margin-top:22px;border-radius:0}
+button:focus-visible,select:focus-visible{outline:3px solid #fc9623}
+nav button{display:block;width:100%;text-align:left;padding:13px;border-radius:12px}
+nav button[aria-current=true]{background:white;color:#274fec}
+nav span{display:inline-block;width:36px;font-size:12px}
+section{width:min(100%,416px);height:clamp(535px,86svh,710px);perspective:1500px}
+.deck{position:relative;height:100%;transform-style:preserve-3d;transition:transform .42s ease}
+.turned,.back{transform:rotateY(180deg)}
+article{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;border-radius:32px;backface-visibility:hidden;box-shadow:0 20px 50px #12252214;overflow:hidden;padding:28px}
+.meta,footer,.controls,.maps{display:flex;align-items:center;justify-content:space-between}
+.meta{color:#274fec}
+#youtube{font-size:14px;color:#274fec;text-underline-offset:3px;padding:8px 0}
+video{position:absolute;inset:0;background:white}
+.media{position:relative;flex:1;min-height:0;margin:0 -28px;display:grid;place-items:center;overflow:hidden;background:#faf9f7}
+video,img{width:100%;height:100%;min-height:0;object-fit:contain}
+.controls{margin:18px 0;font-size:14px}
+.controls button{padding:8px 0;color:#274fec}
+footer{gap:10px}
+footer button{border-radius:100px;background:#274fec;color:white;padding:16px;flex:1}
+footer .next{flex:none;background:#eef0fa;color:#274fec;width:56px}
+#info{overflow:auto;flex:1;padding:0 6px 12px 0;margin-bottom:12px}
+ol{padding-left:22px;margin-top:6px}li{padding:0 0 12px 6px}li::marker{color:#274fec}
+.maps{justify-content:center;gap:26px}figure{margin:0;text-align:center;font-size:13px}
+svg{display:block;height:175px}
+p{color:#52605b;font-size:14px}
+@media(max-width:720px){main{flex-direction:column-reverse;gap:32px;padding:12px}section{height:clamp(520px,90svh,720px)}aside{width:min(100%,416px)}h1{font-size:36px}}
+@media(prefers-reduced-motion:reduce){.deck{transition:none}}
+</style>
+<main><aside><small>Klay &nbsp; / &nbsp; Card preview</small><h1>Exercise library</h1>
+<label id="mode" hidden><input type="checkbox"> Use available YMove videos</label><div id="filters" role="group" aria-label="Activity"></div>
+<input type="search" id="find" aria-label="Search exercises" placeholder="Search by name or muscle">
+<nav aria-label="Matching exercises"></nav></aside>
+<section aria-label="Exercise card"><div class="deck">
+<article class="front"><div class="meta"><span id="kind"></span><span id="number"></span></div><h2></h2>
+<div class="media"><img alt=""><div id="cue" hidden></div></div>
+<div class="controls"><span id="pose"></span><a id="youtube" hidden target="_blank" rel="noopener noreferrer">▶ YouTube</a><button id="play"></button></div>
+<footer><button id="flip">Movement guide ↻</button><button aria-label="Next exercise" class="next">→</button></footer></article>
+<article class="back" inert><div class="meta">Movement guide</div><h2></h2><div id="info" tabindex="0"></div>
+<footer><button id="return">Back to exercise ↻</button></footer></article>
+</div></section></main>
+<script>
+const rows=/* rows */;
+const activities=/* activities */;
+const $=q=>document.querySelector(q);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+/* anatomy */
+let i=0,frame=0,direction=1,playing=false,back=false,timer;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const trial=location.protocol==='http:' && location.hostname==='127.0.0.1';
+$('#mode').hidden=!trial;
+let player, request, timeout, ready=false;
+function clearVideo(){
+  clearTimeout(timeout);
+  request?.abort();
+  player?.pause();
+  player?.remove();
+  player=undefined;ready=false;
+}
+async function loadVideo(){
+  clearVideo();
+  show();
+  const id=rows[i].id;
+  if(!trial||!$('#mode input').checked||!rows[i].hasClip)return;
+  const controller=request=new AbortController();
+  function fallback(){
+    if(controller.signal.aborted)return;
+    clearVideo();show();
+  }
+  timeout=setTimeout(fallback,10000);
+  try{
+    const response=await fetch('/__klay/ymove/'+id,{headers:{'X-Klay-Preview':'1'},signal:controller.signal});
+    if(!response.ok)throw Error();
+    const {url}=await response.json();
+    if(controller.signal.aborted)return;
+    const v=player=document.createElement('video');
+    v.muted=true;v.playsInline=true;v.loop=true;v.hidden=true;
+    v.onerror=fallback;
+    v.onwaiting=()=>{if(v===player){clearTimeout(timeout);timeout=setTimeout(fallback,10000)}};
+    v.onplaying=()=>{if(v===player)clearTimeout(timeout)};
+    v.onloadeddata=()=>{
+      if(v!==player)return;
+      clearTimeout(timeout);ready=true;v.hidden=false;show();
+    };
+    $('.media').append(v);v.src=url;
+  }catch{fallback()}
+}
+$('#mode input').onchange=()=>{if(matches.length)return loadVideo()};
+function show(){
+  clearTimeout(timer);
+  const r=rows[i], n=r.frames.length;
+  const link=$('#youtube');
+  link.hidden=ready||!r.video;
+  link.removeAttribute('href');
+  if(!link.hidden){
+    link.href='https://www.youtube.com/watch?v='+encodeURIComponent(r.video.youtube);
+    link.title=r.video.channel+' · '+r.video.seconds+'s';
+  }
+  if(ready){
+    $('#cue').hidden=true;
+    $('#pose').textContent='YMove';
+    $('#play').hidden=false;
+    $('#play').textContent=playing?'Pause demo':'Play demo';
+    const current=player;
+    if(back||!playing)current.pause();
+    else current.play().catch(()=>{if(player===current&&playing&&!back){clearVideo();show()}});
+    return;
+  }
+  $('img').hidden=!n;
+  $('#cue').hidden=!!n;
+  if(!n){
+    $('img').removeAttribute('src');
+    $('#cue').innerHTML='<small>'+esc(r.tags.join(' · '))+'</small>'+esc(r.cue);
+    $('#pose').textContent=r.seconds+' seconds'+(r.perSide?' each side':'');
+    $('#play').hidden=true;
+    return;
+  }
+  $('img').src=r.frames[frame];
+  $('img').alt=r.name+' pose '+(frame+1);
+  $('#pose').textContent=n===1?'Still pose':(r.halves?'Variation ':'Pose ')+(frame+1)+' of '+n;
+  $('#play').hidden=n===1;
+  $('#play').textContent=playing?'Pause demo':reduced.matches||r.halves?'Next pose':'Play demo';
+  if(!playing||back||n===1)return;
+  const cue=frame?r.breath.to1:r.breath.to0;
+  timer=setTimeout(advance, cue==='inhale'?3000:cue==='exhale'?4000:1600);
+}
+function advance(){
+  const r=rows[i],n=r.frames.length;
+  if(r.playback==='forward')frame=(frame+1)%n;
+  else {if(frame===n-1)direction=-1;if(!frame)direction=1;frame+=direction}
+  show();
+}
+function flip(value){
+  back=value;
+  $('.deck').classList.toggle('turned',back);
+  $('.front').inert=back;$('.back').inert=!back;
+  show();
+}
+function select(index){
+  clearVideo();i=index;frame=0;direction=1;
+  const r=rows[i];
+
+  document.querySelectorAll('nav button').forEach((el,j)=>el.setAttribute('aria-current',i===matches[j]));
+  document.querySelectorAll('h2').forEach(el=>el.textContent=r.name);
+  $('#kind').textContent=r.kind;
+  $('#number').textContent=(matches.indexOf(i)+1)+' / '+matches.length;
+  playing=!reduced.matches&&!r.halves;
+  $('#info').innerHTML='<ol>'+r.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>';
+  if(r.muscles.length){
+    const map=muscleMaps(new Set(r.muscles.flatMap(groups)),new Set());
+    $('#info').innerHTML+='<small>Muscles involved</small><p>'+esc(r.muscles.map(label).join(', '))+'</p>'+map;
+  }
+  if(r.avoid)$('#info').innerHTML+='<p>Watch out for</p><p>'+esc(r.avoid)+'</p>';
+  $('#info').scrollTop=0;flip(false);loadVideo();
+}
+let matches=rows.map((_,j)=>j),active='All';
+const options=['All',...activities];
+$('#filters').innerHTML=options.map(a=>'<button>'+a+'</button>').join('');
+function filter(preferred){
+  const words=($('#find').value||'').trim().toLowerCase().split(/\s+/);
+  matches=rows.flatMap((r,j)=>{
+    const text=[r.name,...r.tags,...r.muscles].join(' ').replaceAll('_',' ').toLowerCase();
+    return (active==='All'||r.tags.includes(active))&&words.every(w=>text.includes(w))?[j]:[];
+  });
+  document.querySelectorAll('#filters button').forEach((el,j)=>el.setAttribute('aria-pressed',active===options[j]));
+  $('nav').innerHTML=matches.map((index,j)=>'<button><span>'+String(j+1).padStart(2,'0')+'</span>'+esc(rows[index].name)+'</button>').join('')||'<p>No matches. Try another activity or search.</p>';
+  document.querySelectorAll('nav button').forEach((b,j)=>b.onclick=()=>select(matches[j]));
+  $('section').hidden=!matches.length;
+  if(matches.length){
+    select(matches.includes(preferred)?preferred:matches[0]);
+    const current=$('nav button[aria-current="true"]');
+    if(current?.offsetHeight)$('nav').scrollTop=current.offsetTop;
+  }
+  else {clearVideo();clearTimeout(timer)}
+}
+document.querySelectorAll('#filters button').forEach((el,j)=>el.onclick=()=>{
+  active=options[j];$('nav').scrollTop=0;filter();
+});
+$('#find').oninput=()=>{ $('nav').scrollTop=0;filter() };
+$('.next').onclick=()=>{
+  const next=(matches.indexOf(i)+1)%matches.length;
+  select(matches[next]);
+  document.querySelectorAll('nav button')[next]?.scrollIntoView({block:'nearest'});
+};
+$('#flip').onclick=()=>{flip(true);$('#return').focus({preventScroll:true})};
+$('#return').onclick=()=>{flip(false);$('#flip').focus({preventScroll:true})};
+$('#play').onclick=()=>{
+ if(playing){playing=false;show()}
+ else if(!ready&&(reduced.matches||rows[i].halves))advance();
+ else {playing=true;show()}
+};
+document.onkeydown=e=>{if(e.key==='Escape'&&back)$('#return').click()};
+filter(Math.max(0,rows.findIndex(r=>location.hash.split('/')[0]==='#'+r.id)));
+if(location.hash.endsWith('/guide'))flip(true);
+</script></html>

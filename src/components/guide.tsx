@@ -3,11 +3,12 @@ import { Linking, Pressable, View } from "react-native";
 import { Text } from "@/components/text";
 
 import { useColors } from "@/components/field";
+import { canPreview, YMovePreview } from "@/components/ymove-preview";
 import { GuideVideo } from "@/components/guide-video";
 import { Icon } from "@/components/icon";
 import { hasIllustration, Illustration } from "@/components/illustration";
 import { Sheet } from "@/components/sheet";
-import { CLAY_LOOK, colors, fonts, PICTURE_WHITE, radii, font, space, dimmed, iconSize, touch } from "@/constants/theme";
+import { CLAY_LOOK, colors, fonts, PICTURE_WHITE, radii, font, space, dimmed, iconSize, touch, stroke, kicker } from "@/constants/theme";
 import { guideFor } from "@/data/guides";
 import { fullName } from "@/lib/exercise-name";
 
@@ -83,17 +84,19 @@ export function GuideSheet({
 }) {
   return (
     <Sheet visible={visible} title={fullName(name)} closeLabel="Done" onClose={onClose} background={PICTURE_WHITE}>
-      <Guide id={id} picture={picture} cue={cue} onWhite />
+      {visible ? <Guide key={id} id={id} picture={picture} cue={cue} onWhite /> : null}
     </Sheet>
   );
 }
 
 export function Guide({
+  paused = false,
   id,
   picture = id,
   cue,
   onWhite = false,
 }: {
+  paused?: boolean;
   picture?: string;
   id: string;
   cue?: string;
@@ -101,22 +104,51 @@ export function Guide({
   onWhite?: boolean;
 }) {
   const guide = guideFor(id);
+  const preview = canPreview(id);
+  const [video, setVideo] = useState(preview);
+  const illustration = hasIllustration(picture) ? <Illustration
+    id={picture}
+    melt={onWhite ? PICTURE_WHITE : undefined}
+    style={{ height: 240, borderRadius: radii.corner, borderCurve: "continuous", ...(onWhite ? { backgroundColor: PICTURE_WHITE } : {}) }}
+  /> : null;
 
   return (
     <View style={{ gap: space.l, paddingTop: space.s, width: "100%", maxWidth: 640, alignSelf: "center" }}>
-      {hasIllustration(picture) ? <Illustration
-        id={picture}
-        melt={onWhite ? PICTURE_WHITE : undefined}
-        style={{ height: 240, borderRadius: radii.corner, borderCurve: "continuous", ...(onWhite ? { backgroundColor: PICTURE_WHITE } : {}) }}
-      /> : guide?.demonstration ? <ReferenceDemonstration key={`demo:${id}`} source={guide.demonstration} /> : null}
+      {preview ? (
+        <View style={{ height: 240, borderRadius: radii.corner, overflow: "hidden", display: video || illustration ? "flex" : "none" }}>
+          <YMovePreview key={id} move={id} paused={paused} onVisible={setVideo}>
+            {illustration}
+          </YMovePreview>
+        </View>
+      ) : illustration ?? (guide?.demonstration ? <ReferenceDemonstration key={id} source={guide.demonstration} /> : null)}
 
-      <GuideVideo key={`video:${id}`} id={id} />
+      {preview && !video && !illustration && guide?.demonstration ? <ReferenceDemonstration key={id} source={guide.demonstration} /> : null}
+      {!video ? <GuideVideo key={`video:${id}`} id={id} /> : null}
 
-      {guide ? <GuideInstructions key={`steps:${id}`} id={id} /> : (
+      {guide ? <GuideInstructions key={`steps:${id}`} id={id} plain={onWhite} /> : (
         <Text style={{ color: colors.muted, ...font.caption }}>
           {cue ?? "No guide for this one yet."}
         </Text>
       )}
+    </View>
+  );
+}
+
+/**
+ * The move itself, as big as the room it is given (23 December 2026): the
+ * back of a workout card is all picture. The clip where there is one, the
+ * drawing otherwise.
+ */
+export function GuidePicture({ id, picture = id, paused = false }: { id: string; picture?: string; paused?: boolean }) {
+  const illustration = hasIllustration(picture) ? (
+    <Illustration id={picture} melt={PICTURE_WHITE} style={{ flex: 1, backgroundColor: PICTURE_WHITE }} />
+  ) : null;
+  if (!canPreview(id)) return illustration ?? <View style={{ flex: 1 }} />;
+  return (
+    <View style={{ flex: 1, overflow: "hidden" }}>
+      <YMovePreview key={id} move={id} paused={paused}>
+        {illustration}
+      </YMovePreview>
     </View>
   );
 }
@@ -139,19 +171,29 @@ function ReferenceDemonstration({ source }: { source: { title: string; url: stri
 }
 
 /** Shared by the guide sheet and the mobility library, so advice reads consistently. */
-export function GuideInstructions({ id }: { id: string }) {
+export function GuideInstructions({ id, plain = false }: {
+  id: string;
+  /**
+   * On the back of a workout card (23 December 2026): a numbered list on
+   * the paper, a hairline between the steps, and no boxes. In a sheet each
+   * step is still a box of its own.
+   */
+  plain?: boolean;
+}) {
   const guide = guideFor(id);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [sourceError, setSourceError] = useState(false);
   if (!guide) return null;
+  const box = plain
+    ? ({ paddingVertical: space.m, borderTopWidth: stroke.hair, borderTopColor: colors.line } as const)
+    : ({ padding: space.l, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.surface } as const);
   return (
-    <View style={{ gap: space.l }}>
+    <View style={{ gap: plain ? 0 : space.l }}>
       {/* Each step a card of its own, like Own it below: one look for the whole guide. */}
-      <View style={{ gap: space.s }}>
+      <View style={{ gap: plain ? 0 : space.s }}>
         {guide.steps.map((step, i) => (
-          <View key={i} style={{ flexDirection: "row", gap: space.m, alignItems: "flex-start", padding: space.l,
-            borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.surface }}>
-            <Text aria-hidden style={{ width: 30, color: colors.text, fontFamily: fonts.strong, ...font.display }}>{i + 1}</Text>
+          <View key={i} style={{ flexDirection: "row", gap: space.m, alignItems: "flex-start", ...box }}>
+            <Text aria-hidden style={{ width: 30, color: colors.text, fontFamily: fonts.card, ...font.display }}>{i + 1}</Text>
             <View style={{ flex: 1, gap: space.xs }}>
               {guide.stepTitles?.[i] ? <Text ui style={{ color: colors.text, ...font.body, fontFamily: fonts.strong }}>{guide.stepTitles[i]}</Text> : null}
               <Text style={{ color: colors.text, ...font.body, fontFamily: guide.stepTitles?.[i] ? fonts.text : fonts.strong }}>{step}</Text>
@@ -160,15 +202,22 @@ export function GuideInstructions({ id }: { id: string }) {
         ))}
       </View>
       {guide.own ? (
-        <View style={{ gap: space.s, padding: space.l, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.surface }}>
-          <Text ui accessibilityRole="header" style={{ color: colors.text, ...font.body, fontFamily: fonts.strong }}>Own it</Text>
+        <View style={{ gap: space.s, ...box }}>
+          <Text ui accessibilityRole="header" style={plain ? { color: colors.text, ...kicker } : { color: colors.text, ...font.body, fontFamily: fonts.strong }}>Own it</Text>
           <Text style={{ color: colors.text, ...font.body }}>{guide.own}</Text>
         </View>
       ) : null}
+      {plain ? (
+        <View style={{ gap: space.s, ...box }}>
+          <Text ui accessibilityRole="header" style={{ color: colors.text, ...kicker }}>Watch out</Text>
+          <Text style={{ color: colors.text, ...font.body }}>{guide.avoid}</Text>
+        </View>
+      ) : (
       <View style={{ gap: space.s, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.text, padding: space.l }}>
         <Text ui accessibilityRole="header" style={{ color: colors.white, ...font.body, fontFamily: fonts.strong }}>Watch out</Text>
         <Text style={{ color: colors.white, ...font.body }}>{guide.avoid}</Text>
       </View>
+      )}
       {guide.sources?.length ? (
         <View style={{ gap: space.xs }}>
           <Pressable accessibilityRole="button" aria-expanded={sourcesOpen}

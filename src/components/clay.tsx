@@ -50,6 +50,9 @@ export const inHalves = (id: string) => !!CLAY[id]?.halves;
  * with no words; still, it rests on the first picture, where the lift starts.
  */
 export function ClayStretch(props: Parameters<typeof ClayPair>[0]) {
+  // Clear the caption when a ready video replaces the local figure.
+  const { onBreath } = props;
+  useEffect(() => () => onBreath?.(null), [onBreath]);
   return CLAY[props.id].frames.length > 2 ? <ClaySequence {...props} /> : <ClayPair {...props} />;
 }
 

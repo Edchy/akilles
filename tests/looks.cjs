@@ -27,7 +27,7 @@ const same = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
 
 test("Tempo: a cream page, each day's card top in its colour, ink throughout, Archivo and a condensed extra bold", () => {
   assert.equal(theme.colors.bg, "#F3F1E9");
-  same({ push: theme.dayTop("push"), pull: theme.dayTop("pull"), legs: theme.dayTop("legs") }, { push: "#FF602C", pull: "#14B8C4", legs: "#F7B500" });
+  same({ push: theme.dayTop("push"), pull: theme.dayTop("pull"), legs: theme.dayTop("legs") }, { push: "#FF602C", pull: "#679FFF", legs: "#C6B48D" });
   for (const family of ["push", "pull", "legs", "cardio"]) {
     // The foot is a tint of the family's colour; a set not done is the colour itself.
     assert.equal(theme.fieldColors(family).bg, theme.mix(theme.TEMPO.foot, theme.dayTop(family), theme.FOOT_TINT), family);
@@ -39,6 +39,10 @@ test("Tempo: a cream page, each day's card top in its colour, ink throughout, Ar
   // Colour that says what it is lives in the marks: push, pull and legs apart.
   assert.notEqual(theme.HUE.push, theme.HUE.pull);
   assert.notEqual(theme.HUE.pull, theme.HUE.legs);
+  assert.equal(theme.HUE.full, theme.dayTop("full"));
+  for (const family of ["push", "pull", "legs", "core", "cardio", "mobility"]) {
+    assert.notEqual(theme.dayTop("full"), theme.dayTop(family));
+  }
   same({ ...theme.radii }, { corner: 9, bar: 12, hair: 2, pill: 999 });
   // The other short scales (23 December 2026): nothing in between.
   same({ ...theme.touch }, { min: 44, row: 56, button: 64, slop: 8 });
@@ -47,10 +51,13 @@ test("Tempo: a cream page, each day's card top in its colour, ink throughout, Ar
   same({ ...theme.space }, { xs: 4, s: 8, m: 16, l: 24, xl: 40 });
   // Five sizes of words, and three for the big names and numbers.
   same(Object.keys(theme.font), ["caption", "body", "heading", "title", "display", "hero", "numeral", "figure"]);
-  // Two weights of words and the condensed face.
-  same(Object.keys(theme.fonts), ["text", "strong", "display"]);
-  for (const [role, face] of Object.entries(theme.fonts)) assert.match(face, /^(Archivo|BarlowCondensed)_/, `${role} is ${face}`);
+  // Two weights of words, the condensed face, and the workout cards' round face (on trial since 23 December 2026).
+  same(Object.keys(theme.fonts), ["text", "strong", "display", "card", "band", "bandItalic"]);
+  for (const [role, face] of Object.entries(theme.fonts)) assert.match(face, /^(BarlowCondensed|InstrumentSerif)_/, `${role} is ${face}`);
+  assert.match(theme.fonts.card, /^BarlowCondensed_800/);
   assert.match(theme.fonts.display, /^BarlowCondensed_800/);
+  // Two families, no more.
+  same([...new Set(Object.values(theme.fonts).map((f) => f.split("_")[0]))].sort(), ["BarlowCondensed", "InstrumentSerif"]);
 });
 
 test("every font Tempo names is loaded", () => {
@@ -88,4 +95,28 @@ test("every font the app loads knows how tall a line it needs, so its tops are n
   const lines = fs.readFileSync(path.resolve(__dirname, "../src/constants/font-lines.ts"), "utf8");
   const loaded = new Set(layout.match(/\b[A-Z][A-Za-z0-9]+_[0-9]{3}[A-Za-z_]*\b/g));
   for (const name of loaded) assert.match(lines, new RegExp(`^  ${name}: \\d`, "m"), `${name}: run art/font-lines.py`);
+});
+
+test("family cards, shaded bands and format labels have readable ink contrast", () => {
+  function luminance(hex) {
+    const [r, g, b] = hex.slice(1).match(/../g).map(pair => {
+      const c = parseInt(pair, 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  const surfaces = [...Object.keys(theme.CLAY_TONE), ...Object.keys(theme.FORMAT_TONE)].flatMap(f => [theme.cardGround(f), theme.cardBand(f)]);
+  for (const color of surfaces) {
+    const contrast = (luminance(color) + 0.05) / (luminance(theme.TEMPO.ink) + 0.05);
+    assert.ok(contrast >= 4.5, color + " contrast " + contrast);
+  }
+});
+
+test("format colours fill the card and carry through controls on both workout formats", () => {
+  for (const [format, color] of [["ladder", "#D1FF38"], ["combo", "#54F1FF"]]) {
+    assert.equal(theme.cardGround(format), color);
+    assert.equal(theme.paperColors(format).bg, color);
+    assert.equal(theme.dockSet(format).onWash, color);
+    assert.equal(theme.cardBand(format), theme.mix(color, theme.TEMPO.ink, 0.13));
+  }
 });

@@ -28,9 +28,9 @@ test("no catalogue name spells out the gear", () => {
   const long = EXERCISES.filter((e) => /dumbbell|barbell|kettlebell/i.test(e.name)).map((e) => e.name);
   assert.equal(long.join(", "), "");
   assert.equal(byId("db_bench").name, "DB bench press");
-  assert.equal(byId("bb_row").name, "BB row");
+  assert.equal(byId("bb_row").name, "BB bent-over row");
   assert.equal(byId("kb_swing").name, "KB swing");
-  assert.equal(byId("incline_db_press").name, "Incline DB press");
+  assert.equal(byId("incline_db_press").name, "Incline DB bench press");
 });
 
 test("the full words still find them", () => {

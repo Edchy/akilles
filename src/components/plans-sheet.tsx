@@ -512,13 +512,14 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
         ) : null}
         <View style={{ height: 8 }} />
         {/* Not a plan: an outline with a +, so it never reads as one. */}
-        <AddRow label="New plan" accessibilityHint="Another plan, without losing this one" onPress={() => go({ at: "new" })} />
       </View>
     );
   })();
 
   return (
-    <Sheet visible={visible} title="Your plans" closeLabel="Done" onClose={close}>
+    <Sheet visible={visible} title="Your plans" closeLabel="Done" onClose={close}
+      // The drawer's one action, at its foot by the thumb, while it lists the plans.
+      foot={step.at === "list" ? <Button kind="primary" size="large" icon="plus" label="New plan" onPress={() => go({ at: "new" })} /> : undefined}>
       {body}
     </Sheet>
   );

@@ -150,7 +150,8 @@ test("a ladder made before making your own was retired still works", () => {
 test("a list says which exercises have levels, and which are a level of one", () => {
   const chains = load("@/data/chains");
   assert.equal(chains.levelsNote("pullup"), "4 levels");
-  assert.equal(chains.levelsNote("scap_pullup"), "Level 2 of Pull-up");
+  // A step met on its own is an exercise like any other (23 December 2026; it said "Level 2 of Pull-up").
+  assert.equal(chains.levelsNote("scap_pullup"), undefined);
   assert.equal(chains.levelsNote("db_row"), undefined);
 });
 
@@ -195,4 +196,22 @@ test("the L-sit, the bridge, the crow, the front lever and the muscle-up: skills
   // A fresh start finds them in the library, not in a workout.
   const s = store.resetToDefault();
   for (const id of exercises.SKILL_IDS) assert.ok(s.hidden.includes(id), id);
+});
+
+test("every level resolves once and a directly chosen level prevents a duplicate progression", () => {
+  const { EXERCISES, byId } = load("@/data/exercises");
+  const { chainFor } = load("@/data/chains");
+  for (const e of EXERCISES) {
+    const chain = chainFor(e.id);
+    if (!chain) continue;
+    const ids = chain.steps.map(step => step.exerciseId);
+    assert.equal(new Set(ids).size, ids.length, e.id);
+    for (const id of ids) assert.ok(byId(id) && byId(id).enabled !== false, id);
+  }
+  const s = store.addExerciseToWorkout(store.resetToDefault(), "legs", "incline_push_up");
+  assert.equal(store.addExerciseToWorkout(s, "legs", "push_up"), s);
+  const other = store.addExerciseToWorkout(s, "legs", "wall_push_up");
+  const session = store.buildWorkout(store.setNextWorkout(other, "legs"));
+  const item = session.active.items.find(i => i.exerciseId === "wall_push_up");
+  assert.ok(item && !item.chain);
 });

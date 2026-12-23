@@ -9,7 +9,12 @@ import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
-import { dimmed, fonts, mix, profileColors, radii, font, space, screenEdge, TEMPO_ORANGE, iconSize, kicker } from "@/constants/theme";
+import { CARD_BAND_OVER, cardGround, cardLines, dimmed, fonts, mix, profileColors, radii, font, space, screenEdge, stroke, TEMPO, TEMPO_ORANGE, touch, iconSize, kicker } from "@/constants/theme";
+import { Button } from "@/components/buttons";
+import { FootPrint } from "@/components/card-pattern";
+import { Lane } from "@/components/lane";
+import { Numeral } from "@/components/numeral";
+import { dayName } from "@/lib/day-name";
 import { TempoTop } from "@/components/tempo-top";
 import { byId } from "@/data/exercises";
 import { familyOf, type Family } from "@/data/families";
@@ -27,7 +32,7 @@ import {
   totalLifted,
   weekStreak,
 } from "@/lib/insights";
-import { useSession, type SessionState } from "@/store/session";
+import { useSession, workoutFamily, type SessionState } from "@/store/session";
 
 /** How many of each kind of good news: the best few, the rest is in Lifts. */
 const SHOWN = 3;
@@ -61,26 +66,10 @@ export default function ProfileScreen() {
           on Plan, nowhere else. */}
       <Week state={state} />
 
-      <View style={{ flexDirection: "row", gap: space.s }}>
-        <Tile
-          big
-          title="Exercises"
-          icon="stretch"
-          value="Every move"
-          detail="Lifts and stretches, with videos"
-          onPress={() => router.push("/exercises")}
-        />
-        <View style={{ flex: 1, gap: space.s }}>
-          <Tile
-            title="History"
-            icon="history"
-            detail={latest ? `Last ${shortDay(latest.startedAt)}` : "Once you've trained"}
-            label={latest && liftCount > 0 ? `${liftCount} ${liftCount === 1 ? "lift" : "lifts"} tracked` : undefined}
-            onPress={() => router.push("/history")}
-          />
-          <Tile title="Settings" icon="settings" detail="Sound, pictures, backups" onPress={() => router.push("/settings")} />
-        </View>
-      </View>
+      {/* The ways on: three bars of ink, each a whole row to press. (They were three tiles.) */}
+      <Button kind="primary" size="large" label="Exercises" trailingIcon="forward" accessibilityLabel="Exercises. Every move, with videos" onPress={() => router.push("/exercises")} />
+      <Button kind="primary" size="large" label="History" trailingIcon="forward" accessibilityLabel={latest ? `History. Last ${shortDay(latest.startedAt)}${liftCount > 0 ? `. ${liftCount} ${liftCount === 1 ? "lift" : "lifts"} tracked` : ""}` : "History"} onPress={() => router.push("/history")} />
+      <Button kind="primary" size="large" label="Settings" trailingIcon="forward" accessibilityLabel="Settings. Sound, pictures, backups" onPress={() => router.push("/settings")} />
 
       {log.length > 0 ? <Totals state={state} /> : null}
 
@@ -126,15 +115,31 @@ function Week({ state }: { state: SessionState }) {
   });
   const count = days.filter((day) => trained.has(day)).length;
   const streak = weekStreak(state.log);
-  const P = profileColors();
-
+  // The week as the hero (23 December 2026; the user's choice from the
+  // board): one card like Today's, in the colour of the workout you did
+  // last. The days trained as a giant outlined numeral, the week's days as
+  // lanes on the band. (It was a brown block with seven day circles.)
+  const last = state.log.at(-1);
+  const lastWorkout = last ? state.workouts.find((w) => w.id === last.workoutId) : undefined;
+  const family: Family = lastWorkout ? workoutFamily(state, lastWorkout) : "goal";
+  const ink = TEMPO.ink;
+  const range = `${new Date(days[0]).getDate()}–${new Date(days[6]).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`;
+  const line = count === 0 ? "No days yet. The first one is the hardest." : streak > 1 ? `${count === 1 ? "day" : "days"} trained. ${streak} weeks in a row.` : `${count === 1 ? "day" : "days"} trained this week.`;
   return (
-    <Card
-      title="This week"
-      aside={count === 0 ? "No days yet" : `${count} ${count === 1 ? "day" : "days"}`}
-      color={P.week}
-    >
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.xs }}>
+    <View style={{ borderWidth: stroke.ink, borderColor: ink, borderRadius: radii.corner, overflow: "hidden", backgroundColor: cardGround(family) }}>
+      <FootPrint family={family} color={cardLines(family)} />
+      <View style={{ paddingHorizontal: space.m, paddingTop: space.m }}>
+        <Text accessibilityRole="header" style={{ color: ink, fontFamily: fonts.card, ...font.display }}>This week</Text>
+        <View style={{ marginTop: space.s, minHeight: touch.min, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.m, borderTopWidth: stroke.ink, borderBottomWidth: stroke.ink, borderColor: ink }}>
+          <Text ui style={{ color: ink, ...kicker }}>{range}</Text>
+          {lastWorkout ? <Text ui style={{ flexShrink: 1, color: ink, ...kicker }}>{`${dayName(lastWorkout.name)} last`}</Text> : null}
+        </View>
+        <View accessible accessibilityLabel={count === 0 ? "No days trained yet this week" : `${count} ${line}`} style={{ flexDirection: "row", alignItems: "center", gap: space.m, paddingVertical: space.m }}>
+          <Numeral value={count} width={COUNT.wide} height={COUNT.high} figures={1} on={count > 0} ink={ink} ground={cardGround(family)} />
+          <Text style={{ flex: 1, color: ink, fontFamily: fonts.band, ...font.title }}>{line}</Text>
+        </View>
+      </View>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.xs, paddingHorizontal: space.m, paddingVertical: space.m, backgroundColor: CARD_BAND_OVER }}>
         {days.map((day, index) => {
           const done = trained.has(day);
           const isToday = day === today;
@@ -145,41 +150,21 @@ function Week({ state }: { state: SessionState }) {
               accessibilityLabel={`${new Date(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}${isToday ? ", today" : ""}, ${done ? "trained" : day > today ? "still to come" : "no workout"}`}
               style={{ flex: 1, alignItems: "center", gap: space.s }}
             >
-              <Text ui style={{ color: P.muted, ...font.caption, fontFamily: isToday ? fonts.strong : fonts.text }}>
+              {/* A lane a day: solid once trained, an outline until then. */}
+              <Lane color={done ? ink : undefined} line={ink} style={{ alignSelf: "stretch", height: space.m }} />
+              <Text ui style={{ color: ink, ...kicker, opacity: isToday ? 1 : dimmed.quiet }}>
                 {["M", "T", "W", "T", "F", "S", "S"][index]}
               </Text>
-              <View
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: radii.pill,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: done ? P.weekDone : P.weekWell,
-                  borderWidth: isToday ? 2 : 0,
-                  borderColor: P.text,
-                }}
-              >
-                {done ? (
-                  <Icon name="check" size={iconSize.s} color={P.text} />
-                ) : (
-                  <Text ui style={{ color: P.text, ...font.caption, fontFamily: isToday ? fonts.strong : fonts.text, fontVariant: ["tabular-nums"] }}>
-                    {new Date(day).getDate()}
-                  </Text>
-                )}
-              </View>
             </View>
           );
         })}
       </View>
-      {streak > 1 ? (
-        <Text ui style={{ color: P.muted, ...font.caption }}>
-          {`${streak} weeks in a row. Keep it going.`}
-        </Text>
-      ) : null}
-    </Card>
+    </View>
   );
 }
+
+/** The week's big numeral: its box. */
+const COUNT = { wide: 96, high: 132 };
 
 // ---- what it adds up to ----
 

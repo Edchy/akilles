@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type PropsWithChildren } from "react";
 
-import { CLAY_CARD, colors, fieldColors, topColors, type Palette } from "@/constants/theme";
+import { CLAY_CARD, colors, dockColors, fieldColors, paperColors, type CardTone, type Palette } from "@/constants/theme";
 import type { Family } from "@/data/families";
 
 /**
@@ -19,9 +19,15 @@ export function Field({ family, children }: PropsWithChildren<{ family: Family }
   return <FieldContext.Provider value={palette}>{children}</FieldContext.Provider>;
 }
 
-/** What sits on a workout card's dark top: light words (see `topColors`). */
-export function FieldTop({ family, children }: PropsWithChildren<{ family: Family }>) {
-  const palette = useMemo(() => topColors(family), [family]);
+/** What sits on a workout card's top: ink on its white paper (see `paperColors`; until 23 December 2026 the top was dark). */
+export function FieldTop({ family, children }: PropsWithChildren<{ family: CardTone }>) {
+  const palette = useMemo(() => paperColors(family), [family]);
+  return <FieldContext.Provider value={palette}>{children}</FieldContext.Provider>;
+}
+
+/** What sits on a workout card's off-white dock: ink, lanes in the family's colour (see `dockColors`). */
+export function Dock({ family, children }: PropsWithChildren<{ family: CardTone }>) {
+  const palette = useMemo(() => dockColors(family), [family]);
   return <FieldContext.Provider value={palette}>{children}</FieldContext.Provider>;
 }
 

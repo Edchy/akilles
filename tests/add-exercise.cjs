@@ -269,3 +269,95 @@ test("search matches from the start of a word, and a muscle finds the exercises 
   // Words run together still find a hyphenated name.
   assert.ok(found("pullup").some((e) => e.id === "pullup"));
 });
+
+test("card details and discovery use the same tags across activities", () => {
+  const { exerciseDetails, matchesMove } = load("@/data/exercise-details");
+  const { stretchById } = load("@/data/conditioning");
+  const bench = exerciseDetails("db_bench", byId("db_bench"));
+  assert.deepEqual([...bench.primary], ["chest"]);
+  assert.deepEqual([...bench.supporting], ["triceps", "shoulders"]);
+  for (const [, values] of bench.rows) {
+    for (const value of values) assert.ok(find.exerciseTags(byId("db_bench")).includes(value), value);
+  }
+  assert.ok(find.searchExercises(EXERCISES, "beginner compound dumbbell chest").some(e => e.id === "db_bench"));
+  assert.ok(find.searchExercises(EXERCISES, "calisthenics push shoulders no equipment").some(e => e.id === "push_up"));
+  assert.equal(exerciseDetails("warrior_three").families[0], "mobility");
+  assert.equal(exerciseDetails("run_in_place").families[0], "cardio");
+  assert.equal(exerciseDetails("bicycle_crunch").families[0], "core");
+  assert.ok(matchesMove(stretchById("warrior_three"), "warrior 3", "Balance"));
+  assert.ok(!matchesMove(stretchById("warrior_three"), "warrior 3", "Cardio"));
+  assert.ok(matchesMove(stretchById("open_book"), "side lying thoracic rotation", "Mobility"));
+  assert.ok(matchesMove(stretchById("ankle_circles"), "chair calves", "Mobility"));
+  assert.ok(matchesMove(stretchById("bear_crawl"), "shoulders", "Calisthenics"));
+  assert.ok(matchesMove(stretchById("cat_cow"), "back abs", "Yoga"));
+  assert.ok(matchesMove(stretchById("band_external_rotation"), "band shoulders"));
+  assert.ok(!matchesMove(stretchById("band_external_rotation"), "no equipment"));
+  assert.equal(exerciseDetails("cat_cow").primary.length, 0);
+});
+
+test("every tagged muscle has a figure region and a label, including conditioning movements", () => {
+  const { exerciseDetails } = load("@/data/exercise-details");
+  const { ROUTINE_MOVES, CARDIO, AWAY_CARDIO } = load("@/data/conditioning");
+  const paths = require("../src/data/muscle-paths.json");
+  const regions = { ...paths.shared, ...paths.Front, ...paths.Back };
+  for (const muscle of Object.keys(tags.MUSCLE_LABEL)) assert.ok(regions[muscle], muscle);
+  for (const ex of [...EXERCISES, ...ROUTINE_MOVES, ...CARDIO, ...AWAY_CARDIO]) {
+    const data = exerciseDetails(ex.id, byId(ex.id));
+    assert.ok(data.muscles.length, ex.id);
+    for (const muscle of data.muscles) assert.ok(tags.MUSCLE_LABEL[muscle] && regions[muscle], ex.id);
+    if (data.primary.length) {
+      assert.deepEqual(new Set([...data.primary, ...data.supporting]), new Set(data.muscles), ex.id);
+      assert.ok(data.primary.every(m => !data.supporting.includes(m)), ex.id);
+    }
+  }
+});
+
+test("card family, library filters and details agree across overlapping movements", () => {
+  const { cardKicker, familiesOf, familyOf } = load("@/data/families");
+  const { exerciseDetails, matchesMove } = load("@/data/exercise-details");
+  const { stretchById, cardioById } = load("@/data/conditioning");
+  const { fullName } = load("@/lib/exercise-name");
+  for (const ex of EXERCISES) {
+    const details = exerciseDetails(ex.id, ex);
+    assert.deepEqual([...details.families], [...familiesOf(ex)], ex.id);
+    assert.equal(details.families[0], familyOf(ex));
+    assert.equal(details.rows[0][1][0], cardKicker(familyOf(ex)));
+  }
+  assert.equal(cardKicker(familyOf(byId("db_bench"))), "Push");
+  assert.equal(fullName(byId("db_bench").name), "Dumbbell bench press");
+  assert.deepEqual([...familiesOf(byId("muscle_up"))], ["pull", "push"]);
+  assert.equal(familyOf(byId("straight_bar_dip")), "push");
+  assert.equal(cardKicker("mobility", "Quick daily"), "Mobility · Quick daily");
+  assert.ok(find.searchExercises(EXERCISES, "legs hinge dumbbell").some(e => e.id === "db_rdl"));
+  assert.ok(find.searchExercises(EXERCISES, "shoulder triple").some(e => e.id === "shoulder_triple"));
+  assert.ok(matchesMove(stretchById("wide_stance"), "wide stance"));
+  assert.ok(matchesMove(cardioById("row"), "rower"));
+});
+
+test("one library identity per built-in name, including timed and strength versions", () => {
+  const { EXERCISES } = load("@/data/exercises");
+  const { distinctMoves, movementId, ROUTINE_MOVES, stretchById, CARDIO, AWAY_CARDIO } = load("@/data/conditioning");
+  const { fullName } = load("@/lib/exercise-name");
+  const { matchesMove } = load("@/data/exercise-details");
+  const active = EXERCISES.filter(e => e.enabled !== false);
+  const names = new Map(), ids = new Set();
+  for (const e of [...active, ...ROUTINE_MOVES, ...CARDIO, ...AWAY_CARDIO]) {
+    assert.ok(!ids.has(e.id), e.id);
+    ids.add(e.id);
+    const key = fullName(e.name).toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (names.has(key)) assert.equal(names.get(key), movementId(e.id), e.name);
+    names.set(key, movementId(e.id));
+  }
+  const clips = require("../src/data/ymove-clips.json");
+  const uses = new Map();
+  for (const [id, clip] of Object.entries(clips)) {
+    if (uses.has(clip)) assert.equal(uses.get(clip), movementId(id), id);
+    uses.set(clip, movementId(id));
+  }
+  assert.ok(distinctMoves(ROUTINE_MOVES).some(e => e.id === "bodyweight_squat"));
+  assert.ok(!distinctMoves(ROUTINE_MOVES, active).some(e => e.id === "bodyweight_squat"));
+  const found = distinctMoves(ROUTINE_MOVES.filter(e => matchesMove(e, "half kneeling hip flexor stretch")));
+  assert.equal(found.filter(m => movementId(m.id) === "low_lunge").map(m => m.id).join(), "low_lunge");
+  assert.ok(found.some(m => m.id === "hip_rocks"), "the moving drill is a separate exercise");
+  assert.ok(stretchById("kneeling_hip"), "saved routines still resolve the original ID");
+});

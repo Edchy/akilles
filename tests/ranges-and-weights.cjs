@@ -178,7 +178,15 @@ test("Today continues a workout you stepped out of, and End commits it", () => {
       if (found) return found;
     }
   }
-  const button = (label) => find(render(), (node) => node.props?.label === label);
+  // Start, Continue and End are on the card on top (23 December 2026), not under the deck: found there.
+  const onCard = (label) => {
+    const card = find(render(), (node) => node.props?.onStart && node.props?.workout);
+    if (!card) return undefined;
+    if (label === (card.props.inProgress ? "Continue" : "Start")) return { props: { onPress: card.props.onStart, primary: true } };
+    if (label === "End" && card.props.inProgress) return { props: { onPress: card.props.onEnd } };
+    return undefined;
+  };
+  const button = (label) => find(render(), (node) => node.props?.label === label) ?? onCard(label);
 
   assert.equal(button("Start"), undefined);
   assert.equal(button("Skip"), undefined);

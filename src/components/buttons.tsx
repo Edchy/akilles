@@ -5,11 +5,11 @@ import { Pressable, View, type ViewStyle } from "react-native";
 import { kindWord, type Pictured } from "@/components/gear-icon";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { chainFor, ladderNote } from "@/data/chains";
-import { byId, comboNote } from "@/data/exercises";
-import { LevelsMark } from "@/components/levels-mark";
+import { FormatBadge } from "@/components/combo-badge";
+import { chainFor, levelsNote } from "@/data/chains";
+import { byId, comboMembership } from "@/data/exercises";
 import { useColors } from "@/components/field";
-import { CLAY_LOOK, CLAY_TONE, colors, dimmed, font, fonts, inkOver, PICTURE_WHITE, radii, space, stroke, touch, flat, type Palette, iconSize, kicker, rowBox } from "@/constants/theme";
+import { cardGround, TEMPO, CLAY_LOOK, CLAY_TONE, colors, dimmed, font, fonts, inkOver, PICTURE_WHITE, radii, space, stroke, touch, flat, type Palette, iconSize, kicker, rowBox } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { selectedButton } from "@/lib/a11y";
 import { Illustration } from "@/components/illustration";
@@ -70,9 +70,12 @@ export function Button({
   size = "regular",
   trailingIcon,
   accessibilityLabel,
+  bar,
   onPress,
   children,
 }: {
+  /** Part of a bar along a card's foot (Today's Start): square, with no line round it. */
+  bar?: boolean;
   label: string;
   kind?: ButtonKind;
   size?: ButtonSize;
@@ -119,10 +122,12 @@ export function Button({
         gap: space.s,
         minHeight: large ? touch.button : touch.row,
         paddingHorizontal: space.m,
-        borderRadius: radii.corner,
+        borderRadius: bar ? 0 : radii.corner,
         borderCurve: "continuous",
         backgroundColor: bg,
-        ...(raised
+        ...(bar
+          ? { boxShadow: inkOver(false, pressed), opacity: pressed ? dimmed.pressed : 1 }
+          : raised
           ? // Ink: its own border is the line; a press shades it.
             // Tempo: a button filled with colour is flat, no line round it.
             { borderWidth: stroke.ink, borderColor: kind === "primary" && fill ? fill : CLAY_LOOK.ink, boxShadow: inkOver(false, pressed) }
@@ -131,7 +136,7 @@ export function Button({
               borderColor: kind === "primary" && fill ? fill : look.border,
               boxShadow: raised ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
             }),
-        opacity: disabled ? dimmed.disabled : pressed && (!raised || (kind === "primary" && !fill)) ? dimmed.pressed : 1,
+        ...(bar ? null : { opacity: disabled ? dimmed.disabled : pressed && (!raised || (kind === "primary" && !fill)) ? dimmed.pressed : 1 }),
       })}
     >
       {icon ? <Icon name={icon} size={iconSize.m} color={text} /> : null}
@@ -489,7 +494,7 @@ export function ChoiceRow({
   const tone = picture ? { card: PICTURE_WHITE, ink: CLAY_LOOK.ink } : family ? CLAY_TONE[family] : { card: colors.surface, ink: colors.text };
   const inked = !!(family || picture);
   // A ladder's goal says it is a ladder, wherever it is offered.
-  const note = detail ?? (picture ? ladderNote(picture) ?? comboNote(byId(picture)) : undefined);
+  const note = detail ?? (picture ? levelsNote(picture) ?? comboMembership(picture) : undefined);
   const picked = !!current || !!selected;
   const blocked = !!taken && !current;
   const said = spoken ?? label;
@@ -497,10 +502,12 @@ export function ChoiceRow({
     const clay = family ? CLAY_TONE[family] : { card: PICTURE_WHITE, ink: CLAY_LOOK.ink };
     // A ladder is known by its sign, the climbing bars, and how many levels.
     const ladder = chainFor(picture);
+    const combo = byId(picture)?.combo;
+    const format = ladder ? "ladder" : combo ? "combo" : undefined;
     return (
       <Pressable
         accessibilityRole={selected === undefined ? "button" : selectionMode === "single" ? "radio" : "checkbox"}
-        accessibilityLabel={accessibilityLabel ?? (blocked ? `${said}, already in this workout` : current ? `${said}, the one now` : selected ? `${said}, selected` : ladder ? `${said}, ${ladder.steps.length} levels` : said)}
+        accessibilityLabel={accessibilityLabel ?? (blocked ? `${said}, already in this workout` : current ? `${said}, the one now` : selected ? `${said}, selected` : combo ? `${said}, combo, ${combo.moves.length} moves` : note ? `${said}, ${note}` : said)}
         {...(selected === undefined ? selectedButton(picked) : { "aria-checked": selected })}
         aria-disabled={blocked}
         disabled={blocked}
@@ -512,28 +519,29 @@ export function ChoiceRow({
           paddingHorizontal: 0,
           paddingVertical: 0,
           overflow: "hidden",
-          backgroundColor: clay.card,
+          backgroundColor: format ? cardGround(format) : clay.card,
           ...flat(false, pressed),
+          // A line of ink round it, as round every card (23 December 2026).
+          borderWidth: stroke.ink,
+          borderColor: TEMPO.ink,
           ...(blocked ? { opacity: dimmed.disabled } : null),
         })}
       >
-        <View aria-hidden style={{ width: PICTURE_WINDOW, alignItems: "center", justifyContent: "center", backgroundColor: PICTURE_WHITE }}>
+        <View aria-hidden style={{ width: PICTURE_WINDOW, alignItems: "center", justifyContent: "center", backgroundColor: PICTURE_WHITE, borderRightWidth: stroke.ink, borderColor: TEMPO.ink }}>
           <Illustration id={picture} compact style={{ width: ROW_PICTURE, height: ROW_PICTURE }} />
         </View>
         <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.s, paddingHorizontal: space.m, paddingVertical: space.s }}>
           <View style={{ flex: 1, gap: space.xs }}>
             <View>
               {gear ? <GearLine gear={gear} color={clay.ink} /> : null}
+              {/* A ladder is named as one: "Pull-up ladder". */}
               <Text variant="body" style={{ color: clay.ink, fontFamily: fonts.strong }}>
-                {label}
+                {ladder ? `${label} ladder` : label}
               </Text>
             </View>
             {ladder ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-                <LevelsMark count={ladder.steps.length} color={clay.ink} size={iconSize.s} />
-                <Text ui variant="caption" style={{ color: clay.ink }}>{`${ladder.steps.length} levels`}</Text>
-              </View>
-            ) : note ? (
+              <FormatBadge format="ladder" count={ladder.steps.length} />
+            ) : combo ? <FormatBadge format="combo" count={combo.moves.length} /> : note ? (
               <Text variant="caption" style={{ color: clay.ink }}>{note}</Text>
             ) : null}
           </View>

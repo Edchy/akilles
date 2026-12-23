@@ -52,7 +52,11 @@ export function Fit({
   keyboardShouldPersistTaps,
   fade,
   onOver,
+  onRoom,
+  onScrollability,
 }: {
+  /** The room it has, whatever it holds: what is inside can size itself to it, rather than to itself. */
+  onRoom?: (px: number) => void;
   children: ReactNode;
   contentContainerStyle?: StyleProp<ViewStyle>;
   keyboardShouldPersistTaps?: "always" | "never" | "handled";
@@ -68,6 +72,7 @@ export function Fit({
    * here — grows with whatever it holds and so can never say it is short.
    */
   onOver?: (px: number) => void;
+  onScrollability?: (scrolls: boolean) => void;
 }) {
   const [box, setBox] = useState(0);
   const [content, setContent] = useState(0);
@@ -77,6 +82,11 @@ export function Fit({
   const over = box > 0 && content > box + 1;
   const ratio = over ? box / content : 1;
   const scrolls = ratio < LEAST;
+  useEffect(() => {
+    if (!scrolls || !onScrollability) return;
+    onScrollability(true);
+    return () => onScrollability(false);
+  }, [scrolls, onScrollability]);
   const target = scrolls ? 1 : ratio;
   // The size it is drawn at, and the content's height it was worked out for.
   const scale = useSharedValue(target);
@@ -125,7 +135,10 @@ export function Fit({
         overScrollMode="never"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
-        onLayout={(e) => setBox(e.nativeEvent.layout.height)}
+        onLayout={(e) => {
+          setBox(e.nativeEvent.layout.height);
+          onRoom?.(e.nativeEvent.layout.height);
+        }}
         onScroll={(e) => {
           const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
           setScrolled(contentOffset.y > 2);

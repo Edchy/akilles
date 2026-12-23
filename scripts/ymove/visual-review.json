@@ -1,0 +1,232 @@
+{
+  "arm_circles": {
+    "sampled": "8cd64184-db39-4c0d-90fe-859c4661aa95"
+  },
+  "band_pull_apart": {
+    "sampled": "5429a0b2-ee50-4d0d-9c08-66d472d6945b"
+  },
+  "bench": {
+    "sampled": "69b5e89d-e2d4-4e9a-8ab7-4c28cff1f3e1"
+  },
+  "bodyweight_squat": {
+    "sampled": "42ee935a-8052-4d1b-bde6-d64bb2389e57"
+  },
+  "bulgarian": {
+    "sampled": "37b17b61-5507-4ce5-b258-26bd21f9e4e2"
+  },
+  "bw_bulgarian": {
+    "sampled": "cd6edab4-3f1e-477f-8a88-54f9c683c9de"
+  },
+  "bw_split_squat": {
+    "rejected": "d6bfc1e0-c10d-4de9-9527-0c26515c3389"
+  },
+  "cable_crossover": {
+    "sampled": "9ddd0baa-fa4b-4f5a-8dd4-3a68dc557563"
+  },
+  "cable_row": {
+    "sampled": "5025051b-e58e-42aa-ae78-5a9b11ef129c"
+  },
+  "calf_wall": {
+    "rejected": "b387d556-0a54-42f3-abf2-f1f119b5718e"
+  },
+  "cat_cow": {
+    "sampled": "9766ff60-5e25-4535-bfc7-6385620a9f48"
+  },
+  "chest_supported_row": {
+    "sampled": "926f4125-2676-45a8-96ee-2b6ace422494"
+  },
+  "childs_pose": {
+    "sampled": "a61479a9-fc68-4b4b-9e4d-2f65cd41defa"
+  },
+  "close_grip_bench": {
+    "sampled": "705b3080-cf01-42f4-be0f-ea9e3f83599f"
+  },
+  "cobra": {
+    "sampled": "1e381fba-eedc-410c-ba1f-1c9c255f4d0f"
+  },
+  "couch": {
+    "rejected": "73747424-5cbf-4cc5-b7ec-57a49d747e2b"
+  },
+  "cross_body": {
+    "sampled": "551cab84-fb84-49c2-a81d-1e4925a79c51"
+  },
+  "crow": {
+    "sampled": "5c81b863-d29b-4437-bee5-917b7e63c879"
+  },
+  "db_bench": {
+    "sampled": "1b670f12-2b3b-4046-8fb8-379450db6f52"
+  },
+  "db_curl": {
+    "sampled": "6ffb0130-cbe5-4395-b86b-2a2c31be79b8"
+  },
+  "db_rdl": {
+    "sampled": "54d04b7e-3a7d-4d04-a0b2-adaab8f8f466"
+  },
+  "db_row": {
+    "sampled": "a299ccb1-0604-4d47-a5c1-19d5ca0e8b42"
+  },
+  "db_shoulder": {
+    "sampled": "d6c2798d-a077-41b9-9769-d5bd1a57caaa"
+  },
+  "dead_bug": {
+    "sampled": "ea1016da-2d73-4ff8-ad2a-9b36150d2f85"
+  },
+  "deadlift": {
+    "sampled": "7d31d648-432b-4edd-97bc-afc2a3e9e59a"
+  },
+  "deficit_push_up": {
+    "sampled": "c2c3b84e-4004-4228-889d-3c2e906fee5a"
+  },
+  "dips": {
+    "sampled": "2930d41f-177c-4f36-bd91-4867afb85a3b"
+  },
+  "downward_dog": {
+    "sampled": "e3c47861-bcfa-41cf-a191-3524d8679a1c"
+  },
+  "farmer_carry": {
+    "sampled": "9ad86735-3149-48fa-add4-705598dc149e"
+  },
+  "figure_four": {
+    "sampled": "f3d25890-dcd5-42b3-8246-a5f596029cc0"
+  },
+  "forward_fold": {
+    "sampled": "cca9d3bf-daf9-421b-93ca-9e626d682807"
+  },
+  "frog": {
+    "sampled": "fefcff8a-f513-48bd-9e6d-0c38de0e4a6b"
+  },
+  "full_bridge": {
+    "sampled": "4e5467d4-898b-4c22-98d0-5000f9b2c1ed"
+  },
+  "goblet_squat": {
+    "sampled": "b1c0e80d-329c-4910-8b23-37daa8ea17da"
+  },
+  "hip_airplane": {
+    "sampled": "46b17c65-1017-4e31-9e9e-ccd0a6ad7ad5"
+  },
+  "hip_rocks": {
+    "sampled": "39f3726a-de5f-41dc-b93f-8cfe5ec53c68"
+  },
+  "hip_switch": {
+    "sampled": "5dd6543f-47d5-4a6a-819c-71eb0389eabe"
+  },
+  "hip_thrust": {
+    "sampled": "5990deac-a91d-4531-8c2f-a708fc95fd1f"
+  },
+  "incline_push_up": {
+    "rejected": "3b3e0a86-56b7-4d15-92ff-11dfaf108147"
+  },
+  "inverted_row": {
+    "sampled": "0bc74c4c-d382-46a4-95a8-d6229062aaf1"
+  },
+  "jumping_jacks": {
+    "sampled": "4aa034b9-f826-4b1b-a259-45144fca1074"
+  },
+  "kb_hip_thrust": {
+    "sampled": "01bbf485-205d-4a8d-bf39-d8f1d2ac534d"
+  },
+  "kb_single_leg_rdl": {
+    "sampled": "6664640c-569c-4d49-8bc1-b403df85c317"
+  },
+  "kb_swing": {
+    "sampled": "3bbed598-16f4-4683-a751-10cc264b4bd6"
+  },
+  "knee_circles": {
+    "rejected": "3900541d-a10b-43b2-9481-1ac08d95c276"
+  },
+  "knee_push_up": {
+    "sampled": "d33da8f6-37a9-4730-8399-c4c5be3a7f00"
+  },
+  "knees_to_chest": {
+    "rejected": "eeee4712-11f1-447a-b03b-66ed95e0831e"
+  },
+  "lat_pulldown": {
+    "sampled": "920d96cd-7857-4720-9bea-21b23b124b64"
+  },
+  "lat_wall": {
+    "sampled": "80f5b780-a9e9-4ccf-9829-748483d4f3a3"
+  },
+  "leg_curl": {
+    "sampled": "23b96196-f154-4450-a2cd-fdc35af2e60c"
+  },
+  "low_lunge": {
+    "rejected": "b0cc57d7-7d6b-48ad-a9bc-a3dc309ea72b"
+  },
+  "march_in_place": {
+    "sampled": "68f9e8b9-bfc8-49bf-9b27-ad14e49c5179"
+  },
+  "open_book": {
+    "sampled": "a98db02e-ee5d-4633-8b0c-1f6e31220eeb"
+  },
+  "pigeon": {
+    "sampled": "1c0101c5-2955-438a-ad66-c808f3dcdab7"
+  },
+  "pike_push_up": {
+    "sampled": "3882e700-1ad7-4b71-932a-6ee8983e50b2"
+  },
+  "plank": {
+    "sampled": "c894ead4-282a-430c-8a3d-3087ce2a4f6a",
+    "rejected": "7e35442f-7c48-4d32-8e18-2761542f9b17",
+    "reason": "The original showed straight arms. The replacement shows a forearm hold."
+  },
+  "pullup": {
+    "sampled": "7194a0b3-ce5e-4aab-81dc-b6b2354c916b"
+  },
+  "pullup_negative": {
+    "sampled": "fa6a3579-8bbe-47ab-b0dc-4d0545f16a34"
+  },
+  "push_up": {
+    "sampled": "f860eed0-1645-401e-bfe0-ddbc4ba2df90"
+  },
+  "rdl": {
+    "sampled": "9fb9d7f3-6833-4f8d-97ce-f487f8fd5eca"
+  },
+  "reverse_lunge": {
+    "sampled": "54511b29-e4df-4539-ab7a-3a9e98393d90"
+  },
+  "reverse_tabletop": {
+    "sampled": "8d064a56-9b41-44b1-9e71-906088264336"
+  },
+  "scap_pullup": {
+    "sampled": "00cfe51b-59a3-4d61-b712-61ae99c1ca57"
+  },
+  "side_kick_swing": {
+    "sampled": "b2ad9e74-2fdf-4cd2-b748-1449f2622216"
+  },
+  "split_squat": {
+    "rejected": "f8f6f9cf-6f29-4969-8665-576f8ca3a285"
+  },
+  "step_up": {
+    "sampled": "1b4146bc-1c96-4f05-88cf-72a72783122d"
+  },
+  "supine_twist": {
+    "sampled": "a28aaac6-15aa-4359-9832-3cb3c177319d"
+  },
+  "tbar_row": {
+    "sampled": "700ff55b-baeb-41fe-9b1d-b2e046a45de6"
+  },
+  "thread_needle": {
+    "sampled": "1bb94cf0-8ed0-488b-9dab-4244f8e26c4c"
+  },
+  "tree_pose": {
+    "rejected": "267b3050-21ec-4d7b-b8b1-d85b88583123"
+  },
+  "turkish_get_up": {
+    "sampled": "c3304243-1d9e-41b1-a01c-9ddd8f9edff8"
+  },
+  "wall_handstand": {
+    "rejected": "6302baaf-ec9d-487d-99c9-39788eb91fc2"
+  },
+  "wall_slide": {
+    "sampled": "89444376-a072-4b2b-8785-6f17f235eae5"
+  },
+  "wall_walk": {
+    "sampled": "8f562d9e-e810-49b0-abf5-158c1a2beae0"
+  },
+  "warrior_three": {
+    "sampled": "1e43a5c6-7d2f-4c45-a87d-28eec849221c"
+  },
+  "worlds_greatest": {
+    "sampled": "2aaa30c9-df8b-459e-972f-0217ba0bd876"
+  }
+}

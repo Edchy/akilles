@@ -142,7 +142,8 @@ test("a thing you press is one of three heights, and a row is one box", () => {
   assert.deepEqual(stray, [], `use touch.min / row / button:\n${stray.join("\n")}`);
   const theme = fs.readFileSync(path.join(__dirname, "../src/constants/theme.ts"), "utf8");
   assert.match(theme, /export const rowBox = \{[^}]*minHeight: touch\.row[^}]*borderRadius: radii\.corner/s);
-  for (const file of ["components/sheet.tsx", "components/buttons.tsx", "components/modules.tsx"]) {
+  // Not modules.tsx since 23 December 2026: a workout's exercises are ruled lines on its own card, not boxes.
+  for (const file of ["components/sheet.tsx", "components/buttons.tsx"]) {
     assert.match(fs.readFileSync(path.join(__dirname, "../src", file), "utf8"), /\.\.\.rowBox/, `${file} lays its rows out with rowBox`);
   }
 });

@@ -23,16 +23,16 @@ import { seeTip, seenTip, useSession, type SessionState } from "@/store/session"
 const TIPS = {
   // The very first card, whatever it is: no word of circles, which a cardio
   // card does not have. Those are told on the first lift (`circles`).
-  begin: "Do this one, then swipe to the next card. Anything you didn't do just isn't counted. It doesn't count as a miss.",
+  begin: "Swipe left to move on. Skipped exercises don’t count as misses.",
   // The first lift, before its first set.
   circles: "Tap a circle after each set. The number in it is the reps to do.",
   // The first routine of moves: a warm-up, a stretch.
-  routine: "A few short moves, one at a time. Tap the card to start. Klay counts each one and brings the next.",
+  routine: "Tap Start for the timer. Tap the picture for the guide.",
   // The first set logged: which reps count (data/form.ts).
   clean: FORM.clean,
-  short: "Fewer than the number is fine. A few short, and you try the same again next time; well short, and it gets easier. Did none? Press and hold the circle.",
+  short: "Log the reps you did. If you did none, press and hold the circle.",
   // The first lift done one side at a time: what one circle is.
-  sides: "Each circle is one set, both sides. Tap it once both are done. One side came up short? Count that side.",
+  sides: "Tap once after both sides. Count the side with fewer reps.",
   warmup: "Your first lift starts with a few lighter rounds. Tap “How?” to see them.",
   library: "Every exercise Klay knows is here, grouped by movement. Search by name, muscle or equipment.",
 } as const;
@@ -48,7 +48,7 @@ const PLAN_STEPS = [
 export const HINT_LABELS = {
   swipe: "Done? Swipe to the next",
   overview: "All cards",
-  menu: "Swap, how-to, note",
+  menu: "Exercise options",
   rows: "Pause or delete",
 } as const;
 

@@ -7,8 +7,6 @@
 
 import { dayName } from "@/lib/day-name";
 import { createContext, useContext } from "react";
-import { HONEST_AT } from "@/data/spoken";
-import { honestSets, isHonest } from "@/lib/insights";
 
 import {
   EXERCISES,
@@ -906,7 +904,7 @@ export const takenElsewhere = (
   workoutId: string,
   entry: Entry,
 ): Set<string> =>
-  new Set([...settleSlots(state, workoutId)].filter(([id]) => id !== entry.id).map(([, picked]) => picked));
+  occupiedExercises(state, [...settleSlots(state, workoutId)].filter(([id]) => id !== entry.id).map(([, picked]) => picked));
 
 /**
  * What fills each slot of a workout, settled together so no exercise is in
@@ -1452,7 +1450,18 @@ export const workoutFamily = (state: SessionState, workout: Workout): Family => 
 export const itemFamily = (item: Item): Family =>
   item.kind === "cardio" || item.kind === "mobility"
     ? item.kind
-    : familyOf(byId(item.exerciseId));
+    : familyOf(byId(ladderGoal(item.chain ?? item.exerciseId)));
+
+/**
+ * A step on a ladder takes its goal's colour (23 December 2026): a dead hang
+ * on the way to a pull-up is a pull card like every other level, so moving
+ * between levels never changes the card's colour.
+ */
+// By the item's chain, not its exercise: on any level but the goal the exercise is that step's own, which is no chain's id.
+const ladderGoal = (id: string): string => {
+  const chain = chainFor(id);
+  return chain ? chain.steps[chain.steps.length - 1].exerciseId : id;
+};
 
 /**
  * The workout Start will run. Falls back to the first if the id has gone;
@@ -2418,16 +2427,27 @@ export const intoLoops = (state: SessionState): SessionState => {
  * an incline push-up today, so adding one would be dropped from the session
  * as a repeat: it counts as already in.
  */
+function occupiedExercises(state: SessionState, ids: string[], live = false): Set<string> {
+  // A ladder counts as the step you are on, since that is the exercise the
+  // session would hold twice. A combo no longer takes its moves with it
+  // (23 December 2026; the user's call): a combo beside one of its own
+  // moves is allowed, "if someone wants to do that, let them".
+  const members = (id: string) => {
+    const chain = live ? undefined : chainFor(id);
+    const at = chain ? Math.min(placedOn(state, chain) ?? chain.start, chain.steps.length - 1) : 0;
+    return [id, chain?.steps[at]?.exerciseId ?? id];
+  };
+  const occupied = new Set(ids.flatMap(members));
+  // Both ways round: a ladder added after the step it is on is the same clash.
+  const result = new Set(occupied);
+  if (!live) for (const e of [...EXERCISES, ...state.custom]) {
+    if (chainFor(e.id) && members(e.id).some((id) => occupied.has(id))) result.add(e.id);
+  }
+  return result;
+}
+
 export const servedIn = (state: SessionState, workout: Workout): Set<string> =>
-  new Set(
-    workout.exercises.flatMap((e) => {
-      const id = chosen(state, workout.id, e);
-      const chain = chainFor(id);
-      if (!chain) return [id];
-      const at = Math.min(placedOn(state, chain) ?? chain.start, chain.steps.length - 1);
-      return [id, chain.steps[at].exerciseId];
-    }),
-  );
+  occupiedExercises(state, workout.exercises.map(e => chosen(state, workout.id, e)));
 
 export const addExerciseToWorkout = (
   state: SessionState,
@@ -2999,13 +3019,14 @@ export const tapSet = (
   );
 
 /**
- * Long press: a set not done, in one move — 0. It counts
- * as a missed set, so the weight doesn't go up on a set you skipped.
+ * Long press: the set back to how it began, not yet done, in one move
+ * (23 December 2026; it wrote 0, a missed set, which read as a number
+ * someone had entered). A set not done is still reached by tapping down.
  */
 export const skipSet = (
   state: SessionState,
   setIndex: number,
-): SessionState => writeSet(state, setIndex, () => 0);
+): SessionState => writeSet(state, setIndex, () => null);
 
 const writeSet = (
   state: SessionState,
@@ -3662,11 +3683,9 @@ export const currentPool = (state: SessionState): string[] => {
 export const currentTaken = (state: SessionState): Set<string> => {
   if (!state.active) return new Set();
   const { items, cursor } = state.active;
-  return new Set(
-    items
-      .filter((it, i) => i !== cursor && isLift(it))
-      .map((it) => it.exerciseId),
-  );
+  return occupiedExercises(state, items
+    .filter((it, i) => i !== cursor && isLift(it))
+    .map((it) => it.exerciseId), true);
 };
 
 /** How many exercises are in the session, and how many are behind you. */
@@ -5057,31 +5076,6 @@ export const soundOf = (state: SessionState): Sound => state.sound ?? "voice";
 export const setSound = (state: SessionState, sound: Sound): SessionState =>
   sound === "off" ? { ...state, sound } : { ...state, sound, soundOn: sound };
 
-/**
- * The honest-set count this lift's sets carry you past, if they carry you
- * past one of `HONEST_AT`: every short set before, in past workouts and in
- * this one's earlier cards, then this card's. Null for a lift not done yet.
- */
-export const honestMilestone = (state: SessionState): number | null => {
-  const active = state.active;
-  if (!active) return null;
-  const target = (item: Item): number | undefined => {
-    if (!isLift(item) || item.skipped || item.derive) return undefined;
-    const ex = byId(item.exerciseId);
-    if (!ex || ex.unloaded) return undefined;
-    return prescribe(servedAt(state, dueRecord(state, item.exerciseId, item.scheme), item.weight), item.scheme, setsFor(item)).reps;
-  };
-  const honestIn = (item: Item) => {
-    const t = target(item);
-    return t === undefined ? 0 : item.logged.filter((r) => isHonest(r, t)).length;
-  };
-  const item = active.items[active.cursor];
-  if (!item || item.logged.some((r) => r === null) || target(item) === undefined) return null;
-  const before = honestSets(state.log) + active.items.slice(0, active.cursor).reduce((n, it) => n + honestIn(it), 0);
-  const after = before + honestIn(item);
-  return [...HONEST_AT].reverse().find((m) => before < m && m <= after) ?? null;
-};
-
 /** Whether a routine card shows its move's picture. */
 export const picturesShown = (state: SessionState): boolean => state.pictures !== "hidden";
 
@@ -5155,8 +5149,8 @@ const estimateDone = (state: SessionState): number =>
 
 /** Under this much counted, a session says too little about your pace to go by. */
 const PACE_FROM = 10;
-/** A pace is kept within these: one odd day never halves or triples what Today says. */
-const PACE = { least: 0.6, most: 2.5 } as const;
+/** A pace is kept within these: one odd day never halves what Today says, nor adds more than half again (23 December 2026; the most was 2.5, and a workout left open made 50 minutes read as 130). */
+const PACE = { least: 0.6, most: 1.5 } as const;
 
 /**
  * How you take this workout against the app's sum: the last time you did
@@ -5170,6 +5164,12 @@ export const workoutPace = (state: SessionState, workoutId: string): number => {
   const last = state.log.findLast((l) => l.workoutId === workoutId && l.minutes !== undefined && (l.estimate ?? 0) >= PACE_FROM);
   if (!last) return 1;
   return Math.min(PACE.most, Math.max(PACE.least, last.minutes! / last.estimate!));
+};
+
+/** How long this workout took the last time it was finished, in whole minutes; undefined until it has been, or for one too short to go by. Today says it as "Last time 52 min". */
+export const lastMinutes = (state: SessionState, workoutId: string): number | undefined => {
+  const last = state.log.findLast((l) => l.workoutId === workoutId && l.minutes !== undefined && (l.estimate ?? 0) >= PACE_FROM);
+  return last ? Math.max(1, Math.round(last.minutes!)) : undefined;
 };
 
 /**

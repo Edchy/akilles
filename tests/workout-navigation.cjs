@@ -5,7 +5,7 @@ const vm = require("node:vm");
 const { test } = require("node:test");
 const ts = require("typescript");
 let state, slots = [], at = 0;
-const react = { ...require("react"), useSyncExternalStore(_watch, get) { return get(); }, useEffect() {}, useLayoutEffect() {}, useState(initial) { const i = at++; if (!(i in slots)) slots[i] = typeof initial === "function" ? initial() : initial; return [slots[i], (v) => { slots[i] = typeof v === "function" ? v(slots[i]) : v; }]; }, useRef(initial) { const i = at++; return slots[i] ??= { current: initial }; } };
+const react = { ...require("react"), useContext() { return undefined; }, useSyncExternalStore(_watch, get) { return get(); }, useEffect() {}, useLayoutEffect() {}, useState(initial) { const i = at++; if (!(i in slots)) slots[i] = typeof initial === "function" ? initial() : initial; return [slots[i], (v) => { slots[i] = typeof v === "function" ? v(slots[i]) : v; }]; }, useRef(initial) { const i = at++; return slots[i] ??= { current: initial }; } };
 const cache = new Map();
 let store;
 function load(name) {

@@ -1,3 +1,4 @@
+import { extendedById } from "@/data/activities";
 import { MOBILITY_GUIDES } from "@/data/mobility-guides";
 import { REVIEWED_GUIDES } from "@/data/reviewed-guides";
 
@@ -619,14 +620,6 @@ const LIFTS: Record<string, Guide> = {
     ],
     "Rocking the hips to get it moving.",
   ),
-  hammer_curl: g(
-    [
-      "Dumbbells at your sides, palms facing in.",
-      "Curl up keeping the palms facing in.",
-      "Lower to straight arms.",
-    ],
-    "Letting the wrists bend back.",
-  ),
   cable_curl: g(
     [
       "Stand close to a low pulley, elbows pinned.",
@@ -659,14 +652,6 @@ const LIFTS: Record<string, Guide> = {
     ],
     "Leaning back to get the bar moving.",
   ),
-  incline_db_curl: g(
-    [
-      "Bench at 45–60°, lie back, arms hanging straight down.",
-      "Curl up without the elbows moving forward.",
-      "Lower all the way to a stretch.",
-    ],
-    "Sitting up off the bench as the set gets hard.",
-  ),
   concentration_curl: g(
     [
       "Sit, elbow braced against the inside of the thigh.",
@@ -674,14 +659,6 @@ const LIFTS: Record<string, Guide> = {
       "Lower slowly to a straight arm, then switch.",
     ],
     "Lifting the elbow off the thigh to swing it up.",
-  ),
-  db_preacher_curl: g(
-    [
-      "Seat set so the armpit sits on the top of the pad, the back of one arm flat on it.",
-      "Curl the dumbbell up toward the shoulder, only the elbow bending.",
-      "Lower slowly to just short of straight, then switch arms.",
-    ],
-    "Lifting the elbow off the pad, or dropping into a locked elbow at the bottom.",
   ),
   machine_curl: g(
     [
@@ -940,6 +917,14 @@ const LIFTS: Record<string, Guide> = {
 // ---- cardio ----
 
 const CARDIO: Record<string, Guide> = {
+  jumping_jacks: g(
+    [
+      "Stand with feet together and arms at your sides.",
+      "Jump your feet apart as you sweep both arms overhead.",
+      "Jump back together as you bring your arms down. Land softly.",
+    ],
+    "Landing with stiff knees.",
+  ),
   skipping: g(
     [
       "Hold the handles at your hips, elbows in by your sides.",
@@ -1119,4 +1104,4 @@ const GUIDES: Record<string, Guide> = { ...LIFTS, ...CARDIO, ...MOBILITY };
 
 /** The guide for an exercise, machine or pose, if one has been written. */
 export const guideFor = (id: string): Guide | undefined =>
-  REVIEWED_GUIDES[id] ?? (GUIDES[id] && OWN[id] ? { ...GUIDES[id], own: OWN[id] } : GUIDES[id]);
+  extendedById.get(id)?.guide ?? REVIEWED_GUIDES[id] ?? (GUIDES[id] && OWN[id] ? { ...GUIDES[id], own: OWN[id] } : GUIDES[id]);

@@ -77,94 +77,46 @@ test('Turkish get-up shows all eight stages and returns through them to the floo
  h.reduce(true);assert.equal(h.render({id}),0);assert.equal(h.pending(),0);h.unmount();
 });
 
-test('90/90 hip switches pass through centre in both directions and rest on the first side',()=>{
- const h=harness(),id='hip_switch';
- assert.equal(h.clay[id].frames.length,7);
- for(const path of h.clay[id].frames)assert.ok(fs.existsSync(path.replace('../../','')));
- assert.equal(h.render({id}),0);
- for(const pose of [1,2,3,4,5,6,5,4,3,2,1,0]){
-  assert.equal(h.tick(),pose);
-  h.render({id});
-  assert.deepEqual(h.visible(),['../../assets/clay/hip_switch-'+pose+'.webp']);
-  assert.equal(h.delay(),pose===0||pose===6?1600:320);
+test('classic pairs show both poses with the original timing and stop on pause or reduced motion',()=>{
+ for(const id of ['cat_cow','hip_switch','bodyweight_squat','couch']){
+  const h=harness(),cues=[],props={id,onBreath:b=>cues.push(b)};
+  const {frames,breath}=h.clay[id];
+  assert.equal(new Set(frames).size,2);
+  function check(expected,opts={}){
+   const [base,overlay]=h.render({...props,...opts}).props.children[0].props.children;
+   assert.equal(overlay.props.style[1].opacity,expected);
+   assert.equal((expected?overlay:base).props.source,frames[expected]);
+  }
+  check(0);
+  for(const n of [1,0,1,0]){
+   h.tick();check(n);
+   const cue=n?breath.to1:breath.to0;
+   assert.equal(cues.at(-1),cue);
+   assert.equal(h.delay(),cue==='inhale'?3000:4000);
+  }
+  h.render({...props,still:true});check(1,{still:true});assert.equal(h.pending(),0);
+  h.render(props);check(0);h.reduce(true);h.render(props);check(1);assert.equal(h.pending(),0);h.unmount();
  }
- h.tick();assert.equal(h.render({id,still:true}),0);assert.equal(h.pending(),0);
- h.render({id});h.tick();h.reduce(true);assert.equal(h.render({id}),0);assert.equal(h.pending(),0);h.unmount();
 });
 
-test('cat-cow shows exactly one cutout before start, on each breath and when paused',()=>{
- const h=harness(),id='cat_cow',breaths=[];
- function check(expected,props={}){
-  const tree=h.render({id,onBreath:b=>breaths.push(b),...props});
-  const visible=tree.props.children.flat().filter(c=>c?.type==='Image' && c.props.style[1]?.opacity!==0);
-  assert.equal(visible.length,1);
-  assert.equal(visible[0].props.source,h.clay[id].frames[expected]);
- }
- check(1,{still:true});
- check(1);check(0); // Start effect moves from the resting cat to cow.
- h.tick();check(1);assert.equal(breaths.at(-1),'exhale');
- h.tick();check(0);assert.equal(breaths.at(-1),'inhale');
- check(1,{still:true});assert.equal(h.pending(),0);
- h.reduce(true);check(1);assert.equal(h.pending(),0);
- h.unmount();
-});
-
-test('all mobility pictures are transparent, equally framed and separate from shared lifts',async()=>{
- const h=harness(), sharp=require('sharp');
- const shared=['dead_hang','scap_pullup','turkish_get_up'];
- const ids=[...Object.keys(require('../art/clay/stretches.json')),...shared,'back_bend','alligator_crawl','cobra_pushup'];
+test('every active exercise and every mobility drill has readable local Klay art',async()=>{
+ const h=harness(),sharp=require('sharp');
+ const load=require('../scripts/load-data.cjs');
+ const {MOBILITY,pictureOf}=load('@/data/conditioning');
+ const ids=new Set(require('../scripts/ymove/catalogue.cjs').map(row=>row.id));
+ for(const routine of MOBILITY)for(const m of routine.moves)ids.add(h.mobilityArt(pictureOf(m)));
+ for(const e of load('@/data/exercises').EXERCISES)for(const move of e.combo?.moves??[])ids.add(move.id);
+ const files=new Set();
  for(const id of ids){
-  const key=h.mobilityArt(id),move=h.clay[key];
-  assert.ok(move?.transparent,id);
-  if(shared.includes(id)){
-   assert.notEqual(key,id);
-   assert.ok(h.clay[id].frames.every(p=>!move.frames.includes(p)),id);
+  const entry=h.clay[id];
+  assert.ok(entry?.frames.length,id);
+  for(const file of entry.frames){
+   assert.match(file,/^\.\.\/\.\.\/assets\/clay\/(classic\/)?[\w-]+\.webp$/);
+   assert.ok(!file.includes('-photo-'),file);
+   files.add(file.slice(6));
   }
-  const sizes=new Set();
-  for(const path of new Set(move.frames)){
-   const img=sharp(path.replace('../../','')), meta=await img.metadata();
-   assert.ok(meta.hasAlpha,path);
-   sizes.add(meta.width+'x'+meta.height);
-    const {data,info:{width,height}}=await img.extractChannel('alpha').raw().toBuffer({resolveWithObject:true});
-    assert.ok(data.includes(255));
-    for(let y=0;y<height;y++)assert.ok(data[y*width]<5 && data[(y+1)*width-1]<5);
-    assert.ok(data.subarray(0,width).every(a=>a<5)&&data.subarray(-width).every(a=>a<5));
-  }
-  assert.equal(sizes.size,1,id);
  }
-});
-
-test('one visible photo per step even when the sequence revisits a source',()=>{
- const h=harness();
- for(const id of ['worlds_greatest','hip_opener','kickups','mobility_turkish_get_up','knee_circles']){
-  const {frames,playback}=h.clay[id];
-  h.render({id});h.render({id});
-  const cycle=playback==='forward'?frames.length:2*(frames.length-1);
-  for(let i=0;i<cycle;i++){
-   const expected=i<frames.length?i:cycle-i;
-   assert.deepEqual(h.visible(),[frames[expected]],id);
-   h.tick();h.render({id});
-  }
-  assert.deepEqual(h.visible(),[frames[0]],id);
- }
- h.render({id:'knee_circles',reverse:true});
- assert.equal(h.tick(),3);h.unmount();
-});
-
-test('a held photo keeps its breath cues and a squat fits its intermediate steps into each breath',()=>{
- const cues=[],onBreath=b=>cues.push(b);
- const h=harness();
- h.render({id:'couch',onBreath});
- h.tick();h.render({id:'couch',onBreath});assert.equal(cues.at(-1),'exhale');
- h.tick();h.render({id:'couch',onBreath});assert.equal(cues.at(-1),'inhale');h.unmount();
- const s=harness(),props={id:'bodyweight_squat',onBreath};
- s.render(props);
- for(const [phase,ms] of [['inhale',3000],['exhale',4000]]){
-  s.tick();s.render(props);
-  const mid=s.delay();
-  s.tick();s.render(props);
-  assert.equal(cues.at(-1),phase);
-  assert.equal(mid+s.delay(),ms);
- }
- s.unmount();
+ for(const file of files)assert.equal((await sharp(file).metadata()).format,'webp',file);
+ for(const id of Object.keys(require('../art/clay/stretches.json')))
+  assert.ok(h.clay[id].frames.every(p=>p.includes('/classic/')),id);
 });

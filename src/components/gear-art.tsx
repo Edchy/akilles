@@ -514,15 +514,47 @@ function StackArt({ kg, id }: { kg: number; id: string }) {
   );
 }
 
-/** A free-standing pull-up bar: two posts on their feet, the bar across the top. */
+/** The rig's measures, in the drawing's own pixels: a post's width, how far its side shows, how far back the far posts stand, where the top is. */
+const RIG = { w: 22, sx: 9, sy: -6, dx: 44, dy: -28, top: 86, foot: 340, left: 58, right: 206, beam: 15, holes: 24, bar: 40 };
+
+/**
+ * A pull-up bar on its rig (23 December 2026; it was two posts and a bar
+ * seen flat, which read as a goalpost): four square posts with their holes,
+ * joined round the top, seen from the front and a little to the right as
+ * the weight stack is, and the bar across between the near two.
+ */
 function PullupArt() {
+  const iron = useContext(IronContext);
+  const { w, sx, sy, dx, dy, top, foot, left, right, beam, holes, bar } = RIG;
+  const post = (x: number, y: number, key: string) => (
+    <G key={key}>
+      <Rect x={x} y={y} width={w} height={foot - y} fill={iron.face} />
+      <Path d={`M ${x + w} ${y} l ${sx} ${sy} L ${x + w + sx} ${foot} L ${x + w} ${foot} Z`} fill={iron.back} />
+      <Path d={`M ${x} ${y} l ${sx} ${sy} l ${w} 0 l ${-sx} ${-sy} Z`} fill={iron.shine} />
+      {Array.from({ length: Math.floor((foot - y - holes) / holes) + 1 }, (_, i) => (
+        <Circle key={i} cx={x + w / 2} cy={y + holes + 2 + i * holes} r={3.2} fill={iron.line} fillOpacity={0.7} />
+      ))}
+    </G>
+  );
+  const side = (x: number, key: string) => (
+    <G key={key}>
+      <Path d={`M ${x} ${top} l ${sx} ${sy} L ${x + dx + sx} ${top + dy + sy} l ${w} 0 L ${x + w + sx} ${top + sy} Z`} fill={iron.shine} />
+      <Path d={`M ${x + w} ${top} l ${sx} ${sy} L ${x + dx + w + sx} ${top + dy + sy} l 0 ${beam} L ${x + w + sx} ${top + sy + beam} L ${x + w} ${top + beam} Z`} fill={iron.back} />
+    </G>
+  );
+  const across = `M ${left + w} ${top + bar} L ${right} ${top + bar}`;
   return (
     <G>
-      <Tube d="M 46 318 L 104 288" w={24} />
-      <Tube d="M 206 318 L 264 288" w={24} />
-      <Tube d="M 75 303 L 75 58" w={22} />
-      <Tube d="M 235 303 L 235 58" w={22} />
-      <Tube d="M 28 52 L 282 52" w={20} />
+      {post(left + dx, top + dy, "fl")}
+      {post(right + dx, top + dy, "fr")}
+      <Rect x={left + dx} y={top + dy} width={right - left + w} height={beam} fill={iron.back} />
+      {side(left, "sl")}
+      {side(right, "sr")}
+      {post(left, top, "nl")}
+      {post(right, top, "nr")}
+      <Rect x={left} y={top} width={right - left + w} height={beam} fill={iron.face} />
+      <Path d={`M ${left} ${top} l ${sx} ${sy} l ${right - left + w} 0 l ${-sx} ${-sy} Z`} fill={iron.shine} />
+      <Tube d={across} w={13} />
     </G>
   );
 }

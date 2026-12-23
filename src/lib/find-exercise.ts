@@ -1,31 +1,21 @@
-import { CATEGORY_LABEL, categoriesOf, PATTERN_ORDER, type Category, type Exercise } from "@/data/exercises";
-import { MOVEMENT_LABEL, MUSCLE_LABEL, movementsOf, musclesOf, bodyAreasOf, BODY_AREA_LABEL, BODY_AREA_MUSCLES, MUSCLE_ALIASES, type BodyArea, type Muscle } from "@/data/exercise-tags";
+import { chainFor } from "@/data/chains";
+import { byId, categoriesOf, PATTERN_ORDER, type Category, type Exercise } from "@/data/exercises";
+import { MUSCLE_LABEL, musclesOf, bodyAreasOf, BODY_AREA_MUSCLES, MUSCLE_ALIASES, type BodyArea, type Muscle } from "@/data/exercise-tags";
 
 import { relatedExerciseOrder } from "@/data/exercise-relations";
 import { needsOf, type Gear } from "@/data/kit";
 
-export const GEAR_NAME: Record<Gear, string> = {
-  barbell: "Barbell", dumbbells: "Dumbbell", kettlebell: "Kettlebell", cable: "Cable",
-  machine: "Machine", pullup_bar: "Pull-up bar", bench: "Bench", gym: "Gym",
-  resistance_band: "Resistance band", band_anchor: "Band anchor", stability_ball: "Stability ball",
-  medicine_ball: "Medicine ball", slam_ball: "Slam ball", rings: "Rings",
-  suspension_trainer: "Suspension trainer", parallel_bars: "Parallel bars", ab_wheel: "Ab wheel",
-};
+import { fullName } from "@/lib/exercise-name";
+import { detailTags } from "@/data/exercise-details";
+export { GEAR_NAME } from "@/lib/gear-names";
 
-export const exerciseTags = (exercise: Exercise): string[] => [...new Set([
-  ...categoriesOf(exercise).map((c) => CATEGORY_LABEL[c]),
-  ...bodyAreasOf(exercise).map((area) => BODY_AREA_LABEL[area]),
-  ...musclesOf(exercise).map((muscle) => MUSCLE_LABEL[muscle]),
-  ...(exercise.bodyweight ? ["Bodyweight"] : []),
-  ...(needsOf(exercise).length ? needsOf(exercise).map((g) => GEAR_NAME[g]) : ["No equipment"]),
-])];
+export const exerciseTags = (exercise: Exercise) => detailTags(exercise.id, exercise);
 
-/**
- * Finding an exercise by what you would call it. Add exercise's search box,
- * kept here so it can be tested without a screen.
- */
+// Only the card itself qualifies. Individual levels and moves remain searchable separately.
+export type CardFormat = "ladder" | "combo";
+export const cardFormat = (e: Exercise): CardFormat | undefined =>
+  chainFor(e.id) ? "ladder" : e.combo ? "combo" : undefined;
 
-/** Lower case, letters and digits only: "Pull-ups" and "pullups" are one word. */
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** "Squats" finds Squat; "press" and "abs" stay as they are. */
@@ -61,18 +51,23 @@ export function searchExercises(all: Exercise[], typed: string): Exercise[] {
   const words = typed.split(/\s+/).map(squash).filter(Boolean).map(singular);
   const wordsOf = (m: Muscle) => [m, MUSCLE_LABEL[m], ...(MUSCLE_ALIASES[m] ?? [])];
   const scored = all.flatMap((e) => {
-    const aliases = e.aliases ?? [];
+    const aliases = [...(e.aliases ?? []), fullName(e.name)];
     const muscles = musclesOf(e);
-    const kinds = [
-      ...movementsOf(e).map((p) => MOVEMENT_LABEL[p]),
-      ...muscles.flatMap(wordsOf),
-      ...exerciseTags(e),
-    ];
+    const kinds = exerciseTags(e);
     const has = (hay: string[]) =>
       hay.some((h) => begins(h, whole)) || words.every((w) => hay.some((h) => begins(h, w)));
     // The muscle it is for: the first it lists.
     const forIt = muscles.length > 0 && wordsOf(muscles[0]).some((h) => begins(h, whole));
-    const score = squash(e.name).startsWith(whole) || forIt
+    // A component is a search route to its combo, never a second name for it.
+    const memberMatch = e.combo?.moves.some(move => {
+      const member = byId(move.id);
+      if (!member) return false;
+      const names = [member.name, fullName(member.name), ...(member.aliases ?? [])];
+      return has(names);
+    });
+    const score = singular(squash(fullName(e.name))) === whole ? -2
+      : aliases.some(n => singular(squash(n)) === whole) ? -1
+      : squash(e.name).startsWith(whole) || forIt
       ? 0
       : has([e.name])
         ? 1
@@ -80,8 +75,8 @@ export function searchExercises(all: Exercise[], typed: string): Exercise[] {
           ? 2
           : has([e.name, ...aliases, ...kinds])
             ? 3
-            : -1;
-    return score < 0 ? [] : [{ e, score }];
+            : memberMatch ? 4 : Infinity;
+    return !Number.isFinite(score) ? [] : [{ e, score }];
   });
   return scored.sort((a, b) => a.score - b.score || byMovement(a.e, b.e)).map((x) => x.e);
 }
@@ -94,7 +89,7 @@ export const hasName = (all: Exercise[], typed: string) => {
   const want = singular(squash(typed));
   return (
     !!want &&
-    all.some((e) => [e.name, ...(e.aliases ?? [])].some((n) => singular(squash(n)) === want))
+    all.some((e) => [e.name, fullName(e.name), ...(e.aliases ?? [])].some((n) => singular(squash(n)) === want))
   );
 };
 

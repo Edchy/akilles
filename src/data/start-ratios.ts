@@ -106,6 +106,7 @@ export const START_RATIO: Record<string, StartRatio> = {
   face_pull: r(0.2),
   cable_lateral_raise: r(0.06),
   shoulder_triple: r(0.05),
+  biceps_triple: r(0.05),
   cable_front_raise: r(0.05),
   cable_reverse_fly: r(0.05),
   machine_lateral_raise: r(0.25),

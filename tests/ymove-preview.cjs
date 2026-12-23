@@ -13,7 +13,7 @@ async function request(handle, move, headers = { "x-klay-preview": "1" }) {
   return res;
 }
 
-test("trial only permits the two move IDs and rejects cross-origin requests", async () => {
+test("trial only permits mapped move IDs and rejects cross-origin requests", async () => {
   const handle = preview(assert.fail, assert.fail);
   for (const move of ["", "other", "cat_cow?extra=true", "../hip_switch"]) {
     assert.equal((await request(handle, move)).status, 404);
@@ -44,4 +44,33 @@ test("upstream errors stay private and can be retried", async () => {
   assert.equal(failed.status, 503);
   assert.equal(failed.body, undefined);
   assert.equal((await request(handle, "cat_cow")).status, 200);
+});
+
+test("every allowed clip refers to a local exercise and resolves only its configured ID", async()=>{
+  const clips=require("../src/data/ymove-clips.json");
+  const ids=new Set(require("../scripts/ymove/local.cjs").rows.map(r=>r.id));
+  const handle=preview(assert.fail, async id=>"https://example.org/"+id);
+  for (const [move,id] of Object.entries(clips)){
+    assert.ok(ids.has(move),move);
+    assert.match(id,/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+    const response=await request(handle,move);
+    assert.equal(JSON.parse(response.body).url,"https://example.org/"+id);
+  }
+  assert.equal((await request(handle,"band_external_rotation")).status,404);
+});
+
+test("reviewed mappings track the exact clip and withdrawn variants stay off the preview server", async () => {
+  const clips = require("../src/data/ymove-clips.json");
+  const reviews = require("../scripts/ymove/visual-review.json");
+  const local = require("../scripts/ymove/local.cjs").rows;
+  const handle = preview(assert.fail, assert.fail);
+  for (const [id, review] of Object.entries(reviews)) {
+    if (review.rejected) assert.notEqual(clips[id], review.rejected, id);
+    if (review.sampled) {
+      assert.equal(clips[id], review.sampled, id);
+    } else {
+      assert.equal((await request(handle, id)).status, 404, id);
+      assert.ok(local.find(row => row.id === id)?.steps.length, id);
+    }
+  }
 });
