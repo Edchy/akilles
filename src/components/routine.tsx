@@ -12,9 +12,14 @@ import { hasIllustration } from "@/components/illustration";
 import { Field, Part, Row } from "@/components/modules";
 import { Segments } from "@/components/segments";
 import { SectionLabel, Sheet } from "@/components/sheet";
-import { colors, font, pictureList, radii, space, stroke, fonts, touch } from "@/constants/theme";
+import { familyEdge, cardBand, cardGround, cardLines, colors, font, kicker, pictureList, radii, space, stroke, fonts, TEMPO, touch } from "@/constants/theme";
+import { FootPrint } from "@/components/card-pattern";
 import {
   HOLD_RANGE,
+  HOLD_STEP,
+  isSingle,
+  singleWith,
+  toStep,
   MOBILITY,
   mobilityById,
   pictureOf,
@@ -24,6 +29,8 @@ import { guideFor } from "@/data/guides";
 import { dayName } from "@/lib/day-name";
 import {
   addHold,
+  chooseRoutine,
+  type RoutineWhere,
   canRemoveConditioning,
   editRoutine,
   isCustomConditioning,
@@ -49,6 +56,9 @@ import {
 export const holdLabel = (move: Pick<MobilityMove, "seconds" | "perSide">): string =>
   `${move.seconds} s${move.perSide ? " each side" : ""}`;
 
+/** A change to a routine, by its id: made to the shared one, or to a workout's own copy. */
+type Change = (state: SessionState, routineId: string) => SessionState;
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** "Push", "Push and Pull", "Push, Pull and Legs". */
@@ -67,8 +77,20 @@ const listed = (names: string[]): string =>
 export function RoutineSheet({
   routineId,
   naming = false,
+  onTakeOut,
+  scope,
   onClose,
 }: {
+  /** Opened from a workout: takes it out of that workout. */
+  onTakeOut?: () => void;
+  /**
+   * The workout it was opened from. A single move's time is kept with that
+   * workout, as a lift's sets are; `onNow` is told the id the workout holds
+   * afterwards. A routine is one thing wherever it is used: changing it
+   * here changes it everywhere (26 December 2026: for two days it asked
+   * "this workout or everywhere" and made the workout a copy).
+   */
+  scope?: { workoutId: string; where: RoutineWhere; onNow: (id: string) => void };
   routineId: string | null;
   /** Just made: the name starts selected, to be typed over. */
   naming?: boolean;
@@ -88,39 +110,72 @@ export function RoutineSheet({
   const routine = routineId ? mobilityById(routineId) : undefined;
   if (!routine || !routineId) return <Sheet visible={false} title="" onClose={onClose} />;
 
+  // One move on its own has no list to edit: its settings are the whole of it.
+  if (isSingle(routineId)) {
+    const move = routine.moves[0];
+    // Its time and sides are this workout's, as a lift's sets and reps are: the workout keeps them.
+    const keep = (id: string) => {
+      if (!scope || id === routineId) return;
+      setState((s) => chooseRoutine(s, scope.workoutId, scope.where, id));
+      scope.onNow(id);
+    };
+    return (
+      <MoveSheet
+        move={move}
+        last={!onTakeOut}
+        removeLabel="Remove from this workout"
+        note="Only in this workout."
+        onNudge={(d) => keep(singleWith(routineId, { seconds: Math.max(HOLD_RANGE.min, Math.min(HOLD_RANGE.max, toStep(move.seconds) + HOLD_STEP * d)) }))}
+        onSides={(perSide) => keep(singleWith(routineId, { perSide }))}
+        onRemove={() => onTakeOut?.()}
+        onClose={onClose}
+      />
+    );
+  }
+
   const builtIn = MOBILITY.some((m) => m.id === routineId);
   const mine = isCustomConditioning(state, routineId);
   const last = routine.moves.length <= 1;
-  const usedIn = workoutsUsing(state, routineId).map((w) => dayName(w.name) || "Untitled");
+  // Each name once: two plans may both have a Pull day.
+  const usedIn = [...new Set(workoutsUsing(state, routineId).map((w) => dayName(w.name) || "Untitled"))];
   const opened = routine.moves.find((m) => m.id === open);
+
+  const act = (fn: Change, text?: string) => {
+    if (!text) return setState((s) => fn(s, routineId));
+    const after = fn(state, routineId);
+    setNotice({ text, before: state, after });
+    setState(() => after);
+  };
 
   const remove = (move: MobilityMove) => {
     setOpen(null);
     if (last) return setNotice({ text: "A routine needs one move. Add another first." });
-    const after = removeHold(state, routineId, move.id);
-    setNotice({ text: `${move.name} removed.`, before: state, after });
-    setState(() => after);
+    act((s, id) => removeHold(s, id, move.id), `${move.name} removed.`);
   };
 
   return (
     <Sheet visible full title="Edit routine" closeLabel="Done" scrollEnabled={!dragging} onClose={onClose}>
       <View style={{ gap: space.l, paddingTop: space.xs }}>
-        <View style={{ gap: space.s }}>
+        {/* The routine's own card, opened up, as a workout's is in Plan (24 December 2026): its colour with the name typed into it, its moves on the darker band. */}
+        <View style={{ borderWidth: stroke.ink, borderColor: TEMPO.ink, borderRadius: radii.corner, overflow: "hidden", backgroundColor: cardGround("mobility"), ...familyEdge("mobility") }}>
+        <FootPrint family="mobility" color={cardLines("mobility")} />
+        <View style={{ gap: space.s, paddingHorizontal: space.m, paddingVertical: space.s }}>
           <Field
+            onCard
             value={routine.name}
             placeholder="Name"
             size="large"
             autoFocus={naming}
-            onChange={(name) => setState((s) => editRoutine(s, routineId, { name }))}
+            onChange={(name) => act((s, id) => editRoutine(s, id, { name }))}
           />
-          <Text style={{ color: colors.muted, ...font.caption }}>
-            {usedIn.length
-              ? `Used in ${listed(usedIn)}. What you change here changes there too.`
-              : "Not in a workout yet. Add it to one in Plan, under Start or Finish."}
-          </Text>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", paddingTop: space.s, borderTopWidth: stroke.ink, borderColor: TEMPO.ink }}>
+            <Text ui style={{ color: TEMPO.ink, ...kicker }}>{plural(routine.moves.length, "move", "moves")}</Text>
+            <Text ui style={{ color: TEMPO.ink, ...kicker }}>{`About ${routineMinutes(routine)} min`}</Text>
+          </View>
         </View>
 
-        <Part label={`${plural(routine.moves.length, "move", "moves")} · about ${routineMinutes(routine)} min`}>
+        <View style={{ padding: space.m, backgroundColor: cardBand("mobility") }}>
+        <Part label="Moves, in order">
           <DragList
             data={routine.moves}
             keyOf={(m) => m.id}
@@ -128,7 +183,7 @@ export function RoutineSheet({
             onDragChange={setDragging}
             onMove={(from, to) => {
               setNotice(null);
-              setState((s) => moveHold(s, routineId, from, to));
+              act((s, id) => moveHold(s, id, from, to));
             }}
             renderItem={(move, drag) => (
               <Row
@@ -166,6 +221,15 @@ export function RoutineSheet({
           ) : null}
           <AddRow accessibilityLabel="Add a move" onPress={() => setAdding(true)} />
         </Part>
+        </View>
+        </View>
+
+        <Text style={{ color: colors.muted, ...font.caption }}>
+          {usedIn.length
+            ? `Used in ${listed(usedIn)}. What you change here changes there too.`
+            : "Not in a workout yet. Add it to one in Plan."}
+        </Text>
+        {onTakeOut ? <Button label="Take it out of this workout" onPress={onTakeOut} /> : null}
 
         {/* The routine itself: its own part at the foot, set well apart from
             the moves, as a workout's is. */}
@@ -176,7 +240,7 @@ export function RoutineSheet({
               label="Put it back as it was"
               onPress={() => {
                 setNotice(null);
-                setState((s) => resetRoutine(s, routineId));
+                act((s, id) => resetRoutine(s, id));
               }}
             />
           ) : null}
@@ -201,8 +265,8 @@ export function RoutineSheet({
       <MoveSheet
         move={opened}
         last={last}
-        onNudge={(d) => setState((s) => nudgeHold(s, routineId, open!, d))}
-        onSides={(perSide) => setState((s) => setHoldSides(s, routineId, open!, perSide))}
+        onNudge={(d) => act((s, id) => nudgeHold(s, id, open!, d))}
+        onSides={(perSide) => act((s, id) => setHoldSides(s, id, open!, perSide))}
         onRemove={() => opened && remove(opened)}
         onClose={() => setOpen(null)}
       />
@@ -213,7 +277,7 @@ export function RoutineSheet({
         onAdd={(add) => {
           setAdding(false);
           setNotice(null);
-          setState((s) => addHold(s, routineId, add));
+          act((s, id) => addHold(s, id, add));
         }}
       />
     </Sheet>
@@ -228,11 +292,16 @@ export function RoutineSheet({
 function MoveSheet({
   move,
   last,
+  removeLabel = "Remove from this routine",
+  note,
   onNudge,
   onSides,
   onRemove,
   onClose,
 }: {
+  removeLabel?: string;
+  /** Said under the time: where a change to it reaches. */
+  note?: string;
   move: MobilityMove | undefined;
   /** The routine's only move, which stays. */
   last: boolean;
@@ -285,12 +354,13 @@ function MoveSheet({
               ? `${move.seconds} seconds on one side, then ${move.seconds} on the other.`
               : `${move.seconds} seconds on the clock.`}
             {move.reps ? " Slow reps for as long as the clock runs." : ""}
+            {note ? ` ${note}` : ""}
           </Text>
         </View>
 
         <View style={{ gap: space.s }}>
-          <Button kind="remove" label="Remove from this routine" disabled={last} onPress={onRemove} />
-          {last ? (
+          {removeLabel === "Remove from this routine" || !last ? <Button kind="remove" label={removeLabel} disabled={last} onPress={onRemove} /> : null}
+          {last && removeLabel === "Remove from this routine" ? (
             <Text ui variant="caption" style={{ color: colors.faint, textAlign: "center" }}>
               A routine needs one move. Add another first.
             </Text>

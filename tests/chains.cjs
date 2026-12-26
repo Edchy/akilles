@@ -215,3 +215,24 @@ test("every level resolves once and a directly chosen level prevents a duplicate
   const item = session.active.items.find(i => i.exerciseId === "wall_push_up");
   assert.ok(item && !item.chain);
 });
+
+test("a ladder's goal is also an exercise of its own: a plain pull-up beside the pull-up ladder", () => {
+  // 23 December 2026: until then "Pull-up" was always the ladder.
+  const chains = load("@/data/chains");
+  const { byId } = load("@/data/exercises");
+  const plain = chains.plainId("pullup");
+  assert.equal(chains.isPlain(plain), true);
+  assert.equal(chains.isPlain("pullup"), false);
+  assert.equal(chains.baseId(plain), "pullup");
+  assert.equal(chains.chainFor(plain), undefined, "not a ladder");
+  assert.equal(byId(plain).name, byId("pullup").name);
+  let s = store.resetToDefault();
+  assert.ok(store.everyExercise(s).some((e) => e.id === plain), "offered in Add exercise");
+  // One record for both: the plain pull-up and the ladder's last step are the same exercise.
+  assert.equal(store.key(plain, "strength"), store.key("pullup", "strength"));
+  s = store.addExerciseToWorkout(s, "legs", plain);
+  const built = store.buildWorkout(store.setNextWorkout(s, "legs"));
+  const item = built.active.items.find((it) => it.exerciseId === "pullup");
+  assert.ok(item, "the session holds the pull-up itself");
+  assert.equal(item.chain, undefined, "and no ladder");
+});

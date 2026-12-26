@@ -10,6 +10,7 @@ import { createContext, useContext } from "react";
 
 import {
   EXERCISES,
+  plainExercises,
   PATTERN_LABEL,
   byId,
   isPattern,
@@ -47,6 +48,7 @@ import {
   leanHiddenConditioning,
   lengthOf,
   mobilityById,
+  isSingle,
   mobilityPool,
   pictureOf,
   routineUse,
@@ -88,7 +90,7 @@ import { avoidFor, EXTRAS, HOME_BODYWEIGHT, HOME_FULL, SHAPES, type Easy, type S
 import { OLD_PPLPPL_DAYS, PLAN_IDS, PLAN_NAME, PLANS, type PlanId } from "@/data/plans";
 import type { Outcome, Say } from "@/data/voice";
 import { familyOf, type Family } from "@/data/families";
-import { chainFor, setCustomChains, type Chain } from "@/data/chains";
+import { baseId, chainFor, isPlain, setCustomChains, type Chain } from "@/data/chains";
 import {
   GROWTH_SLOTS,
   LONGER_STRETCH,
@@ -601,7 +603,8 @@ const clampWeight = (exercise: Exercise, weight: number): number =>
       : Math.max(0, weight);
 
 /** Key into `history`. Exercise and scheme together, never exercise alone. */
-export const key = (exerciseId: string, scheme: Scheme) => `${exerciseId}:${scheme}`;
+// A ladder's goal on its own keeps its record with the goal itself (see `plainId`).
+export const key = (exerciseId: string, scheme: Scheme) => `${baseId(exerciseId)}:${scheme}`;
 
 /** Key into `choices`: which exercise fills a given slot of a given module. */
 export const slotKey = (workoutId: string, entryId: string) => `${workoutId}/${entryId}`;
@@ -614,7 +617,9 @@ export const catalogue = (state: SessionState): Exercise[] =>
   [
     ...EXERCISES.filter((e) => e.enabled !== false && !state.hidden.includes(e.id)),
     ...state.custom,
-  ].map(withEdits);
+  ].map(withEdits)
+    // Beside each ladder in it, its goal as a plain exercise.
+    .concat(plainExercises().filter((e) => !state.hidden.includes(baseId(e.id))));
 
 /**
  * The library: built-in exercises not in your catalogue — never added, or
@@ -631,7 +636,8 @@ export const hiddenExercises = (state: SessionState): Exercise[] =>
 export const everyExercise = (state: SessionState): Exercise[] =>
   [...EXERCISES.filter((e) => e.enabled !== false), ...state.custom]
     .filter((e) => !e.restricted)
-    .map(withEdits);
+    .map(withEdits)
+    .concat(plainExercises());
 
 /** Whether an exercise is one of yours, rather than built in. */
 export const isCustom = (state: SessionState, id: string): boolean =>
@@ -1332,7 +1338,7 @@ export const workoutPreview = (state: SessionState, workout: Workout, now = Date
   const easy = !!easyWeek(state, now);
   const lifts = liftsToRun(state, workout).map(({ entry, exerciseId }): PreviewRow => {
     const ex = byId(exerciseId)!;
-    const known = Object.values(state.history).some((record) => record.exerciseId === ex.id);
+    const known = Object.values(state.history).some((record) => record.exerciseId === baseId(ex.id));
     const due = dueRecord(state, ex.id, entry.scheme);
     const here = weightHere(state, ex, due.weight);
     // What Start will give, an easy week's lighter load included.
@@ -2435,7 +2441,7 @@ function occupiedExercises(state: SessionState, ids: string[], live = false): Se
   const members = (id: string) => {
     const chain = live ? undefined : chainFor(id);
     const at = chain ? Math.min(placedOn(state, chain) ?? chain.start, chain.steps.length - 1) : 0;
-    return [id, chain?.steps[at]?.exerciseId ?? id];
+    return [id, baseId(id), chain?.steps[at]?.exerciseId ?? id];
   };
   const occupied = new Set(ids.flatMap(members));
   // Both ways round: a ladder added after the step it is on is the same clash.
@@ -2715,6 +2721,8 @@ export const buildWorkout = (
         // A step owned since it was chosen moves up by itself (December
         // 2026): the next step, said on the card, Easier one tap away.
         const stepOf = (named: string, scheme: Scheme) => {
+          // A ladder's goal on its own: that exercise, and no ladder.
+          if (isPlain(named)) return { chain: undefined, at: undefined, up: false, exerciseId: baseId(named) };
           const chain = chainFor(named);
           const placed = chain ? placedOn(state, chain) : undefined;
           const up = chain && placed !== undefined ? stepsUp(state, chain, placed, scheme) : false;
@@ -4430,7 +4438,8 @@ export const routinePlan = (state: SessionState, workout: Workout, where: Routin
   if (where === "warmup") return warmupPlan(state, workout);
   if (where === "end") return mobilityPlan(state, workout);
   const id = extraOf(workout, where)?.routine;
-  return (id && mobilityPool(state.hiddenConditioning).find((m) => m.id === id)) || null;
+  // A move on its own is in no pool: it is itself.
+  return (id && (isSingle(id) ? mobilityById(id) : mobilityPool(state.hiddenConditioning).find((m) => m.id === id))) || null;
 };
 
 /** Put a routine at a place in a workout, or — null — take it out. */

@@ -128,10 +128,10 @@ export function Sheet({
               opacity: pressed ? dimmed.pressedText : 1,
             })}
           >
-            <Text ui style={{ color: colors.text, ...kicker }}>{closeLabel}</Text>
+            {/* As big as the name beside it: it is the way out. */}
+            <Text style={{ color: colors.text, fontFamily: fonts.card, ...font.heading }}>{closeLabel}</Text>
           </Pressable>}
         </Column>
-        <Column style={{ paddingHorizontal: space.l }}><View style={{ borderTopWidth: stroke.ink, borderColor: colors.text }} /></Column>
         {short ? <Column style={{ paddingHorizontal: space.l }}>{children}</Column> : scroll}
         {foot ? <Column style={{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.m + (embedded ? 0 : insets.bottom) }}>{foot}</Column> : null}
     </View>

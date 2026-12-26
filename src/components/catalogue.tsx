@@ -6,7 +6,7 @@ import { Text, TextInput } from "@/components/text";
 import { FormatBadge } from "@/components/combo-badge";
 import { Illustration } from "@/components/illustration";
 import { chainFor } from "@/data/chains";
-import { LibraryBrowser } from "@/components/add-exercise";
+import { LibraryBrowser, MoveChoices } from "@/components/add-exercise";
 import { Icon } from "@/components/icon";
 import { NoteField, NoteLine } from "@/components/note";
 import { RoutineSheet, holdLabel } from "@/components/routine";
@@ -106,8 +106,10 @@ export function Catalogue() {
         onMove={(id) => cardioById(id) ? setDemo(id) : setMoves({ start: id })}
         blocks={[
           { id: "cardio", label: "Cardio", family: "cardio", list: <CardioList /> },
-          { id: "mobility", label: "Mobility", family: "mobility", list: <MobilityList onAllMoves={() => setMoves({ start: null })} /> },
+          // The same two as when adding to a workout: every move under Mobility, the routines behind their chip.
+          { id: "mobility", label: "Mobility", family: "mobility", list: <MoveChoices onPick={(id) => setMoves({ start: id })} /> },
         ]}
+        routines={<MobilityList onAllMoves={() => setMoves({ start: null })} />}
         onPick={setEditing}
       />
       {demo ? (

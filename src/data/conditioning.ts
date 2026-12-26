@@ -721,7 +721,46 @@ export const cardioById = (id: string): CardioExercise | undefined =>
   AWAY_CARDIO.find((c) => c.id === id) ??
   customCardio.find((c) => c.id === id);
 
+/**
+ * One move on its own (24 December 2026): cat-cow, just cat-cow. Until then
+ * a workout could only hold a routine. It is a routine of one move, under
+ * the stretch's id with this in front, so everything that runs, times and
+ * records a routine runs it too; nothing saved had to change.
+ */
+const SINGLE = "move:";
+export const singleId = (stretchId: string): string => `${SINGLE}${stretchId}`;
+/**
+ * How long, and on one side or both, is the workout's own, as a lift's sets
+ * and reps are: it is said after the stretch in the id a workout keeps
+ * ("move:cat_cow@45", "move:pigeon@30e", "@30o" for once), so the same move
+ * can run 45 seconds in one workout and 60 in another.
+ */
+const singleParts = (id: string) => {
+  const m = /^move:([^@]+)(?:@(\d+)([eo])?)?$/.exec(id);
+  const stretch = m ? stretchById(m[1]) : undefined;
+  if (!m || !stretch) return undefined;
+  return { stretch, seconds: m[2] ? Number(m[2]) : undefined, perSide: m[3] ? m[3] === "e" : undefined };
+};
+export const isSingle = (id: string): boolean => !!singleParts(id);
+/** The stretch a single is. */
+export const singleOf = (id: string): Stretch | undefined => singleParts(id)?.stretch;
+/** The same single with a time or sides of this workout's own. */
+export const singleWith = (id: string, change: { seconds?: number; perSide?: boolean }): string => {
+  const parts = singleParts(id);
+  if (!parts) return id;
+  const seconds = change.seconds ?? parts.seconds ?? parts.stretch.seconds;
+  const perSide = change.perSide ?? parts.perSide ?? !!parts.stretch.perSide;
+  const sides = perSide === !!parts.stretch.perSide ? "" : perSide ? "e" : "o";
+  return seconds === parts.stretch.seconds && !sides ? singleId(parts.stretch.id) : `${singleId(parts.stretch.id)}@${seconds}${sides}`;
+};
+
 export const mobilityById = (id: string): MobilityRoutine | undefined => {
+  const alone = singleParts(id);
+  if (alone) {
+    const { stretch, seconds, perSide } = alone;
+    const { perSide: _sides, ...hold } = holdOf(stretch, stretch.id, seconds === undefined ? {} : { seconds });
+    return { id, name: stretch.name, subtitle: "", moves: [{ ...hold, ...((perSide ?? stretch.perSide) ? { perSide: true } : {}) }] };
+  }
   if (id.endsWith(AWAY)) {
     const home = mobilityById(id.slice(0, -AWAY.length));
     return home && awayVersion(home);

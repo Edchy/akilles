@@ -1,4 +1,5 @@
 import { extendedById } from "@/data/activities";
+import { baseId } from "@/data/chains";
 import { MOBILITY_GUIDES } from "@/data/mobility-guides";
 import { REVIEWED_GUIDES } from "@/data/reviewed-guides";
 
@@ -1103,5 +1104,5 @@ export const ownCue = (id: string, seconds = 0): string =>
 const GUIDES: Record<string, Guide> = { ...LIFTS, ...CARDIO, ...MOBILITY };
 
 /** The guide for an exercise, machine or pose, if one has been written. */
-export const guideFor = (id: string): Guide | undefined =>
+export const guideFor = (named: string, id = baseId(named)): Guide | undefined =>
   extendedById.get(id)?.guide ?? REVIEWED_GUIDES[id] ?? (GUIDES[id] && OWN[id] ? { ...GUIDES[id], own: OWN[id] } : GUIDES[id]);

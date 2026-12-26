@@ -13,7 +13,9 @@ import { SectionLabel, Sheet } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
 import { appearance, cardAccent, TEMPO, CLAY_LOOK, CLAY_TONE, colors, pictureList, radii, font, space, dimmed, inkOver, stroke, flat, iconSize, fonts, touch } from "@/constants/theme";
 import { ACTIVITIES, activitiesOf, extendedById, type Activity } from "@/data/activities";
-import { cardioById, distinctMoves } from "@/data/conditioning";
+import { cardioById, distinctMoves, ROUTINE_MOVES, stretchById } from "@/data/conditioning";
+import { mobilityArt } from "@/components/clay";
+import { hasIllustration } from "@/components/illustration";
 import { matchesMove } from "@/data/exercise-details";
 import { categoriesOf, type Exercise } from "@/data/exercises";
 import { familiesOf, familyOf, FAMILY_LABEL, LIFT_FAMILIES, type Family, type LiftFamily } from "@/data/families";
@@ -45,6 +47,8 @@ import {
  * sheet. `choose` draws the choice; it calls `done` once one is picked.
  */
 export type AddBlock = {
+  /** Behind the Routine chip, not a tab. */
+  chip?: boolean;
   id: string;
   label: string;
   detail: string;
@@ -56,9 +60,14 @@ export function AddExerciseSheet({
   workout,
   part,
   blocks = [],
+  found,
+  onFound,
   visible,
   onClose,
 }: {
+  /** Mobility moves and routines a search can find, and what picking one does. */
+  found?: { id: string; name: string; detail?: string }[];
+  onFound?: (id: string) => void;
   workout: Workout;
   /** Add to the workout's warm-up or cool-down; absent, among the exercises. */
   part?: EntryPart;
@@ -104,7 +113,11 @@ export function AddExerciseSheet({
         exercises={all}
         // Cardio and mobility are tabs like the others: their list is what
         // you pick from, and a pick adds it and closes the sheet.
-        blocks={blocks.map((b) => ({ id: b.id, label: b.label, family: b.family, list: b.choose(close) }))}
+        blocks={blocks.filter((b) => !b.chip).map((b) => ({ id: b.id, label: b.label, family: b.family, list: b.choose(close) }))}
+        routines={blocks.find((b) => b.chip)?.choose(close)}
+        // A search finds the stretches and the routines too.
+        moves={found}
+        onMove={onFound && ((id) => { onFound(id); close(); })}
         start={tabForKind(kind)}
         inIt={inIt}
         onPick={setPeek}
@@ -196,6 +209,7 @@ export function LibraryBrowser({
   onPick,
   moves = [],
   onMove,
+  routines,
   first,
   placeholder = "Search: name, muscle or equipment",
 }: {
@@ -211,10 +225,13 @@ export function LibraryBrowser({
   inIt?: Set<string>;
   onPick: (id: string) => void;
   /** Stretches and mobility moves, found by the same search; a tap opens one. */
-  moves?: { id: string; name: string }[];
+  moves?: { id: string; name: string; detail?: string }[];
   onMove?: (id: string) => void;
+  /** The mobility routines, behind a chip of their own beside Ladder and Combo: the three cards that hold other exercises. */
+  routines?: ReactNode;
 }) {
   const [format, setFormat] = useState<CardFormat | null>(null);
+  const [onRoutines, setOnRoutines] = useState(false);
   const [activity, setActivity] = useState<Activity | null>(null);
   const [query, setQuery] = useState("");
   // No tab on until you tap one, unless a workout or a swap names its own:
@@ -242,7 +259,7 @@ export function LibraryBrowser({
   const everything = !typed && tab === null && (!first || gear)
     ? [...offered].sort((x, y) => moveName(x.name).localeCompare(moveName(y.name)) || fullName(x.name).localeCompare(fullName(y.name)))
     : [];
-  const foundMoves = !format && onMove && !gear && !block && (typed || tab === null)
+  const foundMoves = !format && !onRoutines && onMove && !gear && !block && (typed || tab === null)
     ? distinctMoves(moves.filter(m => matchesMove(m, typed, activity)), typed ? list : everything)
     : [];
 
@@ -254,50 +271,54 @@ export function LibraryBrowser({
         <Icon name="search" size={iconSize.m} color={colors.muted} />
         {/* A set height and no line height: with one, iOS sets typed text
             low in the field (as it was until 21 December 2026). */}
-        <TextInput value={query} onChangeText={setQuery}
+        <TextInput value={query} onChangeText={(q) => { setQuery(q); if (q.trim()) setOnRoutines(false); }}
           placeholder={placeholder}
           placeholderTextColor={colors.muted} accessibilityLabel="Search exercises"
           autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" returnKeyType="search"
           style={{ flex: 1, height: touch.row, paddingVertical: 0, color: colors.text, ...font.body }} />
       </View>
 
-      {mode === "edit" ? (
+      {/* Ladders and combos are a tap away wherever exercises are picked (23 December 2026: only the library had them); All and the activities are the library's alone. */}
+      {(
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>
-          <Chip label="All" radio on={!activity && !format && !tab && !gear}
-            onPress={() => { setActivity(null); setFormat(null); setTab(null); setGear(null); }} />
-          {(["ladder", "combo"] as const).map(f => {
-            const on = format === f;
-            const tone = cardAccent(f);
+          {mode === "edit" ? <Chip label="All" radio on={!activity && !format && !tab && !gear}
+            onPress={() => { setActivity(null); setFormat(null); setOnRoutines(false); setTab(null); setGear(null); }} /> : null}
+          {(["ladder", "combo", ...(routines ? ["routine" as const] : [])] as const).map(f => {
+            const on = f === "routine" ? onRoutines : format === f;
+            const tone = cardAccent(f === "routine" ? "mobility" : f);
             const ink = appearance === "black" ? colors.bg : TEMPO.ink;
             const color = on ? tone : ink;
             return (
               <Pressable key={f} accessibilityRole="button" {...selectedButton(on)}
                 onPress={() => {
-                  setQuery(""); setTab(null); setGear(null); setActivity(null);
-                  setFormat(on ? null : f);
+                  setQuery(""); setGear(null); setActivity(null);
+                  // Picking from a list goes back to the tab it was on; the library has none to go back to.
+                  if (mode === "edit") setTab(null);
+                  setFormat(on || f === "routine" ? null : f);
+                  setOnRoutines(f === "routine" && !on);
                 }}
                 style={({ pressed }) => ({
                   flexDirection: "row", alignItems: "center", gap: space.s, minHeight: touch.min,
                   paddingHorizontal: space.m, borderRadius: radii.corner, borderCurve: "continuous",
                   backgroundColor: on ? ink : tone, opacity: pressed ? dimmed.pressed : 1,
                 })}>
-                <FormatMark format={f} color={color} />
-                <Text style={{ ...font.caption, fontFamily: fonts.strong, color }}>{f === "ladder" ? "Ladder" : "Combo"}</Text>
+                {f === "routine" ? <Mark family="mobility" size={iconSize.s} /> : <FormatMark format={f} color={color} />}
+                <Text style={{ ...font.caption, fontFamily: fonts.strong, color }}>{f === "ladder" ? "Ladder" : f === "combo" ? "Combo" : "Routine"}</Text>
               </Pressable>
             );
           })}
-          {ACTIVITIES.map(a => (
+          {mode === "edit" ? ACTIVITIES.map(a => (
             <Chip key={a} label={a} radio on={activity === a}
-              onPress={() => { setFormat(null); setActivity(a); setTab(null); setGear(null); }} />
-          ))}
+              onPress={() => { setFormat(null); setOnRoutines(false); setActivity(a); setTab(null); setGear(null); }} />
+          )) : null}
         </ScrollView>
-      ) : null}
+      )}
       {/* Six equal buttons, each with its shape: Push, Pull, Legs, Core,
           then Cardio and Mobility, each a tab with its own list. The tab in use is
           filled with its family's colour; while a search is typed none is,
           since the search looks through them all. */}
       {/* Four (a swap: no cardio or mobility) sit in one row; six, three to a row. Never one left over on a row of its own. */}
-      {activity || format ? null : <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
+      {activity || format || onRoutines ? null : <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
         {TABS.map((t) => (
           <FamilyButton key={t.value} label={t.label} family={t.value} role="tab" row={row} on={!typed && t.value === tab}
             onPress={() => { setQuery(""); setTab(!typed && t.value === tab ? null : t.value); }} />
@@ -308,7 +329,7 @@ export function LibraryBrowser({
         ))}
       </View>}
       {/* The gear: any, or one kind — a second, quieter row under the tabs. */}
-      {activity || format || block || gears.length < 2 ? null : (
+      {activity || format || onRoutines || block || gears.length < 2 ? null : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }} accessibilityRole="radiogroup" accessibilityLabel="Equipment">
           {gears.map((g) => (
             <Chip key={g} radio label={g} on={gear === g} onPress={() => setGear(gear === g ? null : g)} />
@@ -323,7 +344,7 @@ export function LibraryBrowser({
         </Text>
       ) : null}
 
-      {block ? block.list : first && !typed && tab === null ? first : everything.length ? (
+      {onRoutines ? routines : block ? block.list : first && !typed && tab === null ? first : everything.length ? (
         <Rows list={everything} mode={mode} inIt={inIt} onPick={onPick} />
       ) : list.length === 0 && foundMoves.length === 0 ? (
         <Text style={{ color: colors.muted, ...font.body }}>{typed ? `Nothing called “${typed}”.` : "No matching exercises."}</Text>
@@ -332,7 +353,7 @@ export function LibraryBrowser({
       )}
       {foundMoves.length ? <MoveRows list={foundMoves} onPick={onMove!} /> : null}
 
-      {block || format ? null : !typed || (list.length === 0 && foundMoves.length === 0 && !hasName(exercises, typed)) ? <AskForIt typed={typed} /> : null}
+      {block || format || onRoutines ? null : !typed || (list.length === 0 && foundMoves.length === 0 && !hasName(exercises, typed)) ? <AskForIt typed={typed} /> : null}
     </View>
   );
 }
@@ -383,14 +404,32 @@ const FAMILY_BUTTON = touch.min;
 
 
 /** Stretches and mobility moves found by a search: in mobility’s colour, the name, an arrow. */
-function MoveRows({ list, onPick }: { list: { id: string; name: string }[]; onPick: (id: string) => void }) {
+function MoveRows({ list, onPick }: { list: { id: string; name: string; detail?: string }[]; onPick: (id: string) => void }) {
   return (
     <View style={{ gap: space.s }}>
       {list.map((m) => (
-        <ChoiceRow key={m.id} family={cardioById(m.id) ? "cardio" : "mobility"} label={fullName(m.name)} detail={extendedById.get(m.id)?.activities[0] ?? (cardioById(m.id) ? "Cardio" : "Mobility")} action="forward" onPress={() => onPick(m.id)} />
+        <ChoiceRow key={m.id} family={cardioById(m.id) ? "cardio" : "mobility"} picture={moveArt(m.id)} label={fullName(m.name)}
+          detail={m.detail ?? (cardioById(m.id) ? "Cardio" : holdWords(m.id) ?? extendedById.get(m.id)?.activities[0] ?? "Mobility")} action="forward" onPress={() => onPick(m.id)} />
       ))}
     </View>
   );
+}
+
+/** A stretch's picture, where it has one. */
+const moveArt = (id: string) => (!cardioById(id) && hasIllustration(mobilityArt(id)) ? mobilityArt(id) : undefined);
+/** How long a move runs: "45 s", "30 s each side". */
+const holdWords = (id: string) => {
+  const s = stretchById(id);
+  return s ? `${s.seconds} s${s.perSide ? " each side" : ""}` : undefined;
+};
+
+/**
+ * Every mobility move, each one you can add on its own (24 December 2026):
+ * its picture, its name, how long it runs. What the Mobility tab lists; the
+ * routines that hold several are behind the Routine chip.
+ */
+export function MoveChoices({ onPick }: { onPick: (id: string) => void }) {
+  return <MoveRows list={distinctMoves(ROUTINE_MOVES)} onPick={onPick} />;
 }
 
 /**

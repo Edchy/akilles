@@ -487,3 +487,34 @@ test("extended timed exercises can be selected, saved and played without changin
   fresh();
   assert.deepEqual(plain(conditioning.mobilityById("everyday").moves),original);
 });
+
+test("one mobility move can be added on its own: cat-cow, without a routine round it", () => {
+  // 24 December 2026: until then a workout could only hold a whole routine.
+  const id = conditioning.singleId("cat_cow");
+  assert.equal(conditioning.isSingle(id), true);
+  assert.equal(conditioning.isSingle("everyday"), false);
+  const alone = conditioning.mobilityById(id);
+  assert.equal(alone.name, "Cat–cow");
+  assert.equal(alone.moves.length, 1);
+  assert.equal(alone.moves[0].stretch, "cat_cow");
+
+  let state = fresh();
+  state = store.addExtra(state, "legs", "start", { routine: id }, "x1");
+  assert.equal(store.routinePlan(state, workout(state, "legs"), "x1").name, "Cat–cow");
+  const built = store.buildWorkout(store.setNextWorkout(state, "legs"));
+  const item = built.active.items.find((it) => it.id === "x1");
+  assert.ok(item && store.isMobility(item), "it is a card of the workout");
+  assert.equal(item.exerciseId, id);
+
+  // Its time and sides are the workout's own, as a lift's sets are: kept in what the workout names.
+  const longer = conditioning.singleWith(id, { seconds: 90 });
+  assert.notEqual(longer, id);
+  assert.equal(conditioning.mobilityById(longer).moves[0].seconds, 90);
+  assert.equal(conditioning.mobilityById(id).moves[0].seconds, alone.moves[0].seconds, "the move itself is as it was");
+  assert.equal(conditioning.singleWith(longer, { seconds: alone.moves[0].seconds }), id, "back at its usual time, it is the plain move again");
+  const sided = conditioning.singleWith(longer, { perSide: true });
+  assert.equal(conditioning.mobilityById(sided).moves[0].perSide, true);
+  assert.equal(conditioning.mobilityById(sided).moves[0].seconds, 90);
+  state = store.chooseRoutine(state, "legs", "x1", longer);
+  assert.equal(store.routinePlan(state, workout(state, "legs"), "x1").moves[0].seconds, 90);
+});

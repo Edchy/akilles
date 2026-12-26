@@ -2,6 +2,7 @@ import { fullName } from "@/lib/exercise-name";
 import type { Gear } from "@/data/kit";
 import { discoveryCategories, type Movement, type Muscle } from "@/data/exercise-tags";
 import type { RepBounds } from "@/data/split";
+import { baseId, isPlain, ladderIds, plainId } from "@/data/chains";
 
 /**
  * The exercise pool.
@@ -1020,9 +1021,21 @@ export const withEdits = (ex: Exercise): Exercise => {
 };
 
 export const byId = (id: string): Exercise | undefined => {
+  // A ladder's goal on its own (see `plainId`): the goal exercise, under its second id.
+  if (isPlain(id)) {
+    const goal = byId(baseId(id));
+    return goal && { ...goal, id };
+  }
   const ex = EXERCISES.find((e) => e.id === id) ?? customExercises.find((e) => e.id === id);
   return ex && withEdits(ex);
 };
+
+/** Every ladder's goal as a plain exercise of its own: "Pull-up" beside "Pull-up ladder". */
+export const plainExercises = (): Exercise[] =>
+  ladderIds().flatMap((id) => {
+    const plain = byId(plainId(id));
+    return plain && plain.enabled !== false && !plain.restricted ? [plain] : [];
+  });
 
 /**
  * A name as it reads mid-sentence: "First go at the DB bench press." Lower

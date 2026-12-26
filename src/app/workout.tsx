@@ -118,6 +118,7 @@ import {
   EFFORT,
   onTheClock,
   GROWS,
+  isSingle,
   MOBILITY,
   pictureOf,
   setupOf,
@@ -128,6 +129,7 @@ import {
   type MobilityRoutine,
   toStep,
 } from "@/data/conditioning";
+import { holdLabel } from "@/components/routine";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { duration, spring } from "@/constants/motion";
 import { cue, hush, say, sayAll, sayAllMs, sayMs, warm } from "@/lib/chime";
@@ -3663,7 +3665,10 @@ function Mobility({ item }: { item: Item }) {
                 style={{ marginTop: TITLE_TOP, marginBottom: space.m }}
               >
                 {/* The label's ruled line: the routine, and which move of how many. */}
-                <LabelLine left={routine.name} right={routine.moves.length > 1 ? `${index + 1} of ${routine.moves.length}` : undefined} top={NAME_GAP} last />
+                {/* One move on its own has no routine to name: its kind, and how long it runs. */}
+                {isSingle(routine.id) && routine.moves[index]
+                  ? <LabelLine left="Mobility" right={holdLabel(routine.moves[index])} top={NAME_GAP} last />
+                  : <LabelLine left={routine.name} right={routine.moves.length > 1 ? `${index + 1} of ${routine.moves.length}` : undefined} top={NAME_GAP} last />}
               </LiftTitle>
             </Column>
           </View>
@@ -4421,6 +4426,8 @@ function MobilityDeck({
               pictures={pictures}
               peek={i === page && peek}
               top={i === page}
+              after={moves.slice(i + 1)}
+              onClock={i === page ? tap.onPress : undefined}
               onBack={i > 0 ? back : undefined}
               onNext={() => advance()}
             />
@@ -4454,6 +4461,9 @@ function MobilityDeck({
   );
 }
 
+/** The least room a routine's card needs to show two waiting moves under its clock, or one. */
+const WAITING = { two: 430, one: 340 } as const;
+
 function MovePanel({ position, index, width, children, fill }: PropsWithChildren<{
   position: SharedValue<number>;
   index: number;
@@ -4470,7 +4480,11 @@ function MovePanel({ position, index, width, children, fill }: PropsWithChildren
   return <Reanimated.View style={[fill && { flex: 1 }, slide]}>{children}</Reanimated.View>;
 }
 
-function MobilityCard({ move, position, width, arrowSize, comparing, side, turned, left, number, count, paused, status, pictures = true, peek = false, top = false, onBack, onNext }: {
+function MobilityCard({ move, position, width, arrowSize, comparing, side, turned, left, number, count, paused, status, pictures = true, peek = false, top = false, after = [], onClock, onBack, onNext }: {
+  /** The moves still to come in the routine, in order: the next ones wait as lines under the clock. */
+  after?: MobilityMove[];
+  /** The clock is the button (24 December 2026): a tap on it starts, pauses or goes on. */
+  onClock?: () => void;
   move: MobilityMove;
   position: SharedValue<number>;
   width: number;
@@ -4543,6 +4557,8 @@ function MobilityCard({ move, position, width, arrowSize, comparing, side, turne
     </>
   );
   const clock = done ? "Done" : timeLabel(Math.ceil(left));
+  // As many of the waiting moves as the card has room for, each a ruled line.
+  const waiting = after.slice(0, bodyHeight >= WAITING.two ? 2 : bodyHeight >= WAITING.one ? 1 : 0);
 
   // Flippable cards keep demonstrations in the guide and the clock on the front.
   // Without a guide, the clay figure is as big as the words
@@ -4616,6 +4632,8 @@ function MobilityCard({ move, position, width, arrowSize, comparing, side, turne
               >
                 <View style={{ flex: 1, justifyContent: "center", alignItems: "flex-start", gap: space.xs, paddingHorizontal: CARD_SIDE }}>
                   <Text
+                    onPress={onClock}
+                    accessibilityRole={onClock ? "button" : undefined}
                     style={{
                       color: colors.text,
                       fontFamily: fonts.card,
@@ -4632,6 +4650,14 @@ function MobilityCard({ move, position, width, arrowSize, comparing, side, turne
                     {[side, status, move.reps ? "Slow reps" : ""].filter(Boolean).join(" · ")}
                   </Text>
                 </View>
+                {/* What comes after this move: its number in the routine, its name, how long. */}
+                {waiting.length ? (
+                  <View style={{ paddingHorizontal: CARD_SIDE }}>
+                    {waiting.map((m, k) => (
+                      <LabelLine key={m.id} left={`${number + k + 1} · ${m.name}`} right={holdLabel(m)} />
+                    ))}
+                  </View>
+                ) : null}
                 {/* The move's own words, from the left, right under what the clock counts. */}
                 {/* The band, as on a lift: the move's own words in the serif, in a room that keeps its height. */}
                 {move.cue && (!comparing || bodyHeight >= 212) ? (

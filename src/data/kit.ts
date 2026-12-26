@@ -1,4 +1,5 @@
 import { byId, type Exercise } from "@/data/exercises";
+import { baseId } from "@/data/chains";
 
 /**
  * What you have to train with, and what each exercise needs.
@@ -330,7 +331,9 @@ export const TWIN: Record<string, string> = {
 };
 
 /** What an exercise needs. One of yours, unlisted, needs a gym. */
-export const needsOf = (ex: Pick<Exercise, "id"> & Partial<Pick<Exercise, "equipment" | "bodyweight">>): Gear[] => {
+export const needsOf = (named: Pick<Exercise, "id"> & Partial<Pick<Exercise, "equipment" | "bodyweight">>): Gear[] => {
+  // A ladder's goal on its own needs what the goal needs.
+  const ex = { ...named, id: baseId(named.id) };
   const saved = byId(ex.id);
   return NEEDS[ex.id] ?? ex.equipment ?? saved?.equipment ??
     ((ex.bodyweight ?? saved?.bodyweight) ? [] : ["gym"]);
@@ -339,7 +342,7 @@ export const needsOf = (ex: Pick<Exercise, "id"> & Partial<Pick<Exercise, "equip
 /** Whether everything an exercise needs is in the kit. */
 export const fits = (ex: Pick<Exercise, "id">, kit: Kit): boolean =>
   needsOf(ex).every((g) => kit.gear.includes(g)) &&
-  !(TWO_BELLS.has(ex.id) && bellsListed(kit) && !kit.pairs?.length);
+  !(TWO_BELLS.has(baseId(ex.id)) && bellsListed(kit) && !kit.pairs?.length);
 
 /** The gear that carries an exercise's weight, if it is one that may come in only some weights. */
 const loadOf = (ex: Pick<Exercise, "id">): Load | null => {
@@ -369,7 +372,7 @@ export const gymSteps = (ex: Pick<Exercise, "id">): number[] | null =>
 export const weightsFor = (ex: Pick<Exercise, "id">, kit: Kit): number[] | null => {
   const load = loadOf(ex);
   // A bell in each hand: only the weights you have two of.
-  const list = load === "kettlebell" && TWO_BELLS.has(ex.id) && bellsListed(kit)
+  const list = load === "kettlebell" && TWO_BELLS.has(baseId(ex.id)) && bellsListed(kit)
     ? kit.pairs
     : load ? kit.weights?.[load] : undefined;
   return list && list.length > 0 ? [...list].sort((a, b) => a - b) : null;

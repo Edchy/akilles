@@ -11,7 +11,7 @@ import { Text, TextInput } from "@/components/text";
 import { router } from "expo-router";
 
 import { CardioChoices, CardioTarget } from "@/components/cardio-target";
-import { AddExerciseSheet, SwapBrowser, type AddBlock } from "@/components/add-exercise";
+import { AddExerciseSheet, MoveChoices, SwapBrowser, type AddBlock } from "@/components/add-exercise";
 import { Count, Setting, Step } from "@/components/controls";
 import { DragList, type Drag } from "@/components/drag-list";
 import { useDraft } from "@/components/draft-scope";
@@ -21,7 +21,7 @@ import { WholeText } from "@/components/fit-text";
 import { Illustration } from "@/components/illustration";
 import { Swipe, swipedRecently } from "@/components/swipe";
 import { useTourTarget } from "@/components/tour";
-import { OpenRow, SectionLabel, Sheet } from "@/components/sheet";
+import { OpenRow, SectionLabel, Sheet, SHEET_SWAP_MS } from "@/components/sheet";
 import { NoteField } from "@/components/note";
 import { WeightField } from "@/components/weight-field";
 import { familyEdge, CLAY_LOOK, CARD_BAND_OVER, cardBand, mix, cardGround, cardLines, cardOf, colors, fonts, inkOver, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, flat, iconSize, kicker, touch, rowBox } from "@/constants/theme";
@@ -33,9 +33,15 @@ const FIGURE_HIGH = 112;
 const FIGURE_WIDE = 0.9;
 import {
   cardioPool,
+  isSingle,
   mobilityPool,
+  ROUTINE_MOVES,
   routineUse,
+  singleId,
+  type MobilityRoutine,
 } from "@/data/conditioning";
+import { holdLabel, RoutineSheet } from "@/components/routine";
+import { newId } from "@/data/split";
 import { byId, isPattern } from "@/data/exercises";
 import { cardFormat, type CardFormat } from "@/lib/find-exercise";
 import { familyOf, type Family } from "@/data/families";
@@ -68,6 +74,7 @@ import {
   addExtra,
   arrangePart,
   chooseRoutine,
+  createRoutine,
   partContents,
   routinePlan,
   type CardioWhere,
@@ -485,6 +492,8 @@ export function WorkoutSheet({
   const [slot, setSlot] = useState<string | null>(null);
   // The cardio or routine opened, and the block it is in.
   const [block, setBlock] = useState<{ placed: Placed; part: BlockName } | null>(null);
+  // A routine, or one move, opened from its row to change it.
+  const [routineOpen, setRoutineOpen] = useState<{ id: string; naming: boolean; where?: RoutineWhere } | null>(null);
   // Which part of the workout Add exercise is adding to, if open.
   const [adding, setAdding] = useState<EntryPart | "main" | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -531,7 +540,7 @@ export function WorkoutSheet({
       <DragList
         data={list}
         keyOf={(p) => p.id}
-        gap={0}
+        gap={space.s}
         onDragChange={setDragging}
         onMove={(from, to) => {
           const ids = list.map((p) => p.id);
@@ -572,9 +581,10 @@ export function WorkoutSheet({
               family="mobility"
               gear="stretch"
               title={routine.name}
-              detail={`${plural(routine.moves.length, "move", "moves")} · ${routineMinutes(routine)} min`}
+              // One move on its own says how long; a routine says it is one, and what it holds.
+              detail={isSingle(routine.id) ? holdLabel(routine.moves[0]) : routineWords(routine)}
               drag={drag}
-              onPress={() => setBlock({ placed: p, part: name })}
+              onPress={() => setRoutineOpen({ id: routine.id.replace(/:away$/, ""), naming: false, where: p.routine })}
               onRemove={() => remove(name, routine.name, (s) => chooseRoutine(s, workout.id, p.routine, null))}
             />
           );
@@ -609,9 +619,26 @@ export function WorkoutSheet({
       ),
     },
     {
+      // Every move, each added on its own (24 December 2026: it listed the routines, and a single move could not be added).
       id: "routine",
       label: "Mobility",
-      detail: name === "start" ? "To get moving" : "Stretches and moves",
+      detail: "Stretches and moves",
+      family: "mobility",
+      choose: (done) => (
+        <MoveChoices
+          onPick={(id) => {
+            setState((s) => addExtra(s, workout.id, name, { routine: singleId(id) }));
+            done();
+          }}
+        />
+      ),
+    },
+    {
+      // The routines: cards that hold several moves, as a combo holds its lifts.
+      id: "routines",
+      chip: true,
+      label: "Routine",
+      detail: "",
       family: "mobility",
       choose: (done) => (
         <View style={{ gap: space.s }}>
@@ -620,16 +647,37 @@ export function WorkoutSheet({
               key={m.id}
               family="mobility"
               label={m.name}
-              detail={`${routineMinutes(m)} min`}
+              detail={routineWords(m)}
+              action="forward"
               onPress={() => {
                 setState((s) => addExtra(s, workout.id, name, { routine: m.id }));
                 done();
               }}
             />
           ))}
+          <Button
+            icon="plus"
+            label="New routine"
+            onPress={() => {
+              // Made, put in the workout and opened to name and fill: it starts from the usual one for this end.
+              const id = newId("m");
+              const taken = new Set(mobilityPool(state.hiddenConditioning).map((m) => m.name));
+              let called = "My routine";
+              for (let n = 2; taken.has(called); n++) called = `My routine ${n}`;
+              setState((s) => addExtra(createRoutine(s, id, called, name === "start" ? "warmup" : "end"), workout.id, name, { routine: id }));
+              done();
+              // iOS will not show a sheet over one that is still leaving.
+              setTimeout(() => setRoutineOpen({ id, naming: true }), SHEET_SWAP_MS);
+            }}
+          />
         </View>
       ),
     },
+  ];
+  // What a search in Add can find besides lifts: the routines by name, and every move.
+  const found = [
+    ...mobilityPool(state.hiddenConditioning).map((m) => ({ id: m.id, name: m.name, detail: `Routine · ${routineWords(m)}` })),
+    ...ROUTINE_MOVES,
   ];
   const addButton = (part: EntryPart | "main") => (
     <AddRow accessibilityLabel={`Add to ${BLOCK_NAME[part]}`} onPress={() => setAdding(part)} />
@@ -698,13 +746,10 @@ export function WorkoutSheet({
           <View style={{ marginTop: space.l, paddingTop: space.l, gap: space.m, borderTopWidth: stroke.hair, borderTopColor: colors.line }}>
             <View style={{ gap: space.xs }}>
               <SectionLabel>This workout</SectionLabel>
-              <Text style={{ color: colors.muted, ...font.caption }}>
-                {state.active?.workoutId === workout.id
-                  ? "You're training it right now. Finish it first."
-                  : state.workouts.length <= 1
-                    ? "A plan needs one workout in turn. Add another first."
-                    : "Paused, it sits out of the turn, kept as it is, until you resume it."}
-              </Text>
+              {/* Why neither can be done is said once, under Delete (it was said here too). */}
+              {state.active?.workoutId === workout.id || state.workouts.length <= 1 ? null : (
+                <Text style={{ color: colors.muted, ...font.caption }}>Paused, it sits out of the turn, kept as it is, until you resume it.</Text>
+              )}
             </View>
             <Button
               label="Pause this workout"
@@ -734,6 +779,8 @@ export function WorkoutSheet({
         workout={workout}
         part={adding === "main" ? undefined : (adding ?? undefined)}
         blocks={adding ? blocksFor(adding) : []}
+        found={found}
+        onFound={(id) => adding && setState((s) => addExtra(s, workout.id, adding, { routine: found.some((m) => m.id === id && "detail" in m) ? id : singleId(id) }))}
         visible={adding !== null}
         onClose={() => setAdding(null)}
       />
@@ -742,11 +789,18 @@ export function WorkoutSheet({
         where={block && "cardio" in block.placed ? block.placed.cardio : null}
         onClose={() => setBlock(null)}
       />
-      <MobilitySheet
-        workout={block && "routine" in block.placed ? workout : undefined}
-        where={block && "routine" in block.placed ? block.placed.routine : "end"}
-        use={block?.part === "start" ? "warmup" : "end"}
-        onClose={() => setBlock(null)}
+      {/* A routine opens in its own editor, made as this one is; a single move, in its settings. */}
+      <RoutineSheet
+        routineId={routineOpen?.id ?? null}
+        naming={routineOpen?.naming}
+        // A single move's time is this workout's: see `RoutineSheet`.
+        scope={routineOpen?.where ? { workoutId: workout.id, where: routineOpen.where, onNow: (id) => setRoutineOpen((o) => o && { ...o, id }) } : undefined}
+        onTakeOut={routineOpen?.where ? () => {
+          const where = routineOpen.where!;
+          setState((s) => chooseRoutine(s, workout.id, where, null));
+          setRoutineOpen(null);
+        } : undefined}
+        onClose={() => setRoutineOpen(null)}
       />
     </Sheet>
   );
@@ -766,8 +820,8 @@ const RowGround = createContext<string | undefined>(undefined);
 /** One part of a workout: its name, small, and what is in it. */
 export function Part({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <View>
-      <View style={{ paddingBottom: space.s }}><SectionLabel color={TEMPO.ink}>{label}</SectionLabel></View>
+    <View style={{ gap: space.s }}>
+      <SectionLabel color={TEMPO.ink}>{label}</SectionLabel>
       {children}
     </View>
   );
@@ -812,7 +866,7 @@ export function Row({
   // what it comes to in small capitals at the end. Lifted to be moved, it
   // takes its kind's colour so it is plain which line is in the hand.
   return (
-    <Swipe ground={ground} actions={[{ label: "Remove", onPress: onRemove, destructive: true }]} disabled={lifted} radius={radii.hair}>
+    <Swipe ground={ground} actions={[{ label: "Remove", onPress: onRemove, destructive: true }]} disabled={lifted} radius={radii.corner}>
       <Pressable
         accessibilityRole="button"
         accessibilityActions={[{ name: "remove", label: "Remove" }]}
@@ -824,12 +878,16 @@ export function Row({
         delayLongPress={250}
         unstable_pressDelay={90}
         style={({ pressed }) => ({
+          // Each in its own kind's colour again (23 December 2026, late: all on
+          // the card's band, cardio, mobility and lifts were hard to tell apart).
           minHeight: touch.row,
           flexDirection: "row",
           alignItems: "center",
           gap: space.m,
           paddingVertical: space.s,
-          borderTopWidth: stroke.hair,
+          paddingHorizontal: space.m,
+          borderRadius: radii.corner,
+          borderWidth: stroke.ink,
           borderColor: ink,
           backgroundColor: cardGround(family),
           ...familyEdge(family),
@@ -960,59 +1018,6 @@ function CardioSheet({
  * are changed in the Library, where it says every workout it reaches. One
  * place to change a thing, so you always know what you are changing.
  */
-function MobilitySheet({
-  workout,
-  where,
-  use,
-  onClose,
-}: {
-  workout: Workout | undefined;
-  where: RoutineWhere;
-  /** Which routines to offer first: ones to get moving, or to finish on. */
-  use: "warmup" | "end";
-  onClose: () => void;
-}) {
-  const { state, setState } = useSession();
-  if (!workout) return <Sheet visible={false} title="" onClose={onClose} />;
-  const routine = routinePlan(state, workout, where);
-  const pick = (id: string) => {
-    setState((s) => chooseRoutine(s, workout.id, where, id));
-    onClose();
-  };
-
-  return (
-    <Sheet visible title="Mobility" closeLabel="Done" onClose={onClose}>
-      <View style={{ gap: space.l, paddingTop: space.m }}>
-        <View style={{ gap: space.s }}>
-          {routinesFor(state, use).map((m) => (
-            <Choice
-              key={m.id}
-              family="mobility"
-              label={m.name}
-              detail={`${plural(m.moves.length, "move", "moves")} · about ${routineMinutes(m)} min`}
-              active={m.id === routine?.id}
-              onPress={() => pick(m.id)}
-            />
-          ))}
-        </View>
-        <Text style={{ color: colors.muted, ...font.body }}>
-          To change the moves in a routine, open it in the Library, under Mobility.
-        </Text>
-        {routine ? (
-          <Button kind="remove"
-            label="Remove from this workout"
-           
-            onPress={() => {
-              setState((s) => chooseRoutine(s, workout.id, where, null));
-              onClose();
-            }}
-          />
-        ) : null}
-      </View>
-    </Sheet>
-  );
-}
-
 /**
  * Every routine, the ones best at this end of a workout first — mobility
  * before lifting, stretching after — though any can go either end.
@@ -1023,6 +1028,8 @@ const routinesFor = (state: SessionState, use: "warmup" | "end") => {
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** "4 moves · 3 min". */
+const routineWords = (m: MobilityRoutine) => `${plural(m.moves.length, "move", "moves")} · ${routineMinutes(m)} min`;
 
 
 /**

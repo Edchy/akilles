@@ -382,6 +382,21 @@ export const setCustomChains = (list: Chain[]) => {
 };
 
 /** The chain an exercise names, if it is one: built in, or one you made. */
+/**
+ * A ladder's goal on its own (23 December 2026). "Pull-up" as a workout
+ * names it is the ladder: you are served your level of it. The plain
+ * pull-up, the last step alone as an ordinary exercise, is this second id.
+ * In a session it is the goal exercise itself, so it shares the weights and
+ * history of the ladder's last step; only a plan tells the two apart.
+ */
+const PLAIN = "_plain";
+export const plainId = (ladderId: string): string => `${ladderId}${PLAIN}`;
+export const isPlain = (id: string): boolean => id.endsWith(PLAIN) && !!chainFor(id.slice(0, -PLAIN.length));
+/** The exercise an id stands for: itself, or for a plain goal, the goal. */
+export const baseId = (id: string): string => (isPlain(id) ? id.slice(0, -PLAIN.length) : id);
+/** Every ladder there is, built in and your own, by the id a workout names. */
+export const ladderIds = (): string[] => [...CHAINS, ...mine].map((c) => c.id);
+
 export const chainFor = (exerciseId: string): Chain | undefined =>
   CHAINS.find((c) => c.id === exerciseId) ?? mine.find((c) => c.id === exerciseId);
 

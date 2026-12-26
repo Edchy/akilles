@@ -1,4 +1,5 @@
 import { View, type ViewStyle } from "react-native";
+import { baseId } from "@/data/chains";
 import { Text } from "@/components/text";
 
 import { useCardActive } from "@/components/card-context";
@@ -22,7 +23,7 @@ export const hasIllustration = (id: string): boolean => hasClay(id);
  * `src/motion/` were retired on 23 November 2026, once every movement had clay.)
  */
 export function Illustration({
-  id,
+  id: named,
   style,
   compact,
   plays,
@@ -38,6 +39,8 @@ export function Illustration({
   plays?: number;
 }) {
   const active = useCardActive();
+  // A ladder's goal on its own has the goal's picture.
+  const id = baseId(named);
 
   if (hasClay(id)) {
     const fade = !isCutout(id) && melt;

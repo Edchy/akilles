@@ -1,6 +1,7 @@
 import Svg, { Path } from "react-native-svg";
 
 import { byId, type Exercise } from "@/data/exercises";
+import { baseId } from "@/data/chains";
 import { needsOf } from "@/data/kit";
 import { DECORATIVE } from "@/lib/decorative";
 
@@ -21,6 +22,8 @@ import { DECORATIVE } from "@/lib/decorative";
  * to tell from the bodyweight one at this size.)
  */
 const GEAR = {
+  pullup_bar: ["M24 96H232", "M36 64V144", "M220 64V144"],
+  bench: ["M28 80H228V120H28Z", "M60 120V196", "M196 120V196"],
   barbell: ["M20 128H236", "M56 64V192", "M92 92V164", "M200 64V192", "M164 92V164"],
   dumbbells: ["M84 128H172", "M84 72V184", "M48 96V160", "M172 72V184", "M208 96V160"],
   kettlebell: ["M88 210A72 72 0 1 1 168 210Z", "M92 88L84 60A28 28 0 0 1 112 32H144A28 28 0 0 1 172 60L164 88"],
@@ -76,7 +79,7 @@ export function kindWord(gear: Pictured | null): string {
   return gearWord(gear);
 }
 
-export const toolOf = (id: string): Pictured | null => (byId(id) ? (gearOf({ id }) ?? "bodyweight") : null);
+export const toolOf = (named: string, id = baseId(named)): Pictured | null => (byId(id) ? (gearOf({ id }) ?? "bodyweight") : null);
 
 export function GearIcon({ gear, size, color }: { gear: Pictured; size: number; color: string }) {
   return (
