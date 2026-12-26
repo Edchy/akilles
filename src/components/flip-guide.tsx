@@ -18,6 +18,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { ScrollView as NativeScrollView, type GestureType } from "react-native-gesture-handler";
+import { CardSurface } from "@/components/card-surface";
 import { GuideInstructions, GuidePicture } from "@/components/guide";
 import { Numeral } from "@/components/numeral";
 import { guideFor } from "@/data/guides";
@@ -34,12 +35,12 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Path } from "react-native-svg";
+import { Icon } from "@/components/icon";
 import type { Family } from "@/data/families";
 import { Lane } from "@/components/lane";
 import { mobilityArt } from "@/components/clay";
 import { Text } from "@/components/text";
-import { type CardTone, colors, fonts, font, PICTURE_WHITE, space, radii, touch, dimmed, stroke, TEMPO, FAMILY, cardGround, cardBand, kicker, slant } from "@/constants/theme";
+import { appearance, familyEdge, type CardTone, colors, fonts, font, pictureList, space, radii, touch, dimmed, iconSize, TEMPO, FAMILY, cardGround, cardBand, kicker, slant } from "@/constants/theme";
 import { ExerciseTitle } from "@/components/exercise-title";
 import { ExerciseDetails } from "@/components/exercise-details";
 import { exerciseDetails } from "@/data/exercise-details";
@@ -66,18 +67,7 @@ export function FlipAction({ label, onPress, family = "mobility" }: { label: str
       {/* A solid pill of ink (23 December 2026; it was a slanted lane): the card's one big button. */}
       <View style={{ minHeight: touch.row, minWidth: 148, paddingHorizontal: space.l, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s, borderRadius: radii.pill, backgroundColor: ink }}>
         {label === "Guide" ? (
-          <Svg
-            width={22}
-            height={22}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke={cardGround(family)}
-            strokeWidth={1.7}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <Path d="M6 9V4Q6 2 8 2H16Q18 2 18 4V9M6 18V20Q6 22 8 22H16Q18 22 18 20V18M3 10C-4 17 26 17 21 10L19 8M10 12L14 15L10 18" />
-          </Svg>
+          <Icon name="guide" size={iconSize.l} color={cardGround(family)} />
         ) : null}
         <Text style={{ ...font.heading, fontFamily: fonts.card, color: cardGround(family) }}>
           {label}
@@ -306,10 +296,9 @@ function TurningCard({
         >
           <Animated.View
             collapsable={false}
-            style={[styles.face, framed && styles.frame, { backgroundColor: details.family ? cardGround(details.family) : PICTURE_WHITE }, back]}
+            style={[styles.face, framed && styles.frame, { backgroundColor: details.family ? cardGround(details.family) : pictureList() }, details.family && familyEdge(details.family), back]}
           >
-            <GuideBack {...details} open={open} tab={tab} setTab={setTab} />
-            {framed ? <View pointerEvents="none" style={styles.outline} /> : null}
+            <GuideBack {...details} textured={framed} open={open} tab={tab} setTab={setTab} />
           </Animated.View>
         </View>
       )}
@@ -333,9 +322,11 @@ function GuideBack({
   status,
   onClose,
   open,
+  textured,
   tab,
   setTab,
 }: GuideDetails & {
+  textured?: boolean;
   open: boolean;
   tab: "steps" | "details";
   setTab: (tab: "steps" | "details") => void;
@@ -395,7 +386,8 @@ function GuideBack({
   const multi = family === "ladder" || family === "combo";
   return (
     <Plain>
-      <View style={{ flex: 1, backgroundColor: multi ? cardGround(family) : PICTURE_WHITE }}>
+      <View style={{ flex: 1, backgroundColor: multi ? cardGround(family) : pictureList() }}>
+      {textured ? <CardSurface /> : null}
       <View style={{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.m, gap: space.s }}>
         <TapFace onTap={onClose}>
           <View>
@@ -428,7 +420,7 @@ function GuideBack({
         {details ? null : (
           <TapFace inScroll onTap={onClose}>
             {/* The picture: a share of what is left, so the first words are in sight under it. */}
-            <View style={{ height: Math.round(box * PICTURE_SHARE), marginBottom: space.m, ...(multi ? { marginHorizontal: space.l, borderRadius: radii.corner, overflow: "hidden" } : null) }}>
+            <View style={{ height: Math.round(box * PICTURE_SHARE), marginBottom: space.m, ...(multi || appearance !== "original" ? { marginHorizontal: space.l, borderRadius: radii.corner, overflow: "hidden" } : null) }}>
               <GuidePicture key={combo ? moves[at]?.id : id} id={combo ? (moves[at]?.id ?? id) : id} picture={combo ? undefined : movementName ? mobilityArt(id) : id} paused={!active || !open} />
             </View>
           </TapFace>
@@ -470,12 +462,4 @@ function useFace(turn: SharedValue<number>, side: 0 | 1) {
 const styles = StyleSheet.create({
   face: { ...StyleSheet.absoluteFill, backfaceVisibility: "hidden" },
   frame: { borderRadius: radii.hair, borderCurve: "continuous", overflow: "hidden" },
-  outline: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: radii.hair,
-    borderCurve: "continuous",
-    borderWidth: stroke.ink,
-    borderColor: TEMPO.ink,
-  },
-  // The front's name: condensed capitals, the same size (`TITLE_SIZE` in the workout).
 });

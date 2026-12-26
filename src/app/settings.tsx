@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import { AppearancePicker } from "@/components/appearance-picker";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -55,6 +56,8 @@ export default function SettingsScreen() {
       <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: fonts.display, ...font.hero }}>
         Settings
       </Text>
+
+      <AppearancePicker />
 
       <Section label="About Klay">
         <OpenRow title="How Klay works" detail="A one-minute film" onPress={openIntro} />

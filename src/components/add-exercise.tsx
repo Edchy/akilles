@@ -11,7 +11,7 @@ import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { SectionLabel, Sheet } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { FORMAT_TONE, TEMPO, CLAY_LOOK, CLAY_TONE, colors, PICTURE_WHITE, pictureList, radii, font, space, dimmed, inkOver, stroke, flat, iconSize, fonts, touch } from "@/constants/theme";
+import { appearance, cardAccent, TEMPO, CLAY_LOOK, CLAY_TONE, colors, pictureList, radii, font, space, dimmed, inkOver, stroke, flat, iconSize, fonts, touch } from "@/constants/theme";
 import { ACTIVITIES, activitiesOf, extendedById, type Activity } from "@/data/activities";
 import { cardioById, distinctMoves } from "@/data/conditioning";
 import { matchesMove } from "@/data/exercise-details";
@@ -95,7 +95,7 @@ export function AddExerciseSheet({
       visible={visible}
       title={part ? `Add to ${PART_NAME[part].toLowerCase()}` : `Add to ${name}`}
       onClose={close}
-      background={peek ? PICTURE_WHITE : pictureList()}
+      background={pictureList()}
       over={peek ? <ExercisePreview id={peek} verb="Add this" taken={inIt.has(peek)} onBack={() => setPeek(null)} onPick={() => add(peek)} /> : undefined}
     >
       <LibraryBrowser
@@ -267,7 +267,9 @@ export function LibraryBrowser({
             onPress={() => { setActivity(null); setFormat(null); setTab(null); setGear(null); }} />
           {(["ladder", "combo"] as const).map(f => {
             const on = format === f;
-            const color = on ? FORMAT_TONE[f] : TEMPO.ink;
+            const tone = cardAccent(f);
+            const ink = appearance === "black" ? colors.bg : TEMPO.ink;
+            const color = on ? tone : ink;
             return (
               <Pressable key={f} accessibilityRole="button" {...selectedButton(on)}
                 onPress={() => {
@@ -277,7 +279,7 @@ export function LibraryBrowser({
                 style={({ pressed }) => ({
                   flexDirection: "row", alignItems: "center", gap: space.s, minHeight: touch.min,
                   paddingHorizontal: space.m, borderRadius: radii.corner, borderCurve: "continuous",
-                  backgroundColor: on ? TEMPO.ink : FORMAT_TONE[f], opacity: pressed ? dimmed.pressed : 1,
+                  backgroundColor: on ? ink : tone, opacity: pressed ? dimmed.pressed : 1,
                 })}>
                 <FormatMark format={f} color={color} />
                 <Text style={{ ...font.caption, fontFamily: fonts.strong, color }}>{f === "ladder" ? "Ladder" : "Combo"}</Text>
@@ -368,6 +370,7 @@ function FamilyButton({ label, family, on = false, role = "button", row = 3, onP
         borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: on ? tone.card : colors.surface,
+        ...(on && appearance !== "original" && { borderWidth: stroke.outline, borderColor: ink }),
         ...flat(false, pressed),
       })}
     >

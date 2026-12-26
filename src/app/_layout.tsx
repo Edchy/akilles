@@ -25,6 +25,7 @@ import { FROM_MAC } from "@/store/storage";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { SessionContext } from "@/store/session";
 import { TestModeContext, useTestMode, type TestModeValue } from "@/store/test-mode";
+import { AppearanceContext, useDeviceAppearance } from "@/store/appearance";
 import { useSaved } from "@/store/use-saved";
 import { setSoundLevel } from "@/lib/sound-level";
 
@@ -126,6 +127,12 @@ export default function RootLayout() {
 
 function Root() {
   const { state, setState, ready, locked, profile, switchTo } = useSaved();
+  const theme = useDeviceAppearance();
+  useEffect(() => {
+    if (Platform.OS !== "web" || !theme.ready) return;
+    document.body.style.backgroundColor = colors.bg;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colors.bg);
+  }, [theme.current, theme.ready]);
   const testMode = useMemo<TestModeValue>(
     () => ({
       on: profile === "test",
@@ -164,7 +171,7 @@ function Root() {
   });
   // The web page's clay K (see `+html.tsx`) stays until there is something
   // to show in its place.
-  const shown = ready && (fontsLoaded || !!fontError);
+  const shown = theme.ready && ready && (fontsLoaded || !!fontError);
   useEffect(() => {
     if (shown && Platform.OS === "web") document.getElementById("boot")?.remove();
   }, [shown]);
@@ -173,7 +180,7 @@ function Root() {
   // Nothing renders until the saved training is read back, so no screen can
   // act on an empty state and write it over a year of history. The read is a
   // single small file, so this is a frame or two, not a visible spinner.
-  if (!ready || (!fontsLoaded && !fontError)) {
+  if (!theme.ready || !ready || (!fontsLoaded && !fontError)) {
     return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   }
 
@@ -194,13 +201,15 @@ function Root() {
     <SafeAreaProvider>
       <TestModeContext.Provider value={testMode}>
         <SessionContext.Provider value={{ state, setState }}>
-          <StatusBar style="dark" />
+          <AppearanceContext.Provider value={theme}>
+          <StatusBar style={theme.current === "black" ? "light" : "dark"} />
           {/* The intro, when it is wanted, covers everything — the bar too. */}
           <IntroProvider>
             <BarActionsProvider>
               <Shell />
             </BarActionsProvider>
           </IntroProvider>
+          </AppearanceContext.Provider>
         </SessionContext.Provider>
       </TestModeContext.Provider>
     </SafeAreaProvider>

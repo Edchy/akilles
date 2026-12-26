@@ -8,7 +8,7 @@ import { GuideVideo } from "@/components/guide-video";
 import { Icon } from "@/components/icon";
 import { hasIllustration, Illustration } from "@/components/illustration";
 import { Sheet } from "@/components/sheet";
-import { CLAY_LOOK, colors, fonts, PICTURE_WHITE, radii, font, space, dimmed, iconSize, touch, stroke, kicker } from "@/constants/theme";
+import { CLAY_LOOK, colors, fonts, pictureList, PICTURE_WHITE, radii, font, space, dimmed, iconSize, touch, stroke, kicker } from "@/constants/theme";
 import { guideFor } from "@/data/guides";
 import { fullName } from "@/lib/exercise-name";
 
@@ -83,7 +83,7 @@ export function GuideSheet({
   onClose: () => void;
 }) {
   return (
-    <Sheet visible={visible} title={fullName(name)} closeLabel="Done" onClose={onClose} background={PICTURE_WHITE}>
+    <Sheet visible={visible} title={fullName(name)} closeLabel="Done" onClose={onClose} background={pictureList()}>
       {visible ? <Guide key={id} id={id} picture={picture} cue={cue} onWhite /> : null}
     </Sheet>
   );
@@ -214,8 +214,8 @@ export function GuideInstructions({ id, plain = false }: {
         </View>
       ) : (
       <View style={{ gap: space.s, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.text, padding: space.l }}>
-        <Text ui accessibilityRole="header" style={{ color: colors.white, ...font.body, fontFamily: fonts.strong }}>Watch out</Text>
-        <Text style={{ color: colors.white, ...font.body }}>{guide.avoid}</Text>
+        <Text ui accessibilityRole="header" style={{ color: colors.ink, ...font.body, fontFamily: fonts.strong }}>Watch out</Text>
+        <Text style={{ color: colors.ink, ...font.body }}>{guide.avoid}</Text>
       </View>
       )}
       {guide.sources?.length ? (

@@ -99,7 +99,7 @@ export const CLAY_LOOK = {
  * shade of a press.
  */
 export const inkOver = (on: boolean, pressed: boolean): string | undefined =>
-  [on && "inset 0 0 0 2px #171914", pressed && "inset 0 0 0 999px rgba(23, 25, 20, 0.12)"].filter(Boolean).join(", ") || undefined;
+  [on && `inset 0 0 0 2px ${colors.text}`, pressed && "inset 0 0 0 999px rgba(23, 25, 20, 0.12)"].filter(Boolean).join(", ") || undefined;
 
 /**
  * Tempo's flat surface: no line round it and no shadow, a line of ink only
@@ -149,6 +149,7 @@ export const colors = {
   /** Text and glyphs on a filled button. */
   ink: CLAY_LOOK.well,
   white: "#FFFFFF",
+  onDanger: "#FFFFFF",
   /** Shadows, and the dark that dims what's behind a card. Used with an opacity. */
   shade: "#000000",
   /** A set not yet done: a cream lump. */
@@ -189,7 +190,7 @@ export const FILM_WHITE = "#FCFCF9";
  * pictures' own white, so a picture has no edge and the rows need no boxes.
  * (A shade darker, until 16 December 2026: the grey page read as dirty.)
  */
-export const pictureList = (): string => PICTURE_WHITE;
+export const pictureList = (): string => CARD_PAPER;
 
 /** A family's row or card: its clay, and the ink. */
 export const cardOf = (family: Family): { bg: string; ink: string } => ({ bg: CLAY_TONE[family].card, ink: CLAY_TONE[family].ink });
@@ -211,10 +212,10 @@ export const TEMPO = {
   ring: "#CF3913",
   ink: BLACK_INK,
   onInk: BONE_INK,
-  /** The tab bar's tabs you are not on, on its ink: sat back. */
-  barQuiet: "#A3A398",
-  /** The tab you are on: a lozenge a shade lighter than the bar, its words light (22 December 2026: it was orange). */
-  barOn: "#34362F",
+  /** Light glass with dark labels and a translucent selection. */
+  barGlass: "rgba(255, 253, 245, 0.62)",
+  barQuiet: "#404238",
+  barOn: "rgba(23, 25, 20, 0.13)",
   /** The pencil on a dark box: the orange lifted, to stand out on ink. */
   pencil: "#FF7746",
   /** The card's hairline edge. */
@@ -294,6 +295,7 @@ export function fieldColors(family: Family): Palette {
     cloud: ink,
     ink: TEMPO.onInk,
     white: colors.white,
+    onDanger: colors.onDanger,
     shade: colors.shade,
     wash: ink,
     blank: dayTop(family),
@@ -315,9 +317,9 @@ export const setBlank = (family: Family): string =>
  * sides, on the clay pictures' own white, in ink. The family's colour is a
  * dash on it — the mark by the kicker, the lanes on the dock — and no more.
  */
-export const CARD_PAPER = PICTURE_WHITE;
+export let CARD_PAPER = PICTURE_WHITE;
 /** The dock at the card's foot: an off-white a step under the paper (it was the bar's ink for a day). */
-export const CARD_DOCK = "#EFEBDF";
+export let CARD_DOCK = "#EFEBDF";
 /** What sits on a workout card's paper: ink on white. */
 export function paperColors(family: CardTone): Palette {
   // A trial, 23 December 2026 (evening): the card is its family's colour
@@ -327,11 +329,19 @@ export function paperColors(family: CardTone): Palette {
 }
 /** One ground for both faces, plan rows, previews and the workout track. */
 export const cardGround = (tone: CardTone): string =>
-  tone === "ladder" || tone === "combo" ? FORMAT_TONE[tone] : dayTop(tone);
+  appearance === "original" ? cardAccent(tone) : colors.panel;
+
+export const cardAccent = (tone: CardTone): string =>
+  tone === "ladder" || tone === "combo" ? FORMAT_TONE[tone] : original.tones[tone].card;
+
+/** A thin family stripe replaces the full colour fill in monochrome. */
+export function familyEdge(tone: CardTone) {
+  return appearance === "original" ? {} : { borderTopWidth: space.xs, borderTopColor: cardAccent(tone) };
+}
 /** The print on a workout card in its family's colour (23 December 2026): that colour, a step towards white. */
-export const cardLines = (family: CardTone): string => mix(cardGround(family), TEMPO.onInk, 0.1);
+export const cardLines = (family: CardTone): string => mix(cardGround(family), appearance === "original" ? TEMPO.onInk : TEMPO.ink, appearance === "original" ? 0.1 : 0.055);
 /** The band on a card's front, as a shade of ink laid over the card, so the print runs on under it. The same tone as `cardBand`. */
-export const CARD_BAND_OVER = "rgba(23, 25, 20, 0.13)";
+export let CARD_BAND_OVER = "rgba(23, 25, 20, 0.13)";
 /** What sits on the dock: ink on its off-white, a lane not yet done in the family's colour. */
 export function dockColors(family: CardTone): Palette {
   const step = (n: number) => mix(CARD_DOCK, TEMPO.ink, n);
@@ -413,7 +423,7 @@ export const fonts = {
 export const radii = {
   /** Every card, button, row, field and box. */
   corner: 9,
-  /** The tab bar. */
+  /** Sheet and navigation bar corners. */
   bar: 12,
   /** A thin bar or track: a progress line, a slider's groove. */
   hair: 2,
@@ -541,17 +551,16 @@ export const dimmed = {
 export const stroke = { hair: 1, outline: 2, ink: 1.5 } as const;
 
 /**
- * The bottom bar: a floating white capsule, the same shape whether it
- * carries the tabs or the workout's Back, Leave and Skip.
+ * The bottom bar is a floating glass panel.
  *
  * Deliberately oversized. The bar is used mid-set — sweaty hands, heart rate
  * up, half a glance — so each slot is a thumb-sized lozenge well past the 44pt
- * platform minimum, and the glyphs and labels read at arm's length.
+ * platform minimum, and the icons read at arm's length.
  */
 export const BAR = {
   /** Capsule height: the big button's. */
   height: touch.button,
-  /** Inset of the slots from the capsule's edge. */
+  /** Inset of the slots from the bar's edge. */
   padding: 6,
   /**
    * Gap to the screen's sides — the content's own gutter, so the capsule
@@ -559,8 +568,7 @@ export const BAR = {
    * a home bar.
    */
   margin: gutter,
-  glyph: iconSize.m,
-  label: font.caption.fontSize,
+  glyph: iconSize.l,
 } as const;
 
 /**
@@ -575,8 +583,9 @@ export const BAR = {
  * tiles; the numbers on ink.
  */
 export function profileColors() {
-  const card = TEMPO.ink;
-  const text = TEMPO.onInk;
+  const mono = appearance !== "original";
+  const card = mono ? colors.panel : TEMPO.ink;
+  const text = mono ? colors.text : TEMPO.onInk;
   return {
     page: CLAY_LOOK.page,
     card,
@@ -586,13 +595,13 @@ export function profileColors() {
     muted: mix(text, card, 0.28),
     line: mix(card, text, 0.16),
     /** The week's card, and the days on it. */
-    week: "#7F391E",
-    weekWell: mix("#7F391E", text, 0.16),
+    week: mono ? card : "#7F391E",
+    weekWell: mix(mono ? card : "#7F391E", text, 0.16),
     weekDone: TEMPO_ORANGE,
     /** Light: what you tap on You (Exercises, History, Settings); the dark cards are to read. */
-    light: "#E7E5DA",
+    light: colors.surface,
     onLight: TEMPO.ink,
-    onLightMuted: "#5E5F57",
+    onLightMuted: mono ? colors.muted : "#5E5F57",
   };
 }
 
@@ -601,3 +610,50 @@ export function profileColors() {
  * the two ways into your past, then the lifts that went up. Every block is
  * a card of clay, as on Plan and Next up; Plans and Settings follow below.
  */
+
+export const appearances = ["original", "black", "white"] as const;
+export type Appearance = typeof appearances[number];
+export let appearance: Appearance = "original";
+
+const original = {
+  colors: { ...colors }, look: { ...CLAY_LOOK }, tempo: { ...TEMPO }, move: { ...MOVE },
+  tones: { ...CLAY_TONE }, paper: PICTURE_WHITE, dock: CARD_DOCK, band: CARD_BAND_OVER,
+};
+export const samples = {
+  original: { page: original.colors.bg, panel: original.colors.panel },
+  black: { page: "#08090A", panel: "#1B1C1E" },
+  white: { page: "#FFFFFF", panel: "#F2F2F2" },
+};
+
+/** Update the shared token tables before notifying the React tree. Always
+ * derive from Original so switching through Black never tints White. */
+export function applyAppearance(next: Appearance) {
+  appearance = next;
+  const dark = next === "black";
+  const mono = next !== "original";
+  const { page, panel } = samples[next];
+  const text = dark ? "#F6F6F5" : "#101113";
+  const muted = dark ? "#BDBEC1" : "#56575B";
+  const line = dark ? "#46474B" : "#D4D4D6";
+  const raised = dark ? "#353639" : "#E4E4E5";
+  const wash = dark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)";
+  Object.assign(colors, original.colors, mono && {
+    bg: page, ground: page, panel, surface: panel, raised, line, text, muted, faint: muted,
+    dim: muted, panelEdge: text, rise: text, bend: text, cloud: text, wash: text,
+    riseWash: wash, ink: page, blank: raised, onDanger: dark ? page : colors.white, danger: dark ? "#FF9087" : original.colors.danger,
+  });
+  Object.assign(CLAY_LOOK, original.look, mono && {
+    page, well: panel, ink: text, dent: `inset 0 0 0 999px ${wash}`,
+  });
+  Object.assign(TEMPO, original.tempo, mono && {
+    ink: text, onInk: page, foot: panel, blank: raised, barQuiet: muted, barOn: wash,
+    barGlass: dark ? "rgba(34,35,38,0.84)" : "rgba(255,255,255,0.78)", edge: line,
+  });
+  Object.assign(MOVE, original.move, dark && { up: "#72DFAD", down: "#FFA59A" });
+  for (const family of Object.keys(HUE) as Family[]) {
+    CLAY_TONE[family] = mono ? { card: panel, deep: text, ink: text } : original.tones[family];
+  }
+  CARD_PAPER = mono ? panel : original.paper;
+  CARD_DOCK = mono ? raised : original.dock;
+  CARD_BAND_OVER = mono ? wash : original.band;
+}

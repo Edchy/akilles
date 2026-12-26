@@ -83,13 +83,14 @@ import { canPreview } from "@/components/ymove-preview";
 import { Sheet } from "@/components/sheet";
 import { LevelsMark } from "@/components/levels-mark";
 import { FormatBadge } from "@/components/combo-badge";
-import { type CardTone, MOVE, CLAY_LOOK, CLAY_TONE, colors, colors as paper, fieldColors, fonts, mix, cardLines, CARD_BAND_OVER, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, cardTop, cardArt, cardPrint, topColors, iconSize, touch, kicker, slant, dockSet, paperColors, cardGround, cardBand, CARD_PAPER, CARD_DOCK } from "@/constants/theme";
+import { familyEdge, cardAccent, type CardTone, MOVE, CLAY_LOOK, CLAY_TONE, colors, colors as paper, fieldColors, fonts, mix, cardLines, CARD_BAND_OVER, pictureList, radii, font, space, dimmed, stroke, TEMPO, cardTop, cardArt, cardPrint, topColors, iconSize, touch, kicker, slant, dockSet, paperColors, cardGround, cardBand, CARD_PAPER, CARD_DOCK } from "@/constants/theme";
 import { TempoTop } from "@/components/tempo-top";
 import { GearArt, gearModel } from "@/components/gear-art";
 import { gearOf } from "@/components/gear-icon";
 import { GEAR_NAME } from "@/lib/gear-names";
 import { Numeral } from "@/components/numeral";
 import type { Gear } from "@/data/kit";
+import { CardSurface } from "@/components/card-surface";
 import { CardHeight, FootPrint } from "@/components/card-pattern";
 import { CardioArt } from "@/components/cardio-art";
 import { WorkoutRow } from "@/components/workout-list";
@@ -1345,11 +1346,10 @@ function DeckCard({
               // A workout card's corners are the track's, nearly square (23 December 2026).
               flex: 1, overflow: "hidden", borderRadius: radii.hair,
               borderCurve: "continuous", backgroundColor: ground ?? colors.bg,
+              ...(item && familyEdge(itemTone(item))),
             }}>
               {body}
-              <View pointerEvents="none" style={[StyleSheet.absoluteFill, {
-                borderRadius: radii.hair, borderCurve: "continuous", borderWidth: stroke.ink, borderColor: TEMPO.ink,
-              }]} />
+              <CardSurface />
             </View>
           </FlipCard>
         </CardActiveContext.Provider>
@@ -1498,7 +1498,7 @@ function DeckTrack() {
           <TrackStripe
             key={i}
             index={i}
-            color={cardGround(itemTone(it))}
+            color={cardAccent(itemTone(it))}
             // How much of the card is done: all of it, or the sets in, or
             // (a routine you are on) how far through its moves you are.
             filled={
@@ -1680,7 +1680,7 @@ function WorkoutCard({
             <WorkoutRow
               key={i}
               name={fullName(cardName(state, i))}
-              color={cardGround(itemTone(it))}
+              color={cardAccent(itemTone(it))}
               done={done}
               current={current}
               height={row + ROW.gap}
@@ -2480,7 +2480,7 @@ function StepBody() {
         visible={swapping}
         title="Swap"
         // The rows are the pictures' white; looking at one, so is the page.
-        background={peek ? PICTURE_WHITE : pictureList()}
+        background={pictureList()}
         onClose={() => { setSwapping(false); setPeek(null); }}
         over={peek ? (
           <ExercisePreview
@@ -2640,7 +2640,7 @@ function Header() {
             field; on white each one keeps its hue and 3:1. */}
         <View
           aria-hidden
-          style={{ flexDirection: "row", gap: space.xs, marginTop: space.m, padding: space.xs, borderRadius: radii.hair, backgroundColor: colors.white }}
+          style={{ flexDirection: "row", gap: space.xs, marginTop: space.m, padding: space.xs, borderRadius: radii.hair, backgroundColor: colors.ink }}
         >
           {active.items.map((it, i) => (
             <View
@@ -2649,7 +2649,7 @@ function Header() {
                 flex: 1,
                 height: 4,
                 borderRadius: radii.pill,
-                backgroundColor: cardGround(itemTone(it)),
+                backgroundColor: cardAccent(itemTone(it)),
                 opacity: i <= active.cursor ? 1 : 0.28,
               }}
             />
@@ -4724,7 +4724,7 @@ function ConditioningSwapSheet({ visible, kind, options, current, onClose, onPic
     <Sheet
       visible={visible}
       title="Swap"
-      background={peek ? PICTURE_WHITE : undefined}
+      background={peek ? pictureList() : undefined}
       onClose={close}
       over={peek && seen ? (
         <ExercisePreview
@@ -6246,6 +6246,7 @@ function EndCard({ family, left, nothing, quip, minutes, planned, sets, changes,
                     backgroundColor: cardGround(itemTone(items[i])),
                     borderWidth: TRACK.edge,
                     borderColor: TEMPO.ink,
+                    ...familyEdge(itemTone(items[i])),
                     opacity: pressed ? dimmed.pressed : 1,
                   })}
                 >

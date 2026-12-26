@@ -2,7 +2,7 @@ import { View } from "react-native";
 import { Text } from "@/components/text";
 import { LevelsMark } from "@/components/levels-mark";
 import type { CardFormat } from "@/lib/find-exercise";
-import { iconSize, FORMAT_TONE, TEMPO, kicker, radii, slant, space } from "@/constants/theme";
+import { appearance, colors, iconSize, FORMAT_TONE, TEMPO, kicker, radii, slant, space } from "@/constants/theme";
 
 export function FormatMark({ format, color, count = 3 }: { format: CardFormat; color: string; count?: number }) {
   return format === "ladder" ? <LevelsMark count={count} color={color} size={iconSize.s} /> : (
@@ -16,7 +16,7 @@ export function FormatBadge({ format, count }: { format: CardFormat; count: numb
   const color = FORMAT_TONE[format];
   return (
     <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: space.s,
-      backgroundColor: TEMPO.ink, paddingHorizontal: space.s, paddingVertical: space.xs, borderRadius: radii.hair }}>
+      backgroundColor: appearance === "black" ? colors.bg : TEMPO.ink, paddingHorizontal: space.s, paddingVertical: space.xs, borderRadius: radii.hair }}>
       <FormatMark format={format} color={color} count={count} />
       <Text ui style={{ ...kicker, color, flexShrink: 1 }}>{format === "combo" ? `Combo · ${count} moves` : `Ladder · ${count} levels`}</Text>
     </View>

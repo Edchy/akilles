@@ -13,7 +13,7 @@ import { RoutineSheet, holdLabel } from "@/components/routine";
 import { Swipe, swipedRecently } from "@/components/swipe";
 import { OpenRow, SHEET_SWAP_MS, SectionLabel, Sheet } from "@/components/sheet";
 import { WeightField } from "@/components/weight-field";
-import { cardGround, CLAY_LOOK, PICTURE_WHITE, cardOf, colors, fonts, inkOver, radii, font, space, stroke, touch, dimmed, flat, TEMPO, iconSize } from "@/constants/theme";
+import { familyEdge, cardGround, CLAY_LOOK, pictureList, cardOf, colors, fonts, inkOver, radii, font, space, stroke, touch, dimmed, flat, TEMPO, iconSize } from "@/constants/theme";
 import { kitSummary } from "@/components/place";
 import { useMoveSearch } from "@/components/move-search";
 import { exerciseDetails } from "@/data/exercise-details";
@@ -111,7 +111,7 @@ export function Catalogue() {
         onPick={setEditing}
       />
       {demo ? (
-        <Sheet visible title={fullName(cardioById(demo)!.name)} closeLabel="Done" onClose={() => setDemo(null)} background={PICTURE_WHITE}>
+        <Sheet visible title={fullName(cardioById(demo)!.name)} closeLabel="Done" onClose={() => setDemo(null)} background={pictureList()}>
           <View style={{ gap: space.m }}>
             <Guide id={demo} cue={cardioById(demo)?.cue} onWhite />
             <LibraryDetails key={demo} id={demo} />
@@ -160,7 +160,7 @@ function ExerciseSheet({
       closeLabel="Done"
       onClose={onClose}
       onBack={editing ? () => setEditing(false) : member ? () => setMember(null) : undefined}
-      background={overview && !editing ? cardGround(overview) : PICTURE_WHITE}
+      background={overview && !editing ? cardGround(overview) : pictureList()}
       scrollKey={`${exercise?.id}/${member ?? "overview"}/${editing ? "edit" : "guide"}`}
     >
       {shown ? editing ? (
@@ -628,6 +628,7 @@ function RoutineCard({
           borderRadius: radii.corner,
           borderCurve: "continuous",
           backgroundColor: fill.bg,
+          ...familyEdge("mobility"),
           ...flat(false, pressed),
           overflow: "hidden",
         })}

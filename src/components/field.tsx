@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, type PropsWithChildren } from "react";
 
+import { AppearanceContext } from "@/store/appearance";
 import { CLAY_CARD, colors, dockColors, fieldColors, paperColors, type CardTone, type Palette } from "@/constants/theme";
 import type { Family } from "@/data/families";
 
@@ -15,19 +16,22 @@ export const useColors = () => useContext(FieldContext);
 
 /** Draw everything inside on the family's colour. */
 export function Field({ family, children }: PropsWithChildren<{ family: Family }>) {
-  const palette = useMemo(() => fieldColors(family), [family]);
+  const { current } = useContext(AppearanceContext);
+  const palette = useMemo(() => fieldColors(family), [family, current]);
   return <FieldContext.Provider value={palette}>{children}</FieldContext.Provider>;
 }
 
 /** What sits on a workout card's top: ink on its white paper (see `paperColors`; until 23 December 2026 the top was dark). */
 export function FieldTop({ family, children }: PropsWithChildren<{ family: CardTone }>) {
-  const palette = useMemo(() => paperColors(family), [family]);
+  const { current } = useContext(AppearanceContext);
+  const palette = useMemo(() => paperColors(family), [family, current]);
   return <FieldContext.Provider value={palette}>{children}</FieldContext.Provider>;
 }
 
 /** What sits on a workout card's off-white dock: ink, lanes in the family's colour (see `dockColors`). */
 export function Dock({ family, children }: PropsWithChildren<{ family: CardTone }>) {
-  const palette = useMemo(() => dockColors(family), [family]);
+  const { current } = useContext(AppearanceContext);
+  const palette = useMemo(() => dockColors(family), [family, current]);
   return <FieldContext.Provider value={palette}>{children}</FieldContext.Provider>;
 }
 

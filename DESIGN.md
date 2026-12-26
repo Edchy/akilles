@@ -31,8 +31,9 @@ colors:
   on-ink: "#FFFDF5"
   tempo-blank: "#EEEADE"
   tempo-ring: "#CF3913"
-  bar-quiet: "#D9D9CF"
-  bar-on: "#FF6939"
+  bar-quiet: "#404238"
+  bar-on: "#17191421"
+  bar-glass: "#FFFDF59E"
   pencil: "#FF7746"
   lift: "#2C3433"
   move-up: "#0F6B42"
@@ -157,10 +158,10 @@ components:
     textColor: "{colors.text}"
     rounded: "{rounded.corner}"
   bottom-bar:
-    backgroundColor: "{colors.text}"
+    backgroundColor: "{colors.bar-glass}"
     textColor: "{colors.bar-quiet}"
     rounded: "{rounded.bar}"
-    height: "80px"
+    height: "64px"
     padding: "6px"
 ---
 
@@ -168,7 +169,7 @@ components:
 
 ## Overview
 
-Klay wears **Tempo** (since 19 December 2026, from the Klay-III study): a cream page in one dark ink, with everything on it flat. Nothing floats, nothing is lit, nothing moves when pressed, and a card is told from the page by its fill, not by a line round it. Names and numbers are set in condensed capitals; words are in Archivo. Each kind of exercise has its own colour, so you can tell a push day from a leg day before you read a word: a workout card's top is that colour taken nearly to ink and printed with track lines, and its foot is the same colour paled toward cream. **Colour says what something is**: the page, the bar and the buttons on the page stay cream and ink. (Tempo replaced Ink, 14 December 2026, and Fresh Clay, 30 November 2026, whose colours, Rubik type and round corners are in git history. The clay figures and the clay K stay.)
+Klay wears **Tempo** (since 19 December 2026, from the Klay-III study): a cream page in one dark ink, with everything on it flat. The glass tab bar floats over the page, and a card is told from the page by its fill, not by a line round it. Names and numbers are set in condensed capitals; words are in Archivo. Each kind of exercise has its own colour, so you can tell a push day from a leg day before you read a word: a workout card's top is that colour taken nearly to ink and printed with track lines, and its foot is the same colour paled toward cream. **Colour says what something is**: the page, the bar and the buttons on the page stay cream and ink. (Tempo replaced Ink, 14 December 2026, and Fresh Clay, 30 November 2026, whose colours, Rubik type and round corners are in git history. The clay figures and the clay K stay.)
 
 The design system is **strict**. The same thing looks the same everywhere. A delete button in the Library is the delete button in Plan. A sheet in Settings opens, reads and closes like a sheet in the workout. The rules live in code, not just in this document:
 
@@ -220,7 +221,7 @@ Defined in `theme.ts`: `colors`, `CLAY_LOOK`, `TEMPO`, `CLAY_TONE`, `HUE`, `fiel
 | `TEMPO.foot` | `#FFFDF6` | The cream a card's foot starts from |
 | `TEMPO.blank` | `#EEEADE` | A set not done yet |
 | `TEMPO.ring` | `#CF3913` | The dashed ring on the next set |
-| `TEMPO.barQuiet` / `barOn` | `#A3A398` / `#34362F` | The tab bar: the tabs you are not on, and the lozenge of the one you are, a shade lighter than the bar (no colour: it is not part of any workout) |
+| `TEMPO.barQuiet` / `barOn` | `#404238` / ink at 13% | Inactive icons and selected tab fill on light glass |
 | `TEMPO.pencil` | `#FF7746` | The pencil on a dark box |
 | `TEMPO_LIFT` | `#2C3433` slate | A lift on the workout's track |
 | `MOVE.up` / `down` | `#0F6B42` / `#A1201A` | Next time against this time, on the end card |
@@ -351,7 +352,7 @@ There is no depth. Everything lies flat on the page and is told apart by its **f
 | Token | pt | For |
 |---|---|---|
 | `corner` | 9 | Every card, button, row, field, chip and box |
-| `bar` | 12 | The tab bar, a little rounder |
+| `bar` | 12 | Sheet and navigation bar corners |
 | `hair` | 2 | Thin bars and tracks |
 | `pill` | 999 | Round ends; circles |
 
@@ -361,7 +362,9 @@ One corner for every shape, so they read as one family. Always pair it with `bor
 What is pressed on a workout card is a **lane mark**: the slanted stripe of the workout's track, with the track's `hair` corner. Only the shape leans (`slant.lane`, 14°; the track's own small stripes lean 20°); what is written on it stands upright. A lane's corners run past its box by `slant.reach` of its height each side, so a row of lanes keeps that much clear. Use `Lane` (the shape), `LaneButton` (How to), `LaneChoice` (one answer among a few) and `SetCircle lane` (a set). A workout card's own corners are `hair` too. The rest of the app still has the one `corner`.
 
 ### Lines (`stroke`)
-`hair` (1) for dividers, `outline` (2) for the remove button, and `ink` (1.5) for the fine line of ink: round a button, inside a picked row, over a card of the deck.
+`hair` (1) for dividers, `outline` (2) for the remove button, and `ink` (1.5) for the fine line of ink: round a button and inside a picked row.
+
+Swipeable workout cards have no outer stroke on either face. A static rubber texture (`CardSurface`, overlay at 35%) moves with the card. The guide keeps its media above the texture. Keep the rules between rows, set outlines and button rings.
 
 ## Components
 
@@ -420,7 +423,7 @@ Top left, a chevron and the word **Back**. It is the same on every screen (Setti
 - **Swipe a row left** to see its actions. A destructive action is red, and Undo follows.
 
 ### Navigation
-- **Three tabs** in the floating bottom bar: Today, Plan, You. The main screens change only through the tabs. The bar is ink with a `bar` corner; the tab you are on is a lozenge of orange (`TEMPO.barOn`) with its words in ink, and the others are a quiet cream (`TEMPO.barQuiet`) on the ink.
+- **Three tabs** in the floating bottom bar: Today, Plan, You. The main screens change only through the tabs. Use light Liquid Glass on supported iPhones, frosted glass on compatible browsers and an opaque cream panel elsewhere. The bar has a 12px radius. The selected tab has a 6px radius and a translucent ink fill. Use 24px Phosphor Bold icons only (lightning, cards-three, user-circle). Keep the names as accessibility labels.
 - **In a workout,** the same bar carries Back, Leave and Skip. The bar's shape never changes, only what it carries.
 - **Deeper screens** (Settings, History, About) push in from You with `BackButton`.
 - **Gestures** mean one thing everywhere:
@@ -509,7 +512,7 @@ Never say "lift less" to anyone. It sounds like training fewer days. Only the we
   - Show it on white or the cream page, never on a family colour.
   - Never outline it, recolour it, stretch it or set it in type. It is always the clay object.
 - **The pictures are clay.** The figures and the K are made of the same stuff, whatever look the screens wear. New pictures use the clay cast (`art/clay.mjs`). The stretch pictures are a clay figure, and the lift pictures show textbook form with a neutral neck.
-- **Icons** are our own Phosphor-Bold-style drawings (`icon.tsx`, `gear-icon.tsx`). They have rounded ends and one weight, and are drawn in the ink of whatever they sit on.
+- **Icons** for navigation and actions come from Phosphor Bold through `Icon` in `icon.tsx`. Use the shared `GearIcon` in `gear-icon.tsx` for equipment. Klay’s equipment drawings use the same 256-unit grid, 24-unit stroke and rounded ends.
 
 ## Do's and Don'ts
 

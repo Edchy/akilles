@@ -1,14 +1,14 @@
 import { usePathname, useRouter } from "expo-router";
 import { View } from "react-native";
 
-import { TabButton } from "@/components/bottom-bar";
 import type { IconName } from "@/components/icon";
+import { TabButton } from "@/components/bottom-bar";
 
 type Tab = { href: string; label: string; icon: IconName };
 
 const TABS: Tab[] = [
   { href: "/", label: "Today", icon: "today" },
-  { href: "/plan", label: "Plan", icon: "plan" },
+  { href: "/plan", label: "Plan", icon: "cards" },
   { href: "/profile", label: "You", icon: "profile" },
 ];
 

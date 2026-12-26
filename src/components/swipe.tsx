@@ -97,7 +97,7 @@ export function Swipe({ label, disabled = false, radius, onAction, actions, grou
                 opacity: action.disabled ? dimmed.disabled : pressed ? dimmed.pressed : 1,
               })}
             >
-              <Text ui numberOfLines={1} style={{ color: action.destructive ? colors.white : colors.text, ...font.caption, fontFamily: fonts.strong }}>{action.label}</Text>
+              <Text ui numberOfLines={1} style={{ color: action.destructive ? colors.onDanger : colors.text, ...font.caption, fontFamily: fonts.strong }}>{action.label}</Text>
             </Pressable>
           ))}
         </ActionTray>

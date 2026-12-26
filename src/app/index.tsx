@@ -19,7 +19,8 @@ import { Column, COLUMN } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { Tour, type TourStep } from "@/components/tour";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
-import { cardBand, cardGround, cardLines, CLAY_LOOK, CLAY_TONE, colors, FAMILY, fieldColors, fonts, mix, radii, font, space, stroke, TEMPO, topColors, touch, kicker, iconSize } from "@/constants/theme";
+import { byId } from "@/data/exercises";
+import { appearance, cardAccent, familyEdge, cardBand, cardGround, cardLines, CLAY_LOOK, CLAY_TONE, colors, FAMILY, fieldColors, fonts, mix, radii, font, space, stroke, TEMPO, topColors, touch, kicker, iconSize } from "@/constants/theme";
 import { TempoTop } from "@/components/tempo-top";
 import { WorkoutRow } from "@/components/workout-list";
 import { CardHeight, FootPrint } from "@/components/card-pattern";
@@ -429,6 +430,7 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: cardGround(family),
+        ...familyEdge(family),
         overflow: "hidden",
       }}
     >
@@ -527,7 +529,7 @@ const cardInk = (family: Family): CardInk => {
 const isTimed = (r: PreviewRow): boolean => r.family === "cardio" || r.family === "mobility";
 
 /** One line of Today's list: a card of the workout, as it will be once started. */
-type Line = { id: string; family: Family; name: string; figure?: string; changed?: boolean; level?: LevelOf; label: string; lift: boolean; minutes: number };
+type Line = { id: string; mark: string; family: Family; name: string; figure?: string; changed?: boolean; level?: LevelOf; label: string; lift: boolean; minutes: number };
 
 /**
  * Today's list before the workout is started: a row for every card, in the
@@ -541,6 +543,9 @@ const toLines = (rows: PreviewRow[]): Line[] =>
     return {
       id: r.id,
       family: r.family,
+      mark: appearance === "original" ? FAMILY[r.family].mark : cardAccent(
+        r.level ? "ladder" : r.exerciseId && byId(r.exerciseId)?.combo ? "combo" : r.family
+      ),
       // A ladder is named for the step you are on, as its card will be.
       name: fullName(r.level?.name || r.name),
       // Short enough for one line: the time of a routine, the weight of a lift without "per hand".
@@ -566,7 +571,7 @@ function Preview({ rows, ink }: { rows: PreviewRow[]; ink: CardInk }) {
             inked
             key={l.id}
             name={l.name}
-            color={FAMILY[l.family].mark}
+            color={l.mark}
             height={PROGRESS_ROW}
             ground={ink.field}
             accessibilityLabel={l.label}
@@ -627,7 +632,9 @@ function Progress({ ink }: { ink: CardInk }) {
             inked
               key={i}
               name={fullName(cardName(state, i))}
-              color={FAMILY[itemFamily(it)].mark}
+              color={appearance === "original" || isCardio(it) || isMobility(it)
+                ? FAMILY[itemFamily(it)].mark
+                : cardAccent(it.chain ? "ladder" : byId(it.exerciseId)?.combo ? "combo" : itemFamily(it))}
               done={done}
               current={current}
               height={PROGRESS_ROW}

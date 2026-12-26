@@ -24,7 +24,7 @@ import { useTourTarget } from "@/components/tour";
 import { OpenRow, SectionLabel, Sheet } from "@/components/sheet";
 import { NoteField } from "@/components/note";
 import { WeightField } from "@/components/weight-field";
-import { CLAY_LOOK, CARD_BAND_OVER, cardBand, mix, cardGround, cardLines, cardOf, colors, fonts, inkOver, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, flat, iconSize, kicker, touch, rowBox } from "@/constants/theme";
+import { familyEdge, CLAY_LOOK, CARD_BAND_OVER, cardBand, mix, cardGround, cardLines, cardOf, colors, fonts, inkOver, PICTURE_WHITE, pictureList, radii, font, space, dimmed, stroke, TEMPO, flat, iconSize, kicker, touch, rowBox } from "@/constants/theme";
 import { FootPrint } from "@/components/card-pattern";
 import { Numeral } from "@/components/numeral";
 
@@ -280,7 +280,7 @@ export function AddButton({ bottom, label, onPress }: { bottom: number; label: s
           opacity: pressed ? dimmed.pressed : 1,
         })}
       >
-        <Icon name="plus" size={iconSize.l} color={colors.white} />
+        <Icon name="plus" size={iconSize.l} color={colors.ink} />
       </Pressable>
     </View>
   );
@@ -396,6 +396,7 @@ function WorkoutRow({
         // A label card, as Today's (23 December 2026): the day's colour, a line of ink round it.
         borderWidth: stroke.ink,
         borderColor: paused ? colors.line : TEMPO.ink,
+        ...(!paused && familyEdge(family)),
         overflow: "hidden",
       }}
       onLayout={(e) => setTall(e.nativeEvent.layout.height)}
@@ -642,7 +643,7 @@ export function WorkoutSheet({
         {/* The workout's own card, opened up (23 December 2026, night): its
             colour with the name typed straight into it, then its three
             parts as ruled lines on the darker band. */}
-        <View style={{ borderWidth: stroke.ink, borderColor: TEMPO.ink, borderRadius: radii.corner, overflow: "hidden", backgroundColor: cardGround(family) }}>
+        <View style={{ borderWidth: stroke.ink, borderColor: TEMPO.ink, borderRadius: radii.corner, overflow: "hidden", backgroundColor: cardGround(family), ...familyEdge(family) }}>
           <FootPrint family={family} color={cardLines(family)} />
           <View style={{ paddingHorizontal: space.m, paddingTop: space.s, paddingBottom: space.s }}>
             <Field
@@ -830,7 +831,8 @@ export function Row({
           paddingVertical: space.s,
           borderTopWidth: stroke.hair,
           borderColor: ink,
-          backgroundColor: lifted ? cardGround(family) : "transparent",
+          backgroundColor: cardGround(family),
+          ...familyEdge(family),
           opacity: pressed && !lifted ? dimmed.pressed : 1,
         })}
       >
@@ -1094,7 +1096,7 @@ export function SlotSheet({
       <ExercisePreview id={peek} verb="Swap from now on" taken={taken.has(peek)} onBack={() => setPeek(null)} onPick={() => pick(peek)} />
     ) : undefined;
     return (
-      <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title="Swap" onClose={cancel} over={looking} background={peek ? PICTURE_WHITE : pictureList()}>
+      <Sheet embedded={embedded} visible onBack={cancel} scrollKey="replacements" title="Swap" onClose={cancel} over={looking} background={pictureList()}>
         <View style={{ paddingTop: space.s }}>
           <SwapBrowser
             exercises={everyExercise(state).filter((e) => e.id !== exerciseId)}
@@ -1131,7 +1133,7 @@ export function SlotSheet({
             from the board): the lift's colour, its sets as the card's own
             numerals, and under them, on the band, the three things that
             set them. What shows here is what the workout will show. */}
-        <View style={{ borderWidth: stroke.ink, borderColor: TEMPO.ink, borderRadius: radii.corner, overflow: "hidden", backgroundColor: cardGround(tone) }}>
+        <View style={{ borderWidth: stroke.ink, borderColor: TEMPO.ink, borderRadius: radii.corner, overflow: "hidden", backgroundColor: cardGround(tone), ...familyEdge(tone) }}>
           <FootPrint family={family} color={cardLines(tone)} />
           <View style={{ paddingHorizontal: space.m }}>
             <View style={{ minHeight: touch.min, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.m, borderBottomWidth: stroke.ink, borderColor: TEMPO.ink }}>

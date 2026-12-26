@@ -9,7 +9,7 @@ import { FormatBadge } from "@/components/combo-badge";
 import { chainFor, levelsNote } from "@/data/chains";
 import { byId, comboMembership } from "@/data/exercises";
 import { useColors } from "@/components/field";
-import { cardGround, TEMPO, CLAY_LOOK, CLAY_TONE, colors, dimmed, font, fonts, inkOver, PICTURE_WHITE, radii, space, stroke, touch, flat, type Palette, iconSize, kicker, rowBox } from "@/constants/theme";
+import { familyEdge, pictureList, cardGround, TEMPO, CLAY_LOOK, CLAY_TONE, colors, dimmed, font, fonts, inkOver, PICTURE_WHITE, radii, space, stroke, touch, flat, type Palette, iconSize, kicker, rowBox } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { selectedButton } from "@/lib/a11y";
 import { Illustration } from "@/components/illustration";
@@ -48,7 +48,7 @@ const lookOf = (palette: Palette): Record<ButtonKind, { bg: string; border: stri
   primary: { bg: palette.cloud, border: palette.cloud, text: palette.ink },
   secondary: { bg: palette.surface, border: palette.surface, text: palette.text },
   remove: { bg: palette.bg, border: colors.danger, text: colors.danger },
-  danger: { bg: colors.danger, border: colors.danger, text: colors.white },
+  danger: { bg: colors.danger, border: colors.danger, text: colors.onDanger },
 });
 
 /**
@@ -491,7 +491,7 @@ export function ChoiceRow({
   // at a glance. Its picture has a window of the pictures' white at the
   // card's start. The one in use now is said by its weight and the word
   // "Now", never a second outline. See the early return below.
-  const tone = picture ? { card: PICTURE_WHITE, ink: CLAY_LOOK.ink } : family ? CLAY_TONE[family] : { card: colors.surface, ink: colors.text };
+  const tone = picture ? { card: pictureList(), ink: CLAY_LOOK.ink } : family ? CLAY_TONE[family] : { card: colors.surface, ink: colors.text };
   const inked = !!(family || picture);
   // A ladder's goal says it is a ladder, wherever it is offered.
   const note = detail ?? (picture ? levelsNote(picture) ?? comboMembership(picture) : undefined);
@@ -499,11 +499,12 @@ export function ChoiceRow({
   const blocked = !!taken && !current;
   const said = spoken ?? label;
   if (picture) {
-    const clay = family ? CLAY_TONE[family] : { card: PICTURE_WHITE, ink: CLAY_LOOK.ink };
+    const clay = family ? CLAY_TONE[family] : { card: pictureList(), ink: CLAY_LOOK.ink };
     // A ladder is known by its sign, the climbing bars, and how many levels.
     const ladder = chainFor(picture);
     const combo = byId(picture)?.combo;
     const format = ladder ? "ladder" : combo ? "combo" : undefined;
+    const edgeTone = format ?? family;
     return (
       <Pressable
         accessibilityRole={selected === undefined ? "button" : selectionMode === "single" ? "radio" : "checkbox"}
@@ -524,6 +525,7 @@ export function ChoiceRow({
           // A line of ink round it, as round every card (23 December 2026).
           borderWidth: stroke.ink,
           borderColor: TEMPO.ink,
+          ...(edgeTone && familyEdge(edgeTone)),
           ...(blocked ? { opacity: dimmed.disabled } : null),
         })}
       >
@@ -581,6 +583,7 @@ export function ChoiceRow({
               borderColor: picked ? tone.ink : "transparent",
               boxShadow: inked ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
             }),
+        ...(family && familyEdge(family)),
         ...(blocked ? { opacity: dimmed.disabled } : pressed && !inked ? { opacity: dimmed.pressed } : null),
       })}
     >
