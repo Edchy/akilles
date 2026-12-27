@@ -10,7 +10,7 @@
 // The pictures are WebP (about half a jpg's size, 23 November 2026), made with
 // sharp: `npm i -D sharp` once, or point SHARP_FROM at a folder that has it.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,6 +48,35 @@ const approved = JSON.parse(readFileSync(join(here, "clay", "approved.json"), "u
 for (const id of Object.keys(approved)) if (!spec[id]) throw Error("Unknown redraw " + id);
 const entries = [];
 const required = new Set();
+/** The strips made this run, by the two pictures in them: movements that share pictures share the strip. */
+const strips = new Map();
+mkdirSync(join(out, "pairs"), { recursive: true });
+/** Two different pictures of one size, as one file: where it is, and one picture's width over its height. */
+const stripOf = async (files) => {
+  if (files.length !== 2 || files[0] === files[1]) return null;
+  const key = files.join("|");
+  if (strips.has(key)) return strips.get(key);
+  const [a, b] = files.map((f) => join(out, f));
+  if (!existsSync(a) || !existsSync(b)) return null;
+  const [ma, mb] = await Promise.all([sharp(a).metadata(), sharp(b).metadata()]);
+  let made = null;
+  if (ma.width === mb.width && ma.height === mb.height) {
+    const name = `pairs/${files.map((f) => f.replace(/\//g, "-").replace(/\.webp$/, "")).join("__")}.webp`;
+    const to = join(out, name);
+    const newest = Math.max(statSync(a).mtimeMs, statSync(b).mtimeMs);
+    if (!existsSync(to) || statSync(to).mtimeMs < newest) {
+      await sharp({ create: { width: ma.width * 2, height: ma.height, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 0 } } })
+        .composite([{ input: a, left: 0, top: 0 }, { input: b, left: ma.width, top: 0 }])
+        .webp({ quality: 84, alphaQuality: 90, effort: 5 })
+        .toFile(to);
+    }
+    stripped.add(name);
+    made = { file: name, ratio: Math.round((ma.width / ma.height) * 10000) / 10000 };
+  }
+  strips.set(key, made);
+  return made;
+};
+const stripped = new Set();
 /** Every picture this run puts in the app: anything else in assets/clay is left over. */
 const written = new Set();
 // A picture set aside for a redraw keeps showing from art/clay/standin/ until the new one is made.
@@ -81,7 +110,13 @@ for (const [id, s0] of Object.entries(spec)) {
     }
   }
   for (const file of files) required.add(file);
-  const frames = files.map((f) => `require("../../assets/clay/${f}")`).join(", ");
+  // Two pictures of one size go into the app as one file, side by side (27
+  // December 2026): an update may carry 1,000 files and the app had 1,087,
+  // two to a movement. The two stay in assets/clay as what this is made from;
+  // nothing requires them, so they are not in the app.
+  const strip = await stripOf(files);
+  const frames = (strip ? [strip.file, strip.file] : files).map((f) => `require("../../assets/clay/${f}")`).join(", ");
+  const stripNote = strip ? `, strip: ${strip.ratio}` : "";
   const breath = s.breath === "steady" ? '"steady"' : `{ to1: "${s.breath.to1}", to0: "${s.breath.to0}" }`;
   const effort = s.effort ? `, effort: "${s.effort}"` : "";
   const halves = s.halves ? ", halves: true" : "";
@@ -89,7 +124,7 @@ for (const [id, s0] of Object.entries(spec)) {
   const playback = s.playback ? `, playback: "${s.playback}"` : "";
   const transparent = s.transparent ? ", transparent: true" : "";
   const transition = s.transitionMs ? `, transitionMs: ${s.transitionMs}` : "";
-  entries.push(`  ${id}: { frames: [${frames}], breath: ${breath}${effort}${halves}${restFrame}${playback}${transparent}${transition} },`);
+  entries.push(`  ${id}: { frames: [${frames}], breath: ${breath}${effort}${halves}${restFrame}${playback}${transparent}${transition}${stripNote} },`);
 }
 
 // The film's scenes (art/clay/scenes.json) aren't the app's: video/ copies its own
@@ -123,6 +158,11 @@ export type Breath = "inhale" | "exhale";
 
 export type ClayStretch = {
   frames: ImageSourcePropType[];
+  /**
+   * Both pictures are one file, side by side, and \`frames\` names it twice:
+   * this is one picture's width over its height, to show one half of it.
+   */
+  strip?: number;
   /** Cutouts need no white backing or edge fade. */
   transparent?: boolean;
   /** Time on each intermediate pose between the two ends. */
@@ -150,4 +190,6 @@ ${entries.join("\n")}
 const ours = (f) => Object.keys(lifts).concat(Object.keys(scenes)).some((id) => f === `${id}.jpg` || f.startsWith(`${id}-`));
 if (!catalogOnly) for (const f of readdirSync(out))
   if (/\.(jpg|webp)$/.test(f) && !required.has(f) && ours(f)) rmSync(join(out, f));
-console.log(`wrote ${entries.length} stretches and lifts`);
+// A strip nothing is made into any more goes.
+for (const f of readdirSync(join(out, "pairs"))) if (!stripped.has(`pairs/${f}`)) rmSync(join(out, "pairs", f));
+console.log(`wrote ${entries.length} stretches and lifts, ${stripped.size} of them as one file for two pictures`);

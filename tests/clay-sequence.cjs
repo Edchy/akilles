@@ -17,7 +17,7 @@ function harness(){
   if(name==='react')return {useState:init=>{const i=cursor++;if(states[i]===undefined)states[i]=init;return[states[i],v=>states[i]=v]},useEffect:(fn,deps)=>effects.push({fn,deps})};
   if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
   if(name==='react-native')return{Image:'Image',View:'View'};
-  if(name==='react-native-reanimated')return{default:{Image:'Image'},useSharedValue:()=>shared,useAnimatedStyle:fn=>fn(),withTiming:v=>v,Easing:{linear:null}};
+  if(name==='react-native-reanimated')return{default:{Image:'Image',View:'View'},useSharedValue:()=>shared,useAnimatedStyle:fn=>fn(),withTiming:v=>v,Easing:{linear:null}};
   if(name==='@/data/clay')return{CLAY:clay};
   if(name==='@/lib/use-reduce-motion')return{useReduceMotion:()=>reduce};
   if(name==='@/constants/theme')return{colors:{bg:'white'},font:{}};
@@ -80,12 +80,14 @@ test('Turkish get-up shows all eight stages and returns through them to the floo
 test('classic pairs show both poses with the original timing and stop on pause or reduced motion',()=>{
  for(const id of ['cat_cow','hip_switch','bodyweight_squat','couch']){
   const h=harness(),cues=[],props={id,onBreath:b=>cues.push(b)};
-  const {frames,breath}=h.clay[id];
-  assert.equal(new Set(frames).size,2);
+  const {frames,breath,strip}=h.clay[id];
+  // Two pictures, in one file side by side: named twice, and shown a half at a time.
+  assert.equal(frames.length,2);assert.equal(new Set(frames).size,1);assert.ok(strip>0);
   function check(expected,opts={}){
-   const [base,overlay]=h.render({...props,...opts}).props.children[0].props.children;
+   const [base,overlay]=h.render({...props,...opts}).props.children[0].props.children.props.children;
    assert.equal(overlay.props.style[1].opacity,expected);
-   assert.equal((expected?overlay:base).props.source,frames[expected]);
+   assert.equal(base.props.at,0);assert.equal(overlay.props.children.props.at,1);
+   assert.equal(base.props.source,frames[0]);assert.equal(base.props.ratio,strip);
   }
   check(0);
   for(const n of [1,0,1,0]){
@@ -111,14 +113,14 @@ test('every exercise, combo member and routine drill has readable local Klay art
   const entry=h.clay[id];
   assert.ok(entry?.frames.length,id);
   for(const file of entry.frames){
-   assert.match(file,/^\.\.\/\.\.\/assets\/clay\/(classic\/)?[\w-]+\.webp$/);
+   assert.match(file,/^\.\.\/\.\.\/assets\/clay\/((classic|pairs)\/)?[\w-]+\.webp$/);
    assert.ok(!file.includes('-photo-'),file);
    files.add(file.slice(6));
   }
  }
  for(const file of files)assert.equal((await sharp(file).metadata()).format,'webp',file);
  for(const id of Object.keys(require('../art/clay/stretches.json')))
-  assert.ok(h.clay[id].frames.every(p=>p.includes('/classic/')),id);
+  assert.ok(h.clay[id].frames.every(p=>p.includes('/classic/')||p.includes('/pairs/classic-')),id);
 });
 
 test('burpees return through plank and squat, step-back variations retrace each position',()=>{

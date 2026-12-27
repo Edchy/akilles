@@ -1,5 +1,6 @@
 import { ymoveMode } from "@/lib/exercise-media";
 import { CLAY } from "@/data/clay";
+import { ClayStill } from "@/components/clay";
 import { useState } from "react";
 import { Image, View } from "react-native";
 
@@ -33,10 +34,8 @@ export function CardioArt({ id, under = false }: { id: string; under?: boolean }
   if (ymoveMode) return null;
   const machine = MACHINES[id];
   if (!machine) {
-    const source = CLAY[id]?.frames[0];
-    return source ? (
-      <Image aria-hidden source={source} resizeMode="contain"
-        style={{ flex: 1, width: "100%", opacity: under ? SHOWS.under : SHOWS.alone }} />
+    return CLAY[id] ? (
+      <ClayStill id={id} at={0} style={{ flex: 1, width: "100%", opacity: under ? SHOWS.under : SHOWS.alone }} />
     ) : null;
   }
   const fit = box.width > 0 ? Math.min(box.width / machine.width, box.height / DRAWN) : 0;

@@ -6,7 +6,7 @@ import { baseId } from "@/data/chains";
 import { Text } from "@/components/text";
 
 import { useCardActive } from "@/components/card-context";
-import { ClayStretch, hasClay, isCutout } from "@/components/clay";
+import { ClayStill, ClayStretch, hasClay, isCutout } from "@/components/clay";
 import { EdgeMelt } from "@/components/edge-fade";
 import { Icon } from "@/components/icon";
 import { colors, font, space, iconSize, PICTURE_WHITE } from "@/constants/theme";
@@ -50,7 +50,7 @@ export function Illustration({
     // A library row needs only its resting pose. Never load a whole
     // animation per thumbnail when browsing hundreds of movements.
     if (compact) {
-      const { frames, effort, restFrame } = CLAY[id];
+      const { frames, effort, restFrame, strip } = CLAY[id];
       const index = restFrame ?? (frames.length === 2 && !effort ? 1 : 0);
       const source = frames[index];
       const uri = Platform.OS !== "web" ? undefined
@@ -58,10 +58,17 @@ export function Illustration({
         : Array.isArray(source) ? source[0]?.uri : source.uri;
       return (
         <View aria-hidden style={[{ overflow: "hidden", backgroundColor: isCutout(id) ? "transparent" : PICTURE_WHITE }, style]}>
-          {uri ? (
+          {uri && strip ? (
+            // Two pictures in one file: a window one picture wide, fitted whole, the file moved behind it.
+            <div style={{ width: "100%", height: "100%", containerType: "size", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div style={{ width: `min(100cqw, calc(100cqh * ${strip}))`, aspectRatio: String(strip), overflow: "hidden" }}>
+                <img loading="lazy" decoding="async" alt="" src={uri} style={{ display: "block", width: "200%", height: "100%", marginLeft: index ? "-100%" : 0 }} />
+              </div>
+            </div>
+          ) : uri ? (
             <img loading="lazy" decoding="async" alt="" src={uri} style={{ objectFit: "contain", width: "100%", height: "100%" }} />
           ) : (
-            <Image source={source} resizeMode="contain" style={{ width: "100%", height: "100%" }} />
+            <ClayStill id={id} at={index} style={{ width: "100%", height: "100%" }} />
           )}
         </View>
       );

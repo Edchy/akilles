@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Image, View, type ViewStyle } from "react-native";
+import { Image, View, type ImageSourcePropType, type ImageStyle, type ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { Text } from "@/components/text";
@@ -139,8 +139,9 @@ function ClayPair({
   reverse?: boolean;
 }) {
   const reduce = useReduceMotion();
-  const { frames, breath, effort, transitionMs } = CLAY[id];
+  const { frames, breath, effort, transitionMs, strip } = CLAY[id];
   const pair = frames.length > 1;
+  const [box, setBox] = useState<Box>(NO_BOX);
   const moving = (pair || breath !== "steady") && !still && !reduce && frame === undefined;
   // Which picture the body is moving to, or resting on: 0 the first, 1 the second.
   // At rest a stretch shows the stretch itself (its second picture); a lift, where it starts.
@@ -192,7 +193,25 @@ function ClayPair({
       style={[{ overflow: "hidden", backgroundColor: isCutout(id) ? "transparent" : PICTURE_WHITE }, style, mirror ? { transform: [{ scaleX: -1 }] } : null]}
     >
       {/* Transparent poses cannot cover the previous silhouette. Keep both loaded and cut directly. */}
-      {isCutout(id) && pair ? (
+      {strip ? (
+        // Both pictures are one file (see `strip` in data/clay.ts): each is shown as its half of it.
+        <View style={FILL} onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+          {isCutout(id) ? (
+            [0, 1].map((index) => (
+              <View key={index} style={[FILL, { opacity: index === (moving ? to : rest) ? 1 : 0 }]}>
+                <Half source={frames[0]} ratio={strip} at={index} box={box} cover={fill} />
+              </View>
+            ))
+          ) : (
+            <>
+              <Half source={frames[0]} ratio={strip} at={0} box={box} cover={fill} />
+              <Animated.View style={[FILL, secondStyle]}>
+                <Half source={frames[0]} ratio={strip} at={1} box={box} cover={fill} />
+              </Animated.View>
+            </>
+          )}
+        </View>
+      ) : isCutout(id) && pair ? (
         frames.map((source, index) => (
           <Image key={index} source={source} resizeMode={fill ? "cover" : "contain"}
             style={[FILL, { opacity: index === (moving ? to : rest) ? 1 : 0 }]} />
@@ -225,3 +244,40 @@ function ClayPair({
 }
 
 const FILL = { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" } as const;
+
+type Box = { width: number; height: number };
+const NO_BOX: Box = { width: 0, height: 0 };
+
+/**
+ * One picture out of a file that holds two side by side, fitted into `box`
+ * as an image fits (`contain`, or `cover`): a window the size of one
+ * picture, the whole file behind it, moved so the wanted half shows.
+ * Nothing until the box has been measured.
+ */
+export function Half({ source, ratio, at, box, cover = false }: { source: ImageSourcePropType; ratio: number; at: number; box: Box; cover?: boolean }) {
+  if (box.width <= 0 || box.height <= 0) return null;
+  const tall = cover ? Math.max(box.width / ratio, box.height) : Math.min(box.width / ratio, box.height);
+  // Whole points, so no sliver of the other picture shows at the window's edge.
+  const height = Math.round(tall);
+  const width = Math.round(tall * ratio);
+  return (
+    <View style={{ position: "absolute", left: (box.width - width) / 2, top: (box.height - height) / 2, width, height, overflow: "hidden" }}>
+      <Image source={source} style={{ position: "absolute", left: -at * width, top: 0, width: width * 2, height }} />
+    </View>
+  );
+}
+
+/**
+ * One still picture of a movement, fitted whole into its box: its `at`
+ * picture, whether that is a file of its own or half of a strip.
+ */
+export function ClayStill({ id, at, style }: { id: string; at: number; style?: ViewStyle }) {
+  const [box, setBox] = useState<Box>(NO_BOX);
+  const { frames, strip } = CLAY[id];
+  if (!strip) return <Image aria-hidden source={frames[at]} resizeMode="contain" style={style as ImageStyle} />;
+  return (
+    <View aria-hidden style={style} onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+      <Half source={frames[at]} ratio={strip} at={at} box={box} />
+    </View>
+  );
+}
