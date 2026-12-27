@@ -1,0 +1,404 @@
+{
+  "tripod_knees_elbows": {
+    "reason": "The headstand in the catalogue uses forearms. This progression rests the knees on the elbows with palms down.",
+    "demonstration": {
+      "title": "Tripod preparation · Yoga House",
+      "url": "https://www.youtube.com/watch?v=yRnySsN4dMU"
+    }
+  },
+  "tripod_headstand": {
+    "reason": "The headstand uses a forearm base. A tripod uses the palms and crown of the head.",
+    "demonstration": {
+      "title": "Tripod headstand · Yoga House",
+      "url": "https://www.youtube.com/watch?v=yRnySsN4dMU"
+    }
+  },
+  "wall_handstand": {
+    "reason": "Both wall holds describe a kick-up with the back toward the wall. This hold starts with a chest-to-wall walk.",
+    "demonstration": {
+      "title": "Chest-to-wall handstand",
+      "url": "https://www.youtube.com/watch?v=1Ud_bJGdGb4"
+    }
+  },
+  "handstand": {
+    "reason": "The available handstand holds use a wall. This exercise balances without support.",
+    "demonstration": {
+      "title": "Freestanding handstand hold",
+      "url": "https://www.youtube.com/watch?v=fPK2ljabZsI"
+    }
+  },
+  "support_hold": {
+    "reason": "Dip bar support starts above parallel bars. This seated progression lets the heels stay down."
+  },
+  "tuck_lsit": {
+    "reason": "The tuck hold uses parallel bars. This guide calls for supporting the palms on blocks or chairs.",
+    "demonstration": {
+      "title": "Tuck L-sit on yoga blocks",
+      "url": "https://www.youtube.com/watch?v=lGps-O2k3dE"
+    }
+  },
+  "one_leg_lsit": {
+    "reason": "The L-sit options lift both feet. This level keeps one foot lightly grounded."
+  },
+  "lsit": {
+    "reason": "The L-sit hold uses a bar grip. This version places flat palms on blocks or chairs.",
+    "demonstration": {
+      "title": "L-sit using blocks · Life Time",
+      "url": "https://experiencelife.lifetime.life/article/how-to-do-the-l-sit/"
+    },
+    "replaceYouTube": true
+  },
+  "crow_prep": {
+    "reason": "The full crow lifts both feet. The preparation keeps both sets of toes on the floor.",
+    "demonstration": {
+      "title": "Crow pose setup",
+      "url": "https://www.youtube.com/watch?v=kW1BIfqFrSw"
+    }
+  },
+  "one_foot_crow": {
+    "reason": "The crow demonstration proceeds to both feet up. This level holds one foot off the floor.",
+    "demonstration": {
+      "title": "Crow pose · Lift one foot at a time",
+      "url": "https://www.youtube.com/watch?v=kW1BIfqFrSw"
+    }
+  },
+  "block_bridge": {
+    "reason": "Supported bridge places a block under the pelvis. This wheel progression elevates both hands on blocks."
+  },
+  "tuck_front_lever": {
+    "reason": "The tuck holds found are L-sits. No confirmed hanging tuck with the back horizontal.",
+    "demonstration": {
+      "title": "Tucked front lever on a bar",
+      "url": "https://www.youtube.com/watch?v=BDYs4d0-dbs"
+    }
+  },
+  "adv_tuck_front_lever": {
+    "reason": "The advanced front lever needs a horizontal back and a right angle at the hips. No confirmed clip.",
+    "demonstration": {
+      "title": "Advanced tuck front lever",
+      "url": "https://www.youtube.com/watch?v=i1kC1LFi_VI"
+    }
+  },
+  "one_leg_front_lever": {
+    "reason": "No confirmed straight-arm horizontal bar hold with one knee tucked and one leg extended.",
+    "demonstration": {
+      "title": "One-leg front lever on a bar",
+      "url": "https://www.youtube.com/watch?v=HzcWRdP78Wo"
+    }
+  },
+  "front_lever": {
+    "reason": "No confirmed horizontal front lever hanging from a bar with straight arms and legs.",
+    "demonstration": {
+      "title": "Full front lever progression",
+      "url": "https://www.youtube.com/watch?v=-_cYRgR_NqM"
+    },
+    "replaceYouTube": true
+  },
+  "chest_to_bar": {
+    "reason": "The overhand pull-up ends when the chin clears the bar. This level requires chest contact.",
+    "demonstration": {
+      "title": "Strict chest-to-bar pull-up · CrossFit",
+      "url": "https://www.youtube.com/watch?v=PmdNNN8nLGI"
+    }
+  },
+  "straight_bar_dip": {
+    "reason": "The dip variations use parallel supports or a bench. This exercise uses one horizontal bar in front.",
+    "demonstration": {
+      "title": "Straight-bar dips",
+      "url": "https://www.youtube.com/watch?v=6rhowlOcTn0"
+    }
+  },
+  "negative_muscle_up": {
+    "reason": "A negative pull-up starts below the bar. This descent starts above it and crosses the transition.",
+    "demonstration": {
+      "title": "Negative bar muscle-up",
+      "url": "https://www.youtube.com/watch?v=WydJPNETzVk"
+    }
+  },
+  "muscle_up": {
+    "reason": "Pull-up and dip videos teach the separate movements. No confirmed bar muscle-up showing the transition.",
+    "demonstration": {
+      "title": "Strict bar muscle-up",
+      "url": "https://www.youtube.com/watch?v=o69WaY_7k2c"
+    }
+  },
+  "machine_pulldown": {
+    "reason": "The machine option found uses one hand. This version pulls two handles simultaneously."
+  },
+  "kb_row": {
+    "reason": "The kettlebell row found uses an unsupported stance. This guide supports a hand and knee on a bench."
+  },
+  "back_ext": {
+    "reason": "Back Extension - Hyperextension specifies an ankle restraint, a hip pad and a hip hinge.",
+    "clip": "109f6115-f03d-48da-802a-2e2aa385678d"
+  },
+  "nordic_curl": {
+    "reason": "Knee flexion on a curl machine differs from lowering the whole body from kneeling with the ankles fixed."
+  },
+  "single_leg_rdl": {
+    "reason": "The single-leg options use one dumbbell. This exercise holds a dumbbell in each hand."
+  },
+  "split_squat": {
+    "reason": "The sampled rear-foot-elevated clip was rejected. Dumbbell Static Lunges (67b7b672-3989-49cf-8741-6b6de5c43dfd) needs a visual check for both feet on the floor.",
+    "demonstration": {
+      "title": "Two-dumbbell split squat",
+      "url": "https://www.youtube.com/watch?v=A2epKjfntHs"
+    }
+  },
+  "assisted_pistol": {
+    "reason": "The suspension trainer version needs special equipment. This progression also works with a fixed handhold.",
+    "demonstration": {
+      "title": "Rack-assisted pistol squat",
+      "url": "https://www.youtube.com/watch?v=88YkATr_7ZA"
+    }
+  },
+  "rolling_pistol": {
+    "reason": "The pistol variations omit the backward roll and return to one foot.",
+    "demonstration": {
+      "title": "Rolling pistol squat",
+      "url": "https://www.youtube.com/watch?v=qucrbuBOhK0"
+    }
+  },
+  "balance_pistol": {
+    "reason": "The BOSU balance drills do not confirm a pistol squat with the free leg held in front.",
+    "demonstration": {
+      "title": "BOSU pistol squat",
+      "url": "https://www.youtube.com/watch?v=EgNLLbCoW1o"
+    }
+  },
+  "pistol_squat": {
+    "reason": "The pistol squat options add a box, straps, cable or weights. This version uses none of those.",
+    "demonstration": {
+      "title": "Pistol squat tutorial",
+      "url": "https://www.youtube.com/watch?v=MpiZNibzG8I"
+    }
+  },
+  "bw_split_squat": {
+    "reason": "The sampled clip elevated the rear foot. Split squat (L) (d26ca6be-632d-4674-a520-6a2144d76137) and (R) (2811e435-2e2e-4b25-8fbb-57873e05d90d) need a visual check.",
+    "demonstration": {
+      "title": "Bodyweight split squat",
+      "url": "https://www.youtube.com/watch?v=2xklZsB6bcI"
+    }
+  },
+  "kb_curl": {
+    "reason": "Kettlebell Goblet Curl uses both hands on the horns of one bell with the elbows close.",
+    "clip": "ef8a57cd-4538-44a2-a3ca-cd9cd742410f"
+  },
+  "reverse_curl": {
+    "reason": "An earlier preview showed an EZ bar. Verify the bar shape in Standing Reverse Curl (ec29a267-b5bc-406d-ae9a-043887d1dc06) before linking."
+  },
+  "seated_dip": {
+    "reason": "The seated alternatives use a chair or bench. The guide requires a seated dip machine."
+  },
+  "single_leg_calf_raise": {
+    "reason": "Step Calf Raise uses both feet. The single-leg options use weights instead of the supported bodyweight setup."
+  },
+  "ab_machine": {
+    "reason": "No confirmed rotary torso machine with the chest supported and the seat rotating under it."
+  },
+  "machine_crunch": {
+    "reason": "The cable and floor crunches lack the seated machine with chest or shoulder pads."
+  },
+  "decline_situp": {
+    "reason": "The sit-ups found use the floor or extra load. No confirmed bodyweight sit-up on a decline bench."
+  },
+  "captains_chair": {
+    "reason": "Dip Bar Knee Raise requires straight arms. This variation needs forearm rests and a back support."
+  },
+  "incline_push_up": {
+    "reason": "The previous clip used handles. Inclined push up (204d2666-432a-400b-bf88-0b47203101ee) needs a visual check for palms on an elevated flat surface.",
+    "demonstration": {
+      "title": "Bench incline push-up",
+      "url": "https://www.youtube.com/watch?v=UT03_KPhoR8"
+    }
+  },
+  "supported_squat": {
+    "reason": "The chair squat starts seated. This mini-squat starts standing behind a chair, holding its back.",
+    "demonstration": {
+      "title": "Mini-squat with chair support · Physical Therapy First",
+      "url": "https://www.youtube.com/watch?v=Ubh9yjgBR8s"
+    }
+  },
+  "twisting_knee_raise": {
+    "reason": "The hanging knee raise lifts straight ahead. No confirmed hanging version with a side-to-side pelvic curl.",
+    "demonstration": {
+      "title": "Twisting hanging knee raise",
+      "url": "https://www.youtube.com/watch?v=7rWHfNTmEuo"
+    }
+  },
+  "single_leg_ext": {
+    "reason": "The leg extension machine options train both legs together. This version trains one leg at a time."
+  },
+  "band_pushdown": {
+    "reason": "The band triceps exercise extends overhead. This variation needs a high anchor and elbows at the sides.",
+    "demonstration": {
+      "title": "High-anchor band pushdown",
+      "url": "https://www.youtube.com/watch?v=Y3CDzx-oj3k"
+    }
+  },
+  "band_overhead_extension": {
+    "reason": "The band extension starts standing on the band. This variation needs a low anchor behind the body.",
+    "demonstration": {
+      "title": "Low-anchor overhead triceps extension · FitMetrics",
+      "url": "https://www.fitmetrics.ch/en/exercise/6733d711640e1-band-overhead-tricep-extension"
+    }
+  },
+  "band_squat": {
+    "reason": "The band squat uses a thigh loop and the goblet version holds the band at the chest. This setup holds one end at each shoulder.",
+    "demonstration": {
+      "title": "Resistance band squat · Chris Freytag",
+      "url": "https://www.youtube.com/watch?v=duP-UZsfOaQ"
+    }
+  },
+  "band_deadlift": {
+    "reason": "No confirmed deadlift with a resistance band under both feet and the ends held at the sides.",
+    "demonstration": {
+      "title": "Band deadlift · The Gym Group",
+      "url": "https://www.youtube.com/watch?v=olu4joIQUQE"
+    }
+  },
+  "band_good_morning": {
+    "reason": "The good morning options use bodyweight or free weights. This hinge holds a loop band at chest height.",
+    "demonstration": {
+      "title": "Banded hip hinge · Back In Shape, 12:14",
+      "url": "https://www.youtube.com/watch?v=mhuigoiPjUU&t=734s"
+    }
+  },
+  "band_lateral_walk": {
+    "reason": "The lateral walk uses an ankle loop. The guide places the band above the knees.",
+    "demonstration": {
+      "title": "Lateral walk with the band above the knees",
+      "url": "https://www.youtube.com/watch?v=nJ_8mmHK3jU"
+    }
+  },
+  "band_abduction": {
+    "reason": "The band option is seated. This exercise stands with a loop at the ankles and a hand on a support.",
+    "demonstration": {
+      "title": "Supported band hip abduction · Better Balance",
+      "url": "https://www.youtube.com/watch?v=lzAb7gHAj0s"
+    }
+  },
+  "band_kickback": {
+    "reason": "The kickback options use a machine, a cable or an all-fours position. This drill uses an ankle loop while standing.",
+    "demonstration": {
+      "title": "Supported band hip extension · Better Balance",
+      "url": "https://www.youtube.com/watch?v=lzAb7gHAj0s"
+    }
+  },
+  "cossack_squat": {
+    "reason": "The Cossack squat options add a dumbbell or kettlebell. This variation is unweighted.",
+    "demonstration": {
+      "title": "Cossack squat",
+      "url": "https://www.youtube.com/watch?v=51slmzoEVt8"
+    }
+  },
+  "step_down": {
+    "reason": "The box step-up finishes by stepping down. This exercise starts on the step and taps the free heel in front.",
+    "demonstration": {
+      "title": "Forward step-down · FX Physical Therapy",
+      "url": "https://www.youtube.com/watch?v=sqXgAtf9Ya0"
+    }
+  },
+  "bw_single_rdl": {
+    "reason": "The bodyweight hinge includes a knee drive on the return. This variation finishes standing without a knee drive.",
+    "demonstration": {
+      "title": "Bodyweight single-leg Romanian deadlift",
+      "url": "https://www.youtube.com/watch?v=DPFnfAUCvTA"
+    }
+  },
+  "bw_good_morning": {
+    "reason": "The bodyweight candidate places the hands behind the head. This guide crosses the arms over the chest.",
+    "demonstration": {
+      "title": "Bodyweight good morning · Horton Barbell",
+      "url": "https://www.youtube.com/watch?v=61zbhuRiwQg"
+    }
+  },
+  "release_push_up": {
+    "reason": "The hand-release candidate works from the knees. This variation starts and finishes in a full plank.",
+    "demonstration": {
+      "title": "Hand-release push-up",
+      "url": "https://www.youtube.com/watch?v=qYlo-awExLE"
+    }
+  },
+  "reverse_crunch": {
+    "reason": "The available variations add a pulse or a medicine ball. This exercise uses one smooth bodyweight curl.",
+    "demonstration": {
+      "title": "Bent-knee reverse crunch",
+      "url": "https://www.youtube.com/watch?v=YmmEjEzfB4U"
+    }
+  },
+  "kb_clean": {
+    "reason": "The candidate starts over the bell on the floor. This version begins with a backswing.",
+    "demonstration": {
+      "title": "One-arm kettlebell clean · Climb Strong",
+      "url": "https://www.youtube.com/watch?v=IVvmnmG0BfE"
+    }
+  },
+  "kb_windmill": {
+    "reason": "The windmill holds the weight overhead. This low variation carries it in the lower hand.",
+    "demonstration": {
+      "title": "Low kettlebell windmill",
+      "url": "https://www.youtube.com/watch?v=UrzVQAOLoww"
+    }
+  },
+  "landmine_kneeling": {
+    "reason": "Landmine Kneeling Single Arm Press uses the arm on the down-knee side and presses diagonally from the shoulder.",
+    "clip": "7a97e95a-6a0e-4c8a-9bbe-7846fd39ba0e"
+  },
+  "landmine_rdl": {
+    "reason": "The landmine deadlift description leaves the knee bend and bottom position unclear. This Romanian deadlift starts at the thighs and maintains soft knees.",
+    "demonstration": {
+      "title": "Landmine Romanian deadlift · Live Lean TV",
+      "url": "https://www.youtube.com/watch?v=59YRCxCtJ_s"
+    }
+  },
+  "cable_one_row": {
+    "reason": "Both single-arm seated cable row options use a chest-height pulley. This variation uses a low pulley.",
+    "demonstration": {
+      "title": "Seated single-arm row with a low pulley",
+      "url": "https://www.youtube.com/watch?v=gd6fcr0A4R4"
+    }
+  },
+  "cable_pulldown_one": {
+    "reason": "The half-kneeling clip is side-on to the stack. The forward-facing kneeling option does not confirm the same-side knee down.",
+    "demonstration": {
+      "title": "Half-kneeling single-arm lat pulldown",
+      "url": "https://www.youtube.com/watch?v=Vu3OrBHrMNk"
+    }
+  },
+  "cable_hip_adduction": {
+    "reason": "Cable abduction moves the leg away from the body. The guide draws the near leg across the body.",
+    "demonstration": {
+      "title": "Cable hip adduction",
+      "url": "https://www.youtube.com/watch?v=P1pLE1jmnI0"
+    }
+  },
+  "db_pullover_floor": {
+    "reason": "The dumbbell pullovers specify a bench. This version supports the entire back on the floor.",
+    "demonstration": {
+      "title": "Dumbbell floor pullover",
+      "url": "https://www.youtube.com/watch?v=k6b7vIjJxy0"
+    }
+  },
+  "db_squeeze": {
+    "reason": "No confirmed flat-bench dumbbell press keeping the weights squeezed together throughout.",
+    "demonstration": {
+      "title": "Dumbbell squeeze press",
+      "url": "https://www.youtube.com/watch?v=OPEDZXpLa-U"
+    }
+  },
+  "machine_single_press": {
+    "reason": "The leg press options describe two-foot setups. This version presses with one foot.",
+    "demonstration": {
+      "title": "Single-leg leg press machine",
+      "url": "https://www.youtube.com/watch?v=dHe8jVtt_N0"
+    }
+  },
+  "cable_pullover_rope": {
+    "reason": "The rope pullover uses a standing stance. This guide starts on both knees facing a high pulley.",
+    "demonstration": {
+      "title": "Kneeling rope straight-arm pulldown",
+      "url": "https://www.youtube.com/watch?v=_GWrT74c2-k"
+    }
+  }
+}

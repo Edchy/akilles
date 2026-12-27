@@ -2,9 +2,9 @@
  * Ask Klay: a placeholder (17 December 2026), to settle where it sits and
  * how it is used before anything is built behind it.
  *
- * Where: a small round "?" beside the plan's name at the top of Plan,
- * like a help button: there on every plan, out of the list's way. (First
- * a wide button under the list: too much room for what it is.)
+ * Where: a button under Add a workout on Plan, with a spark on it (27
+ * December 2026). The small round "?" beside the plan's name, where it
+ * was, is how Plan works now (`PlanHelpSheet`).
  *
  * How: it opens a sheet with one field. You type, or hold the microphone
  * and talk. An assistant answers in a line or two and shows the change it
@@ -18,19 +18,27 @@
  * and rename workouts; add, remove and swap exercises, from Klay's own
  * list. It never touches weights or history.
  *
- * Nothing here talks to a model yet. `EXAMPLES` is what the sheet offers to
+ * Nothing here talks to a model yet. `REQUESTS` is what the sheet offers to
  * start from, the types are what it would send and get, and `askKlay` says
  * it is not built. (It replaces "A plan made for you", a button on Plan
  * that would have made a whole plan from four questions: tried the same
  * day and dropped. One plan, changed by asking, is simpler.)
  */
 
-/** Things to ask, shown on the sheet to start from. */
-export const EXAMPLES: string[] = [
-  "Add a day of only mobility between Push and Pull.",
-  "I only have 30 minutes on Fridays.",
-  "My shoulder hurts on overhead presses. What can I do instead?",
-  "I have two kettlebells at home. Use them.",
+/**
+ * Quick requests, on the sheet as buttons: pressed, one is in the field to
+ * send as it is or to change first. Two kinds, as the two things Klay is
+ * asked for: a workout made, and the plan changed for a goal or a need.
+ */
+export const REQUESTS: { title: string; asks: string[] }[] = [
+  {
+    title: "Make a workout",
+    asks: ["A 30-minute workout for the whole body.", "A day of only mobility.", "A core workout I can do at home."],
+  },
+  {
+    title: "Change my plan",
+    asks: ["Make every workout shorter.", "I want stronger legs.", "My shoulder hurts on overhead presses.", "I only have kettlebells this month."],
+  },
 ];
 
 /** One change the assistant proposes, in words, as the sheet lists it. */

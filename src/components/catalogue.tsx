@@ -4,7 +4,7 @@ import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 
 import { FormatBadge } from "@/components/combo-badge";
-import { Illustration } from "@/components/illustration";
+import { hasIllustration, Illustration } from "@/components/illustration";
 import { chainFor } from "@/data/chains";
 import { LibraryBrowser, MoveChoices } from "@/components/add-exercise";
 import { Icon } from "@/components/icon";
@@ -13,10 +13,12 @@ import { RoutineSheet, holdLabel } from "@/components/routine";
 import { Swipe, swipedRecently } from "@/components/swipe";
 import { OpenRow, SHEET_SWAP_MS, SectionLabel, Sheet } from "@/components/sheet";
 import { WeightField } from "@/components/weight-field";
-import { familyEdge, cardGround, CLAY_LOOK, pictureList, cardOf, colors, fonts, inkOver, radii, font, space, stroke, touch, dimmed, flat, TEMPO, iconSize } from "@/constants/theme";
+import { cardGround, CLAY_LOOK, pictureList, cardOf, colors, fonts, inkOver, radii, font, space, stroke, touch, dimmed, flat, TEMPO, iconSize } from "@/constants/theme";
 import { kitSummary } from "@/components/place";
 import { useMoveSearch } from "@/components/move-search";
 import { exerciseDetails } from "@/data/exercise-details";
+import type { Difficulty } from "@/data/difficulty";
+import { filterByDifficulty } from "@/lib/find-exercise";
 import { ExerciseDetails } from "@/components/exercise-details";
 import { unitNow, unitSpoken } from "@/lib/units";
 import { fullName } from "@/lib/exercise-name";
@@ -105,9 +107,9 @@ export function Catalogue() {
         // A stretch found by the search opens in All moves.
         onMove={(id) => cardioById(id) ? setDemo(id) : setMoves({ start: id })}
         blocks={[
-          { id: "cardio", label: "Cardio", family: "cardio", list: <CardioList /> },
+          { id: "cardio", label: "Cardio", family: "cardio", list: difficulty => <CardioList difficulty={difficulty} /> },
           // The same two as when adding to a workout: every move under Mobility, the routines behind their chip.
-          { id: "mobility", label: "Mobility", family: "mobility", list: <MoveChoices onPick={(id) => setMoves({ start: id })} /> },
+          { id: "mobility", label: "Mobility", family: "mobility", list: difficulty => <MoveChoices difficulty={difficulty} onPick={(id) => setMoves({ start: id })} /> },
         ]}
         routines={<MobilityList onAllMoves={() => setMoves({ start: null })} />}
         onPick={setEditing}
@@ -192,7 +194,7 @@ function ExerciseSheet({
                       flexDirection: "row", alignItems: "center", gap: space.s, paddingVertical: space.s,
                       borderTopWidth: stroke.hair, borderColor: colors.line, opacity: pressed ? dimmed.pressed : 1,
                     })}>
-                    <Illustration id={id} compact style={{ width: touch.row, height: touch.row, borderRadius: radii.corner }} />
+                    {hasIllustration(id) && <Illustration id={id} compact style={{ width: touch.row, height: touch.row, borderRadius: radii.corner }} />}
                     <View style={{ flex: 1, gap: space.xs }}>
                       <Text ui style={{ color: colors.muted, ...font.caption }}>{ladder ? `Level ${index + 1}${current ? " · Your level" : ""}` : `Move ${index + 1}`}</Text>
                       <Text style={{ ...font.body, fontFamily: fonts.strong, color: colors.text }}>{name}</Text>
@@ -204,7 +206,7 @@ function ExerciseSheet({
               })}
             </>
           ) : <Guide key={shown.id} id={shown.id} cue={shown.cue} onWhite />}
-          <LibraryDetails key={shown.id} id={shown.id} exercise={shown} />
+          <LibraryDetails key={`details:${shown.id}`} id={shown.id} exercise={shown} />
         </View>
       ) : null}
     </Sheet>
@@ -347,10 +349,11 @@ function ExerciseEditor({ exercise, onRemoved }: { exercise: Exercise; onRemoved
 
 /** The full cardio library, including built-ins hidden by older versions. */
 /** The Library's Cardio tab: every machine and run; tap one to see its target and notes. */
-function CardioList() {
+function CardioList({ difficulty }: { difficulty: Difficulty | null }) {
   const { state } = useSession();
   const [editing, setEditing] = useState<string | null>(null);
-  const machines = cardioPool();
+  const machines = filterByDifficulty(cardioPool(), difficulty);
+  if (!machines.length) return <Text style={{ color: colors.muted, ...font.body }}>No matching exercises.</Text>;
 
   return (
     <>
@@ -389,12 +392,13 @@ function MachineEditor({ id, onRemoved }: { id: string; onRemoved: () => void })
   return (
     <View style={{ gap: space.l, paddingTop: space.m }}>
       <Text style={{ color: colors.text, ...font.title, fontFamily: fonts.text }}>{exercise.name}</Text>
+      <LibraryDetails id={id} />
       <View style={{ gap: space.s }}>
         <SectionLabel>Usual target</SectionLabel>
         <Text style={{ color: colors.text, ...font.heading }}>{cardioTarget(state, id).course !== undefined ? courseLabel(exercise, cardioTarget(state, id).course!) : `${cardioTarget(state, id).minutes} min`}</Text>
       </View>
       <Text style={{ color: colors.muted, ...font.body }}>
-        Change this target in Workouts. It applies wherever {exercise.name} is used. Each distance or time target keeps its own records.
+        Change this target in a workout that uses it, on Plan. It applies wherever {exercise.name} is used. Each distance or time target keeps its own records.
       </Text>
       <View style={{ gap: space.s }}>
         <SectionLabel>Note</SectionLabel>
@@ -569,7 +573,7 @@ function MovesSheet({ visible, start, onClose }: {
           <Text style={{ color: colors.text, ...font.title, fontFamily: fonts.strong }}>{shown.name}</Text>
           <Text ui style={{ color: colors.muted, ...font.caption }}>{holdLabel(shown)}</Text>
           {visible ? <Guide key={shown.id} id={shown.id} cue={shown.cue} /> : null}
-          <LibraryDetails key={shown.id} id={shown.id} />
+          <LibraryDetails key={`details:${shown.id}`} id={shown.id} />
           <Text ui style={{ color: colors.muted, ...font.caption }}>
             {inRoutines(shown.id).length > 0
               ? `In ${inRoutines(shown.id).map((r) => r.name).join(", ")}.`
@@ -630,7 +634,6 @@ function RoutineCard({
           borderRadius: radii.corner,
           borderCurve: "continuous",
           backgroundColor: fill.bg,
-          ...familyEdge("mobility"),
           ...flat(false, pressed),
           overflow: "hidden",
         })}

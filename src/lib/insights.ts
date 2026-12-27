@@ -11,7 +11,7 @@
 import { cardioById, courseLabel, distanceLabel, timeLabel } from "@/data/conditioning";
 import { byId } from "@/data/exercises";
 import { change, unitNow } from "@/lib/units";
-import { weightLabel } from "@/lib/warmup";
+import { weightLabel } from "@/lib/weight-label";
 import type { LogEntry, SessionLog, SessionState } from "@/store/session";
 
 type LiftEntry = Extract<LogEntry, { kind: "lift" }>;

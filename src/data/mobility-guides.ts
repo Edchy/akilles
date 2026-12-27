@@ -19,13 +19,13 @@ const pelotonWgs = s("Peloton · World's greatest stretch", "https://www.onepelo
 const sweatWgs = s("Sweat · World's greatest stretch", "https://www.sweat.com/exercises/worlds-greatest-stretch");
 const hingeFigure4 = s("Hinge Health · Figure-four stretch", "https://www.hingehealth.com/resources/articles/figure-four/");
 const healthlinkPiriformis = s("HealthLink BC · Piriformis stretch", "https://www.healthlinkbc.ca/healthwise/piriformis-stretch");
-const lumbarRotation = s("UMass Memorial Health · Lumbar rotation", "https://www.ummhealth.org/health-library/lumbar-rotation");
+const supineTwist = s("Rapid Access Clinics · Supine twist", "https://lowbackrac.ca/wp-content/uploads/2024/02/rac_lbp_back_dominant_pain_with_extension_illustrated_-_apr_2013.pdf#page=3");
 const aceCatCow = s("ACE · Cat-cow", "https://www.acefitness.org/resources/everyone/exercise-library/15/cat-cow/");
 const clevelandCatCow = s("Cleveland Clinic · Cat-cow stretch", "https://health.clevelandclinic.org/cat-cow-stretch");
 const uwYoga = s("University of Washington · Yoga poses handout", "https://thewholeu.uw.edu/wp-content/uploads/yoga-handout.pdf");
 const passThrough = s("Athlepedia · Pass-throughs", "https://athletics.fandom.com/wiki/Pass-Throughs");
 const hingeLat = s("Hinge Health · Lat stretches", "https://www.hingehealth.com/resources/articles/lat-stretches/");
-const aceLat = s("ACE · 90/90 lat stretch", "https://www.acefitness.org/education-and-resources/lifestyle/exercise-library/198/90-lat-stretch");
+const bentArmLat = s("Torokhtiy · Bent arm wall stretch", "https://torokhtiy.com/blogs/guides/lat-stretches");
 const crossBody = s("Fitness Volt · Shoulder stretches", "https://fitnessvolt.com/shoulder-stretches/");
 const aceArmCircles = s("ACE · Arm circles", "https://www.acefitness.org/education-and-resources/lifestyle/exercise-library/142/arm-circles/");
 const sussexWall = s("University of Sussex · Wall slides", "https://www.sussex.ac.uk/sport/documents/doorway-slides-wall-slides.pdf");
@@ -61,16 +61,16 @@ const illinoisTwist = s("University of Illinois Extension · Seated spinal twist
 const yogauTwist = s("YogaUOnline · Seated spinal twist without cranking the lower back", "https://yogauonline.com/yoga-practice-teaching-tips/yoga-practice-tips/seated-spinal-twist-how-to-rotate-your-thoracic-spine-without-cranking-your-lower-back/");
 const strongfirstPry = s("StrongFirst · The goblet squat", "https://www.strongfirst.com/?p=104757");
 
-const checked = (stepTitles: string[], steps: string[], avoid: string, sources?: NonNullable<Guide["sources"]>): Guide =>
-  ({ stepTitles, steps, avoid, ...(sources ? { sources, reviewedOn: "2026-11-26" } : {}) });
+const checked = (stepTitles: string[], steps: string[], avoid: string, sources?: NonNullable<Guide["sources"]>, reviewedOn = "2026-11-26"): Guide =>
+  ({ stepTitles, steps, avoid, ...(sources ? { sources, reviewedOn } : {}) });
 
 export const MOBILITY_GUIDES: Record<string, Guide> = {
   // ---- hips and legs, held ----
-  couch: checked(["Set up", "Tuck and squeeze", "Lean in"], [
-    "Kneel with your back to a wall or bench, a cushion under the knee. Slide that knee back to the wall so the shin and foot rest up against it. Put the other foot flat in front, knee over the ankle.",
-    "Before you lean: tuck your tailbone under, as if to tuck a tail between your legs, and squeeze the bottom on the kneeling side. Most of the stretch comes from this.",
-    "Keep squeezing and bring your chest up tall, hands on the front knee. You feel it at the front of the hip and thigh. Too much? Move the knee a little away from the wall.",
-  ], "Arching the lower back to get upright. Then you feel it in your back, not the hip. Tuck first, then rise only as far as you can keep the tuck.", [reinold, prehabHip, mayo]),
+  couch: checked(["Set up", "Tuck and squeeze", "Rise slowly"], [
+    "Kneel on a pad with your back to a wall. Rest one shin up the wall and plant the other foot flat in front, knee over ankle.",
+    "Tuck your tailbone gently and squeeze the glute on the kneeling side. Rest your hands on the front thigh.",
+    "Slowly raise your chest. Pause when you feel a stretch down the front of the back thigh. Move the knee away from the wall to ease off.",
+  ], "Arching your back to sit taller. Only rise as far as you can keep the tuck.", [reinold, prehabHip, mayo]),
   standing_hip_flexor: checked(["Split stance", "Tuck and squeeze", "Shift"], [
     "Stand in a long split stance, one foot well in front of the other, back heel up. Hold a wall or chair if you like.",
     "Tuck your tailbone under and squeeze the bottom on the back leg's side. Bend both knees a little.",
@@ -82,13 +82,13 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
     "Let the hips ease forward until you feel the front of the back hip. Chest up, breathe. Then the other side.",
   ], "Sinking forward with an arched back. If the front knee pushes far past the toes, step the front foot further forward.", [mayo, prehabHip]),
   worlds_greatest: checked(["Lunge", "Elbow down", "Turn open"], [
-    "From a push-up position, or bent over with hands on the floor, step one foot up outside that hand. Front foot flat, knee over the ankle. Back leg long, back knee off the floor.",
-    "Put the other hand on the floor. Lower the elbow on the front-foot side toward the inside of that foot, only as far as is comfortable.",
-    "Then place that hand down and turn your chest open, reaching the arm to the ceiling. Eyes follow the hand. Back down, step back, other side.",
-  ], "Letting the back knee drop and the hips sag. Keep the back leg long and strong; go less deep rather than collapse.", [pelotonWgs, sweatWgs]),
+    "From hands and knees, step one foot outside the hand on that side. Keep the foot flat. Rest the back knee on a pad or lift it and straighten the leg.",
+    "Keep the opposite hand planted. Slowly lower the elbow beside the front knee toward the inside of that foot.",
+    "Turn your chest toward the front knee as that arm reaches up. Follow your hand with your eyes if comfortable. Return slowly.",
+  ], "Forcing the elbow to the floor or swinging the arm up. Let your ribs lead the turn.", [pelotonWgs, sweatWgs], "2026-12-27"),
   figure_four: checked(["Lie down", "Cross", "Pull in"], [
     "Lie on your back, knees bent, feet flat on the floor.",
-    "Cross one ankle over the other knee, so the legs make a 4. Let the crossed knee fall open.",
+    "Rest one ankle on the opposite thigh just above the knee. Let the crossed knee fall open.",
     "Hold behind the bottom thigh and draw both legs toward your chest until you feel the back of the hip. Head and shoulders stay down. Then the other side.",
   ], "Lifting the head or tailbone to pull harder. Stay flat. For less stretch, leave the bottom foot on the floor and slide it closer.", [hingeFigure4, healthlinkPiriformis]),
   pigeon: checked(["Bring it forward", "Leg back", "Settle"], [
@@ -101,10 +101,10 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
     "Sit tall, then lean forward from the hips, the chest going toward the knee and the back staying long.",
     "Reach toward the shin or ankle, as far as the back stays long. Breathe and let it ease. Then the other side.",
   ], "Rounding the back to reach the toes. The hands go only as far as a long back allows.", [mayo]),
-  box_stretch: checked(["Heel up", "Lean", "Side kick"], [
+  box_stretch: checked(["Heel up", "Lean", "Turn sideways"], [
     "Stand facing a box or bench about hip height or lower. Rest one heel on it, leg straight, toes up, hips facing forward.",
     "Stand tall and lean forward from the hips until you feel the back of the leg. Breathe.",
-    "At halfway, turn a quarter away so the box is at your side. Lay the same foot down on its outside edge, like a side kick, and tilt the body away from it. Then the other leg.",
+    "Halfway through, step down and turn so the box is beside you. Rest the same leg on it again. Keep your chest tall and feel the inner thigh stretch.",
   ], "Rounding the back to reach further. Use a lower box: the back stays long.", [mayo]),
   forward_fold: checked(["Stand", "Fold", "Hang"], [
     "Stand with your feet hip-width apart, knees soft.",
@@ -114,13 +114,13 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
   calf_wall: checked(["Hands on the wall", "Step back", "Lean"], [
     "Stand an arm's length from a wall, hands on it at shoulder height.",
     "Step one foot back. Back leg straight, heel pressed to the floor, toes pointing straight at the wall.",
-    "Bend the front knee and lean in until the back calf stretches. Hold, then bend the back knee a little to feel it lower down. Other side.",
+    "Bend the front knee and lean in until the back calf stretches. Hold without bouncing. For a lower stretch, try a slight bend in the back knee.",
   ], "Letting the back heel lift or the foot turn out. Move closer to the wall if you need to keep it down.", [mayo]),
-  supine_twist: checked(["Lie down", "Knees over", "Look away"], [
-    "Lie on your back, knees bent, feet flat, arms out wide on the floor.",
-    "Let both knees fall slowly to one side, as far as is easy.",
-    "Turn your head the other way. Both shoulders stay on the floor. Hold and breathe, then bring the knees up and over to the other side.",
-  ], "Letting the far shoulder lift. Go less far with the knees; a cushion under them helps.", [lumbarRotation]),
+  supine_twist: checked(["Lie down", "Knee across", "Breathe"], [
+    "Lie on your back with one leg long. Draw the other knee toward your chest and reach that arm out to the side.",
+    "Guide the bent knee across your body with your opposite hand. Keep both shoulders heavy.",
+    "Rest your head where it feels comfortable. Breathe slowly into your ribs, then bring the knee back to center.",
+  ], "Pulling the knee down until your shoulder lifts. Rest the knee on a cushion if needed.", [supineTwist], "2026-12-27"),
   knees_to_chest: checked(["Lie down", "Hug", "Rock"], [
     "Lie on your back, knees bent.",
     "Bring both knees to your chest and hold behind them, under the knees, not over.",
@@ -132,7 +132,7 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
     "On hands and knees: hands under the shoulders, knees under the hips.",
     "Breathe out, tuck the chin and tailbone, and round your back up toward the ceiling, pushing the floor away.",
     "Breathe in, let the belly drop, the tailbone and head lift, and the shoulder blades come together. One slow breath for each.",
-  ], "Rushing, or pushing into a pinch in the lower back. Move only as far as feels easy.", [aceCatCow, clevelandCatCow]),
+  ], "Forcing a bigger curve. Match each movement to your breath and ease off if you feel a pinch.", [aceCatCow, clevelandCatCow]),
   childs_pose: checked(["Kneel", "Sit back", "Breathe"], [
     "Kneel with your big toes touching and your knees wide.",
     "Sit your hips back toward your heels and lower your belly between your thighs. Forehead down, on a cushion if it doesn't reach.",
@@ -156,15 +156,15 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
 
   // ---- shoulders ----
   chest_opener: checked(["Wide grip", "Over", "Back"], [
-    "Hold a stick or empty bar in front of your hips, hands much wider than the shoulders.",
+    "Hold a light stick in front of your hips with your hands well outside shoulder width.",
     "Arms straight, raise it slowly up over your head.",
-    "Keep going behind you as far as is easy, then back to the front. Slow, about four seconds each way.",
+    "Ease it back only as far as your shoulders move comfortably. Reverse slowly, taking about four seconds each way.",
   ], "Forcing it, or bending the arms. If it pinches, stop and grip wider next time.", [passThrough]),
-  lat_wall: checked(["Hands on the wall", "Hinge", "Sink"], [
-    "Stand facing a wall, counter or rail. Put one or both hands on it at about hip to waist height.",
-    "Step back and hinge at the hips, arms straight, until the back is flat and the head is between the arms.",
-    "Sink the chest toward the floor and push the hips back. For one side at a time, shift the hips away from that arm.",
-  ], "Shrugging the shoulders to the ears or arching the lower back. Keep it long and flat.", [hingeLat, aceLat]),
+  lat_wall: checked(["Forearm up", "Shift back", "Breathe"], [
+    "Stand near a wall with soft knees. Rest one forearm upright against it, elbow around shoulder height.",
+    "Press lightly through the forearm. Move your hips slowly away from the wall until you feel a gentle stretch below your armpit.",
+    "Breathe into that side of your ribs. Ease out slowly, then switch arms.",
+  ], "Shrugging the shoulders to the ears or arching the lower back. Keep it long and flat.", [hingeLat, bentArmLat], "2026-12-27"),
   cross_body: checked(["Arm across", "Hold the elbow", "Pull in"], [
     "Bring one arm straight across the front of your chest, at chest height.",
     "Hold it above the elbow with the other hand, not at the wrist.",
@@ -172,8 +172,8 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
   ], "Pulling at the wrist, or turning the body with the arm.", [crossBody]),
   ball_shoulder: checked(["Ball on the wall", "Lean", "Roll"], [
     "Stand by a wall with a tennis or massage ball between it and the front of your shoulder, below the collarbone.",
-    "Lean in until it presses firmly but you can still relax. Roll it slowly in small circles.",
-    "On a tender spot, stop and breathe for a few breaths. Then the back of the shoulder.",
+    "Lean in just enough to feel gentle pressure on the muscle. Roll slowly in small circles.",
+    "Pause where you feel mild tension and breathe. If it hurts, ease off.",
   ], "Pressing so hard you tense up, or rolling on the bone. Firm, slow, and on the muscle."),
   arm_circles: checked(["Arms out", "Small circles", "Bigger"], [
     "Stand tall with your arms straight out to the sides, at shoulder height.",
@@ -181,10 +181,10 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
     "Let them grow bigger. Halfway through, circle the other way.",
   ], "Shrugging the shoulders up toward the ears.", [aceArmCircles]),
   wall_slide: checked(["Against the wall", "W", "Slide up"], [
-    "Stand with your back against a wall, feet a small step out, knees soft. The lower back, upper back and head touch the wall.",
+    "Stand with your back against a wall, feet a small step forward and knees soft. Keep your ribs over your hips.",
     "Raise your arms into a W against the wall: elbows bent, a little below the shoulders, backs of the hands on the wall.",
     "Slide the arms up into a Y, keeping them and your back on the wall, then slowly back down. Shoulders down, away from the ears.",
-  ], "Arching the lower back off the wall to get the arms higher. Stop where the back or arms would leave the wall.", [sussexWall, gentilcoreWall]),
+  ], "Arching your back to reach higher. Stop before your ribs flare or your arms lose contact.", [sussexWall, gentilcoreWall]),
   prone_y_raise: checked(["Face down", "Y", "Lift"], [
     "Lie face down, forehead on a folded towel. Arms overhead in a Y, thumbs pointing up.",
     "Pull the shoulder blades down and back, away from your ears.",
@@ -198,35 +198,35 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
   band_pull_apart: checked(["Hold", "Pull apart", "Slow back"], [
     "Hold a light band in front of you at shoulder height, hands shoulder-width, arms straight with a soft bend in the elbows.",
     "Breathe out and pull the band apart until it reaches your chest, squeezing the shoulder blades together.",
-    "Let it back slowly. Shoulders down and chest up the whole time.",
+    "Resist the band as your hands come together. Use a lighter band if you cannot slow the return.",
   ], "Shrugging, pushing the head forward, or arching the back to get the band wider.", [physitrackPullApart, roguePullApart]),
   band_external_rotation: checked(["Set up", "Pin the elbow", "Turn out"], [
-    "Tie a light band at elbow height. Stand side-on to it and hold it in the far hand.",
+    "Secure a light, undamaged band to a sturdy anchor at elbow height. Stand side-on and grip it in the far hand.",
     "Put a rolled towel between the elbow and your side. Bend the elbow to a right angle and keep it pressed to the towel.",
-    "Turn the hand out away from your belly, slowly, then back. Then the other side.",
+    "Rotate your forearm out slowly. Feel the back of your shoulder work, then resist the pull on the way back.",
   ], "Letting the elbow drift off the towel, or twisting the body to help.", [msdExternal, healthlinkExternal]),
 
   // ---- the kung fu class's warm-up ----
-  wide_stance: checked(["Feet wide", "Sit in", "Bounce"], [
+  wide_stance: checked(["Feet wide", "Sit in", "Pulse"], [
     "Stand with your feet wide, well past your shoulders, toes turned out a little. Let the feet grip the floor.",
-    "Bend the knees and lean forward. Rest the elbows on the inside of the knees, hands down toward the feet.",
-    "Make small, soft bounces, about fifty. Start gently and only go as deep as feels good.",
-  ], "Letting the knees fall in. They point the same way as the toes; push them out with the elbows.", [gmbHorse]),
-  side_stance: checked(["From wide", "Sit to one side", "Bounce"], [
+    "Bend your knees in line with your toes and sit between your heels. Bring your hands together at your chest.",
+    "Rise a little and lower again. Feel your thighs and glutes control each pulse. Stay higher if you start to bounce.",
+  ], "Letting your knees drift inward or your heels lift to gain depth.", [gmbHorse]),
+  side_stance: checked(["From wide", "Sit to one side", "Pulse"], [
     "From the wide stance, shift your weight over to one side and bend that knee, knee over the toes.",
     "Keep the other leg straight, its toes pointing up. Both heels stay down.",
-    "Sink until you feel the inside of the straight leg, and make small, soft bounces. Then the other side.",
+    "Feel a gentle stretch along the inner thigh of the straight leg. Use the bent leg to rise and lower a few centimeters under control.",
   ], "Lifting the heel of the bent leg, or rounding the back to go deeper. Only as low as the heel stays down.", [monashCossack]),
   knee_circles: checked(["Stand tall", "Lift a knee", "Circle"], [
-    "Stand tall with your arms straight out to the sides at shoulder height. Hold a wall with one hand if you need to.",
+    "Stand tall with your hands on your hips. Use a wall for balance if needed.",
     "Lift one knee up in front, as high as is comfortable.",
-    "Draw a big, slow circle with it, in and out to the side. Five one way, five the other. The upper body stays still. Then the other leg.",
+    "Draw a slow circle from the hip, keeping your torso still. Start small and reverse direction halfway through.",
   ], "Leaning or twisting the upper body to make the circle bigger. Smaller and still is better.", [hipCars]),
-  hamstring_bounce: checked(["Stand", "Fold", "Bounce"], [
+  hamstring_bounce: checked(["Stand", "Fold", "Ease back"], [
     "Stand with your feet hip-width apart, knees a little bent.",
-    "Fold forward from the hips and let the head and arms hang. Make small, gentle bounces.",
-    "Halfway through, straighten the legs a little more and let the hands reach a little further forward.",
-  ], "Bouncing hard. Small and soft; the hands don't need to reach the floor.", [mayo]),
+    "Hinge forward from the hips and relax your arms. Stop at a light pull in the backs of your thighs.",
+    "Rise a few centimeters, then fold back to that same gentle stretch. Keep each pulse smooth.",
+  ], "Bouncing deeper on each pulse or locking your knees to reach the floor.", [mayo, s("Mayo Clinic · Stretching safely", "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/stretching/art-20047931")], "2026-12-27"),
   front_kick_swing: checked(["Stand tall", "Swing up", "Lower slowly"], [
     "Stand tall with your arms straight out to the sides at shoulder height. Hold a wall with one hand if you need to.",
     "Swing one straight leg forward and up, then let it come back down under control.",
@@ -234,7 +234,7 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
   ], "Swinging so high the back rounds or the upper body tips back.", [nasmWarmup]),
   leg_swing: checked(["Hold on", "Swing", "Higher"], [
     "Stand side-on to a wall or rail and hold it with one hand. Stand tall, stomach firm.",
-    "Swing the outside leg forward and back, easy and loose.",
+    "Swing one leg forward and back from the hip. Start with a small arc.",
     "A little higher each time, only as far back as you can go without arching your back. Then turn round for the other leg.",
   ], "Kicking hard, or leaning back to get the leg higher.", [nasmWarmup, specialOlympicsSwings]),
   side_kick_swing: checked(["Hold on", "Swing out", "Lower slowly"], [
@@ -246,28 +246,28 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
   // ---- the floor and the bottom of the squat ----
   hip_switch: checked(["Sit", "Tip over", "Back again"], [
     "Sit on the floor with both knees bent to a right angle and tipped to one side: one shin across in front, the other out to the side.",
-    "Hands on the floor behind you, chest tall. Lift the knees and tip them over to the other side.",
-    "Then back again, slowly. Sit as tall as you can. Without the hands, once that gets easy.",
+    "Place your hands behind you. Bring both knees up through center and let your feet pivot as you lower your knees to the other side.",
+    "Reverse slowly. Feel your hips turn together and keep your chest tall. Let your knees stop above the floor if needed.",
   ], "Slumping the back to get the knees down. Sit up tall, even if the knees stay higher. A cushion under the bottom helps.", [cleveland9090, rehabHero9090]),
   hip_ir: checked(["Sit", "Knee in", "Back out"], [
     "Sit on the floor, knees bent, feet flat and wide apart, wider than your hips. Hands on the floor behind you, chest tall.",
-    "Keep one foot planted and fold that knee in toward the other foot, slowly, as far as it goes on its own. Most people only get a little way: that is normal.",
+    "Keep one knee upright. Slowly turn the other thigh inward from the hip, letting the knee move toward the opposite foot. A small movement is fine.",
     "Bring it back up, then the other leg: left, right, left, right. Slow, one knee at a time, the chest staying tall.",
-  ], "Forcing the knee down with your hands, or letting the foot roll. The leg does it alone; stop at once if the knee hurts.", [prehabIR, hingeIR, pelotonIR]),
-  hip_opener: checked(["Sit in 90/90", "Lift the back knee", "Rise up"], [
-    "Sit in the 90/90: one shin across in front, the other leg out to the side, its shin behind. Hands together at the chest.",
-    "Lift the back knee as high as is comfortable, the foot staying on the floor, and lower it.",
-    "Then press through both legs and rise up tall on your knees, hips forward. Sit back down. Eight, then the other side.",
-  ], "Leaning back to get up. Push the hips forward and keep the chest tall.", [cleveland9090]),
-  kickups: checked(["Kick up", "Roll forward", "Stretch"], [
-    "Lie on your back and pull the knees to the chest. Kick both legs up toward the ceiling; the weight goes on the upper back, never the neck.",
-    "Use the way back down to roll forward to sitting, and stretch: over both straight legs, over one with the other bent in, with the legs wide, or into a low lunge.",
-    "Roll back and kick up again between each stretch. To finish, roll forward into a deep squat and stand up.",
-  ], "Rolling onto the neck, or bouncing into the stretches. Smooth, and breathe out as you kick."),
+  ], "Forcing the knee down with your hands. Stop if your knee hurts.", [prehabIR, hingeIR, pelotonIR]),
+  hip_opener: checked(["Sit in 90/90", "Lift your hips", "Lower slowly"], [
+    "Sit with one shin across your body and the other leg folded behind you. Bend both knees about 90 degrees. Use your hands on the floor for support if needed.",
+    "Shift slightly forward. Press your front shin into the floor and squeeze your glutes to bring your hips forward and up over both knees.",
+    "Pause tall, then ease your hips back to the same seated position. Repeat on the other side.",
+  ], "Swinging your torso for momentum or arching your lower back to finish. Use your hands to keep the rise smooth.", [cleveland9090, s("Prehab · 90/90 hip lift off", "https://theprehabguys.com/vimeo-video/90-90-hip-lift-off-2/")]),
+  kickups: checked(["Rock back", "Sit tall", "Stretch"], [
+    "Lie on your back and draw your knees in. Reach your feet up, keeping your weight on your upper back and off your neck.",
+    "Bend your knees and rock gently up to sitting. Use your hands if needed. Pause until you feel steady.",
+    "Extend one or both legs and hinge forward until you feel a gentle stretch. Sit tall again before rolling back.",
+  ], "Rolling onto your neck or using the momentum of the roll to force a deeper stretch."),
   ankle_rock: checked(["Foot near the wall", "Knee to the wall", "Rock"], [
-    "Face a wall, one foot flat on the floor about a hand's length from it. Kneel on the other knee or stand, hands on the wall.",
-    "Push the knee forward until it touches the wall. The knee goes over the second toe and the heel stays down.",
-    "Back, and again. If it's easy, move the foot a little further away. Then the other side.",
+    "Face a wall with one foot flat a few centimeters away. Kneel on the other knee and rest your hands on the wall.",
+    "Glide your front knee toward the wall over your second toe. Stop before your heel lifts.",
+    "Rock back slowly and repeat. If the knee touches easily, move the foot a little farther away.",
   ], "The heel lifting, or the knee falling in past the big toe.", [physiopediaLunge]),
   frog: checked(["All fours", "Knees wide", "Sink back"], [
     "Start on hands and knees on something soft. Slide the knees out wide, the inside of the feet on the floor, ankles in line with the knees.",
@@ -279,14 +279,14 @@ export const MOBILITY_GUIDES: Record<string, Guide> = {
     "Bend one knee and set that foot on the floor across the other leg, by its knee. Hug the knee with the opposite arm; the other hand on the floor behind you.",
     "Breathe in to grow tall; breathe out and turn toward the bent knee, from the middle of the back first, the head last. Then the other side.",
   ], "Leaning or slumping as you turn, or cranking with the arm. Stay tall and turn only as far as is easy.", [lifetimeTwist, illinoisTwist, yogauTwist]),
-  goblet_hold: checked(["Bell at the chest", "Sit deep", "Push the knees out"], [
+  goblet_hold: checked(["Bell at the chest", "Sit down", "Hold"], [
     "Hold a light kettlebell by the horns at your chest, feet a little wider than the hips, toes a little out.",
     "Sit down deep between your heels, chest up, heels flat.",
-    "Rest the elbows inside the knees and push them gently out. Stay there, and shift a little side to side. Twice for about 30 seconds.",
+    "Rest your elbows inside your knees. Keep your feet rooted and breathe. Stand up to reset whenever you need to.",
   ], "The heels coming up, or the back rounding at the bottom. Only as deep as the back stays long.", [nasmGoblet, strongfirstPry]),
   bodyweight_squat: checked(["Stand", "Sit down", "Stand up"], [
     "Feet shoulder-width apart, toes a little out, arms out in front for balance.",
     "Sit down slowly, knees over the toes, as deep as you can with the chest up and heels down. Pause at the bottom.",
-    "Stand up, pushing the floor away.",
+    "Press the floor away and feel your thighs and glutes work as you stand.",
   ], "Dropping fast into the bottom, the heels coming up, or the knees falling in.", [nasmGoblet]),
 };

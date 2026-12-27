@@ -1,4 +1,7 @@
-import { View, type ViewStyle } from "react-native";
+import { Asset } from "expo-asset";
+import { ymoveMode } from "@/lib/exercise-media";
+import { Image, Platform, View, type ViewStyle } from "react-native";
+import { CLAY } from "@/data/clay";
 import { baseId } from "@/data/chains";
 import { Text } from "@/components/text";
 
@@ -6,10 +9,10 @@ import { useCardActive } from "@/components/card-context";
 import { ClayStretch, hasClay, isCutout } from "@/components/clay";
 import { EdgeMelt } from "@/components/edge-fade";
 import { Icon } from "@/components/icon";
-import { colors, font, space, iconSize } from "@/constants/theme";
+import { colors, font, space, iconSize, PICTURE_WHITE } from "@/constants/theme";
 
 /** Whether there is a picture: the clay figure's. */
-export const hasIllustration = (id: string): boolean => hasClay(id);
+export const hasIllustration = (id: string): boolean => !ymoveMode && hasClay(baseId(id));
 
 /**
  * The picture of a movement — a lift, a machine or a stretch — by its id: the
@@ -42,9 +45,29 @@ export function Illustration({
   // A ladder's goal on its own has the goal's picture.
   const id = baseId(named);
 
+  if (ymoveMode) return null;
   if (hasClay(id)) {
+    // A library row needs only its resting pose. Never load a whole
+    // animation per thumbnail when browsing hundreds of movements.
+    if (compact) {
+      const { frames, effort, restFrame } = CLAY[id];
+      const index = restFrame ?? (frames.length === 2 && !effort ? 1 : 0);
+      const source = frames[index];
+      const uri = Platform.OS !== "web" ? undefined
+        : typeof source === "number" || typeof source === "string" ? Asset.fromModule(source).uri
+        : Array.isArray(source) ? source[0]?.uri : source.uri;
+      return (
+        <View aria-hidden style={[{ overflow: "hidden", backgroundColor: isCutout(id) ? "transparent" : PICTURE_WHITE }, style]}>
+          {uri ? (
+            <img loading="lazy" decoding="async" alt="" src={uri} style={{ objectFit: "contain", width: "100%", height: "100%" }} />
+          ) : (
+            <Image source={source} resizeMode="contain" style={{ width: "100%", height: "100%" }} />
+          )}
+        </View>
+      );
+    }
     const fade = !isCutout(id) && melt;
-    const picture = <ClayStretch key={id} id={id} style={fade ? { flex: 1 } : style} still={compact || !active || plays === 0} />;
+    const picture = <ClayStretch key={id} id={id} style={fade ? { flex: 1 } : style} still={!active || plays === 0} />;
     return fade ? (
       <View style={style}>
         {picture}

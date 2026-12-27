@@ -15,7 +15,7 @@ import { cardioById, courseLabel, distanceLabel, timeLabel } from "@/data/condit
 import { byId, GROUP_LABEL, GROUP_ORDER, groupOf, type Exercise } from "@/data/exercises";
 import type { Scheme } from "@/data/split";
 import { ladderOf, schemeOf, targetOf, type ExerciseState } from "@/lib/progression";
-import { weightLabel } from "@/lib/warmup";
+import { weightLabel } from "@/lib/weight-label";
 import {
   useSession,
   type CardioRecord,

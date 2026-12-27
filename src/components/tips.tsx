@@ -25,16 +25,15 @@ const TIPS = {
   // card does not have. Those are told on the first lift (`circles`).
   begin: "Swipe left to move on. Skipped exercises don’t count as misses.",
   // The first lift, before its first set.
-  circles: "Tap a circle after each set. The number in it is the reps to do.",
+  circles: "Tap a number after each set. It shows the reps to do.",
   // The first routine of moves: a warm-up, a stretch.
   routine: "Tap Start for the timer. Tap the picture for the guide.",
   // The first set logged: which reps count (data/form.ts).
   clean: FORM.clean,
-  short: "Log the reps you did. If you did none, press and hold the circle.",
+  short: "Log the reps you did. If you did none, keep tapping down to 0.",
   // The first lift done one side at a time: what one circle is.
   sides: "Tap once after both sides. Count the side with fewer reps.",
-  warmup: "Your first lift starts with a few lighter rounds. Tap “How?” to see them.",
-  library: "Every exercise Klay knows is here, grouped by movement. Search by name, muscle or equipment.",
+  library: "Every exercise Klay knows is here, A to Z. Search by name, muscle or equipment.",
 } as const;
 
 /** The Plan tip, one point at a time. */

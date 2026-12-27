@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klay · Redraw review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2e9;color:#191c18;font:16px/1.45 system-ui,sans-serif}
+header,main,.tools{margin:auto;width:min(1440px,94%)}header{padding:36px 0 20px}
+h1,h2,p{margin:0}h1{font-size:clamp(35px,5vw,72px);line-height:1.04;letter-spacing:-.065em;margin:8px 0 14px}
+h2{font-size:clamp(22px,2.4vw,36px);line-height:1.1;letter-spacing:-.04em;margin:6px 0 15px}
+small,.badge{font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:800}
+small:before{content:'';display:inline-block;width:28px;height:12px;transform:skew(-20deg);background:#ff602e;margin-right:10px}
+nav{position:sticky;z-index:2;top:0;background:#f4f2e9f7;border-block:1px solid #d5d4cb}
+.tools,.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0}
+input,textarea,button,select{font:inherit;font-size:14px;color:inherit;background:white;border-radius:10px;border:1px solid #cfcec3;padding:10px 14px;min-height:44px}
+button,select,summary{font-weight:680;cursor:pointer}button:hover{border-color:currentColor}button:focus-visible{outline:3px solid #176aaf}
+input,textarea{flex:1;min-width:145px}textarea{resize:vertical;height:46px}
+#export,button[aria-pressed=true]{background:#191c18;color:white}
+#total,#count,details,header p{font-size:14px}#total{font-weight:700}
+section{padding:30px 0 22px;border-bottom:1px solid #c9c7bc}.high{color:#a5360e}
+.checkNote{padding:10px 14px;background:#ffe5cb;color:#692d0d;border-radius:10px;margin-bottom:12px;font-size:15px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+figure{margin:0;display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #deddd4}
+figcaption{padding:14px 18px;font-size:15px;min-height:94px;background:#ebeae2}
+figure+figure figcaption{background:#dce7dc}figcaption p{margin-top:5px}
+.shots{display:grid;align-content:center;flex:1}
+.shots button{padding:0;border:0;border-radius:0;cursor:zoom-in;display:block;width:100%}
+img{display:block;width:100%;object-fit:contain;aspect-ratio:1}
+.draft img{aspect-ratio:1}
+.shots button+button{border-top:1px solid #eee}
+details{margin-top:6px;max-width:780px}li{margin:5px 0}
+#empty{text-align:center;padding:40px}
+dialog{background:white;border:0;border-radius:16px;padding:12px 18px;width:min(1320px,98vw);max-height:96dvh}dialog::backdrop{background:#121412ed}
+dialog img{max-height:68dvh;aspect-ratio:auto;object-fit:contain}strong{flex:1}dialog p{font-size:14px;margin-top:8px}
+[hidden]{display:none!important}
+@media(max-width:760px){header{padding:16px 0}.tools,.bar{gap:5px;padding:7px 0}input,textarea{flex-basis:100%}button,select,input{font-size:13px;padding:8px}section{padding:20px 0}.cols{gap:6px}figure{border-radius:11px}figcaption{padding:10px;font-size:13px}.shots{grid-template-columns:1fr!important}.draft img{aspect-ratio:auto}#count,#total{font-size:12px}dialog img{max-height:56dvh}dialog{padding:10px}}
+</style>
+<header><small>Klay &nbsp; / &nbsp; Art review</small><h1>Redraws · Round 5</h1>
+<p id="intro"></p><p>Tap an image to enlarge it. Decisions are saved in this browser only. Export a copy to share your picks.</p>
+<p role="alert" id="warning"></p></header>
+<nav><div class="tools"><select id="filter" aria-label="Show exercises"></select>
+<input id="search" type="search" aria-label="Search" placeholder="Search exercise, equipment or muscle">
+<span id="count"></span><span id="total"></span><button id="export">Export decisions</button></div></nav>
+<main></main><p id="empty" hidden>No matches. Clear the search or choose another list.</p>
+<dialog><div class="bar"><strong></strong><button id="close">Close</button></div>
+<img id="zoom" alt=""><p id="caption"></p><div class="bar"><button id="prev">← Previous</button><button id="switch">Switch</button><button id="next">Next →</button></div></dialog>
+<script>
+const {rows,files}=/* dataset */;
+const $=q=>document.querySelector(q),dialog=$('dialog'),key='klay-round5-decisions-v1';
+const make=(p,t,s='',c='')=>{const el=document.createElement(t);el.className=c;el.textContent=s;p.append(el);return el};
+const action=(p,s,fn)=>{const b=make(p,'button',s);b.onclick=fn;return b};
+let picks={},active,side,index;
+function warn(){$('#warning').textContent='Storage unavailable. Export before closing the page.'}
+try{picks=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{warn()}
+const choices={use:'Use proposal',keep:'Keep current',redo:'Needs work'};
+const priority=rows.filter(r=>r.flag.priority==='high').length;
+$('#intro').textContent=rows.length+' exercises · The current images stay in the app until you approve a replacement.';
+for(const [v,s] of Object.entries({all:'All proposals',high:'Priority',review:'Second look ('+rows.filter(r=>r.check).length+')',check:'Other checks',todo:'Undecided',...choices}))make($('#filter'),'option',s).value=v;
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(picks))}catch{warn()}
+ $('#total').textContent=rows.filter(r=>picks[r.id]?.choice).length+' / '+rows.length+' decided';
+}
+function zoom(r,v,n){
+ active=r;side=v;const set=side?r.drafts:r.frames;index=(n+set.length)%set.length;
+ $('strong').textContent=r.name+' · '+(v?'Proposal':'Current')+' '+(index+1)+' / '+set.length;
+ $('#zoom').src=files[set[index]];$('#zoom').alt=$('strong').textContent;
+ $('#caption').textContent=v?r.change+(r.check?' · Second look — '+r.check:''):r.flag.reason;
+ $('#switch').textContent=v?'Show current':'Show proposal';
+ $('#prev').hidden=$('#next').hidden=set.length<2;
+}
+$('#prev').onclick=()=>zoom(active,side,index-1);
+$('#next').onclick=()=>zoom(active,side,index+1);
+$('#switch').onclick=()=>zoom(active,!side,0);
+$('#close').onclick=()=>dialog.close();
+dialog.onkeydown=e=>{if(e.key==='ArrowRight')$('#next').click();if(e.key==='ArrowLeft')$('#prev').click()};
+function render(){
+ const main=$('main'),filter=$('#filter').value,words=$('#search').value.trim().toLowerCase().split(/\s+/);
+ main.replaceChildren();
+ for(const [i,r] of rows.entries()){
+   const p=picks[r.id]??={choice:'',note:''};
+   if(!['all',r.check?'review':'all',r.flag.priority,p.choice||'todo'].includes(filter))continue;
+   const text=[r.id,r.name,...r.tags.flat(2),...r.activities,...r.muscles].join(' ').toLowerCase();
+   if(!words.every(w=>text.includes(w)))continue;
+   const sec=make(main,'section');sec.id=r.id;
+   make(sec,'span',String(i+1).padStart(2,'0')+' / '+(r.flag.priority==='high'?'Priority':'Check')+' · '+Object.fromEntries(r.tags).Difficulty[0],'badge '+r.flag.priority);
+   make(sec,'h2',r.name);
+   if(r.check)make(sec,'p','Second look — '+r.check,'checkNote');
+   const cols=make(sec,'div','','cols');
+   for(const v of [false,true]){
+     const fig=make(cols,'figure'),cap=make(fig,'figcaption');
+     make(cap,'b',v?'Redraw goal':'Current','badge');
+     make(cap,'p',v?r.change:'Currently in the app.');
+     const set=v?r.drafts:r.frames,grid=make(fig,'div','','shots'+(v?' draft':''));
+     grid.style.gridTemplateColumns='repeat('+(set.length===3?3:Math.min(2,set.length))+',minmax(0,1fr))';
+     if(!v&&set.length===1)grid.style.cssText+=';width:60%;margin:auto';
+     for(const [n,file] of set.entries()){
+       const b=action(grid,'',()=>{zoom(r,v,n);dialog.showModal()});
+       const img=make(b,'img');img.alt=r.name+' '+(v?'proposal':'current')+' '+(n+1);img.loading='lazy';img.src=files[file];
+     }
+   }
+   const bar=make(sec,'div','','bar'),buttons={};
+   function sync(){for(const [k,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(p.choice===k))}
+   for(const [k,s] of Object.entries(choices))buttons[k]=action(bar,s,()=>{
+      p.choice=p.choice===k?'':k;sync();save();
+      if(['todo',...Object.keys(choices)].includes(filter))render()
+   });
+   sync();
+   const note=make(bar,'textarea');note.placeholder='Add a note…';note.value=p.note;note.setAttribute('aria-label',r.name+' note');note.oninput=()=>{p.note=note.value;save()};
+   const more=make(sec,'details');make(more,'summary','Exercise instructions');const list=make(more,'ol');
+   for(const s of r.steps)make(list,'li',s);
+   make(more,'p','Avoid — '+r.avoid);
+ }
+ $('#count').textContent=main.children.length+' shown';
+ $('#empty').hidden=main.children.length>0;save();
+}
+$('#filter').onchange=$('#search').oninput=render;
+$('#export').onclick=()=>{
+ const items=rows.filter(r=>picks[r.id].choice||picks[r.id].note.trim()).map(r=>({id:r.id,name:r.name,...picks[r.id],current:r.frames,proposal:r.drafts}));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items,null,2)],{type:'application/json'}));a.download='klay-round5-decisions.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+};
+render();
+</script></html>

@@ -9,10 +9,10 @@ import { mobilityArt } from "@/components/clay";
 import { useMoveSearch } from "@/components/move-search";
 import { GuideSheet } from "@/components/guide";
 import { hasIllustration } from "@/components/illustration";
-import { Field, Part, Row } from "@/components/modules";
+import { Field, Part, Row } from "@/components/workout-rows";
 import { Segments } from "@/components/segments";
 import { SectionLabel, Sheet } from "@/components/sheet";
-import { familyEdge, cardBand, cardGround, cardLines, colors, font, kicker, pictureList, radii, space, stroke, fonts, TEMPO, touch } from "@/constants/theme";
+import { cardBand, cardGround, cardLines, colors, font, kicker, listGround, radii, space, stroke, fonts, TEMPO, touch } from "@/constants/theme";
 import { FootPrint } from "@/components/card-pattern";
 import {
   HOLD_RANGE,
@@ -137,7 +137,12 @@ export function RoutineSheet({
   const mine = isCustomConditioning(state, routineId);
   const last = routine.moves.length <= 1;
   // Each name once: two plans may both have a Pull day.
-  const usedIn = [...new Set(workoutsUsing(state, routineId).map((w) => dayName(w.name) || "Untitled"))];
+  const using = workoutsUsing(state, routineId);
+  const usedIn = [...new Set(using.map((w) => dayName(w.name) || "Untitled"))];
+  // Opened from a workout: only the others are worth naming. Used there and
+  // nowhere else, there is nothing to warn of and nothing is said (until 27
+  // December 2026 it said "Used in Push" inside Push).
+  const elsewhere = scope ? [...new Set(using.filter((w) => w.id !== scope.workoutId).map((w) => dayName(w.name) || "Untitled"))] : null;
   const opened = routine.moves.find((m) => m.id === open);
 
   const act = (fn: Change, text?: string) => {
@@ -157,7 +162,7 @@ export function RoutineSheet({
     <Sheet visible full title="Edit routine" closeLabel="Done" scrollEnabled={!dragging} onClose={onClose}>
       <View style={{ gap: space.l, paddingTop: space.xs }}>
         {/* The routine's own card, opened up, as a workout's is in Plan (24 December 2026): its colour with the name typed into it, its moves on the darker band. */}
-        <View style={{ borderWidth: stroke.ink, borderColor: TEMPO.ink, borderRadius: radii.corner, overflow: "hidden", backgroundColor: cardGround("mobility"), ...familyEdge("mobility") }}>
+        <View style={{ borderWidth: stroke.ink, borderColor: TEMPO.ink, borderRadius: radii.corner, overflow: "hidden", backgroundColor: cardGround("mobility") }}>
         <FootPrint family="mobility" color={cardLines("mobility")} />
         <View style={{ gap: space.s, paddingHorizontal: space.m, paddingVertical: space.s }}>
           <Field
@@ -224,20 +229,27 @@ export function RoutineSheet({
         </View>
         </View>
 
-        <Text style={{ color: colors.muted, ...font.caption }}>
-          {usedIn.length
-            ? `Used in ${listed(usedIn)}. What you change here changes there too.`
-            : "Not in a workout yet. Add it to one in Plan."}
-        </Text>
+        {elsewhere ? (
+          elsewhere.length ? (
+            <Text style={{ color: colors.muted, ...font.caption }}>
+              {`Also used in ${listed(elsewhere)}. What you change here changes there too.`}
+            </Text>
+          ) : null
+        ) : (
+          <Text style={{ color: colors.muted, ...font.caption }}>
+            {usedIn.length
+              ? `Used in ${listed(usedIn)}. What you change here changes there too.`
+              : "Not in a workout yet. Add it to one in Plan."}
+          </Text>
+        )}
         {onTakeOut ? <Button label="Take it out of this workout" onPress={onTakeOut} /> : null}
 
         {/* The routine itself: its own part at the foot, set well apart from
             the moves, as a workout's is. */}
         <View style={{ marginTop: space.l, paddingTop: space.l, gap: space.m, borderTopWidth: stroke.hair, borderTopColor: colors.line }}>
-          <SectionLabel>This routine</SectionLabel>
           {builtIn && isRoutineEdited(state, routineId) ? (
             <Button
-              label="Put it back as it was"
+              label="Put this routine back as it was"
               onPress={() => {
                 setNotice(null);
                 act((s, id) => resetRoutine(s, id));
@@ -399,7 +411,7 @@ function AddStretch({
   };
 
   return (
-    <Sheet visible={visible} title="Add a move" onClose={() => { search.clear(); onClose(); }} background={pictureList()}>
+    <Sheet visible={visible} title="Add a move" onClose={() => { search.clear(); onClose(); }} background={listGround()}>
       <View style={{ gap: space.l, paddingTop: space.m }}>
         {search.controls}
         <View style={{ gap: space.s }}>

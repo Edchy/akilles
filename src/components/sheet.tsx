@@ -12,6 +12,7 @@ import { Text } from "@/components/text";
 import { Plain } from "@/components/field";
 import { Column } from "@/components/screen";
 import { Icon } from "@/components/icon";
+import { PageGround } from "@/components/filter-row";
 import { BackButton, Button, LinkButton } from "@/components/buttons";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { colors, radii, font, space, dimmed, touch, kicker, fonts, rowBox, iconSize, stroke } from "@/constants/theme";
@@ -97,7 +98,7 @@ export function Sheet({
           automaticallyAdjustKeyboardInsets
           contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.xl }}
         >
-          <Column>{children}</Column>
+          <Column><PageGround.Provider value={background}>{children}</PageGround.Provider></Column>
         </ScrollView>
   );
   const body = page ?? (
@@ -132,7 +133,7 @@ export function Sheet({
             <Text style={{ color: colors.text, fontFamily: fonts.card, ...font.heading }}>{closeLabel}</Text>
           </Pressable>}
         </Column>
-        {short ? <Column style={{ paddingHorizontal: space.l }}>{children}</Column> : scroll}
+        {short ? <Column style={{ paddingHorizontal: space.l }}><PageGround.Provider value={background}>{children}</PageGround.Provider></Column> : scroll}
         {foot ? <Column style={{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.m + (embedded ? 0 : insets.bottom) }}>{foot}</Column> : null}
     </View>
   );

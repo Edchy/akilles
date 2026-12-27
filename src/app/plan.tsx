@@ -6,14 +6,13 @@ import { usePathname } from "expo-router";
 import { useBarSpace } from "@/components/bottom-bar";
 import { Icon } from "@/components/icon";
 import { PlansSheet } from "@/components/plans-sheet";
-import { Sheet } from "@/components/sheet";
-import { EXAMPLES } from "@/lib/plan-advice";
+import { PlanHelpSheet } from "@/components/plan-help";
 import { Text } from "@/components/text";
 import { Tour, useTourTarget, type TourStep } from "@/components/tour";
 import { Modules } from "@/components/modules";
 import { COLUMN } from "@/components/screen";
 import { colors, dimmed, fonts, font, space, screenEdge, stroke, iconSize, touch } from "@/constants/theme";
-import { loopInUse, planTitle, seeTip, seenTip, useSession, wantsIntro, wantsOnboarding } from "@/store/session";
+import { loopInUse, planTitle, planWorkouts, seeTip, seenTip, useSession, wantsIntro, wantsOnboarding } from "@/store/session";
 
 /**
  * Your plan: the workouts you do, in turn, and nothing said about them that
@@ -23,18 +22,19 @@ import { loopInUse, planTitle, seeTip, seenTip, useSession, wantsIntro, wantsOnb
  * be done. (It said "Push, pull, legs is where you start": true on day
  * one, tired by day ten. The first run says that, once.)
  *
- * The heading is the plan's name, "My plan" until you name it, and opens
+ * The heading is the plan's name, "Gym Plan One" until you name it, and opens
  * your plans (`PlansSheet`): the one you are on, any others, and New plan.
  * A plan you leave waits exactly as it was, so another plan is how you
- * train somewhere else, or try something without losing what you have.
- * Everyone has one plan until they make another, and nothing about plans
- * is on this screen but the name.
+ * try something without losing what you have. Everyone has one plan until
+ * they make another, and nothing about plans is on this screen but the
+ * name. (Since 27 December 2026 a new plan is one tap and asks nothing
+ * about where you train or what with.)
  *
  * (The same list of plans was here until 16 December 2026. For a day it
  * was two places, Gym and Home, with three sizes of gym plan under Edit;
  * that was three ideas for what is one: a list of workouts, one in use.)
  */
-/** The round Ask Klay button: a thumb's width, the heading's height. */
+/** The round "?" button: a thumb's width, the heading's height. */
 const ASK_SIZE = 44;
 
 export default function PlanScreen() {
@@ -60,10 +60,11 @@ export default function PlanScreen() {
     return () => clearTimeout(wait);
   }, [tourDue]);
   const many = state.workouts.length;
+  // Nothing in it at all, paused workouts counted: a plan just made.
+  const empty = planWorkouts(state).length === 0;
   // What the plan is and everything that can be done to it, one thing at a
   // time: the turn, a workout opened, moved, paused and deleted, one added,
-  // and other plans. (Two steps until 17 December 2026, before pausing came
-  // back and plans could be made and switched between.)
+  // and other plans.
   const tourSteps: TourStep[] = [
     {
       target: "plan-list",
@@ -90,7 +91,7 @@ export default function PlanScreen() {
     {
       target: "plan-place",
       title: "More than one plan",
-      text: "The name up here opens your plans. Make another to train somewhere else, or to try something, and switch between them whenever you like. The plan you leave waits exactly as it was.",
+      text: "The name up here opens your plans. Make another to try something, and switch between them whenever you like. The plan you leave waits exactly as it was.",
     },
   ];
   // Frozen while a row is being dragged, or the drag would scroll the page too.
@@ -121,7 +122,7 @@ export default function PlanScreen() {
       }}
     >
       <View style={{ gap: space.l }}>
-        {/* The heading, and Edit: the one door to everything that changes the list. */}
+        {/* The heading: the plan's name, which opens your plans. */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, minHeight: touch.min }}>
           <Pressable
             accessibilityLabel={`${planTitle(state, loopInUse(state))}. Your plans`}
@@ -137,11 +138,10 @@ export default function PlanScreen() {
             <Icon name="expand" size={iconSize.m} color={colors.text} />
             </View>
           </Pressable>
-          {/* Ask Klay: a small round "?" beside the name. A placeholder (see `lib/plan-advice`). */}
+          {/* How Plan works: a small round "?" beside the name (it was Ask Klay, which is under the list now). */}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Ask Klay"
-            accessibilityHint="Help with changing your plan."
+            accessibilityLabel="How Plan works"
             hitSlop={touch.slop}
             onPress={() => setAsking(true)}
             style={({ pressed }) => ({
@@ -158,8 +158,9 @@ export default function PlanScreen() {
             <Text ui style={{ color: colors.text, ...font.body, fontFamily: fonts.strong }}>?</Text>
           </Pressable>
         </View>
-        <Text style={{ color: colors.muted, ...font.body }}>
-          Add, edit, reorder, pause or remove your workouts.
+        {/* A plan just made has nothing in it: said, with the one thing to do. */}
+        <Text style={{ color: empty ? colors.text : colors.muted, ...font.body }}>
+          {empty ? "This plan is empty. Add one or more workouts to start training with it." : "Add, edit, reorder, pause or remove your workouts."}
         </Text>
         <View ref={listTour}>
           <Modules onDragChange={setDragging} />
@@ -168,19 +169,7 @@ export default function PlanScreen() {
     </ScrollView>
     {touring ? <Tour steps={tourSteps} onDone={() => { setTouring(false); setState((s) => seeTip(s, "tour-plan-2")); }} /> : null}
     <PlansSheet visible={plansOpen} onClose={() => setPlansOpen(false)} />
-    <Sheet visible={asking} title="Ask Klay" closeLabel="Close" onClose={() => setAsking(false)}>
-      <View style={{ gap: space.m, paddingTop: space.m }}>
-        <Text style={{ color: colors.text, ...font.body }}>
-          Not built yet. The idea: say or type what you want, and Klay shows the change it would make to your plan. Nothing changes until you say yes.
-        </Text>
-        <View style={{ gap: space.s }}>
-          <Text style={{ color: colors.muted, ...font.caption }}>Things you could ask</Text>
-          {EXAMPLES.map((q) => (
-            <Text key={q} style={{ color: colors.text, ...font.body }}>{`“${q}”`}</Text>
-          ))}
-        </View>
-      </View>
-    </Sheet>
+    <PlanHelpSheet visible={asking} onClose={() => setAsking(false)} />
     </View>
   );
 }

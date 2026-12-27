@@ -38,6 +38,22 @@ export type Chain = {
 
 const CHAINS: Chain[] = [
   {
+    id: "diamond_push_up", name: "Diamond push-up", start: 0,
+    steps: [
+      { exerciseId: "incline_diamond", why: "Start at a high counter. Lower the support as you build control." },
+      { exerciseId: "kneeling_diamond", why: "Work from the floor with a shorter lever." },
+      { exerciseId: "diamond_push_up", why: "Keep one straight line from head to heels." },
+    ],
+    place: {
+      question: "Which close-hand push-up can you control?",
+      answers: [
+        { label: "Hands on a high counter", step: 0 },
+        { label: "On my knees", step: 1 },
+        { label: "On my toes", step: 2 },
+      ],
+    },
+  },
+  {
     id: "pullup",
     name: "Pull-up",
     start: 0,

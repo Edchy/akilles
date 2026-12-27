@@ -17,6 +17,7 @@ const barStyle: ViewStyle = {
   maxWidth: COLUMN,
   height: BAR.height,
   borderRadius: radii.bar,
+  borderCurve: "continuous",
   padding: BAR.padding,
   flexDirection: "row",
 };
@@ -95,7 +96,10 @@ export function TabButton({
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: radii.bar - BAR.padding,
+        // Set by eye against the glass (27 December 2026): the bar's corner less the gap (6) is true
+        // on paper and looked too sharp beside it; a button's own corner sits right.
+        borderRadius: radii.corner,
+        borderCurve: "continuous",
         backgroundColor: active ? TEMPO.barOn : "transparent",
         opacity: pressed ? dimmed.pressed : 1,
       })}

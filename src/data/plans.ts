@@ -90,7 +90,8 @@ const PPLPPL: Workout[] = [
     extras: [{ id: "animal", part: "start", routine: "animal" }],
     exercises: [
       // First: light enough to warm the shoulders up for the presses after it.
-      slot("Shoulders", "shoulders", "lateral_raise", "10-14"),
+      // The three-way cable raise since 27 December 2026 (it was the DB lateral raise).
+      slot("Shoulders", "shoulders", "shoulder_triple", "10-14"),
       slot("Horizontal press", "horizontal_push", "db_bench", "6-10"),
       slot("Vertical press", "vertical_push", "kb_press", "6-10"),
       slot("Bodyweight press", "horizontal_push", "decline_push_up", "volume"),
@@ -109,7 +110,8 @@ const PPLPPL: Workout[] = [
       // The swing here, not on Legs, which has two hinges already. The rower
       // has warmed the hips.
       slot("Swing", "hinge", "kb_swing", "10-14"),
-      slot("Biceps", "biceps", "hammer_curl", "10-14"),
+      // The DB biceps triple since 27 December 2026 (it was the hammer curl).
+      slot("Biceps", "biceps", "biceps_triple", "10-14"),
       slot("Abs", "abs", "hanging_leg_raise", "10-14", 3),
     ],
   },

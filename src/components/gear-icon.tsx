@@ -22,6 +22,8 @@ import { DECORATIVE } from "@/lib/decorative";
  * to tell from the bodyweight one at this size.)
  */
 const GEAR = {
+  band_anchor: ["M128 32V224", "M128 96H164A32 32 0 0 1 164 160H128"],
+  resistance_band: ["M42 146L146 42A48 48 0 0 1 214 110L110 214A48 48 0 0 1 42 146Z"],
   pullup_bar: ["M24 96H232", "M36 64V144", "M220 64V144"],
   bench: ["M28 80H228V120H28Z", "M60 120V196", "M196 120V196"],
   barbell: ["M20 128H236", "M56 64V192", "M92 92V164", "M200 64V192", "M164 92V164"],
@@ -36,7 +38,7 @@ const GEAR = {
 export type Pictured = keyof typeof GEAR;
 
 /** First match wins: a barbell on a bench is a barbell lift. The rest are not gear. */
-const ORDER = ["barbell", "dumbbells", "kettlebell", "cable", "machine"] as const satisfies readonly Pictured[];
+const ORDER = ["resistance_band", "barbell", "dumbbells", "kettlebell", "cable", "machine"] as const satisfies readonly Pictured[];
 
 /** The gear an exercise is shown with, if any: bodyweight and gym stations have none. */
 export function gearOf(exercise: Pick<Exercise, "id"> & Partial<Pick<Exercise, "equipment" | "bodyweight">>): Pictured | null {
@@ -65,10 +67,10 @@ export function symbolOf(row: { family: string; exerciseId?: string }): Pictured
  * row's name in a list. One machines category (19 Dec 2026): a cable lift is
  * a machine, as its weight stack shows. No gear is Bodyweight.
  */
-export const GEAR_WORDS = ["Barbell", "Dumbbell", "Kettlebell", "Machine", "Bodyweight"] as const;
+export const GEAR_WORDS = ["Barbell", "Dumbbell", "Kettlebell", "Machine", "Band", "Bodyweight"] as const;
 export type GearWord = (typeof GEAR_WORDS)[number];
 export function gearWord(gear: Pictured | null): GearWord {
-  const WORD: Partial<Record<Pictured, GearWord>> = { barbell: "Barbell", dumbbells: "Dumbbell", kettlebell: "Kettlebell", cable: "Machine", machine: "Machine" };
+  const WORD: Partial<Record<Pictured, GearWord>> = { resistance_band: "Band", barbell: "Barbell", dumbbells: "Dumbbell", kettlebell: "Kettlebell", cable: "Machine", machine: "Machine" };
   return (gear && WORD[gear]) || "Bodyweight";
 }
 

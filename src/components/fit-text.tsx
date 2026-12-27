@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, View, type TextProps, type TextStyle } from "react-native";
+import { Platform, StyleSheet, View, type TextProps, type TextStyle } from "react-native";
 
 import { Text } from "@/components/text";
 
@@ -138,6 +138,60 @@ export function WholeText({
       }}
     >
       {balanced ? halves(name) : children}
+    </Text>
+  );
+}
+
+/**
+ * A name held to so many lines (27 December 2026): it comes down in size
+ * until it fits them, no smaller than `least`, and only then is cut with a
+ * "…" — for a name someone typed themselves, which can be any length. It
+ * measures itself as `WholeText` does; React Native's own fitting, on iOS,
+ * can shrink such a name to a speck when its box changes width.
+ */
+export function FitLines({
+  lines: most = 2,
+  least = 0.5,
+  ui,
+  style,
+  children,
+  ...rest
+}: Omit<TextProps, "numberOfLines" | "adjustsFontSizeToFit" | "minimumFontScale" | "onTextLayout"> & {
+  ui?: boolean;
+  lines?: number;
+  least?: number;
+}) {
+  const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
+  const size = flat.fontSize ?? 14;
+  const [fit, setFit] = useState(1);
+  const [room, setRoom] = useState(0);
+  const name = typeof children === "string" ? children : "";
+  // A new name, a new size or a new width: measured again from full size.
+  useEffect(() => setFit(1), [name, size, room]);
+  // Lines can't be read back on the web: held to its lines there, at full size.
+  const held = fit <= least || Platform.OS === "web";
+  return (
+    <Text
+      {...rest}
+      ui={ui}
+      numberOfLines={held ? most : undefined}
+      ellipsizeMode="tail"
+      onLayout={(e) => setRoom(Math.round(e.nativeEvent.layout.width))}
+      style={[
+        style,
+        { fontSize: Math.floor(size * fit * 2) / 2 },
+        typeof flat.lineHeight === "number" ? { lineHeight: Math.ceil(flat.lineHeight * fit) } : null,
+      ]}
+      onTextLayout={(e) => {
+        const drawn = e.nativeEvent.lines;
+        if (held || drawn.length <= most) return;
+        // Laid end to end it must fit its lines' room; and always a step down, as words break unevenly.
+        const whole = drawn.reduce((sum, l) => sum + l.width, 0);
+        const width = room || Math.max(...drawn.map((l) => l.width));
+        setFit(Math.max(least, Math.min(fit * 0.93, fit * ((most * width) / whole) * 0.97)));
+      }}
+    >
+      {children}
     </Text>
   );
 }

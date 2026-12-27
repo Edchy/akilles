@@ -1,8 +1,9 @@
+import { ymoveMode } from "@/lib/exercise-media";
 import { guideFor } from "@/data/guides";
 import { dayName } from "@/lib/day-name";
 import { Redirect, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Button, Chip, ChoiceRow, ConfirmStep, LinkButton } from "@/components/buttons";
+import { Button, Chip, ChoiceRow, ConfirmStep } from "@/components/buttons";
 import { RING_OUT, SetCircle } from "@/components/set-circle";
 import { Lane, LaneChoice } from "@/components/lane";
 import {
@@ -83,7 +84,7 @@ import { canPreview } from "@/components/ymove-preview";
 import { Sheet } from "@/components/sheet";
 import { LevelsMark } from "@/components/levels-mark";
 import { FormatBadge } from "@/components/combo-badge";
-import { familyEdge, cardAccent, type CardTone, MOVE, CLAY_LOOK, CLAY_TONE, colors, colors as paper, fieldColors, fonts, mix, cardLines, CARD_BAND_OVER, pictureList, radii, font, space, dimmed, stroke, TEMPO, cardTop, cardArt, cardPrint, topColors, iconSize, touch, kicker, slant, dockSet, paperColors, cardGround, cardBand, CARD_PAPER, CARD_DOCK } from "@/constants/theme";
+import { cardAccent, type CardTone, MOVE, CLAY_LOOK, CLAY_TONE, colors, colors as paper, fieldColors, fonts, mix, cardLines, CARD_BAND_OVER, pictureList, listGround, radii, font, space, dimmed, stroke, TEMPO, cardTop, cardArt, cardPrint, topColors, iconSize, touch, kicker, slant, dockSet, paperColors, cardGround, cardBand, CARD_PAPER, CARD_DOCK } from "@/constants/theme";
 import { TempoTop } from "@/components/tempo-top";
 import { GearArt, gearModel } from "@/components/gear-art";
 import { gearOf } from "@/components/gear-icon";
@@ -99,7 +100,7 @@ import { fullName, moveName } from "@/lib/exercise-name";
 import { ExercisePreview } from "@/components/exercise-preview";
 import { Fit, useFitPlace } from "@/components/fit";
 import { ExerciseTitle } from "@/components/exercise-title";
-import { WholeText } from "@/components/fit-text";
+import { FitText, WholeText } from "@/components/fit-text";
 import { byId, inSentence, type Exercise } from "@/data/exercises";
 import { ownCue } from "@/data/guides";
 import { FORM, tempoFor } from "@/data/form";
@@ -135,7 +136,10 @@ import { duration, spring } from "@/constants/motion";
 import { cue, hush, say, sayAll, sayAllMs, sayMs, warm } from "@/lib/chime";
 import { logSound } from "@/lib/sound-log";
 import { unitNow } from "@/lib/units";
-import { weightLabel, type WarmupSet } from "@/lib/warmup";
+import { weightLabel } from "@/lib/weight-label";
+import { setsOwnSeconds } from "@/lib/progression";
+import { mostLike } from "@/lib/similar";
+import { HOLD_SECONDS } from "@/data/split";
 import type { Feel } from "@/lib/start-weight";
 import {
   allSetsLogged,
@@ -148,7 +152,6 @@ import {
   currentPool,
   currentPrescription,
   currentTaken,
-  currentWarmup,
   currentWorkout,
   workoutFamily,
   exerciseCount,
@@ -317,9 +320,10 @@ function StepLine({ chain, at, owned, up, onAll, onStep }: {
           <LevelsMark count={chain.steps.length} at={at} color={colors.text} size={iconSize.s} />
           <Text ui numberOfLines={1} style={{ flexShrink: 1, color: colors.text, ...kicker }}>{`Level ${at + 1} of ${chain.steps.length}${stands}`}</Text>
         </View>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={STEP_NAME_LEAST} style={{ color: colors.text, fontFamily: fonts.card, ...font.heading }}>
+        {/* FitText, not the system's own fitting: in a centred box on iOS that shrank the name to a speck (27 December 2026). */}
+        <FitText least={STEP_NAME_LEAST} style={{ color: colors.text, fontFamily: fonts.card, ...font.heading }}>
           {fullName(byId(chain.steps[at].exerciseId)?.name ?? "")}
-        </Text>
+        </FitText>
       </Pressable>
       {at < last ? way(at + 1, "open") : blank}
     </View>
@@ -447,7 +451,7 @@ const STEP_TOUCH = 48;
 const STUDY_CARD = 373;
 /** The gear behind a card's middle: how far its colour is taken toward the paper, and how faint it is drawn. */
 const GEAR_FAINT = 0.4;
-/** How far above the sets the gear's own foot is lifted. */
+/** How far above the card's foot the gear's own foot is lifted: its place is drawn to run off the edge, and this brings it back on. */
 const GEAR_LIFT = 96;
 /** The gear behind the card: back on (23 December 2026, the user's word: it grows with the weight, and that is the fun of it). */
 const GEAR_ON = true;
@@ -523,7 +527,7 @@ const CIRCLE_GAP_TIGHT = 10;
 const CIRCLES_REACH = space.m - RING_OUT - 2;
 
 /** The first-time tip a tray card shows in its tray, rather than floating over it. */
-type TrayTipId = "short" | "warmup" | "begin" | "circles" | "sides";
+type TrayTipId = "short" | "begin" | "circles" | "sides";
 const CardOverflow = createContext<((scrolls: boolean) => void) | undefined>(undefined);
 // Opening the overview pauses the selected card without changing its face.
 const CardSelected = createContext<boolean | undefined>(undefined);
@@ -953,8 +957,8 @@ function Deck() {
       // ones, so they are known from here on. A hold has seconds, not reps.
       text:
         target !== undefined && !sided?.holds && !sided?.timed
-          ? `Each circle is one set: the exercise ${target} times in a row (${target} "reps"). After a set, a tap on its circle marks it done, and you rest.`
-          : "Each circle is one set: one go at the exercise. After a set, a tap on its circle marks it done, and you rest.",
+          ? `Each number is one set: the exercise ${target} times in a row (${target} "reps"). After a set, a tap on its number marks it done, and you rest.`
+          : "Each number is one set: one go at the exercise. After a set, a tap on its number marks it done, and you rest.",
     },
     { target: "weight", title: "The weight", text: "This is the weight to use. Too heavy or too light? A tap on it opens it to change." },
   ];
@@ -968,7 +972,7 @@ function Deck() {
         {
           target: "circles",
           title: "One circle, every move",
-          text: "Here a set is all of the moves, with both arms. When they're all done, a tap on the circle marks the set, and you rest.",
+          text: "Here a set is all of the moves, with both arms. When they're all done, a tap on the number marks the set, and you rest.",
         },
       ]
     : [];
@@ -1034,7 +1038,7 @@ function Deck() {
   const showing = !reading && !tourDue && tip && tip !== dismissed && !open && !menuOpen && !keyboardOpen && shut > 0 ? tip : undefined;
   // A tip in words: over the foot of the card, or on a lift on its own, in
   // the card's tray, where it covers nothing.
-  const worded = showing === "short" || showing === "warmup" || showing === "begin" || showing === "circles" || showing === "routine" || showing === "sides" ? showing : undefined;
+  const worded = showing === "short" || showing === "begin" || showing === "circles" || showing === "routine" || showing === "sides" ? showing : undefined;
   const trayCard = lifting;
   // A finger hint moves the real deck a little as it goes: a swipe turns it a
   // touch toward the next card, a pull lowers it a touch. `hintDrive` is how
@@ -1348,7 +1352,8 @@ function DeckCard({
               // A workout card's corners are the track's, nearly square (23 December 2026).
               flex: 1, overflow: "hidden", borderRadius: radii.hair,
               borderCurve: "continuous", backgroundColor: ground ?? colors.bg,
-              ...(item && familyEdge(itemTone(item))),
+              // A line of ink round it, as the cards on Plan and You have (27 December 2026).
+              borderWidth: stroke.ink, borderColor: TEMPO.ink,
             }}>
               {body}
               <CardSurface />
@@ -1642,7 +1647,9 @@ function WorkoutCard({
         // Kept close, so the cards under it have the room.
         style={({ pressed }) => ({ gap: space.xs, paddingTop: space.xs, paddingBottom: space.m, paddingHorizontal: space.m, opacity: pressed ? dimmed.pressed : 1 })}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
+        {/* As tall as the rest clock whether it shows or not (27 December 2026): it is the
+            tallest thing here, and its arriving made the header taller and every card shorter. */}
+        <View style={{ height: REST_CLOCK_HEIGHT, flexDirection: "row", alignItems: "center", gap: space.s }}>
           <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontFamily: fonts.display, ...font.heading, textTransform: "uppercase" }}>
             {dayName(currentWorkout(state).name)}
           </Text>
@@ -1771,7 +1778,6 @@ function StepBody() {
   // Another circle tapped while a hold's clock runs: the line over the circles says why nothing happened.
   const [holdBusy, setHoldBusy] = useState(false);
   // How to warm up, opened from the line under the name.
-  const [warming, setWarming] = useState(false);
   // A set just tapped is still settling: the tray keeps what it says until
   // the count is final, so tapping a number down never flickers its words.
   const [adjusting, setAdjusting] = useState(false);
@@ -1904,7 +1910,6 @@ function StepBody() {
   // question arriving changes nothing else on the card.
   const L = willAskFeel(state) || tightened ? LAYOUT.tight : LAYOUT.solo;
 
-  const warmup = currentWarmup(state);
   // Always offered — the library is in reach, so there is something to swap
   // to. After sets are logged the sheet says first that they won't be kept.
   const pool = currentPool(state);
@@ -1980,10 +1985,6 @@ function StepBody() {
   };
   const tools: Tool[] = [
     howTo(showGuide),
-    // The lighter rounds before the first set. Until 16 December 2026 the
-    // card said "Warm up first · How?" under the name; now nothing is said,
-    // and the rounds wait here.
-    warmup.length > 0 && !item.logged.some((r) => r !== null) ? { icon: "stretch", label: "Warm-up sets", onPress: () => setWarming(true) } : null,
     // Swap asks, once the exercise is picked, whether it is for today or from now on.
     canSwap ? { icon: "swap", label: "Swap", onPress: () => setSwapping(true) } : null,
     step ? { icon: "plan", label: "All steps", onPress: () => setStepsOpen(true) } : null,
@@ -2020,7 +2021,7 @@ function StepBody() {
   // line when there is none. The same in both layouts.
   const weightView = (size: number) => (p.exercise.unloaded ? (
             <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.heading }}>
-              No weight — just the reps
+              {p.exercise.id.startsWith("band_") ? "Band · reps only" : "No weight — just the reps"}
             </Text>
           ) : item.derive ? (
             // Taken from the heavy day's weight, so there is nothing to edit.
@@ -2213,10 +2214,12 @@ function StepBody() {
           the front. The picture is on the back, where the move is taught. */}
       {/* The gear is back (23 December 2026), behind the middle of the card:
           cast from the card's own colour, tone on tone, so the cue
-          reads over it. It ends where the sets begin. */}
+          reads over it. In the card's bottom right corner, behind the sets
+          and the band (27 December 2026; it sat in the middle, ending where
+          the sets begin). */}
       {!GEAR_ON || (item.placing && step) ? null : (
-        <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: footHigh, overflow: "hidden", opacity: GEAR_FAINT }}>
-          {/* Raised off the sets, so the gear is seen whole in the middle. */}
+        <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden", opacity: GEAR_FAINT }}>
+          {/* Raised off the card's foot, so the gear is seen whole in its corner. */}
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: GEAR_LIFT }}>
             <GearArt
               id={`gear${item.slot}`}
@@ -2435,7 +2438,6 @@ function StepBody() {
               last={p.last && p.last.weight === p.weight ? p.last.reps : null}
               cue={ownCue(p.exercise.id, p.exercise.holds ? p.weight : 0)}
               first={combo ? `All ${combo.moves.length} moves back to back, ${p.reps} of each${p.exercise.perHand ? " per arm" : p.exercise.sides ? ", each side" : ""}. Then press a number and rest.` : p.exercise.timed ? `Get ready, then press a number. It counts 3, 2, 1 and runs ${p.reps} seconds${p.exercise.sides ? " each side" : ""}.` : undefined}
-              onHowWarm={() => setWarming(true)}
             >
               <Why
                 prescription={p}
@@ -2481,8 +2483,8 @@ function StepBody() {
       <Sheet
         visible={swapping}
         title="Swap"
-        // The rows are the pictures' white; looking at one, so is the page.
-        background={pictureList()}
+        // Looking at one, the page is the pictures' white.
+        background={peek ? pictureList() : listGround()}
         onClose={() => { setSwapping(false); setPeek(null); }}
         over={peek ? (
           <ExercisePreview
@@ -2522,7 +2524,8 @@ function StepBody() {
           onPick={setPeek}
           similar={
             <SwapList
-              options={pool}
+              // A lift's closest first, and only its own kind (see `mostLike`); cardio as it comes.
+              options={byId(item.exerciseId) ? mostLike(byId(item.exerciseId), pool.flatMap((id) => byId(id) ?? [])).map((e) => e.id) : pool}
               taken={currentTaken(state)}
               current={item.exerciseId}
               onPick={setPeek}
@@ -2531,12 +2534,6 @@ function StepBody() {
         />
       </Sheet>
       {noteSheet}
-      <WarmupSheet
-        visible={warming}
-        exercise={p.exercise}
-        sets={warmup}
-        onClose={() => setWarming(false)}
-      />
     </View>
     </OnField>
   );
@@ -2544,49 +2541,6 @@ function StepBody() {
 
 /** A card's body, drawn again only when the session it is given changes: see `CardStep`. */
 const StillBody = memo(StepBody);
-
-/**
- * How to warm up for this lift, in plain words: a couple of lighter rounds
- * before the first real one, with this lift's own numbers. They are never
- * logged and change nothing.
- */
-function WarmupSheet({
-  visible,
-  exercise,
-  sets,
-  onClose,
-}: {
-  visible: boolean;
-  exercise: Exercise;
-  sets: WarmupSet[];
-  onClose: () => void;
-}) {
-  const what = (weight: number) => weightLabel(exercise, weight);
-  return (
-    <Sheet visible={visible} title="Warm up first" closeLabel="Done" onClose={onClose} swipeToDismiss>
-      <View style={{ gap: space.l, paddingTop: space.s }}>
-        <Text style={{ color: colors.text, fontFamily: fonts.text, ...font.body }}>
-          Before your first real round, do {sets.length === 2 ? "two" : sets.length === 3 ? "three" : "a few"} lighter
-          ones. They wake up the muscles and let you feel the movement. They don&apos;t count, so don&apos;t tap a circle.
-        </Text>
-        <View style={{ gap: space.s }}>
-          {sets.map((w, i) => (
-            <View
-              key={i}
-              style={{ flexDirection: "row", alignItems: "baseline", gap: space.m, paddingVertical: space.m, paddingHorizontal: space.m, borderRadius: radii.corner, backgroundColor: colors.surface }}
-            >
-              <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body }}>{what(w.weight)}</Text>
-              <Text style={{ flex: 1, color: colors.text, fontFamily: fonts.text, ...font.body }}>{w.reps} times</Text>
-            </View>
-          ))}
-        </View>
-        <Text style={{ color: colors.muted, fontFamily: fonts.text, ...font.body }}>
-          Rest a moment between them. Then start your real rounds.
-        </Text>
-      </View>
-    </Sheet>
-  );
-}
 
 /**
  * Draws everything inside on the family's colour, with the status bar to
@@ -3096,7 +3050,6 @@ function ToolsMenu({
 /** What each thing in the ⋯ menu does, said under its name. */
 const TOOL_HINTS: Record<string, string> = {
   "How to": "See the exercise guide",
-  "Warm-up sets": "Lighter rounds before set one",
   Swap: "Do another exercise in its place",
   "Swap for today": "Another one, just this once",
   "All steps": "Every level, and how a ladder works",
@@ -4525,7 +4478,7 @@ function MobilityCard({ move, position, width, arrowSize, comparing, side, turne
   const done = left <= 0 && side !== "Left side";
   const active = useCardActive();
   const art = mobilityArt(pictureOf(move));
-  const clay = hasClay(art) ? art : null;
+  const clay = !ymoveMode && hasClay(art) ? art : null;
   // A stretch done two ways holds one still picture for each half of a
   // side, changing with "halfway". Its pictures are of the left leg, so the
   // right side sees them the other way round.
@@ -4870,6 +4823,8 @@ function Roll({ value, distance, children }: { value: number; distance: number; 
  */
 /** A set just tapped: how long it waits for another tap (a rep off) before the next set lights up. */
 const SETTLE_SET_MS = 2500;
+/** How long after the last tap of a burst the session is told of them all. */
+const TAP_QUIET_MS = 160;
 /** A set's colours where the card's palette alone can't say them (the dock): see `dockSet`. */
 type SetTone = { wash: string; onWash: string; onBlank: string };
 /** The small words under a lane (`font` is a number inside `Sets`). */
@@ -4960,10 +4915,26 @@ function Sets({
   const font = Math.round((base.font * full) / base.full);
   // What a tap here has just made each set, shown at once; the session — and
   // the rest of the card with it — follows a moment later, as a transition,
-  // so a count never waits on the whole card being drawn again. Cleared as
-  // soon as the session says the same.
+  // so a count never waits on the whole card being drawn again. Each set's
+  // is let go when the session says the same — not before: three quick taps
+  // reach the session one at a time, and the count must not step back to
+  // the first of them on the way (27 December 2026). `fresh` is the same,
+  // readable at once, so a tap counts on from the tap before it even when
+  // that one has not been drawn yet.
   const [pending, setPending] = useState<Record<number, number | null>>({});
-  useEffect(() => setPending({}), [logged]);
+  const fresh = useRef<Record<number, number | null>>({});
+  const hold = (next: Record<number, number | null>) => {
+    fresh.current = next;
+    setPending(next);
+  };
+  useEffect(() => {
+    const kept: Record<number, number | null> = {};
+    for (const k of Object.keys(fresh.current)) {
+      const i = Number(k);
+      if (i < logged.length && logged[i] !== fresh.current[i]) kept[i] = fresh.current[i];
+    }
+    if (Object.keys(kept).length !== Object.keys(fresh.current).length) hold(kept);
+  }, [logged]);
   // Leading the way: a set just tapped settles for a moment — its ring runs
   // down, and another tap takes a rep off — then the next set to do lights
   // up. Reps only: a hold's own clock leads it.
@@ -4979,6 +4950,24 @@ function Sets({
   told.current = onSettling;
   useEffect(() => told.current?.(settling !== null), [settling]);
   useEffect(() => () => told.current?.(false), []);
+  // Taps in a burst reach the session together, once the finger has been
+  // still a moment (27 December 2026): each one alone set the whole card
+  // drawing again, and the next tap's count waited behind it. The number
+  // here has already changed (`pending`); only the rest of the card waits.
+  const queued = useRef<number[]>([]);
+  const quiet = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onTapNow = useRef(onTap);
+  onTapNow.current = onTap;
+  const flush = () => {
+    if (quiet.current) clearTimeout(quiet.current);
+    quiet.current = null;
+    const taps = queued.current;
+    if (!taps.length) return;
+    queued.current = [];
+    startTransition(() => taps.forEach((k) => onTapNow.current(k)));
+  };
+  // Never lost: what is still waiting goes in as the sets leave.
+  useEffect(() => () => flush(), []);
   const settle = (i: number) => {
     if (!counts) return;
     if (settleTimer.current) clearTimeout(settleTimer.current);
@@ -4986,6 +4975,8 @@ function Sets({
     settleTimer.current = setTimeout(() => {
       settleTimer.current = null;
       setSettling(null);
+      // Long since in the session: nothing here outlives it.
+      if (Object.keys(fresh.current).length) hold({});
     }, SETTLE_SET_MS);
   };
   const tap = (touched: number) => {
@@ -4997,17 +4988,29 @@ function Sets({
     // logged is said here, for the one that filled.
     if (i !== touched && counts) haptic.set();
     if (counts) {
-      const now = i in pending ? pending[i] : logged[i];
+      const now = i in fresh.current ? fresh.current[i] : logged[i];
       const next = now === null ? target : now === 0 ? null : Math.max(0, now - 1);
-      setPending((p) => ({ ...p, [i]: next }));
+      hold({ ...fresh.current, [i]: next });
       if (next === null) {
         if (settleTimer.current) clearTimeout(settleTimer.current);
         setSettling(null);
       } else settle(i);
     }
-    startTransition(() => onTap(i));
+    if (!counts) {
+      startTransition(() => onTap(i));
+      return;
+    }
+    queued.current.push(i);
+    if (quiet.current) clearTimeout(quiet.current);
+    quiet.current = setTimeout(flush, TAP_QUIET_MS);
   };
   const reset = (i: number) => {
+    if (i in fresh.current) {
+      const { [i]: _gone, ...rest } = fresh.current;
+      hold(rest);
+    }
+    // In order: the taps before it first.
+    flush();
     settle(i);
     onReset(i);
   };
@@ -5110,8 +5113,8 @@ function Sets({
                     ? ready
                       ? "Tap to put the clock away."
                       : "Tap to stop and log what you held."
-                    : "Tap to start its clock, or to take a few seconds off. Press and hold if you didn't do it."
-                  : "Tap to log or count down. Press and hold if you didn't do it."
+                    : "Tap to start its clock, or to take a few seconds off. Press and hold to clear it."
+                  : "Tap to log or count down. Press and hold to clear it."
               }
               onTap={() => tap(i)}
               onReset={() => reset(i)}
@@ -5552,7 +5555,7 @@ function useSpokenVerdict(state: ReturnType<typeof useSession>["state"]) {
   const cardActive = useCardActive();
   const active = state.active;
   const item = active && !isComplete(state) ? active.items[active.cursor] : undefined;
-  const lift = !!item && isLift(item) && currentWarmup(state).length === 0;
+  const lift = !!item && isLift(item);
   const verdict = lift && allSetsLogged(state) ? nextTime(state) : null;
   const key = active && item ? `${active.startedAt}:${active.cursor}` : "";
   const line = verdict ? quipOf(state, verdict.say, key).key : null;
@@ -5606,7 +5609,7 @@ function useCheer(state: ReturnType<typeof useSession>["state"]): {
   const cardActive = useCardActive();
   const active = state.active;
   const item = active && !isComplete(state) ? active.items[active.cursor] : undefined;
-  const lift = !!item && isLift(item) && currentWarmup(state).length === 0;
+  const lift = !!item && isLift(item);
   const say = lift && allSetsLogged(state) ? nextTime(state)?.say : undefined;
   const good = say === "hit" || say === "owned";
   const big = say === "owned";
@@ -5869,7 +5872,7 @@ function Tempo({ exercise }: { exercise: Exercise }) {
  * how it felt, or next time, at the end — and passes from one to the next
  * with a cross-fade, never a change of size.
  */
-type TraySays = "tip" | "warmup" | "start" | "rest" | "holding" | "feel" | "result";
+type TraySays = "tip" | "start" | "rest" | "holding" | "feel" | "result";
 function Tray({
   extra,
   hold = false,
@@ -5879,7 +5882,6 @@ function Tray({
   last,
   cue,
   first,
-  onHowWarm,
   children,
 }: {
   /** Said before the first press, in place of where the numbers came from: how a hold's numerals work. */
@@ -5894,7 +5896,6 @@ function Tray({
   /** Last time's reps, when it was this same weight. */
   last: number[] | null;
   cue: string;
-  onHowWarm: () => void;
   /** Where the numbers came from, how it felt and next time: `Why`, held to the tray. */
   children: ReactNode;
 }) {
@@ -5910,9 +5911,7 @@ function Tray({
     return () => reportOverflow(false);
   }, [onTop, scrolls, reportOverflow]);
   useTipExpiry(tip);
-  // The warm-up's tip is what the tray says before set 1 anyway: it shows
-  // that, with its How?, rather than covering it with the tip.
-  const now: TraySays = tip && tip !== "warmup" && (says === "start" || says === "rest") ? "tip" : says;
+  const now: TraySays = tip && (says === "start" || says === "rest") ? "tip" : says;
   // From the card's left edge, under the weight (23 December 2026; they were centred).
   const small = { alignSelf: "stretch", textAlign: "left", color: colors.text, fontFamily: fonts.text, ...font.body } as const;
 
@@ -5927,13 +5926,6 @@ function Tray({
           <Text style={{ ...small, fontFamily: fonts.strong, ...(tipText(tip!).length > 110 ? font.caption : null) }}>
             {tipText(tip!)}
           </Text>
-        );
-      case "warmup":
-        return (
-          <View style={{ alignSelf: "stretch", alignItems: "flex-start", gap: space.s }}>
-            <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body }}>Warm up first</Text>
-            <LinkButton label="How?" accessibilityLabel="How to warm up" onPress={onHowWarm} />
-          </View>
         );
       case "rest":
         return (
@@ -6093,6 +6085,7 @@ function Why({
   }
   const { last, deloaded, skippedLast, exercise } = prescription;
 
+  if (exercise.unloaded && exercise.id.startsWith("band_")) return <Text style={line}>Use a band you can control throughout the movement.</Text>;
   if (exercise.unloaded) {
     return (
       <Text style={line}>
@@ -6129,6 +6122,10 @@ function Why({
             : `Easier after two sessions short of target: ${weightLabel(exercise, prescription.weight)}. Build it up again.`
         : prescription.reload === "start"
           ? `Same ${exercise.holds ? "hold" : "weight"}, back to ${prescription.reps} reps. Own it before the next step.`
+          // Nowhere further to go: said, with the way on, so nobody waits for a step up that is not coming.
+          : last && prescription.top
+            // A hold whose top is yours to set (a plank, a hollow hold) says where: the workout, on Plan.
+            ? `${exercise.timed ? `${prescription.reps} seconds is` : "This is"} the top for this one. ${setsOwnSeconds(exercise) && prescription.reps < HOLD_SECONDS.max ? "For more, raise it on Plan or swap it for a harder one." : "Swap it for a harder one when you want more."}`
           : last
             ? null
             : exercise.id === "kb_swing"
@@ -6272,7 +6269,6 @@ function EndCard({ family, left, nothing, quip, minutes, planned, sets, changes,
                     backgroundColor: cardGround(itemTone(items[i])),
                     borderWidth: TRACK.edge,
                     borderColor: TEMPO.ink,
-                    ...familyEdge(itemTone(items[i])),
                     opacity: pressed ? dimmed.pressed : 1,
                   })}
                 >

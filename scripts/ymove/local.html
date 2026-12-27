@@ -32,7 +32,7 @@ section{width:min(100%,416px);height:clamp(535px,86svh,710px);perspective:1500px
 article{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;border-radius:32px;backface-visibility:hidden;box-shadow:0 20px 50px #12252214;overflow:hidden;padding:28px}
 .meta,footer,.controls,.maps{display:flex;align-items:center;justify-content:space-between}
 .meta{color:#274fec}
-#youtube{font-size:14px;color:#274fec;text-underline-offset:3px;padding:8px 0}
+#youtube,#reference{font-size:14px;color:#274fec;text-underline-offset:3px;padding:8px 0}
 video{position:absolute;inset:0;background:white}
 .media{position:relative;flex:1;min-height:0;margin:0 -28px;display:grid;place-items:center;overflow:hidden;background:#faf9f7}
 video,img{width:100%;height:100%;min-height:0;object-fit:contain}
@@ -56,7 +56,7 @@ p{color:#52605b;font-size:14px}
 <section aria-label="Exercise card"><div class="deck">
 <article class="front"><div class="meta"><span id="kind"></span><span id="number"></span></div><h2></h2>
 <div class="media"><img alt=""><div id="cue" hidden></div></div>
-<div class="controls"><span id="pose"></span><a id="youtube" hidden target="_blank" rel="noopener noreferrer">▶ YouTube</a><button id="play"></button></div>
+<div class="controls"><span id="pose"></span><a id="youtube" hidden target="_blank" rel="noopener noreferrer">▶ YouTube</a><a id="reference" hidden target="_blank" rel="noopener noreferrer"></a><button id="play"></button></div>
 <footer><button id="flip">Movement guide ↻</button><button aria-label="Next exercise" class="next">→</button></footer></article>
 <article class="back" inert><div class="meta">Movement guide</div><h2></h2><div id="info" tabindex="0"></div>
 <footer><button id="return">Back to exercise ↻</button></footer></article>
@@ -110,8 +110,17 @@ async function loadVideo(){
 $('#mode input').onchange=()=>{if(matches.length)return loadVideo()};
 function show(){
   clearTimeout(timer);
-  const r=rows[i], n=r.frames.length;
+  const r=rows[i], n=trial&&$("#mode input").checked ? 0 : r.frames.length;
+  const reference=$('#reference');
+  reference.hidden=ready||r.demo?.kind!=='reference';
+  reference.removeAttribute('href');
+  if(!reference.hidden){
+    reference.href=r.demo.url;
+    reference.title=r.demo.title;
+    reference.textContent=r.demo.partial?'Partial demo ↗':'Reference ↗';
+  }
   const link=$('#youtube');
+  link.textContent=r.demo?.partial?'Partial demo ↗':'▶ YouTube';
   link.hidden=ready||!r.video;
   link.removeAttribute('href');
   if(!link.hidden){
@@ -132,8 +141,8 @@ function show(){
   $('#cue').hidden=!!n;
   if(!n){
     $('img').removeAttribute('src');
-    $('#cue').innerHTML='<small>'+esc(r.tags.join(' · '))+'</small>'+esc(r.cue);
-    $('#pose').textContent=r.seconds+' seconds'+(r.perSide?' each side':'');
+    $('#cue').innerHTML='<small>'+esc(r.tags.join(' · '))+'</small>'+esc(r.cue || r.steps[1]);
+    $('#pose').textContent=r.seconds ? r.seconds+' seconds'+(r.perSide?' each side':'') : 'Technique guide';
     $('#play').hidden=true;
     return;
   }

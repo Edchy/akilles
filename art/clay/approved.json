@@ -1,0 +1,556 @@
+{
+  "upright_row": {
+    "frames": [
+      "classic/review-upright_row-0.webp",
+      "classic/review-upright_row-1.webp"
+    ]
+  },
+  "cable_fly": {
+    "frames": [
+      "classic/review-cable_fly-0.webp",
+      "classic/review-cable_fly-1.webp"
+    ]
+  },
+  "db_squat_press_combo": {
+    "frames": [
+      "classic/review-db_squat_press_combo-1.webp",
+      "classic/review-db_squat_press_combo-0.webp",
+      "classic/review-db_squat_press_combo-1.webp",
+      "classic/review-db_squat_press_combo-2.webp"
+    ]
+  },
+  "dead_bug": {
+    "frames": [
+      "classic/review-dead_bug-0.webp",
+      "classic/review-dead_bug-1.webp"
+    ],
+    "effort": "to1"
+  },
+  "block_bridge": {
+    "frames": [
+      "classic/review-block_bridge-0.webp"
+    ]
+  },
+  "inverted_row": {
+    "frames": [
+      "classic/review-inverted_row-0.webp",
+      "classic/review-inverted_row-1.webp"
+    ]
+  },
+  "negative_muscle_up": {
+    "frames": [
+      "classic/review-negative_muscle_up-0.webp",
+      "classic/review-negative_muscle_up-1.webp",
+      "classic/review-negative_muscle_up-2.webp"
+    ],
+    "effort": "to1"
+  },
+  "nordic_curl": {
+    "frames": [
+      "classic/review-nordic_curl-0.webp",
+      "classic/review-nordic_curl-1.webp",
+      "classic/review-nordic_curl-2.webp"
+    ],
+    "effort": "to1"
+  },
+  "rolling_pistol": {
+    "frames": [
+      "classic/review-rolling_pistol-0.webp",
+      "classic/review-rolling_pistol-1.webp",
+      "classic/review-rolling_pistol-2.webp"
+    ]
+  },
+  "hip_ir": {
+    "frames": [
+      "classic/review-hip_ir-0.webp",
+      "classic/review-hip_ir-1.webp"
+    ]
+  },
+  "front_kick_swing": {
+    "frames": [
+      "classic/review-front_kick_swing-0.webp",
+      "classic/review-front_kick_swing-1.webp"
+    ]
+  },
+  "supported_squat": {
+    "frames": [
+      "classic/review-supported_squat-0.webp",
+      "classic/review-supported_squat-1.webp"
+    ]
+  },
+  "kb_curl": {
+    "frames": [
+      "classic/review-kb_curl-0.webp",
+      "classic/review-kb_curl-1.webp"
+    ]
+  },
+  "knees_chest": {
+    "frames": [
+      "classic/review-knees_chest-0.webp"
+    ]
+  },
+  "heel_touches": {
+    "frames": [
+      "classic/review-heel_touches-0.webp",
+      "classic/review-heel_touches-1.webp"
+    ]
+  },
+  "switch_jump": {
+    "frames": [
+      "classic/review-switch_jump-0.webp",
+      "classic/review-switch_jump-1.webp",
+      "classic/review-switch_jump-2.webp"
+    ],
+    "playback": "forward"
+  },
+  "cable_bayesian": {
+    "frames": [
+      "classic/review-cable_bayesian-0.webp",
+      "classic/review-cable_bayesian-1.webp"
+    ]
+  },
+  "bench_dip": {
+    "frames": [
+      "classic/review-bench_dip-0.webp",
+      "classic/review-bench_dip-1.webp"
+    ],
+    "effort": "to0"
+  },
+  "bicycle_crunch": {
+    "frames": [
+      "classic/review-bicycle_crunch-0.webp",
+      "classic/review-bicycle_crunch-1.webp"
+    ]
+  },
+  "bw_forward_lunge": {
+    "frames": [
+      "classic/review-bw_forward_lunge-0.webp",
+      "classic/review-bw_forward_lunge-1.webp"
+    ]
+  },
+  "bw_reverse_lunge": {
+    "frames": [
+      "classic/review-bw_reverse_lunge-0.webp",
+      "classic/review-bw_reverse_lunge-1.webp"
+    ]
+  },
+  "cable_crossover": {
+    "frames": [
+      "classic/review-cable_crossover-0.webp",
+      "classic/review-cable_crossover-1.webp"
+    ]
+  },
+  "cable_hip_abduction": {
+    "frames": [
+      "classic/review-cable_hip_abduction-0.webp",
+      "classic/review-cable_hip_abduction-1.webp"
+    ]
+  },
+  "pallof_press": {
+    "frames": [
+      "classic/review-pallof_press-0.webp",
+      "classic/review-pallof_press-1.webp"
+    ]
+  },
+  "cable_rear_delt_fly": {
+    "frames": [
+      "classic/review-cable_rear_delt_fly-0.webp",
+      "classic/review-cable_rear_delt_fly-1.webp"
+    ]
+  },
+  "captains_chair": {
+    "frames": [
+      "classic/review-captains_chair-0.webp",
+      "classic/review-captains_chair-1.webp"
+    ]
+  },
+  "chest_supported_row": {
+    "frames": [
+      "classic/review-chest_supported_row-0.webp",
+      "classic/review-chest_supported_row-1.webp"
+    ]
+  },
+  "cobra_pushup": {
+    "frames": [
+      "push_up-0.webp",
+      "classic/review-cobra_pushup-0.webp",
+      "classic/review-cobra_pushup-1.webp",
+      "classic/review-cobra_pushup-2.webp"
+    ]
+  },
+  "crab_walk": {
+    "frames": [
+      "classic/review-crab_walk-0.webp",
+      "classic/review-crab_walk-1.webp"
+    ]
+  },
+  "reverse_lunge": {
+    "frames": [
+      "classic/review-reverse_lunge-0.webp",
+      "classic/review-reverse_lunge-1.webp"
+    ]
+  },
+  "db_squeeze": {
+    "frames": [
+      "classic/review-db_squeeze-0.webp",
+      "classic/review-db_squeeze-1.webp"
+    ],
+    "effort": "to0"
+  },
+  "kickback": {
+    "frames": [
+      "classic/review-kickback-0.webp",
+      "classic/review-kickback-1.webp"
+    ]
+  },
+  "deficit_push_up": {
+    "frames": [
+      "classic/review-deficit_push_up-0.webp",
+      "classic/review-deficit_push_up-1.webp"
+    ]
+  },
+  "rope_double": {
+    "frames": [
+      "classic/review-rope_double-0.webp",
+      "classic/review-rope_double-1.webp"
+    ]
+  },
+  "elliptical": {
+    "frames": [
+      "classic/review-elliptical-0.webp",
+      "classic/review-elliptical-1.webp"
+    ]
+  },
+  "flutter_kicks": {
+    "frames": [
+      "classic/review-flutter_kicks-0.webp",
+      "classic/review-flutter_kicks-1.webp"
+    ]
+  },
+  "hamstring_bounce": {
+    "frames": [
+      "classic/review-hamstring_bounce-0.webp",
+      "classic/review-hamstring_bounce-1.webp"
+    ]
+  },
+  "frog_pump": {
+    "frames": [
+      "classic/review-frog_pump-0.webp",
+      "classic/review-frog_pump-1.webp"
+    ]
+  },
+  "hack_squat": {
+    "frames": [
+      "classic/review-hack_squat-0.webp",
+      "classic/review-hack_squat-1.webp"
+    ]
+  },
+  "kb_reverse_lunge": {
+    "frames": [
+      "classic/review-kb_reverse_lunge-0.webp",
+      "classic/review-kb_reverse_lunge-1.webp"
+    ]
+  },
+  "kb_split_squat": {
+    "frames": [
+      "classic/review-kb_split_squat-0.webp",
+      "classic/review-kb_split_squat-1.webp"
+    ]
+  },
+  "kb_suitcase_carry": {
+    "frames": [
+      "classic/review-kb_suitcase_carry-0.webp",
+      "classic/review-kb_suitcase_carry-1.webp"
+    ]
+  },
+  "kb_swing": {
+    "frames": [
+      "classic/review-kb_swing-0.webp",
+      "classic/review-kb_swing-1.webp"
+    ]
+  },
+  "ankle_rock": {
+    "frames": [
+      "classic/review-ankle_rock-0.webp",
+      "classic/review-ankle_rock-1.webp"
+    ]
+  },
+  "landmine_squat": {
+    "frames": [
+      "classic/review-landmine_squat-0.webp",
+      "classic/review-landmine_squat-1.webp"
+    ]
+  },
+  "lat_wall": {
+    "frames": [
+      "classic/review-lat_wall-0.webp",
+      "classic/review-lat_wall-1.webp"
+    ]
+  },
+  "band_lateral_walk": {
+    "frames": [
+      "classic/review-band_lateral_walk-0.webp",
+      "classic/review-band_lateral_walk-1.webp",
+      "classic/review-band_lateral_walk-2.webp"
+    ],
+    "playback": "forward"
+  },
+  "crawl_side": {
+    "frames": [
+      "classic/review-crawl_side-0.webp",
+      "classic/review-crawl_side-1.webp"
+    ]
+  },
+  "band_lift": {
+    "frames": [
+      "classic/review-band_lift-0.webp",
+      "classic/review-band_lift-1.webp"
+    ]
+  },
+  "machine_chest": {
+    "frames": [
+      "classic/review-machine_chest-0.webp",
+      "classic/review-machine_chest-1.webp"
+    ]
+  },
+  "muscle_up": {
+    "frames": [
+      "classic/review-muscle_up-0.webp",
+      "classic/review-muscle_up-1.webp",
+      "classic/review-muscle_up-2.webp"
+    ],
+    "effort": "to1"
+  },
+  "cable_reverse_fly": {
+    "frames": [
+      "classic/review-cable_reverse_fly-0.webp",
+      "classic/review-cable_reverse_fly-1.webp"
+    ]
+  },
+  "preacher_curl": {
+    "frames": [
+      "classic/review-preacher_curl-0.webp",
+      "classic/review-preacher_curl-1.webp"
+    ]
+  },
+  "prone_y_raise": {
+    "frames": [
+      "classic/review-prone_y_raise-0.webp",
+      "classic/review-prone_y_raise-1.webp"
+    ]
+  },
+  "reverse_curl": {
+    "frames": [
+      "classic/review-reverse_curl-0.webp",
+      "classic/review-reverse_curl-1.webp"
+    ]
+  },
+  "ab_machine": {
+    "frames": [
+      "classic/review-ab_machine-0.webp",
+      "classic/review-ab_machine-1.webp"
+    ]
+  },
+  "run_in_place": {
+    "frames": [
+      "classic/review-run_in_place-0.webp",
+      "classic/review-run_in_place-1.webp"
+    ]
+  },
+  "floor_rise": {
+    "frames": [
+      "classic/review-floor_rise-0.webp",
+      "classic/review-floor_rise-1.webp",
+      "classic/review-floor_rise-2.webp"
+    ]
+  },
+  "machine_row": {
+    "frames": [
+      "classic/review-machine_row-0.webp",
+      "classic/review-machine_row-1.webp"
+    ]
+  },
+  "scap_circles": {
+    "frames": [
+      "classic/review-scap_circles-0.webp",
+      "classic/review-scap_circles-1.webp"
+    ]
+  },
+  "side_crunch": {
+    "frames": [
+      "classic/review-side_crunch-0.webp",
+      "classic/review-side_crunch-1.webp"
+    ]
+  },
+  "line_hops": {
+    "frames": [
+      "classic/review-line_hops-0.webp",
+      "classic/review-line_hops-1.webp"
+    ]
+  },
+  "cable_front_raise": {
+    "frames": [
+      "classic/review-cable_front_raise-0.webp",
+      "classic/review-cable_front_raise-1.webp"
+    ]
+  },
+  "broad_single": {
+    "frames": [
+      "classic/review-broad_single-0.webp",
+      "classic/review-broad_single-1.webp",
+      "classic/review-broad_single-2.webp"
+    ],
+    "playback": "forward"
+  },
+  "single_leg_rdl": {
+    "frames": [
+      "classic/review-single_leg_rdl-0.webp",
+      "classic/review-single_leg_rdl-1.webp"
+    ]
+  },
+  "skater_bound": {
+    "frames": [
+      "classic/review-skater_bound-0.webp",
+      "classic/review-skater_bound-1.webp"
+    ]
+  },
+  "smith_squat": {
+    "frames": [
+      "classic/review-smith_squat-0.webp",
+      "classic/review-smith_squat-1.webp"
+    ]
+  },
+  "stair": {
+    "frames": [
+      "classic/review-stair-0.webp",
+      "classic/review-stair-1.webp"
+    ]
+  },
+  "band_row": {
+    "frames": [
+      "classic/review-band_row-0.webp",
+      "classic/review-band_row-1.webp"
+    ]
+  },
+  "quad_stand": {
+    "frames": [
+      "classic/review-quad_stand-0.webp"
+    ]
+  },
+  "calf_wall": {
+    "frames": [
+      "classic/review-calf_wall-0.webp",
+      "classic/review-calf_wall-1.webp"
+    ]
+  },
+  "heel_taps": {
+    "frames": [
+      "classic/review-heel_taps-0.webp",
+      "classic/review-heel_taps-1.webp"
+    ]
+  },
+  "pelvic_tilt": {
+    "frames": [
+      "classic/review-pelvic_tilt-0.webp",
+      "classic/review-pelvic_tilt-1.webp"
+    ]
+  },
+  "wall_rotation": {
+    "frames": [
+      "classic/review-wall_rotation-0.webp",
+      "classic/review-wall_rotation-1.webp"
+    ]
+  },
+  "shoulder_triple_front": {
+    "frames": [
+      "classic/review-cable_front_raise-0.webp",
+      "classic/review-cable_front_raise-1.webp"
+    ]
+  },
+  "shoulder_triple_rear": {
+    "frames": [
+      "classic/review-cable_reverse_fly-0.webp",
+      "classic/review-cable_reverse_fly-1.webp"
+    ]
+  },
+  "shoulder_triple": {
+    "frames": [
+      "classic/review-cable_lateral_raise-0.webp",
+      "classic/review-cable_lateral_raise-1.webp",
+      "classic/review-cable_front_raise-0.webp",
+      "classic/review-cable_front_raise-1.webp",
+      "classic/review-cable_reverse_fly-0.webp",
+      "classic/review-cable_reverse_fly-1.webp"
+    ]
+  },
+  "hip_opener": {
+    "frames": [
+      "classic/review-hip_opener-0.webp",
+      "classic/review-hip_opener-1.webp"
+    ]
+  },
+  "scap_pullup": {
+    "frames": [
+      "classic/review-scap_pullup-0.webp",
+      "classic/review-scap_pullup-1.webp"
+    ]
+  },
+  "landmine_press": {
+    "frames": [
+      "classic/review-landmine_press-0.webp",
+      "classic/review-landmine_press-1.webp"
+    ]
+  },
+  "assault_bike": {
+    "frames": [
+      "classic/review-assault_bike-0.webp"
+    ]
+  },
+  "arm_circles": {
+    "frames": [
+      "classic/review-arm_circles-0.webp"
+    ]
+  },
+  "cable_lateral_raise": {
+    "frames": [
+      "classic/review-cable_lateral_raise-0.webp",
+      "classic/review-cable_lateral_raise-1.webp"
+    ]
+  },
+  "kb_swing_single": {
+    "frames": [
+      "classic/review-kb_swing_single-0.webp",
+      "classic/review-kb_swing_single-1.webp"
+    ]
+  },
+  "rope_pushdown": {
+    "frames": [
+      "classic/review-rope_pushdown-0.webp",
+      "classic/review-rope_pushdown-1.webp"
+    ]
+  },
+  "hip_switch": {
+    "frames": [
+      "classic/review-hip_switch-0.webp",
+      "classic/review-hip_switch-1.webp"
+    ]
+  },
+  "shoulder_triple_side": {
+    "frames": [
+      "classic/review-cable_lateral_raise-0.webp",
+      "classic/review-cable_lateral_raise-1.webp"
+    ]
+  },
+  "db_skullcrusher": {
+    "frames": [
+      "classic/review-db_skullcrusher-0.webp",
+      "classic/review-db_skullcrusher-1.webp"
+    ]
+  },
+  "bike": {
+    "frames": [
+      "classic/review-bike-0.webp",
+      "classic/review-bike-1.webp"
+    ]
+  }
+}

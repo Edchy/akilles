@@ -24,7 +24,7 @@ function load(name) {
 const exercises = load("@/data/exercises");
 const guides = load("@/data/guides");
 const prog = load("@/lib/progression");
-const warmup = load("@/lib/warmup");
+const warmup = load("@/lib/weight-label");
 const store = load("@/store/session");
 const storage = load("@/store/storage");
 
@@ -274,4 +274,71 @@ test("a loaded carry at the top says the weight goes up and its time starts agai
   const top = ladder.length - 1;
   const fact = store.nextTime(absDone({ lastTrainedAt: NOW - 3 * DAY, ...record("suitcase_carry", 12.5, { rung: top }) })).fact;
   assert.match(fact, /^Heavier next time: 15 kg, for \d+ s\.$/);
+});
+
+test("a hold at its top says so: the hollow hold at 40 seconds, and not a ladder's step with one above", () => {
+  const store = load("@/store/session");
+  const progression = load("@/lib/progression");
+  const at = (state, id) => {
+    const i = state.active.items.findIndex((it) => it.exerciseId === id);
+    return store.currentPrescription({ ...state, active: { ...state.active, cursor: i } });
+  };
+  let state = store.startFrom(store.resetToDefault(), "advanced");
+  state = store.buildWorkout(store.setNextWorkout(state, "push_a"));
+  const item = state.active.items.find((it) => it.exerciseId === "hollow_hold");
+  assert.ok(item, "Advanced push has the hollow hold");
+  assert.ok(!at(state, "hollow_hold").top, "not at the top to begin with");
+  // Up the ladder, every set held: 20, 30, 40, and 40 once more.
+  let record = progression.freshState(exercises.byId("hollow_hold"));
+  for (const s of [20, 30, 40]) record = progression.applyResult(record, item.scheme, item.logged.map(() => s), 1);
+  assert.equal(record.maxed, true);
+  const topped = { ...state, history: { ...state.history, [store.key("hollow_hold", item.scheme)]: record } };
+  const p = at(topped, "hollow_hold");
+  assert.deepEqual([p.reps, p.top], [40, true]);
+  // Short of it once: no longer the top.
+  const short = progression.applyResult(record, item.scheme, item.logged.map(() => 20), 2);
+  assert.ok(!progression.prescribe(short, item.scheme, 2).top);
+});
+
+test("a hold's range is yours, in seconds, to three minutes; it carries on from where it was", () => {
+  const store = load("@/store/session");
+  const split = load("@/data/split");
+  const hollow = exercises.byId("hollow_hold");
+  const plank = exercises.byId("plank");
+  // As it comes: the reps of a slot, five seconds each.
+  assert.deepEqual({ ...prog.holdRange(hollow, "6-10") }, { min: 20, max: 40 });
+  assert.deepEqual({ ...prog.holdRange(plank, "6-10") }, { min: 30, max: 50 });
+  // Set in seconds: ten at a time, never under 20 or over 180.
+  assert.equal(split.secondsScheme(20, 120), "20-120");
+  assert.equal(split.secondsScheme(5, 400), "20-180");
+  assert.equal(split.secondsScheme(34, 96), "30-100");
+  assert.deepEqual([...prog.ladderOf(hollow, "20-60")], [20, 30, 40, 50, 60]);
+  assert.deepEqual([...prog.ladderOf(plank, "60-60")], [60]);
+  assert.equal(split.secondsRange("6-10"), null);
+  assert.equal(split.secondsRange("10-14"), null);
+  assert.equal(split.secondsRange("volume"), null);
+  // A hold with seconds of its own keeps them, and a lift in that slot goes back to reps.
+  assert.equal(prog.setsOwnSeconds(exercises.byId("dead_hang")), false);
+  assert.deepEqual({ ...prog.holdRange(exercises.byId("farmer_carry"), "20-120") }, { min: 60, max: 60 });
+  assert.deepEqual([...prog.ladderOf(exercises.byId("db_bench"), "20-120")], [6, 8, 10]);
+  assert.equal(prog.holdRange(exercises.byId("db_bench"), "6-10"), null);
+
+  // Topped out at 40 seconds, then given a top of two minutes in the editor: 50 next, not 20.
+  let state = store.startFrom(store.resetToDefault(), "advanced");
+  const workout = state.workouts.find((w) => w.exercises.some((e) => e.options.includes("hollow_hold")));
+  const entry = workout.exercises.find((e) => e.options.includes("hollow_hold"));
+  let record = prog.freshState(hollow);
+  for (const s of [20, 30, 40]) record = prog.applyResult(record, entry.scheme, [s, s], 1);
+  state = { ...state, history: { ...state.history, [store.key("hollow_hold", entry.scheme)]: record } };
+  state = store.updateEntry(state, workout.id, entry.id, { scheme: split.secondsScheme(20, 120) });
+  const built = store.buildWorkout(store.setNextWorkout(state, workout.id));
+  const at = built.active.items.findIndex((it) => it.exerciseId === "hollow_hold");
+  const open = { ...built, active: { ...built.active, cursor: at } };
+  const p = store.currentPrescription(open);
+  assert.deepEqual([p.reps, !!p.top], [50, false]);
+  // Held to the end: 60 next time, under the new range.
+  open.active.items[at].logged = open.active.items[at].logged.map(() => 50);
+  const done = store.finishWorkout(open);
+  const now = done.history[store.key("hollow_hold", "20-120")];
+  assert.equal(prog.targetOf(prog.ladderOf(hollow, "20-120"), now), 60);
 });

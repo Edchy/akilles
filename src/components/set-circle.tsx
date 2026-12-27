@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -59,9 +59,10 @@ const LANE_WAITING = 0.5;
 /**
  * A numeral under the finger: how far it sinks and shrinks, how far it hops,
  * grows and turns as a set lands, and how the one to do next beats (so many
- * beats to a turn of `TURN_MS`).
+ * beats to a turn of `TURN_MS`), leaning `lean` degrees at the top of each
+ * (27 December 2026: bigger, and the lean, so it is plainly the one to tap).
  */
-const BARE = { sink: 3, give: 0.1, hop: 8, pop: 0.14, turn: 4, beat: 0.07, beats: 4 } as const;
+const BARE = { sink: 3, give: 0.1, hop: 8, pop: 0.14, turn: 4, beat: 0.16, lean: 4, beats: 3 } as const;
 /** The lead ring: one turn every so many ms, and its dashes. */
 const TURN_MS = 6000;
 const DASH = "7 7";
@@ -101,7 +102,7 @@ export function SetCircle({
   lane?: boolean;
   /** Nothing drawn but what it is given: the number itself is the button (23 December 2026). */
   bare?: boolean;
-  /** A lane whose turn has not come: paler, so the one to do stands out. */
+  /** A lane or numeral whose turn has not come: paler, so the one to do stands out. */
   waiting?: boolean;
   /** Logged. */
   filled: boolean;
@@ -128,7 +129,7 @@ export function SetCircle({
   label: string;
   hint: string;
   onTap: () => void;
-  /** Hold: a set not done, 0, in one go. */
+  /** Hold: the set cleared, back to not yet done, in one go. */
   onReset: () => void;
   /**
    * Whether a tap fills it — the ink thrown at once, before the set is in.
@@ -207,6 +208,15 @@ export function SetCircle({
     pop.value = withSequence(withTiming(1, { duration: 90, easing: easeOut }), withSpring(0, BACK));
   };
 
+  // The gesture is made once and kept: made again on every draw (as it was,
+  // its taps being new functions each time), it was handed to the phone
+  // afresh after each tap, and quick taps in a row lagged (27 December 2026).
+  const onTapNow = useRef(onTap);
+  onTapNow.current = onTap;
+  const onResetNow = useRef(onReset);
+  onResetNow.current = onReset;
+  const tapped = () => onTapNow.current();
+  const cleared = () => onResetNow.current();
   const gesture = useMemo(() => {
     const tap = Gesture.Tap()
       .maxDuration(380)
@@ -217,14 +227,14 @@ export function SetCircle({
         if (!success) return;
         bounce();
         if (!fillsOnTap) {
-          runOnJS(onTap)();
+          runOnJS(tapped)();
           return;
         }
         const was = on.value;
         on.value = true;
         land(was);
         runOnJS(was ? haptic.tick : haptic.set)();
-        runOnJS(onTap)();
+        runOnJS(tapped)();
       })
       .onFinalize(() => {
         press.value = reduce ? 0 : withSpring(0, BACK);
@@ -234,14 +244,14 @@ export function SetCircle({
       .onStart(() => {
         on.value = true;
         runOnJS(haptic.warn)();
-        runOnJS(onReset)();
+        runOnJS(cleared)();
       })
       .onFinalize(() => {
         press.value = reduce ? 0 : withSpring(0, BACK);
       });
     return Gesture.Exclusive(hold, tap);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduce, onTap, onReset, fillsOnTap, size]);
+  }, [reduce, fillsOnTap, size]);
 
   const shade = useAnimatedStyle(() => ({ opacity: Math.max(0, press.value) * 0.14 }));
   // A numeral is pressed like a key (23 December 2026): it sinks further
@@ -271,7 +281,10 @@ export function SetCircle({
   // a circle's ring (23 December 2026; it had a dashed ring). Still when the
   // phone asks for less movement: the paler lanes after it say it alone.
   // A numeral beats quicker and a little deeper: the one set to do is the one thing on the card that moves.
-  const beating = useAnimatedStyle(() => ({ transform: [{ scale: 1 + (bare ? BARE.beat : LANE_BEAT) * lead.value * (0.5 - 0.5 * Math.cos(((bare ? BARE.beats : 1) * turn.value * Math.PI) / 180)) }] }));
+  const beating = useAnimatedStyle(() => {
+    const beat = lead.value * (0.5 - 0.5 * Math.cos(((bare ? BARE.beats : 1) * turn.value * Math.PI) / 180));
+    return { transform: [{ scale: 1 + (bare ? BARE.beat : LANE_BEAT) * beat }, { rotate: `${bare ? -BARE.lean * beat : 0}deg` }] };
+  });
   const draining = useAnimatedStyle(() => ({ opacity: left.value > 0.001 ? 1 : 0, width: `${Math.max(0, left.value) * 100}%` }));
   const ring = size + 2 * RING_OUT;
   const r = ring / 2 - stroke.ink;
@@ -316,7 +329,7 @@ export function SetCircle({
           />
         </Svg>}
         {/* The disc and its number give under the finger together; the rings round it stay. */}
-        <Animated.View pointerEvents="none" style={[{ position: "absolute", inset: 0, opacity: waiting && lane ? LANE_WAITING : 1 }, beating]}>
+        <Animated.View pointerEvents="none" style={[{ position: "absolute", inset: 0, opacity: waiting && (lane || bare) ? LANE_WAITING : 1 }, beating]}>
         <Animated.View pointerEvents="none" style={[{ position: "absolute", inset: 0 }, give]}>
         {bare ? null : <View pointerEvents="none" style={{ position: "absolute", inset: 0, transform: lean }}>
         <View

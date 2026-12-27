@@ -22,7 +22,7 @@ function load(name) {
   return module.exports;
 }
 const store = load("@/store/session");
-const { weightLabel } = load("@/lib/warmup");
+const { weightLabel } = load("@/lib/weight-label");
 const { byId } = load("@/data/exercises");
 
 test("a numbered machine: whole steps, one at a time, named as a step", () => {

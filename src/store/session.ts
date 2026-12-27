@@ -18,10 +18,8 @@ import {
   setCustomExercises,
   setExerciseEdits,
   withEdits,
-  groupOf,
   type Exercise,
   type ExerciseEdit,
-  type Group,
   type Pattern,
 } from "@/data/exercises";
 import {
@@ -80,7 +78,7 @@ import {
   SETS_RANGE,
   inSetsRange,
 } from "@/data/split";
-import { warmupFor, weightLabel, type WarmupSet } from "@/lib/warmup";
+import { weightLabel } from "@/lib/weight-label";
 import { amount } from "@/lib/units";
 import { feelWeight, firstWeight, type Feel, type Lifter } from "@/lib/start-weight";
 import { BODYWEIGHT, GYM, fits, gymSteps, nearestWeight, needsOf, TWIN, TWO_BELLS, weightsFor, type Gear, type Kit } from "@/data/kit";
@@ -110,6 +108,7 @@ import {
   ladderOf,
   markSkipped,
   ownRange,
+  setsOwnSeconds,
   prescribe,
   targetOf,
   TIMED_SECONDS,
@@ -211,11 +210,7 @@ export type Item = Entry & {
    * other lifts. It is not put off twice: skipped again, it is left out.
    */
   later?: boolean;
-  /**
-   * Show a warm-up ramp before this exercise — set on the first exercise of
-   * each muscle group when the workout is built. Cleared once you move past
-   * the warm-up screen, so Back doesn't make you sit through it again.
-   */
+  /** No longer set: warm-up sets were taken out on 27 December 2026. A workout begun before then may carry it. */
   warmup?: boolean;
   /**
    * Weight for this session. Seeded from history when the workout is built,
@@ -419,6 +414,14 @@ export type SessionState = {
    * again after a "Not now". See `easyWeekOffer`.
    */
   recovery?: { from?: number; askAfter?: number };
+  /** Set once `toGymPlanOne` has looked at this save. */
+  defaultPlan?: 1 | 2;
+  /**
+   * A jump in weight you made over the one offered, by exercise, and how
+   * many times running it has been that same jump. At `STEP_TIMES` it
+   * becomes the lift's step (see `stepFrom`).
+   */
+  stepSeen?: Record<string, { step: number; times: number }>;
   /**
    * Your chosen exercise per slot, keyed by `workoutId/entryId`. Absent means
    * the slot's first option. Set from the Plan screen or by swapping
@@ -1188,6 +1191,18 @@ const dueRecord = (state: SessionState, exerciseId: string, scheme: Scheme) => {
   const latest = Object.values(state.history).filter((record) => record.exerciseId === exerciseId)
     .reduce<ExerciseState | undefined>((best, record) => !best || (record.lastTrainedAt ?? 0) > (best.lastTrainedAt ?? 0) ? record : best, undefined);
   const start = own ?? startFor(state, ex);
+  // A hold whose range was changed in the editor has no record under the
+  // new range yet. It carries on from the seconds it had reached, and one
+  // step on if it had topped out, never back at the bottom: 40 seconds of
+  // a hollow hold given a top of 120 is 50 next, not 20.
+  if (!own && latest && setsOwnSeconds(ex)) {
+    const at = Object.keys(state.history).find((k) => state.history[k] === latest)!;
+    const was = targetOf(ladderOf(ex, at.slice(at.lastIndexOf(":") + 1) as Scheme), latest);
+    const ladder = ladderOf(ex, scheme);
+    const reached = Math.max(0, ladder.filter((s) => s <= was).length - 1);
+    const rung = latest.maxed && reached < ladder.length - 1 ? reached + 1 : reached;
+    return { ...start, weight: latest.weight, rung, lastTrainedAt: latest.lastTrainedAt, lastPerformed: latest.lastPerformed };
+  }
   if (latest) {
     // Rep ladders belong to a rep range; the weight belongs to the exercise.
     // A different range must not revive a stale weight or a near-complete climb.
@@ -1548,6 +1563,38 @@ const patchWorkout = (
   ...state,
   workouts: state.workouts.map((w) => (w.id === id ? fn(w) : w)),
 });
+
+/** A workout of the plan everyone starts on, as Klay makes it; undefined for any other workout. */
+const defaultWorkout = (state: SessionState, id: string): Workout | undefined =>
+  loopInUse(state) === FIRST_LOOP ? readyWorkouts(state, "advanced").find((w) => w.id === id) : undefined;
+
+/** Whether this is one of Klay's own workouts in the plan everyone starts on: only those can be reset. */
+export const isDefaultWorkout = (state: SessionState, id: string): boolean => !!defaultWorkout(state, id);
+
+/** Whether resetting it would change anything; never the workout being trained. */
+export const canResetWorkout = (state: SessionState, id: string): boolean => {
+  const made = defaultWorkout(state, id);
+  const now = state.workouts.find((w) => w.id === id);
+  if (!made || !now || state.active?.workoutId === id) return false;
+  return JSON.stringify(now) !== JSON.stringify(made) || Object.keys(state.choices).some((k) => k.split("/")[0] === id);
+};
+
+/**
+ * One workout back as Klay made it: its name, its exercises, sets, ranges
+ * and order, its cardio and routines, and every swap in it. The rest of the
+ * plan, its place in the turn, weights and history stay.
+ */
+export const resetWorkout = (state: SessionState, id: string): SessionState => {
+  const made = defaultWorkout(state, id);
+  if (!made || !canResetWorkout(state, id)) return state;
+  const lifts = new Set(made.exercises.flatMap((e) => e.options));
+  return {
+    ...patchWorkout(state, id, () => ({ ...made, exercises: made.exercises.map((e) => ({ ...e })) })),
+    choices: Object.fromEntries(Object.entries(state.choices).filter(([k]) => k.split("/")[0] !== id)),
+    // What it names is in your lists again.
+    hidden: state.hidden.filter((x) => !lifts.has(x)),
+  };
+};
 
 /**
  * Add a copy of a workout — running or paused — at the bottom of the cycle:
@@ -1952,27 +1999,36 @@ export const addPlan = (state: SessionState, id: string, name: string, kit: Kit 
   return { ...state, loops: [...loops, { id, name: named, body: waitingBody(workouts), ...(kit ? { kit } : {}) }] };
 };
 
-/** A plan's name as it is said: the first one, until you name it, is "My plan". */
+/**
+ * A plan's name as it is said: the first one, until you name it, is "Gym Plan
+ * One": a gym plan, and the first of however many. ("My plan" until 27
+ * December 2026, which said neither.)
+ */
 export const planTitle = (state: SessionState, id: string): string => {
   const name = loopName(state, id);
-  return id === FIRST_LOOP && name === PLAN_NAME.ppl ? "My plan" : name;
+  return id === FIRST_LOOP && name === PLAN_NAME.ppl ? "Gym Plan One" : name;
 };
 
 /**
- * Klay's old bigger plan, on every phone, waiting, whether wanted or not:
- * "New plan" makes it as Advanced. Kettlebell Flow and Glutes at home are
- * kept in the list for now (said 17 December 2026).
+ * Klay's own other plans, on every phone, waiting, whether wanted or not:
+ * the old bigger plan, Kettlebell Flow and Glutes at home. Nobody chose
+ * them, so the list of plans leaves them out: it is Gym Plan One, and the plans
+ * you made. (Kettlebell Flow and Glutes at home were listed until 27
+ * December 2026.)
  */
-const OLD_EXTRAS = ["pplppl"];
+const OLD_EXTRAS = ["pplppl", "kettlebell_flow", "glutes_home"];
 
 /**
  * Your plans, as the list of plans shows them: the one in use, and every
- * other. Klay's old bigger plan is left out while it waits untouched:
- * nobody chose it, and "New plan" makes it.
+ * other you made. Klay's own other plans are left out while they wait
+ * untouched; one you changed or renamed is yours and stays.
  */
 export const plansOf = (state: SessionState): LoopSummary[] =>
   loopsOf(state)
-    .filter((l) => l.inUse || !OLD_EXTRAS.includes(l.id) || canRestore(loopsSaid(state), l.id))
+    // The old bigger plan is Gym Plan One now, so its waiting copy is never
+    // listed: when Gym Plan One's exercises changed (27 December 2026) the
+    // copy no longer matched, read as one you had changed, and showed up.
+    .filter((l) => l.inUse || (l.id !== "pplppl" && (!OLD_EXTRAS.includes(l.id) || canRestore(loopsSaid(state), l.id))))
     .map((l) => ({ ...l, name: planTitle(state, l.id) }));
 
 /** What a new plan starts as: see `addPlanFrom`. */
@@ -2063,6 +2119,70 @@ export const shelfToPlans = (state: SessionState): SessionState => {
   return s;
 };
 
+/**
+ * For saves (version 44): a phone training on PPL advanced has it as My
+ * plan from now on, exactly as it stands: its workouts, your changes to
+ * them, whose turn it is and a workout under way. PPL advanced is what
+ * everyone starts on since 27 December 2026, so the plan you have been
+ * doing is the one called Gym Plan One, not a second plan beside it.
+ *
+ * The plan that was Gym Plan One is not thrown away: it waits as "Earlier plan",
+ * a plan of your own, to delete or go back to. A name you gave PPL advanced
+ * is kept. A phone on any other plan is left as it is.
+ */
+export const advancedIsMyPlan = (state: SessionState): SessionState => {
+  const loops = state.loops;
+  const using = loops?.find((l) => !l.body);
+  const mine = loops?.find((l) => l.id === FIRST_LOOP);
+  if (!loops || using?.id !== "pplppl" || !mine?.body) return state;
+  // The earlier plan under workout ids of its own, with the swaps that were its alone.
+  const here = new Set(planWorkouts(state).map((w) => w.id));
+  const its = new Set([...mine.body.workouts, ...(mine.body.removedWorkouts ?? []).map((r) => r.workout)].map((w) => w.id));
+  const own = Object.fromEntries(Object.entries(state.choices).filter(([k]) => its.has(k.split("/")[0]) && !here.has(k.split("/")[0])));
+  const earlier = rekeyed(mine.body, own, (old) => `was_ppl_${old}`);
+  const rest = loops.filter((l) => l !== using && l !== mine);
+  const next: SessionState = {
+    ...state,
+    growth: undefined,
+    choices: { ...Object.fromEntries(Object.entries(state.choices).filter(([k]) => !(k in own))), ...earlier.choices },
+    loops: [
+      { id: FIRST_LOOP, name: using.name === PLAN_NAME.pplppl ? PLAN_NAME.ppl : using.name, ...(using.kit ? { kit: using.kit } : {}) },
+      { id: "pplppl", name: PLAN_NAME.pplppl, body: waitingBody(PLANS.pplppl) },
+      ...rest,
+    ],
+  };
+  const worth = mine.body.workouts.length > 0;
+  return worth
+    ? { ...next, loops: [...next.loops!, { id: "was_ppl", name: freeLoopName(next, "Earlier plan"), body: earlier.body, ...(mine.kit ? { kit: mine.kit } : {}) }] }
+    : next;
+};
+
+/**
+ * For saves, once: a phone that has trained, and whose Gym Plan One is
+ * still the plan everyone used to start on (bench, shoulder press, push-up
+ * and so on), gets the plan everyone starts on now: PPL advanced. It comes
+ * from the PPL advanced that was waiting on that phone, so changes made to
+ * it there are kept, and whose turn it was in it.
+ *
+ * The plan it replaces waits as "Earlier plan" if you had changed it; as
+ * Klay made it, there is nothing of yours in it and it goes. Weights and
+ * history belong to no plan and stay. Waits for a workout under way to end,
+ * and leaves a phone on a plan of its own, or one with equipment set, alone. `defaultPlan` says it is
+ * done, so it is never done twice (a plan put back the old way stays).
+ */
+export const toGymPlanOne = (state: SessionState): SessionState => {
+  if (state.defaultPlan || state.active) return state;
+  const done: SessionState = { ...state, defaultPlan: 1 };
+  if (!state.loops || state.log.length === 0 || loopInUse(state) !== FIRST_LOOP) return done;
+  if (readyNow(state) === "advanced" || !state.loops.some((l) => l.id === "pplppl" && l.body)) return done;
+  // A plan told what it is trained with was set up on purpose for that: left as it is.
+  if (kitOfLoop(state, FIRST_LOOP)) return done;
+  const changed = canRestore(state, FIRST_LOOP);
+  const moved = advancedIsMyPlan(switchLoop(state, "pplppl"));
+  if (loopInUse(moved) !== FIRST_LOOP) return done;
+  return { ...(changed ? moved : deleteLoop(moved, "was_ppl")), defaultPlan: 1 };
+};
+
 /** Rename a plan. A blank name is ignored; one another plan has gets a number. */
 export const renameLoop = (state: SessionState, id: string, name: string): SessionState => {
   const loops = withLoops(state);
@@ -2084,6 +2204,36 @@ export const deleteLoop = (state: SessionState, id: string): SessionState => {
     loops: state.loops!.filter((l) => l.id !== id),
     choices: Object.fromEntries(Object.entries(state.choices).filter(([k]) => !gone.has(k.split("/")[0]))),
   };
+};
+
+/** The plans `clearOtherPlans` would take away: every listed plan but the one in use and Gym Plan One. */
+export const otherPlans = (state: SessionState): LoopSummary[] =>
+  plansOf(state).filter((p) => !p.inUse && p.id !== FIRST_LOOP);
+
+/**
+ * Every plan but the one in use and Gym Plan One, gone: the ones you made are
+ * deleted, and one of Klay's you changed goes back as Klay made it, which
+ * takes it out of the list (see `plansOf`). Weights and history belong to
+ * no plan and stay. For clearing out after trying things.
+ */
+export const clearOtherPlans = (state: SessionState): SessionState =>
+  otherPlans(state).reduce((s, p) => (isBuiltInPlan(p.id) ? restoreLoop(s, p.id) : deleteLoop(s, p.id)), state);
+
+/**
+ * Plans back to how a new phone has them: you are on Gym Plan One, it is the plan
+ * everyone starts on (its workouts as Klay makes them; any you added,
+ * changed, paused or deleted put right, its name too), and every other plan
+ * is gone. Weights, history, notes and the log stay. Not while a workout is
+ * running.
+ */
+export const resetPlans = (state: SessionState): SessionState => {
+  if (state.active) return state;
+  const said = loopsSaid(state);
+  const home = loopInUse(said) === FIRST_LOOP ? said : switchLoop(said, FIRST_LOOP);
+  if (loopInUse(home) !== FIRST_LOOP) return state;
+  const alone = clearOtherPlans(home);
+  const made = startFrom(alone, "advanced");
+  return { ...made, loops: made.loops?.map((l) => (l.id === FIRST_LOOP ? { ...l, name: PLAN_NAME.ppl } : l)) };
 };
 
 // ---- restoring a built-in plan ----
@@ -2119,9 +2269,27 @@ const grownPpl = (state: SessionState): Workout[] => {
   });
 };
 
-/** A built-in plan's workouts as Klay made them. */
+/**
+ * A built-in plan's workouts as Klay made them. The first plan as the plan
+ * it is: Gym Plan One on a phone that has it (until 27 December 2026
+ * restoring it there brought back the old three-day plan), the old plan,
+ * grown as far as yours, on one that still has that.
+ */
 const originalWorkouts = (state: SessionState, id: PlanId): Workout[] =>
-  id === "ppl" ? grownPpl(state) : PLANS[id];
+  id === "ppl" ? (readyNow(state) === "advanced" ? readyWorkouts(state, "advanced") : grownPpl(state)) : PLANS[id];
+
+/**
+ * A phone already moved to Gym Plan One whose first plan is the old one
+ * again (Restore to original did that until 27 December 2026): Gym Plan One
+ * back in its place. Once, as `toGymPlanOne`; `defaultPlan: 2` says it is done.
+ */
+export const gymPlanOneAgain = (state: SessionState): SessionState => {
+  if (state.defaultPlan === 2 || state.active) return state;
+  const done: SessionState = { ...state, defaultPlan: 2 };
+  if (!state.loops || state.log.length === 0 || loopInUse(state) !== FIRST_LOOP) return done;
+  if (readyNow(state) === "advanced" || kitOfLoop(state, FIRST_LOOP)) return done;
+  return { ...fresh(state, "advanced", Date.now()), defaultPlan: 2 };
+};
 
 /**
  * A built-in plan back as Klay made it: its workouts, their order and what
@@ -2711,10 +2879,7 @@ export const buildWorkout = (
     active: {
       workoutId: workout.id,
       items: (() => {
-        // The first exercise of each muscle group gets a warm-up; by the time
-        // the second push or pull comes round you are already warm.
-        const warmed = new Set<Group>();
-        // In the order they run, so the first lift of a group is the one warmed up.
+        // In the order they run.
         const runOrder = (["start", "main", "finish"] as const).flatMap((part) => partIds(workout, part));
         // A chain is done at your step; its first time, at its start, and
         // the card asks where you are.
@@ -2746,12 +2911,6 @@ export const buildWorkout = (
           .map(({ entry: e, exerciseId: named }) => {
           const { chain, at, up, exerciseId } = stepOf(named, e.scheme);
           const ex = byId(exerciseId)!;
-          const group = groupOf(ex);
-          // Start and finish exercises are light by nature: no ramp, and
-          // they don't count as warming a group for the main lifts.
-          const main = !e.part;
-          const first = main && !warmed.has(group);
-          if (main) warmed.add(group);
           // A derived lift takes a fraction of another exercise's current
           // working weight, so it keeps up on its own.
           const own = dueRecord(state, exerciseId, e.scheme);
@@ -2773,9 +2932,6 @@ export const buildWorkout = (
             ...(easy ? { sets } : {}),
             weight: easy ? easyWeight : weight,
             logged: Array<number | null>(sets).fill(null),
-            // Arms and core are small and already warm by the time they
-            // come round — a ramp there is just more to tap through.
-            warmup: first && group !== "arms" && group !== "core",
           };
         });
 
@@ -2988,7 +3144,12 @@ export const currentPrescription = (state: SessionState): Prescription | null =>
   const st =
     dueRecord(state, item.exerciseId, item.scheme);
   // The session's own weight, which +/- edits without touching history.
-  return prescribe(servedAt(state, st, item.weight), item.scheme, setsFor(item));
+  const { top, ...p } = prescribe(servedAt(state, st, item.weight), item.scheme, setsFor(item));
+  // The top only as it was reached, and not on a ladder's step with one
+  // above it: that moves on by itself (see `stepsUp`).
+  const chain = item.chain ? chainFor(item.chain) : undefined;
+  const above = !!chain && chain.steps.findIndex((s) => s.exerciseId === item.exerciseId) < chain.steps.length - 1;
+  return top && item.weight === st.weight && !above ? { ...p, top } : p;
 };
 
 /** Write a change to the on-screen exercise's session values. */
@@ -3302,9 +3463,32 @@ const readOutcome = (
       : "miss";
 };
 
-/** The step this lift teaches, done at `lifted` when `due` was offered: see `learnedStep`. */
-const stepFrom = (state: SessionState, exercise: Exercise, due: ExerciseState, lifted: number): number | null =>
+/**
+ * How many times running the same jump has to be made over the weight
+ * offered before it becomes the lift's step. Once is a strong day, or a
+ * weight put right; three times is how this machine's stack goes.
+ * (Until 27 December 2026 one jump was enough, so 10 kg set to 20 once
+ * made every later step 10.)
+ */
+export const STEP_TIMES = 3;
+
+/** The jump made on this lift, done at `lifted` when `due` was offered: see `learnedStep`. */
+const jumpFrom = (state: SessionState, exercise: Exercise, due: ExerciseState, lifted: number): number | null =>
   state.active?.easy || exercise.steps ? null : learnedStep(exercise, due, lifted, !!(weightsFor(exercise, kitAt(state)) ?? gymSteps(exercise)));
+
+/** That jump counted: how many times running it has now been the same one. */
+const jumpSeen = (state: SessionState, exercise: Exercise, due: ExerciseState, lifted: number): { step: number; times: number } | null => {
+  const step = jumpFrom(state, exercise, due, lifted);
+  if (!step) return null;
+  const seen = state.stepSeen?.[exercise.id];
+  return { step, times: seen?.step === step ? seen.times + 1 : 1 };
+};
+
+/** The step this lift teaches now: the same jump made `STEP_TIMES` times running. */
+const stepFrom = (state: SessionState, exercise: Exercise, due: ExerciseState, lifted: number): number | null => {
+  const seen = jumpSeen(state, exercise, due, lifted);
+  return seen && seen.times >= STEP_TIMES ? seen.step : null;
+};
 
 /**
  * The steps this session teaches, a row a lift, for the moment after
@@ -3706,14 +3890,6 @@ export const exerciseCount = (
   return which === "done" ? cursor : items.length;
 };
 
-/** The ramp to show before the current exercise, if it still needs one. */
-export const currentWarmup = (state: SessionState): WarmupSet[] => {
-  const item = state.active?.items[state.active.cursor];
-  const p = currentPrescription(state);
-  if (!item?.warmup || !p) return [];
-  return warmupFor(p.exercise, p.weight);
-};
-
 /**
  * Whether skipping the lift on screen only puts it off: it is a lift, it has
  * not been put off already, and another lift is still to come. It then comes
@@ -3851,11 +4027,16 @@ export const finishWorkout = (
     // Only some weights here — one kettlebell — and a step up goes to the
     // next one there is, or nowhere.
     const weights = weightsFor(byId(exerciseId)!, kitAt(state));
-    // The weight offered was changed, to one heavier than last time: that
-    // jump is this lift's step from now on (see `learnedStep`), kept where
-    // a step set by hand is kept, so Exercises shows it and can change it.
-    const step = performed ? stepFrom(state, byId(exerciseId)!, prior, weight) : null;
-    if (step) state = editExercise(state, exerciseId, { increment: step });
+    // The weight offered was changed, to one heavier than last time: the
+    // same jump made `STEP_TIMES` times running is this lift's step from
+    // now on (see `learnedStep`), kept where a step set by hand is kept, so
+    // Exercises shows it and can change it. Until then it is only counted.
+    const seen = performed ? jumpSeen(state, byId(exerciseId)!, prior, weight) : null;
+    if (seen) {
+      const { [exerciseId]: _counted, ...others } = state.stepSeen ?? {};
+      if (seen.times >= STEP_TIMES) state = { ...editExercise(state, exerciseId, { increment: seen.step }), stepSeen: others };
+      else state = { ...state, stepSeen: { ...others, [exerciseId]: seen } };
+    }
     const after = performed
       ? withFeel(byId(exerciseId)!, applyResult(base, scheme, logged, now, weights), feel, weights)
       : markSkipped(base);
@@ -5232,22 +5413,23 @@ export const toggleMute = (state: SessionState): SessionState =>
  * with a yes. Nothing in it moves a record, so the week after, every lift
  * is where you left it.
  *
- * Offered only after twelve weeks of training hard and steadily, all three:
+ * Offered only after twelve weeks of training hard and steadily, both:
  * - twelve weeks since the last one began (or since you started);
- * - three dozen real workouts in the last twelve weeks, a real one being at
- *   least `HARD_LIFTS` lifts with every set done (see `trainedHard`): not a
- *   couple of exercises logged, not an easy day;
- * - and no long gaps: at least `EASY_STEADY_WEEKS` of those twelve weeks
- *   with two real workouts or more.
+ * - and every one of those twelve weeks with real workouts on at least
+ *   `EASY_WEEK_DAYS` days, a real one being at least `HARD_LIFTS` lifts
+ *   with every set done (see `trainedHard`): not a couple of exercises
+ *   logged, not an easy day. Once or twice a week needs no week off.
+ *
+ * (Until 27 December 2026 it was three dozen workouts in the twelve weeks
+ * and two or more in ten of them.)
  *
  * (Until 19 December 2026 it counted any finished workout, however short,
  * and counted them from the start, so three dozen scattered over a year, or
  * done in six weeks and then dropped, were offered a rest they had no need of.)
  */
 const EASY_EVERY_DAYS = 84;
-const EASY_SESSIONS = 36;
-const EASY_STEADY_WEEKS = 10;
-const EASY_WEEK_SESSIONS = 2;
+const EASY_STEADY_WEEKS = 12;
+const EASY_WEEK_DAYS = 4;
 const HARD_LIFTS = 3;
 const EASY_DAYS = 7;
 const EASY_ASK_AGAIN_DAYS = 21;
@@ -5286,14 +5468,13 @@ export const easyWeekOffer = (state: SessionState, now = Date.now()): boolean =>
   // The last twelve weeks, and nothing from before the last easy week.
   const since = Math.max(base, now - EASY_EVERY_DAYS * DAY_MS);
   const hard = state.log.filter((l) => l.finishedAt > since && l.finishedAt <= now && trainedHard(l));
-  if (hard.length < EASY_SESSIONS) return false;
-  // Week by week back from today: most of them trained in.
-  const weeks = new Map<number, number>();
+  // Week by week back from today: enough days trained in every one.
+  const weeks = new Map<number, Set<number>>();
   for (const l of hard) {
     const week = Math.floor((now - l.finishedAt) / (7 * DAY_MS));
-    weeks.set(week, (weeks.get(week) ?? 0) + 1);
+    weeks.set(week, (weeks.get(week) ?? new Set<number>()).add(Math.floor(l.finishedAt / DAY_MS)));
   }
-  return [...weeks.values()].filter((n) => n >= EASY_WEEK_SESSIONS).length >= EASY_STEADY_WEEKS;
+  return [...weeks.values()].filter((days) => days.size >= EASY_WEEK_DAYS).length >= EASY_STEADY_WEEKS;
 };
 
 /** A real workout: not an easy one, and at least a few lifts with every set done. */

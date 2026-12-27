@@ -9,6 +9,7 @@ import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { FitLines } from "@/components/fit-text";
 import { Text } from "@/components/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -20,7 +21,7 @@ import { Sheet } from "@/components/sheet";
 import { Tour, type TourStep } from "@/components/tour";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import { byId } from "@/data/exercises";
-import { appearance, cardAccent, familyEdge, cardBand, cardGround, cardLines, CLAY_LOOK, CLAY_TONE, colors, FAMILY, fieldColors, fonts, mix, radii, font, space, stroke, TEMPO, topColors, touch, kicker, iconSize } from "@/constants/theme";
+import { appearance, cardAccent, cardBand, cardGround, cardLines, CLAY_LOOK, CLAY_TONE, colors, FAMILY, fieldColors, fonts, mix, radii, font, space, stroke, TEMPO, topColors, touch, kicker, iconSize } from "@/constants/theme";
 import { TempoTop } from "@/components/tempo-top";
 import { WorkoutRow } from "@/components/workout-list";
 import { CardHeight, FootPrint } from "@/components/card-pattern";
@@ -430,7 +431,9 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
         borderRadius: radii.corner,
         borderCurve: "continuous",
         backgroundColor: cardGround(family),
-        ...familyEdge(family),
+        // A line of ink round it, as the workout's cards have (27 December 2026).
+        borderWidth: stroke.ink,
+        borderColor: TEMPO.ink,
         overflow: "hidden",
       }}
     >
@@ -438,16 +441,14 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
       {/* A label, as a workout card's top is (23 December 2026): the name, then two ruled lines, close together. */}
       <View onLayout={(e) => setTop(e.nativeEvent.layout.height)} style={{ paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.m }}>
         {/* Two lines at most, whatever it is called: a longer name is set a size smaller, and only one too long even then is cut. */}
-        <Text
+        <FitLines
           accessibilityRole="header"
-          numberOfLines={2}
-          adjustsFontSizeToFit
-          minimumFontScale={NAME_LEAST}
-          ellipsizeMode="tail"
+          lines={2}
+          least={NAME_LEAST}
           style={{ color: onTop, fontFamily: fonts.display, ...nameSize, lineHeight: nameSize.fontSize, textTransform: "uppercase", marginBottom: space.s }}
         >
           {name}
-        </Text>
+        </FitLines>
         {[[workout.subtitle ?? "", length], [`${fold.length} ${fold.length === 1 ? "exercise" : "exercises"}`, stands]].map(([left, right], i) => (
           <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", gap: space.m, paddingVertical: space.s, borderTopWidth: stroke.ink, borderTopColor: onTop, borderBottomWidth: i ? stroke.ink : 0, borderBottomColor: onTop }}>
             <Text ui numberOfLines={1} style={{ flexShrink: 1, color: onTop, ...kicker }}>{left}</Text>
@@ -480,7 +481,9 @@ export const DayCard = memo(function DayCard({ state, workout, inProgress = fals
       {overflows && !atFoot ? <EdgeFade color={foot} height={LIST_ROW} solid={1} /> : null}
       </View>
       {/* Start, on the card it starts: ink from edge to edge, End beside it once you have begun. */}
-      <View style={{ flexDirection: "row", backgroundColor: foot, borderTopWidth: stroke.ink, borderTopColor: TEMPO.ink }}>
+      {/* The bar's own foot is rounded to the card's: a square End cut into the line round the card (27 December 2026). */}
+      <View style={{ flexDirection: "row", backgroundColor: foot, borderTopWidth: stroke.ink, borderTopColor: TEMPO.ink, overflow: "hidden",
+        borderBottomLeftRadius: radii.corner - stroke.ink, borderBottomRightRadius: radii.corner - stroke.ink, borderCurve: "continuous" }}>
         {inProgress ? <Button bar label="End" kind="primary" fill={foot} onFill={TEMPO.ink} size="large" flex={1} onPress={onEnd ?? idle} /> : null}
         <Button bar label={inProgress ? "Continue" : "Start"} kind="primary" fill={TEMPO.ink} onFill={cardGround(family)} size="large" flex={2} onPress={onStart ?? idle} />
       </View>

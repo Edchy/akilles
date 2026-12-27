@@ -218,3 +218,39 @@ test("a much older save, whose library is rebuilt, lists each lift once", () => 
     assert.equal(restored.hidden.includes(id), !LEAN.includes(id), `${id} after migrating`);
   }
 });
+
+test("expanded library has local guides and keeps existing plans opt-in", () => {
+  const { libraryLifts, libraryMoves, libraryGuides } = load("@/data/library-expansion");
+  assert.equal(libraryLifts.length, 90);
+  assert.equal(libraryMoves.length, 80);
+  const added = new Set([...libraryLifts.map(e => e.id), "db_squat_press_combo"]);
+  const state = fresh();
+  const legacy = { ...state, hidden: state.hidden.filter(id => !added.has(id)) };
+  const migrated = storage.fromSaved(JSON.stringify({ version: 42, state: legacy }));
+  for (const id of added) {
+    assert.ok(state.hidden.includes(id), id);
+    assert.ok(migrated.hidden.includes(id), id);
+  }
+  for (const lift of libraryLifts) {
+    assert.equal(lift.autoSelect, false, lift.id);
+    const guide = libraryGuides.get(lift.id);
+    assert.equal(guide.steps.length, 3, lift.id);
+    assert.ok(guide.own && !guide.steps.includes(guide.own), lift.id);
+  }
+  for (const move of libraryMoves) assert.equal(move.guide.steps.length, 3, move.id);
+});
+
+test("anchored band rows need an anchor and still log reps without weight after reopening", () => {
+  const { fits } = load("@/data/kit");
+  const row = EXERCISES.find(e => e.id === "band_row");
+  assert.equal(fits(row, { gear: ["resistance_band"] }), false);
+  assert.equal(fits(row, { gear: ["resistance_band", "band_anchor"] }), true);
+  let state = store.addExerciseToWorkout(fresh(), "legs", row.id);
+  state = store.buildWorkout(store.setNextWorkout(state, "legs"));
+  const index = state.active.items.findIndex(e => e.exerciseId === row.id);
+  assert.ok(index >= 0);
+  state = store.tapSet(store.goToCard(state, index), 0);
+  const saved = storage.fromSaved(storage.toSaved(state)).active.items[index];
+  assert.equal(saved.weight, 0);
+  assert.ok(saved.logged[0] > 0);
+});

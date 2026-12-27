@@ -1,4 +1,9 @@
-import { useState } from "react";
+import { ymoveMode } from "@/lib/exercise-media";
+import { baseId } from "@/data/chains";
+import { byId } from "@/data/exercises";
+import { stretchById, cardioById } from "@/data/conditioning";
+import { fallbackDemo } from "@/data/external-demos";
+import { type ReactNode, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { Text } from "@/components/text";
 
@@ -104,26 +109,9 @@ export function Guide({
   onWhite?: boolean;
 }) {
   const guide = guideFor(id);
-  const preview = canPreview(id);
-  const [video, setVideo] = useState(preview);
-  const illustration = hasIllustration(picture) ? <Illustration
-    id={picture}
-    melt={onWhite ? PICTURE_WHITE : undefined}
-    style={{ height: 240, borderRadius: radii.corner, borderCurve: "continuous", ...(onWhite ? { backgroundColor: PICTURE_WHITE } : {}) }}
-  /> : null;
-
   return (
     <View style={{ gap: space.l, paddingTop: space.s, width: "100%", maxWidth: 640, alignSelf: "center" }}>
-      {preview ? (
-        <View style={{ height: 240, borderRadius: radii.corner, overflow: "hidden", display: video || illustration ? "flex" : "none" }}>
-          <YMovePreview key={id} move={id} paused={paused} onVisible={setVideo}>
-            {illustration}
-          </YMovePreview>
-        </View>
-      ) : illustration ?? (guide?.demonstration ? <ReferenceDemonstration key={id} source={guide.demonstration} /> : null)}
-
-      {preview && !video && !illustration && guide?.demonstration ? <ReferenceDemonstration key={id} source={guide.demonstration} /> : null}
-      {!video ? <GuideVideo key={`video:${id}`} id={id} /> : null}
+      <GuideMedia key={id} id={id} picture={picture} paused={paused} height={240} onWhite={onWhite} />
 
       {guide ? <GuideInstructions key={`steps:${id}`} id={id} plain={onWhite} /> : (
         <Text style={{ color: colors.muted, ...font.caption }}>
@@ -134,34 +122,54 @@ export function Guide({
   );
 }
 
-/**
- * The move itself, as big as the room it is given (23 December 2026): the
- * back of a workout card is all picture. The clip where there is one, the
- * drawing otherwise.
- */
-export function GuidePicture({ id, picture = id, paused = false }: { id: string; picture?: string; paused?: boolean }) {
-  const illustration = hasIllustration(picture) ? (
-    <Illustration id={picture} melt={PICTURE_WHITE} style={{ flex: 1, backgroundColor: PICTURE_WHITE }} />
-  ) : null;
-  if (!canPreview(id)) return illustration ?? <View style={{ flex: 1 }} />;
-  return (
-    <View style={{ flex: 1, overflow: "hidden" }}>
-      <YMovePreview key={id} move={id} paused={paused}>
-        {illustration}
-      </YMovePreview>
-    </View>
-  );
+/** Only this component chooses a demonstration. A missing or failed video
+ * may offer an external demo, but never changes the app's visual style. */
+export function GuideMedia({ id: named, picture = named, paused = false, height, onWhite = true, name, wrap = node => node }: {
+  id: string; picture?: string; paused?: boolean; height: number; wrap?: (node: ReactNode) => ReactNode; onWhite?: boolean; name?: string;
+}) {
+  const id = baseId(named);
+  const preview = canPreview(id);
+  const [video, setVideo] = useState(preview);
+  const art = !ymoveMode && hasIllustration(picture);
+  const fallback = fallbackDemo(id, ymoveMode);
+  const label = byId(id)?.name ?? stretchById(id)?.name ?? cardioById(id)?.name ?? name;
+  const showAlternative = !preview || !video;
+  const search = showAlternative && !art && !fallback && label && !byId(id)?.combo;
+  return <>
+    {(preview && video) || art ? wrap(preview ? (
+      <View style={{ height, borderRadius: radii.corner, overflow: "hidden" }}>
+        <YMovePreview key={id} move={id} paused={paused} onVisible={setVideo} />
+      </View>
+    ) : (
+      <Illustration id={picture} melt={onWhite ? PICTURE_WHITE : undefined}
+        style={{ height, borderRadius: radii.corner, borderCurve: "continuous", ...(onWhite ? { backgroundColor: PICTURE_WHITE } : {}) }} />
+    )) : null}
+    {showAlternative && <>
+      {ymoveMode && !byId(id)?.combo && (preview || !fallback) ? <Text ui style={{ color: colors.muted, ...font.caption }}>
+        {preview ? "Video unavailable. Follow the steps below." : "No matching demo linked for this variation."}
+      </Text> : null}
+      {fallback?.kind === "reference" ? <ReferenceDemonstration source={fallback} /> : null}
+      {search ? <ReferenceDemonstration search source={{ title: "YouTube search", url: "https://www.youtube.com/results?search_query=" + encodeURIComponent(fullName(label) + " exercise proper form") }} /> : null}
+      {fallback?.kind === "youtube" ? <>
+        {fallback.partial ? <Text ui style={{ color: colors.muted, ...font.caption }}>
+          The video shows the forward stretch only.
+        </Text> : null}
+        <GuideVideo key={id} id={id} />
+      </> : null}
+    </>}
+  </>;
 }
 
-function ReferenceDemonstration({ source }: { source: { title: string; url: string } }) {
+function ReferenceDemonstration({ source, search = false }: { source: { title: string; url: string; partial?: boolean }; search?: boolean }) {
+  const action = search ? "Find a demo on YouTube" : source.partial ? "See part of the movement" : "See the movement";
   const [failed, setFailed] = useState(false);
   return <View style={{ gap: space.s }}>
-    <Pressable accessibilityRole="link" accessibilityLabel={`See the movement: ${source.title}. Opens in your browser.`}
+    <Pressable accessibilityRole="link" accessibilityLabel={`${action}: ${source.title}. Opens in your browser.`}
       onPress={() => { setFailed(false); void Linking.openURL(source.url).catch(() => setFailed(true)); }}
       style={({ pressed }) => ({ minHeight: touch.row, padding: space.l, borderRadius: radii.corner, backgroundColor: colors.surface,
         flexDirection: "row", alignItems: "center", gap: space.m, opacity: pressed ? dimmed.pressed : 1 })}>
       <View style={{ flex: 1, gap: space.xs }}>
-        <Text ui style={{ color: colors.text, ...font.body, fontFamily: fonts.strong }}>See the movement</Text>
+        <Text ui style={{ color: colors.text, ...font.body, fontFamily: fonts.strong }}>{action}</Text>
         <Text ui style={{ color: colors.muted, ...font.caption }}>{source.title} · Opens in browser</Text>
       </View>
       <Icon name="forward" size={iconSize.m} color={colors.text} />

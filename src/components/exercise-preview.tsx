@@ -1,11 +1,11 @@
 import { View } from "react-native";
 
-import { GuideVideo } from "@/components/guide-video";
+import { GuideMedia } from "@/components/guide";
 import { hasIllustration, Illustration } from "@/components/illustration";
 import { PreviewHeading, PreviewPage } from "@/components/preview-page";
 import { Text } from "@/components/text";
 import { cardFormat } from "@/lib/find-exercise";
-import { cardGround, colors, font, fonts, PICTURE_WHITE, space } from "@/constants/theme";
+import { cardGround, colors, font, fonts, space } from "@/constants/theme";
 import { chainFor } from "@/data/chains";
 import { byId, comboMoves } from "@/data/exercises";
 import { guideFor } from "@/data/guides";
@@ -79,16 +79,9 @@ export function ExercisePreview({
   // No cards in it: headings and space do the dividing.
   return (
     <PreviewPage background={format ? cardGround(format) : undefined} name={name} verb={verb} taken={taken} takenNote={takenNote} also={also} onBack={onBack} onPick={onPick}>
-          {hasIllustration(id) || cue || exercise?.sides ? (
+          <GuideMedia key={id} id={id} name={name} height={PREVIEW_PICTURE} />
+          {cue || exercise?.sides ? (
           <View style={{ gap: space.s, alignSelf: "stretch" }}>
-            {hasIllustration(id) ? (
-            <Illustration
-              key={id}
-              id={id}
-              melt={PICTURE_WHITE}
-              style={{ height: PREVIEW_PICTURE, backgroundColor: PICTURE_WHITE }}
-            />
-            ) : null}
             {cue ? <Text style={{ color: colors.text, ...font.body }}>{cue}</Text> : null}
             {exercise?.sides ? (
               <Text style={{ color: colors.muted, ...font.caption }}>One side at a time: the reps are for each side.</Text>
@@ -138,7 +131,7 @@ export function ExercisePreview({
               <Text style={{ color: colors.text, ...font.body }}>You start on the one you can do, and move up when it gets easy.</Text>
               {steps.map((s, i) => (
                 <View key={s.exerciseId} accessible accessibilityLabel={`Level ${i + 1}: ${fullName(s.name)}. ${s.why}`} style={{ flexDirection: "row", gap: space.s, alignItems: "flex-start" }}>
-                  <Illustration id={s.exerciseId} compact style={{ width: STEP_PICTURE, height: STEP_PICTURE }} />
+                  {hasIllustration(s.exerciseId) && <Illustration id={s.exerciseId} compact style={{ width: STEP_PICTURE, height: STEP_PICTURE }} />}
                   <View style={{ flex: 1, gap: space.xs }}>
                     <Text style={{ color: colors.text, fontFamily: fonts.strong, ...font.body }}>{`${i + 1} · ${fullName(s.name)}`}</Text>
                     <Text style={{ color: colors.muted, ...font.caption }}>{s.why}</Text>
@@ -147,9 +140,7 @@ export function ExercisePreview({
               ))}
             </View>
           ) : null}
-          <View style={{ alignSelf: "stretch" }}>
-            <GuideVideo key={`video:${id}`} id={id} />
-          </View>
+
     </PreviewPage>
   );
 }

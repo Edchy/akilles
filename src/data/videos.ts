@@ -118,7 +118,6 @@ export const VIDEOS: Record<string, Video> = {
   hip_abduction: { youtube: "GtnSaENGhBw", channel: "The Active Life", seconds: 26 }, // Side Plank with Hip Abduction
   hip_adduction: { youtube: "CjAVezAggkI", channel: "PureGym", seconds: 16 }, // How To Use The Seated Thigh Adduction (Hip Adduction) Machine
   hip_ir: { youtube: "bMIERPNApdc", channel: "E3 Rehab Exercise Library", seconds: 15 }, // Seated Active Hip Internal Rotation
-  hip_opener: { youtube: "ZpI3cEml_X4", channel: "Team Wilpers", seconds: 34 }, // 90 90 Knee Lift
   hip_switch: { youtube: "m51AZSXMvEA", channel: "The Active Life", seconds: 31 }, // 90 90 Hip Switch
   hip_thrust: { youtube: "aweBS7K71l8", channel: "PureGym", seconds: 17 }, // How To Do A Barbell Hip Thrust
   hollow_hold: { youtube: "Gkh7ZF_lcGw", channel: "The Active Life", seconds: 26 }, // Hollow Body Hold

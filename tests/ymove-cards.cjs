@@ -94,6 +94,7 @@ test("the media switch preserves local guides and restores YouTube on stream fai
   el("#mode input").checked=true;
   await el("#mode input").onchange();
   assert.equal(requests,1);
+  assert.equal(el("img").hidden,true);
   assert.equal(el("#youtube").hidden,false);
   el("video").onloadeddata();
   assert.ok(el("#youtube").hidden);
@@ -101,6 +102,8 @@ test("the media switch preserves local guides and restores YouTube on stream fai
   el("#flip").onclick();
   assert.equal(el("#info").innerHTML,info);
   el("video").onerror();
+  assert.equal(el("img").hidden,true);
+  assert.equal(el("img").src,undefined);
   assert.equal(el("#youtube").hidden,false);
   assert.ok(el(".front").inert);
   assert.equal(el("#info").innerHTML,info);
@@ -116,4 +119,17 @@ test("activity filters overlap without duplicating cards or confusing timed carr
   assert.ok(!tags("farmer_carry").includes("Isometric"));
   assert.ok(!tags("band_pull_apart").includes("Stretching"));
   assert.ok(tags("cat_cow").includes("Mobility"));
+});
+
+test("every media audit row matches the app catalogue and local files", () => {
+  const coverage = require("../scripts/ymove/coverage.cjs");
+  const { execFileSync } = require("node:child_process");
+  const audit = JSON.parse(execFileSync(process.execPath, ["scripts/audit-exercise-library.cjs", "--json"], {maxBuffer: 4000000}));
+  assert.deepEqual(coverage.map(r=>r.id).sort(),audit.map(r=>r.id).sort());
+  for(const row of coverage){
+    for(const frame of row.frames) assert.ok(require("node:fs").existsSync(require("node:path").resolve("audit",frame)),row.id);
+    assert.equal(row.video==="Mapped",audit.find(x=>x.id===row.id).ymove,row.id);
+  }
+  for(const id of ["tree_pose","mountain_pose","chair_pose","wall_sit"]) assert.equal(coverage.find(x=>x.id===id).frames.length,1);
+  for(const id of ["db_squat_press_combo","shoulder_triple","biceps_triple"]) assert.equal(coverage.find(x=>x.id===id).video,"Combo");
 });

@@ -7,9 +7,15 @@ import { needsOf, type Gear } from "@/data/kit";
 
 import { fullName } from "@/lib/exercise-name";
 import { detailTags } from "@/data/exercise-details";
+import { difficultyOf, type Difficulty } from "@/data/difficulty";
 export { GEAR_NAME } from "@/lib/gear-names";
 
 export const exerciseTags = (exercise: Exercise) => detailTags(exercise.id, exercise);
+
+/** Apply the same selection to lifts, timed moves and cardio before deduplication. */
+export function filterByDifficulty<T extends { id: string }>(items: T[], selected: Difficulty | null): T[] {
+  return selected ? items.filter(item => difficultyOf(item.id) === selected) : items;
+}
 
 // Only the card itself qualifies. Individual levels and moves remain searchable separately.
 export type CardFormat = "ladder" | "combo";

@@ -1,3 +1,4 @@
+import { libraryGuides } from "@/data/library-expansion";
 import { extendedById } from "@/data/activities";
 import { baseId } from "@/data/chains";
 import { MOBILITY_GUIDES } from "@/data/mobility-guides";
@@ -47,17 +48,17 @@ const LIFTS: Record<string, Guide> = {
   ),
   bench: g(
     [
-      "Eyes under the bar, feet flat, shoulder blades pinched back and down.",
-      "Lower to the low chest with elbows about 45° from your sides.",
-      "Touch, then drive up and slightly back over the shoulders.",
+      "Set the safeties or use a spotter. Eyes under the bar, feet flat, shoulder blades back.",
+      "Lower slowly to the lower chest, elbows about 45° from your sides.",
+      "Touch gently. Press up and slightly back over the shoulders.",
     ],
-    "Bouncing the bar off your chest or letting the elbows flare straight out.",
+    "Bouncing the bar off your chest. Leave the ego aside and take weight off if you lose control.",
   ),
   incline_bench: g(
     [
       "Bench at 30–45°. Shoulder blades back, feet planted.",
-      "Lower to the upper chest, just under the collarbone.",
-      "Press straight up over the shoulders.",
+      "Lower slowly to the upper chest, just below the collarbone.",
+      "Touch lightly and press back over your shoulders.",
     ],
     "An incline so steep it turns into a shoulder press.",
   ),
@@ -88,24 +89,24 @@ const LIFTS: Record<string, Guide> = {
   decline_bench: g(
     [
       "Legs hooked in, shoulder blades pinched back and down.",
-      "Lower to the bottom of the chest, elbows about 45°.",
-      "Press straight up over the shoulders.",
+      "Lower slowly to the lower chest with your elbows about 45° from your sides.",
+      "Touch gently and press back over the shoulders.",
     ],
     "Letting the bar drift toward the neck on the way down.",
   ),
   close_grip_bench: g(
     [
       "Hands about shoulder width, elbows tucked close to the sides.",
-      "Lower to the low chest, forearms vertical.",
-      "Press up by straightening the elbows hard.",
+      "Lower under control toward the lower chest, wrists above elbows.",
+      "Press smoothly and feel your triceps straighten your arms.",
     ],
     "A grip so narrow the wrists bend back and ache.",
   ),
   smith_bench: g(
     [
-      "Set the bench so the bar comes down on the low chest.",
+      "Set the stops and position the bench so the bar clears your neck and lowers to the chest.",
       "Shoulder blades back and down, then twist the bar off the hooks.",
-      "Lower to the chest and press straight up.",
+      "Lower slowly, touch lightly, then press straight up.",
     ],
     "Lying too far up the bench, so the bar comes down toward the neck.",
   ),
@@ -128,8 +129,8 @@ const LIFTS: Record<string, Guide> = {
   cable_fly: g(
     [
       "Pulleys low, bench on an incline between them.",
-      "Soft bend in the elbows, fixed for the whole rep.",
-      "Sweep the hands up and together over the upper chest.",
+      "Keep a slight bend in your elbows. Open slowly until you feel a gentle stretch across your chest.",
+      "Sweep the handles together over your upper chest and pause before opening again.",
     ],
     "Turning it into a press by bending the elbows more as you go.",
   ),
@@ -143,19 +144,19 @@ const LIFTS: Record<string, Guide> = {
   ),
   pec_deck: g(
     [
-      "Seat so the handles are at chest height, back flat on the pad.",
-      "Soft bend in the elbows, sweep the hands together in front.",
-      "Open slowly until the chest stretches.",
+      "Adjust the seat so your upper arms are near shoulder height. Keep your back against the pad.",
+      "Rest your forearms against the pads or take the handles. Bring your upper arms together.",
+      "Feel your chest squeeze, then open slowly to a comfortable stretch.",
     ],
     "Pushing with the hands instead of hugging with the arms.",
   ),
   db_fly: g(
     [
       "Lie back with the dumbbells over the chest, palms facing.",
-      "Soft elbows, open the arms wide until the chest stretches.",
+      "Keep your elbows soft and open slowly until you feel a gentle stretch across your chest.",
       "Sweep them back up and together, as if hugging a barrel.",
     ],
-    "Going so deep the shoulders take over — stop at a good stretch.",
+    "Chasing a bigger stretch by dropping the weights until your shoulders strain.",
   ),
   incline_db_fly: g(
     [
@@ -169,15 +170,15 @@ const LIFTS: Record<string, Guide> = {
     [
       "Bar on the front of the shoulders, grip just outside them.",
       "Squeeze glutes and brace, then press straight up past the face.",
-      "Push the head through at the top so the bar is over the midfoot.",
+      "As the bar clears your head, bring it over midfoot. Lower to your shoulders under control.",
     ],
     "Leaning back and turning it into a standing incline press.",
   ),
   pike_push_up: g(
     [
       "Hands and feet on the floor, hips high, so your body makes an upside-down V.",
-      "Bend your elbows and lower the top of your head toward the floor just in front of your hands.",
-      "Push back up until your arms are straight. Hips stay high the whole time.",
+      "Bend your elbows and lower slowly, aiming the crown of your head just ahead of your hands.",
+      "Press up before your head touches down. Keep your hips high.",
     ],
     "Letting the hips drop until it turns into an ordinary push-up.",
   ),
@@ -201,7 +202,7 @@ const LIFTS: Record<string, Guide> = {
     [
       "Sit tall, dumbbells at the shoulders, palms facing you.",
       "Press up, turning the palms forward as you go.",
-      "Lower and turn them back to the start.",
+      "Reverse the turn slowly. Use a weight you can lower without leaning back.",
     ],
     "Rushing the turn and letting the dumbbells swing.",
   ),
@@ -216,7 +217,7 @@ const LIFTS: Record<string, Guide> = {
   chinup: g(
     [
       "Hang from an underhand grip, shoulder width.",
-      "Pull the chest toward the bar, elbows down and in.",
+      "Start from stillness. Pull your elbows down toward your ribs until your chin clears the bar.",
       "Lower slowly all the way to straight arms.",
     ],
     "Kicking the legs to get the last reps.",
@@ -224,7 +225,7 @@ const LIFTS: Record<string, Guide> = {
   close_grip_pulldown: g(
     [
       "Close-grip handle on the pulldown, thighs under the pad.",
-      "Lean back slightly and pull the handle to the top of the chest.",
+      "Lean back slightly. Draw your elbows down and feel your lats work as the handle nears your chest.",
       "Let it rise until the arms are straight and the lats stretch.",
     ],
     "Leaning so far back that it turns into a row.",
@@ -240,7 +241,7 @@ const LIFTS: Record<string, Guide> = {
   straight_arm_pulldown: g(
     [
       "High pulley, bar or rope, hinge slightly forward.",
-      "Arms straight, sweep the bar down to the thighs.",
+      "Keep your elbows soft and fixed as you sweep the attachment toward your thighs.",
       "Let it rise to head height under control.",
     ],
     "Bending the elbows and turning it into a pushdown.",
@@ -248,16 +249,16 @@ const LIFTS: Record<string, Guide> = {
   bb_row: g(
     [
       "Hinge until the torso is about 45°, back flat, knees soft.",
-      "Pull the bar to the lower ribs, elbows back.",
-      "Lower to straight arms without standing up.",
+      "Keep your torso still as you draw the bar to your lower ribs. Pause and feel your upper back work.",
+      "Lower slowly until your arms are straight. Reduce the load if you need to heave it up.",
     ],
     "The torso rising with every rep until it becomes a shrug.",
   ),
   chest_supported_row: g(
     [
-      "Chest on the pad, arms hanging straight.",
-      "Row the elbows back past the ribs.",
-      "Lower slowly to a full stretch.",
+      "Set your chest on the pad and reach for the handles. On an incline bench, use dumbbells.",
+      "Pull your elbows toward your ribs without lifting your chest.",
+      "Lower slowly until your arms are long again.",
     ],
     "Lifting the chest off the pad to cheat the weight up.",
   ),
@@ -272,32 +273,32 @@ const LIFTS: Record<string, Guide> = {
   db_floor_press: g(
     [
       "Lie on the floor, knees up, feet flat, a dumbbell in each hand over your chest.",
-      "Lower until your upper arms rest on the floor, elbows a little out from your sides.",
-      "Press straight back up.",
+      "Lower slowly until your upper arms touch down gently, elbows slightly out.",
+      "Pause on the floor, then press up without bouncing.",
     ],
     "Dropping the elbows onto the floor with a bump.",
   ),
   kb_floor_press: g(
     [
-      "Lie on the floor, knees up, feet flat. Hold each bell by the handle, the bell on the back of your wrist.",
-      "Lower until your upper arms rest on the floor.",
-      "Press straight back up. One bell? Do one arm, then the other.",
+      "Lie on your back with knees bent and feet flat. Hold a bell in each hand over your chest.",
+      "Rest the bells against your forearms, wrists straight. Lower slowly until your upper arms touch down.",
+      "Pause and press up. For the one-bell variation shown, work each side separately.",
     ],
     "Letting the wrist bend back under the bell.",
   ),
   db_pullover: g(
     [
-      "Lie on a bench and hold one dumbbell by the handle in both hands, over your chest, arms long.",
-      "Lower it in an arc behind your head until your upper arms are by your ears.",
-      "Pull it back over your chest, arms staying long.",
+      "Lie on a bench. Hold one fixed dumbbell securely in both hands over your chest.",
+      "Keep your elbows softly bent. Lower slowly behind your head, stopping before your ribs flare.",
+      "Draw the weight back over your chest in the same arc.",
     ],
     "Bending the elbows to make it a triceps lift.",
   ),
   kb_row: g(
     [
-      "Hand and knee on a bench or a sturdy chair, back flat.",
+      "Support one hand and knee on a stable bench. Keep your back flat and the other foot planted.",
       "Pull the bell toward the hip, elbow close.",
-      "Lower to a straight arm and a stretch.",
+      "Lower slowly without turning your chest. Repeat on the other side.",
     ],
     "Twisting the torso open to heave the weight.",
   ),
@@ -327,9 +328,9 @@ const LIFTS: Record<string, Guide> = {
   ),
   tbar_row: g(
     [
-      "Straddle the bar, hinge until the torso is about 45°, back flat.",
+      "Secure the bar in its pivot. Straddle it and hinge forward with a steady back.",
       "Pull the handle to the lower chest, elbows back.",
-      "Lower to straight arms without standing up.",
+      "Lower smoothly to straight arms without standing up.",
     ],
     "Jerking it up with the hips and lower back.",
   ),
@@ -344,15 +345,15 @@ const LIFTS: Record<string, Guide> = {
   back_squat: g(
     [
       "Bar on the upper back, feet shoulder width, toes slightly out.",
-      "Brace, then sit down between the heels, knees tracking the toes.",
-      "Hips to knee level or lower, then drive up through the whole foot.",
+      "Brace, then sit between your heels with your knees tracking your toes.",
+      "Stop at a depth you can control. Keep your whole foot planted and drive up without bouncing.",
     ],
     "Knees caving in on the way up.",
   ),
   front_squat: g(
     [
       "Bar across the front of the shoulders, elbows high.",
-      "Sit straight down, chest tall.",
+      "Lower smoothly between your heels, chest tall and feet planted.",
       "Stand up keeping the elbows up the whole way.",
     ],
     "Elbows dropping, so the bar rolls forward.",
@@ -360,15 +361,15 @@ const LIFTS: Record<string, Guide> = {
   hack_squat: g(
     [
       "Back flat on the pad, feet shoulder width mid-platform.",
-      "Lower until the thighs are at least parallel.",
+      "Bend your knees slowly. Stop while your heels and back stay firmly supported.",
       "Press up without locking the knees hard.",
     ],
-    "Cutting the depth short when the weight gets heavy.",
+    "Adding weight until you can only move the sled a few inches. Choose a load you control.",
   ),
   leg_press: g(
     [
       "Feet shoulder width in the middle of the platform.",
-      "Lower until the knees are near the chest, lower back on the pad.",
+      "Lower slowly until just before your hips start to curl off the pad.",
       "Press away without snapping the knees straight.",
     ],
     "Going so deep the hips curl off the seat.",
@@ -377,22 +378,22 @@ const LIFTS: Record<string, Guide> = {
     [
       "Bar on the upper back, feet a little in front of it.",
       "Twist it off the hooks, brace and sit down, knees tracking the toes.",
-      "Hips to knee level or lower, then drive up through the whole foot.",
+      "Pause at a comfortable depth, then stand through your whole foot.",
     ],
-    "Cutting the depth short — the rails make it easy to stop high.",
+    "Dropping quickly and rebounding out of the bottom.",
   ),
   rdl: g(
     [
       "Stand tall with the bar, knees soft.",
-      "Push the hips back, bar sliding down the thighs.",
-      "Stop at a big hamstring stretch, then drive the hips forward.",
+      "Soften the knees and send your hips back. Keep the bar close and your back steady.",
+      "Feel the stretch behind your thighs. Stop before your back rounds, then stand tall.",
     ],
     "Turning it into a squat by bending the knees more.",
   ),
   good_morning: g(
     [
-      "Bar on the upper back, knees soft.",
-      "Hinge at the hips until the torso nears level.",
+      "Start light. Rest the bar across your upper back, knees soft.",
+      "Brace and hinge slowly. Stop when you feel your hamstrings stretch and your back is still steady.",
       "Drive the hips forward to stand.",
     ],
     "Going heavy before the hinge is solid — this one is for feel.",
@@ -401,7 +402,7 @@ const LIFTS: Record<string, Guide> = {
     [
       "Upper back on a bench, bar padded over the hips.",
       "Feet flat, shins vertical at the top.",
-      "Drive the hips up until the body is straight, squeeze, lower.",
+      "Lift until shoulders, hips and knees line up. Feel your glutes squeeze, then lower slowly.",
     ],
     "Arching the lower back instead of finishing with the glutes.",
   ),
@@ -415,9 +416,9 @@ const LIFTS: Record<string, Guide> = {
   ),
   nordic_curl: g(
     [
-      "Kneel with the ankles anchored.",
-      "Lower the body forward as slowly as you can, hips straight.",
-      "Catch yourself with the hands, push back up.",
+      "Kneel on padding with ankles secured. Keep your hands ready in front of you.",
+      "Lower slowly from the knees, keeping a straight line from knees to head.",
+      "Use your hands to catch and assist the return. Shorten the range if you lose control.",
     ],
     "Bending at the hips — keep knees to head in one line.",
   ),
@@ -425,7 +426,7 @@ const LIFTS: Record<string, Guide> = {
     [
       "Wide stance, toes out, shins against the bar.",
       "Grip inside the knees, chest up, knees pushed out.",
-      "Push the floor apart and stand tall.",
+      "Push through both feet and stand tall. Hinge back and bend your knees to set the bar down quietly.",
     ],
     "Hips shooting up first, so it becomes a stiff-legged pull.",
   ),
@@ -433,7 +434,7 @@ const LIFTS: Record<string, Guide> = {
     [
       "Stand in the middle of the bar, hands on the handles.",
       "Hips back and down, chest up, back flat.",
-      "Push the floor away and stand tall.",
+      "Push the floor away and stand tall. Lower smoothly, let the plates settle and reset.",
     ],
     "Yanking it off the floor before the back is set.",
   ),
@@ -449,7 +450,7 @@ const LIFTS: Record<string, Guide> = {
     [
       "A dumbbell in each hand, standing on one leg, knee soft.",
       "Hinge forward as the free leg reaches back, hips square.",
-      "Stretch, then drive the hip through to stand.",
+      "When you feel the hamstring stretch, press through the planted foot to stand. Repeat on the other side.",
     ],
     "The hip opening toward the ceiling — keep both hips facing the floor.",
   ),
@@ -471,25 +472,25 @@ const LIFTS: Record<string, Guide> = {
   ),
   bulgarian: g(
     [
-      "Back foot on a bench, front foot far enough out.",
-      "Drop the back knee straight down.",
-      "Drive up through the front heel.",
+      "Rest your back foot on a stable bench. Plant your front foot where you can balance.",
+      "Lower slowly with your front knee tracking your toes.",
+      "Push through your whole front foot to stand. Repeat on the other side.",
     ],
-    "A stance so short the front knee shoots way past the toes.",
+    "Losing your front heel or wobbling. Shorten the range or put down the weights.",
   ),
   walking_lunge: g(
     [
-      "Long step forward, torso upright.",
-      "Lower until the back knee nearly touches.",
-      "Drive through the front heel into the next step.",
+      "Step forward with your feet on separate tracks, dumbbells at your sides.",
+      "Lower smoothly until the back knee is near the floor.",
+      "Push through your front foot into the next step. Alternate legs.",
     ],
-    "Short, choppy steps that load the knees, not the hips.",
+    "Rushing from step to step before you have your balance.",
   ),
   step_up: g(
     [
-      "Whole foot on a knee-high box.",
+      "Choose a stable step low enough to control. Place your whole foot on it.",
       "Stand up through that foot, not pushing off the back one.",
-      "Lower slowly on the same leg.",
+      "Lower slowly on the same leg, touch down lightly and repeat. Switch legs.",
     ],
     "Bouncing off the floor foot to get up.",
   ),
@@ -497,7 +498,7 @@ const LIFTS: Record<string, Guide> = {
     [
       "Dumbbells at your sides, feet hip width.",
       "Step back and lower until the back knee nearly touches.",
-      "Drive through the front heel to step back up.",
+      "Press through the front foot to stand, then repeat on the other side.",
     ],
     "Stepping back so short that the front heel lifts.",
   ),
@@ -512,15 +513,15 @@ const LIFTS: Record<string, Guide> = {
   leg_ext: g(
     [
       "Knees in line with the machine's pivot.",
-      "Straighten the legs and squeeze for a moment.",
-      "Lower slowly.",
+      "Straighten your knees smoothly. Pause and feel your quads tighten.",
+      "Lower slowly without letting the stack slam.",
     ],
     "Kicking the weight up and letting it drop.",
   ),
   hip_abduction: g(
     [
       "Sit back, pads on the outside of the knees.",
-      "Push the knees out as wide as you can.",
+      "Open your knees slowly until you feel the sides of your hips working. Keep your pelvis still.",
       "Let them come back together slowly.",
     ],
     "Letting the weights slam together between reps.",
@@ -536,26 +537,26 @@ const LIFTS: Record<string, Guide> = {
   cable_kickback: g(
     [
       "Ankle strap on a low pulley, hands on the frame.",
-      "Hinge forward a little and kick the leg straight back.",
-      "Return slowly, knee coming forward under the hip.",
+      "Hinge slightly and press the leg back from your hip. Stop before your lower back arches.",
+      "Feel the glute tighten, then return slowly. Repeat on the other side.",
     ],
     "Arching the lower back to get the leg higher.",
   ),
   lateral_raise: g(
     [
       "Dumbbells at your sides, slight lean forward.",
-      "Raise out to the sides to shoulder height, elbows soft.",
+      "Lift out to the sides with soft elbows. Stop near shoulder height and feel the sides of your shoulders work.",
       "Lower slowly — slower than you raised.",
     ],
-    "Swinging with the body and shrugging the weight up.",
+    "Swinging or shrugging. Use lighter dumbbells if your body has to start the lift.",
   ),
   rear_delt_fly: g(
     [
-      "Hinge forward or lie chest down, arms hanging.",
-      "Sweep the arms out wide, thumbs slightly down.",
-      "Lower under control.",
+      "Hinge forward with a steady back or lie chest down on an incline bench. Let your arms hang.",
+      "Keep a soft bend in both elbows and sweep your arms wide. Feel the backs of your shoulders work.",
+      "Lower slowly without rocking your torso.",
     ],
-    "Squeezing the shoulder blades together — it's the rear shoulder, not the back.",
+    "Shrugging or bending the elbows to turn the fly into a row.",
   ),
   cable_lateral_raise: g(
     [
@@ -584,10 +585,10 @@ const LIFTS: Record<string, Guide> = {
   upright_row: g(
     [
       "Bar in front of the thighs, hands about shoulder width.",
-      "Pull up along the body, elbows leading, to chest height.",
+      "Lead with your elbows, lifting only through a comfortable range below shoulder height.",
       "Lower under control to straight arms.",
     ],
-    "Pulling up to the chin — stop at chest height if the shoulders pinch.",
+    "Forcing the bar toward your chin. Stop if your shoulders pinch.",
   ),
   cable_rear_delt_fly: g(
     [
@@ -600,8 +601,8 @@ const LIFTS: Record<string, Guide> = {
   db_shrug: g(
     [
       "Dumbbells at your sides, stand tall.",
-      "Shrug the shoulders straight up toward the ears.",
-      "Lower all the way down to a stretch.",
+      "Lift your shoulders straight up. Pause and feel the muscles above your shoulder blades work.",
+      "Lower slowly with your arms long.",
     ],
     "Rolling the shoulders in circles — straight up, straight down.",
   ),
@@ -616,8 +617,8 @@ const LIFTS: Record<string, Guide> = {
   bb_curl: g(
     [
       "Shoulder-width grip, elbows at your sides.",
-      "Curl the bar up without moving the elbows.",
-      "Lower slowly to straight arms.",
+      "Curl without rocking. Feel your biceps tighten as the bar rises.",
+      "Lower slowly to straight arms. Use less weight if the next rep needs a swing.",
     ],
     "Rocking the hips to get it moving.",
   ),
@@ -633,14 +634,14 @@ const LIFTS: Record<string, Guide> = {
     [
       "Chest on an incline bench, arms hanging straight down.",
       "Curl up without moving the upper arms.",
-      "Lower all the way down.",
+      "Lower slowly until your arms hang freely. Keep your chest on the pad.",
     ],
     "Cutting the bottom half short.",
   ),
   preacher_curl: g(
     [
       "Armpits snug to the top of the pad, upper arms flat on it.",
-      "Curl the bar up toward the shoulders.",
+      "Curl the bar toward your shoulders, keeping your upper arms supported.",
       "Lower slowly until the arms are almost straight.",
     ],
     "Letting the bar drop into the bottom — lower it, don't fall into it.",
@@ -680,32 +681,32 @@ const LIFTS: Record<string, Guide> = {
   reverse_curl: g(
     [
       "Overhand grip, shoulder width, elbows at your sides.",
-      "Curl the bar up, wrists straight.",
+      "Curl the bar without swinging. Keep your wrists straight and feel your forearms work.",
       "Lower slowly to straight arms.",
     ],
     "Letting the wrists bend back as the forearms tire.",
   ),
   overhead_ext: g(
     [
-      "Weight behind the head, elbows pointing up.",
-      "Lower behind the head to a deep stretch.",
-      "Straighten the arms overhead.",
+      "Sit tall. Hold one fixed dumbbell securely in both hands overhead, elbows pointing up.",
+      "Bend the elbows slowly to lower the weight behind your head, keeping your ribs down.",
+      "Feel the triceps straighten your arms without moving your upper arms.",
     ],
     "Elbows flaring wide open.",
   ),
   skullcrusher: g(
     [
       "Lie back, arms straight up over the shoulders.",
-      "Bend only at the elbows, lowering toward the forehead.",
-      "Straighten back up.",
+      "Bend your elbows slowly, stopping with the bar clear of your forehead.",
+      "Press back up with your triceps. Use less weight if the bar wobbles.",
     ],
     "Letting the upper arms swing and turning it into a press.",
   ),
   kickback: g(
     [
-      "Hinge forward, upper arm level with the body.",
-      "Straighten the arm back, squeeze.",
-      "Return to 90° at the elbow.",
+      "Brace a hand on a stable bench and hinge forward. Hold your upper arm alongside your torso.",
+      "Straighten the elbow smoothly and feel the back of your arm tighten.",
+      "Bend slowly to 90° without swinging. Repeat on the other side.",
     ],
     "The upper arm dropping as you tire.",
   ),
@@ -713,7 +714,7 @@ const LIFTS: Record<string, Guide> = {
     [
       "Rope on a pulley behind you, face away, one foot forward.",
       "Elbows up by the head, straighten the arms overhead.",
-      "Lower behind the head to a deep stretch.",
+      "Bend your elbows slowly until you feel a comfortable stretch in the triceps.",
     ],
     "Elbows drifting apart and down — keep them by the head.",
   ),
@@ -727,9 +728,9 @@ const LIFTS: Record<string, Guide> = {
   ),
   bench_dip: g(
     [
-      "Hands on the edge of a bench behind you, fingers forward.",
-      "Bend the elbows straight back until the upper arms are level.",
-      "Push back up to straight arms.",
+      "Place your hands on a stable bench behind you. Keep your hips close. Bend your knees for support or walk your heels out for a harder variation.",
+      "Bend your elbows slowly, stopping before your shoulders roll forward or feel strained.",
+      "Press up smoothly. Stop if you feel pinching at the front of the shoulder.",
     ],
     "Sinking too deep — the front of the shoulders takes the strain.",
   ),
@@ -744,16 +745,16 @@ const LIFTS: Record<string, Guide> = {
   seated_calf: g(
     [
       "Pad on the thighs, balls of the feet on the plate.",
-      "Press up onto the toes as high as you can.",
-      "Lower to a full stretch.",
+      "Lift your heels. Pause and feel your calves tighten.",
+      "Lower slowly to a comfortable stretch and let the movement settle before the next rep.",
     ],
     "Short, fast reps that never reach the stretch.",
   ),
   leg_press_calf: g(
     [
-      "Legs straight, balls of the feet on the platform's edge.",
+      "Keep the balls of your feet securely on the platform and knees soft but still.",
       "Push through the toes as far as you can.",
-      "Let the heels come back to a stretch.",
+      "Lower the heels slowly. Pause in the stretch without bouncing.",
     ],
     "Bending the knees to help.",
   ),
@@ -767,8 +768,8 @@ const LIFTS: Record<string, Guide> = {
   ),
   box_jump: g(
     [
-      "Stand a foot from the box, swing the arms back.",
-      "Jump and land softly in a quarter squat.",
+      "Choose a stable, low box. Stand close enough to land fully on top and swing your arms back.",
+      "Jump up and land quietly on both feet. Bend your knees and hips to absorb the landing.",
       "Stand up, then step down — don't jump down.",
     ],
     "A box so high you land in a deep squat.",
@@ -776,7 +777,7 @@ const LIFTS: Record<string, Guide> = {
   broad_jump: g(
     [
       "Feet hip width, swing the arms back as you dip.",
-      "Jump forward as far as you can.",
+      "Drive forward with both legs. Choose a distance you can land steadily.",
       "Land softly, knees bent, and stick it.",
     ],
     "Landing stiff-legged.",
@@ -784,16 +785,16 @@ const LIFTS: Record<string, Guide> = {
   jump_squat: g(
     [
       "Squat to a quarter or half depth.",
-      "Jump as high as you can.",
-      "Land softly and reset before the next one.",
+      "Jump powerfully from both feet.",
+      "Land quietly with soft knees and hips. Find your balance before jumping again.",
     ],
     "Chaining reps so fast they lose height.",
   ),
   med_ball_slam: g(
     [
-      "Ball overhead, arms long, up on the toes.",
-      "Slam it into the floor as hard as you can.",
-      "Squat down to pick it up and reset.",
+      "Use a non-bouncing slam ball on a clear floor. Reach overhead without arching your back.",
+      "Drive the ball down in front of your feet, bending at the hips and knees.",
+      "Let it settle. Squat to pick it up and reset.",
     ],
     "Throwing with the arms only — the whole body drives it down.",
   ),
@@ -808,8 +809,8 @@ const LIFTS: Record<string, Guide> = {
   hanging_leg_raise: g(
     [
       "Hang from a bar, shoulders engaged.",
-      "Raise the legs by curling the pelvis up.",
-      "Lower slowly without swinging.",
+      "Start still. Raise your legs and curl your pelvis up. Bend your knees if needed.",
+      "Lower slowly until you are still again before the next rep.",
     ],
     "Swinging to get the legs up.",
   ),
@@ -824,7 +825,7 @@ const LIFTS: Record<string, Guide> = {
   cable_crunch: g(
     [
       "Kneel below a high pulley, rope beside the head.",
-      "Curl the ribs down toward the hips.",
+      "Breathe out and draw your ribs toward your pelvis. Feel your abs shorten.",
       "Return slowly, hips still.",
     ],
     "Sitting back on the heels and pulling with the arms.",
@@ -838,14 +839,14 @@ const LIFTS: Record<string, Guide> = {
     "Twisting beyond where it feels good.",
   ),
   hollow_hold: g(
-    ["Lie on your back and press the lower back against the floor.", "Lift the shoulders and legs slightly, arms reaching toward the feet.", "Breathe while holding. Bend the knees if the lower back lifts."],
+    ["Lie on your back and press the lower back against the floor.", "Lift your shoulders and legs slightly. Reach toward your feet or extend your arms overhead for more challenge.", "Breathe while holding. Bend the knees if the lower back lifts."],
     "Arching the lower back as the legs lower.",
   ),
   crunch: g(
     [
       "Lie on your back, knees bent, hands by the head.",
-      "Curl the ribs toward the hips, shoulder blades off the floor.",
-      "Lower slowly.",
+      "Breathe out and curl your ribs toward your hips until your shoulder blades lift.",
+      "Lower slowly, keeping your neck relaxed.",
     ],
     "Pulling on the head with the hands.",
   ),
@@ -869,7 +870,7 @@ const LIFTS: Record<string, Guide> = {
     [
       "Kneel, wheel under the shoulders, glutes tight.",
       "Roll out slowly as far as you can keep the back flat.",
-      "Pull back in with the abs, not the hips.",
+      "Press the wheel into the floor and draw it back as your shoulders and hips move together.",
     ],
     "The lower back sagging at the far end — stop before it does.",
   ),
@@ -877,7 +878,7 @@ const LIFTS: Record<string, Guide> = {
     [
       "Lie flat, hands under the hips, legs straight.",
       "Raise the legs to vertical, lower back pressed down.",
-      "Lower slowly until the heels hover off the floor.",
+      "Lower slowly, stopping before your lower back lifts. Bend your knees to shorten the lever.",
     ],
     "The lower back arching off the floor as the legs come down.",
   ),
@@ -891,25 +892,25 @@ const LIFTS: Record<string, Guide> = {
   ),
   russian_twist: g(
     [
-      "Sit, knees bent, lean back with a flat back.",
-      "Hold the weight at the chest and turn it to one side.",
-      "Turn through the middle to the other side.",
+      "Sit with knees bent, feet supported. Lean back slightly and clasp your hands in front of you.",
+      "Turn your ribs and hands together to one side. Feel the side of your waist work.",
+      "Turn smoothly through the middle to the other side. Keep your hips still.",
     ],
     "Moving only the arms — turn the ribs, not just the hands.",
   ),
   pallof_press: g(
     [
       "Stand side-on to a cable at chest height, handle at the chest.",
-      "Press it straight out without letting it pull you round.",
-      "Bring it back to the chest under control.",
+      "Press straight out at chest height. Feel your trunk resist the sideways pull.",
+      "Pause, bring your hands back slowly and repeat facing the other way.",
     ],
     "Twisting toward the stack — the job is not to turn.",
   ),
   woodchop: g(
     [
       "Pulley high, stand side-on, both hands on the handle.",
-      "Pull it down and across the body, turning from the ribs.",
-      "Return slowly, arms long.",
+      "Draw the handle down and across as you turn your chest and hips together. Let your back foot pivot.",
+      "Return slowly along the same path. Switch sides.",
     ],
     "Pulling with the arms — they stay long, the trunk turns.",
   ),
@@ -922,7 +923,7 @@ const CARDIO: Record<string, Guide> = {
     [
       "Stand with feet together and arms at your sides.",
       "Jump your feet apart as you sweep both arms overhead.",
-      "Jump back together as you bring your arms down. Land softly.",
+      "Jump back together as you lower your arms. Land quietly with soft knees on both jumps.",
     ],
     "Landing with stiff knees.",
   ),
@@ -930,7 +931,7 @@ const CARDIO: Record<string, Guide> = {
     [
       "Hold the handles at your hips, elbows in by your sides.",
       "Turn the rope with your wrists, not your arms.",
-      "Small hops on the balls of your feet, just high enough for the rope.",
+      "Hop just high enough for the rope to pass. Stay light on the balls of your feet and find a steady rhythm.",
     ],
     "Jumping high and landing on the heels.",
   ),
@@ -940,7 +941,35 @@ const CARDIO: Record<string, Guide> = {
 
 /** One per stretch in `STRETCHES`, by its id. */
 // Every stretch and mobility move, checked against sources: see mobility-guides.ts.
-const MOBILITY: Record<string, Guide> = MOBILITY_GUIDES;
+const MOBILITY: Record<string, Guide> = {
+  ...MOBILITY_GUIDES,
+  back_bend: {
+    ...REVIEWED_GUIDES.full_bridge,
+    steps: [
+      "Use this only if you already practise a full bridge and have warmed up. Otherwise use a glute bridge with shoulders down.",
+      ...REVIEWED_GUIDES.full_bridge.steps,
+    ],
+    stepTitles: ["Choose your range", ...REVIEWED_GUIDES.full_bridge.stepTitles!],
+  },
+  alligator_crawl: {
+    steps: [
+      "Start in a high plank with space ahead. Brace your middle and bend your elbows as far as you can control.",
+      "Reach your right hand forward as your left knee moves out toward your left elbow.",
+      "Switch sides in small, quiet steps. Keep your hips level and breathe as you crawl.",
+    ],
+    avoid: "Dropping your belly or twisting to reach farther. Raise your chest or rest if you lose control.",
+    sources: [{ title: "Women's Health · Alligator crawl", url: "https://www.womenshealthmag.com/uk/fitness/strength-training/a70168589/alligator-crawl-exercise-benefits/" }],
+  },
+  cobra_pushup: {
+    steps: [
+      "From a plank, lower your chest and hips together to the floor. Use your knees for support if needed.",
+      "With hands under shoulders, lift your chest gently. Keep your hips down and elbows soft.",
+      "Lower your chest again. Brace, tuck your toes and press back to plank as one piece.",
+    ],
+    avoid: "Forcing the arch or letting the hips sag on the press. Stop if your lower back hurts.",
+    sources: [{ title: "ACE · Cobra phase", url: "https://www.acefitness.org/resources/everyone/exercise-library/16/cobra/" }],
+  },
+};
 
 // ---- owning it ----
 
@@ -962,7 +991,7 @@ const OWN: Record<string, string> = {
   incline_bench: "Pause on the upper chest. No bounce.",
   machine_chest: "Pause in the stretch before each press.",
   incline_db_press: "Pause for a second in the stretch at the bottom.",
-  dips: "Pause at the bottom, upper arms level.",
+  dips: "Pause at a comfortable depth with your shoulders steady.",
   decline_bench: "Pause on the lower chest. No bounce.",
   close_grip_bench: "Pause on the chest, elbows tucked. No bounce.",
   smith_bench: "Pause with the bar on your chest. No bounce.",
@@ -1039,7 +1068,7 @@ const OWN: Record<string, string> = {
   kickback: "Hold the arm straight for a second.",
   cable_overhead_ext: "Pause in the stretch behind your head.",
   seated_dip: "Hold the lockout for a second.",
-  bench_dip: "Pause at the bottom, upper arms level.",
+  bench_dip: "Pause at a comfortable depth with your shoulders steady.",
   calf_raise: "Pause in the stretch at the bottom. Hold the top.",
   seated_calf: "Pause in the stretch at the bottom. Hold the top.",
   leg_press_calf: "Pause in the stretch at the bottom. Hold the top.",
@@ -1082,7 +1111,7 @@ const HOLD: Record<string, string> = {
   inverted_row: "Hold your chest at the bar for {s}.",
   superman: "Hold at the top for {s}, eyes on the floor.",
   nordic_curl: "Pause halfway down for {s}, hips straight.",
-  bench_dip: "Pause at the bottom for {s}, upper arms level.",
+  bench_dip: "Pause at a comfortable depth for {s}.",
   hanging_leg_raise: "Hold the legs up for {s}. No swing.",
   ab_wheel: "Hold at the far end for {s}, back flat.",
   lying_leg_raise: "Hold the heels just off the floor for {s}.",
@@ -1099,10 +1128,10 @@ const HOLD_ANY = "Hold where it's hardest for {s}.";
 export const ownCue = (id: string, seconds = 0): string =>
   seconds > 0
     ? (REVIEWED_GUIDES[id]?.hold ?? HOLD[id] ?? HOLD_ANY).replace("{s}", seconds === 1 ? "1 second" : `${seconds} seconds`)
-    : (REVIEWED_GUIDES[id]?.own ?? OWN[id] ?? OWN_ANY);
+    : (REVIEWED_GUIDES[id]?.own ?? libraryGuides.get(id)?.own ?? OWN[id] ?? OWN_ANY);
 
 const GUIDES: Record<string, Guide> = { ...LIFTS, ...CARDIO, ...MOBILITY };
 
 /** The guide for an exercise, machine or pose, if one has been written. */
 export const guideFor = (named: string, id = baseId(named)): Guide | undefined =>
-  extendedById.get(id)?.guide ?? REVIEWED_GUIDES[id] ?? (GUIDES[id] && OWN[id] ? { ...GUIDES[id], own: OWN[id] } : GUIDES[id]);
+  REVIEWED_GUIDES[id] ?? libraryGuides.get(id) ?? extendedById.get(id)?.guide ?? (GUIDES[id] && OWN[id] ? { ...GUIDES[id], own: OWN[id] } : GUIDES[id]);

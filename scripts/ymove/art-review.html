@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klay · New artwork review</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#19201e;font:16px/1.45 system-ui,sans-serif}
+header,main,.bar{width:min(1220px,94%);margin:auto}header{padding:38px 0 22px}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.06em;line-height:1.15;margin:6px 0 12px}
+small{font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+small:before{content:'';display:inline-block;width:25px;height:10px;transform:skew(-20deg);background:#ff602e;margin-right:8px}
+p,details,#status{color:#535953;font-size:14px}nav{background:#f6f5eef7;position:sticky;top:0;z-index:2;border-block:1px solid #d5d6cd}
+.bar,.controls,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bar{padding:12px 0}
+input,button,textarea,select{font:inherit;color:inherit;border:1px solid #d3d5cc;background:white;border-radius:12px;padding:10px 14px;min-height:44px}
+button,summary{cursor:pointer;font-size:14px;font-weight:650}button:hover{border-color:currentColor}button:disabled{opacity:.55;cursor:default}
+input{flex:1;min-width:140px}button[aria-pressed=true],#export{color:white;background:#19201e;border-color:#19201e}
+button.flag[aria-pressed=true]{background:#ff652e;color:#191911;border-color:#ff652e}
+section{display:grid;grid-template-columns:24% 1fr;gap:22px;border-bottom:1px solid #d5d6cd;padding:26px 0}
+h2{font-size:23px;letter-spacing:-.04em;line-height:1.15;margin:8px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+article{background:white;border:2px solid transparent;border-radius:20px;overflow:hidden}
+article.marked{border-color:#ff652e}.zoom{padding:0;display:block;width:100%;border:none;cursor:zoom-in}
+img{display:block;width:100%;object-fit:contain;aspect-ratio:4/3}
+footer{padding:8px 12px;justify-content:space-between;font-size:14px;font-weight:600}
+dialog{background:#f6f5ee;color:inherit;border:0;border-radius:20px;width:min(940px,96%);padding:16px}
+dialog::backdrop{background:#131916cf}dialog img{background:white;height:55dvh;border-radius:12px;margin:12px 0}
+.controls{justify-content:space-between}textarea{width:100%;resize:vertical;display:block;margin:10px 0}
+#status{margin-top:5px}#empty{padding:40px 0;text-align:center}body:has(dialog[open]){overflow:hidden}
+@media(max-width:760px){header{padding:20px 0 14px}section{display:block;padding:18px 0}details{margin-bottom:10px}.grid{gap:6px}.bar{gap:5px;padding:8px 0}input{flex-basis:100%}button{padding:8px;font-size:13px}footer{padding:6px;font-size:12px;gap:4px}dialog img{height:42dvh}h2{font-size:20px}#label{max-width:76%}}
+</style>
+<header><small>Klay &nbsp; / &nbsp; Art review</small><h1>New exercise images</h1>
+<p id="intro"></p><p>Tap an image to enlarge it. Flag individual frames and add optional notes. Export flags to share your list.</p>
+<p id="status" role="status">Existing flags stay with the frame after a redraw. Export includes flags across all filters.</p></header>
+<nav><div class="bar"><input id="search" type="search" placeholder="Exercise, character or difficulty" aria-label="Find an exercise">
+<select aria-label="Review set" id="set"><option value="">All artwork</option><option value="revised">Redrawn</option><option value="band">Bands</option><option value="landmine">Landmines</option><option value="advanced">Advanced</option></select>
+<button id="all" aria-pressed="true">All</button><button id="flagged" aria-pressed="false">Flagged</button><button id="export">Export flags ↓</button></div></nav>
+<main></main><p id="empty" hidden>No matching images.</p>
+<dialog aria-labelledby="label"><div class="controls"><strong id="label"></strong><button id="close">Close</button></div>
+<img id="large" alt=""><div class="controls"><span id="position"></span><button class="flag" id="toggle"></button></div>
+<textarea id="note" rows="2" placeholder="What needs changing? Adding a note flags this image." aria-label="Review note"></textarea>
+<div class="controls"><button id="prev">← Previous</button><button id="next">Next →</button></div></dialog>
+<script>
+const groups=/* gallery */;
+const $=s=>document.querySelector(s), key='klay.art-review.v1';
+const items=[], dialog=$('dialog');
+let flags={},only=false,current,queue=[];
+function warn(){ $('#status').textContent='Browser storage unavailable. Export your flags before closing.'; }
+try{flags=JSON.parse(localStorage.getItem(key))||{}}catch{warn()}
+function el(tag,parent,text,cls){
+ const node=document.createElement(tag);parent.append(node);
+ if(text)node.textContent=text;if(cls)node.className=cls;return node;
+}
+for(const g of groups){
+ const section=el('section',$('main')),info=el('div',section);
+ const who=g.cast?g.cast[0].toUpperCase()+g.cast.slice(1):'';
+ el('small',info,[g.difficulty,who].filter(Boolean).join(' · '));
+ el('h2',info,g.name);
+ if(g.poseReference){
+  const link=el('a',info,'Pose reference ↗');
+  link.href=g.poseReference;link.target='_blank';link.rel='noopener noreferrer';
+ }
+ const details=el('details',info);el('summary',details,'Movement cues');
+ const steps=el('ol',details);for(const step of g.steps)el('li',steps,step);
+ if(g.referenceNote)el('p',details,g.referenceNote);
+ const grid=el('div',section,null,'grid');
+ for(const image of g.images){
+  const card=el('article',grid),zoom=el('button',card,null,'zoom');
+  const label=g.images.length===1?'Hold':'Frame '+image.positions.join(' / ');
+  const title=g.name+' · '+label;
+  const thumb=el('img',zoom);thumb.loading='lazy';thumb.alt=title;thumb.src=image.src;
+  const foot=el('footer',card);el('span',foot,label);
+  const btn=el('button',foot,null,'flag');btn.setAttribute('aria-label','Flag '+title);
+  const item={...image,title,card,btn,section,id:g.id,name:g.name,cast:g.cast,difficulty:g.difficulty,revised:!!g.poseReference};
+  items.push(item);btn.onclick=()=>toggle(item);
+  zoom.onclick=()=>{queue=items.filter(i=>!i.card.hidden);show(item);dialog.showModal()};
+ }
+}
+$('#intro').textContent=items.length+' images across '+groups.length+' exercises. Repeated frames appear once.';
+function paint(btn,on){btn.textContent=on?'⚑ Flagged':'⚐ Flag';btn.setAttribute('aria-pressed',String(on))}
+function render(){
+ const query=$('#search').value.trim().toLowerCase().split(/\s+/);
+ let total=0,count=0,matches=0;
+ for(const i of items){
+  const on=Object.hasOwn(flags,i.file);
+  paint(i.btn,on);i.card.classList.toggle('marked',on);
+  const set=$('#set').value;
+  const included=!set||(set==='revised'?i.revised:set==='advanced'?i.difficulty==='Advanced':i.id.startsWith(set+'_'));
+  i.card.hidden=!included||!query.every(q=>[i.name,i.id,i.cast,i.difficulty].join(' ').toLowerCase().includes(q));
+  if(!i.card.hidden){matches++;if(on)count++;if(only&&!on)i.card.hidden=true;else total++;}
+ }
+ for(const s of document.querySelectorAll('section'))s.hidden=!s.querySelector('article:not([hidden])');
+ $('#empty').hidden=!!total;$('#flagged').textContent='Flagged · '+count;
+ $('#all').textContent='All · '+matches;
+ $('#all').setAttribute('aria-pressed',String(!only));$('#flagged').setAttribute('aria-pressed',String(only));
+ $('#export').disabled=!items.some(i=>Object.hasOwn(flags,i.file));
+ if(current)paint($('#toggle'),Object.hasOwn(flags,current.file));
+}
+function save(){try{localStorage.setItem(key,JSON.stringify(flags))}catch{warn()}}
+function toggle(i){
+ if(Object.hasOwn(flags,i.file))delete flags[i.file];else flags[i.file]=i===current?$('#note').value:'';
+ save();render()
+}
+function show(i){
+ current=i;$('#large').src=i.src;$('#large').alt=$('#label').textContent=i.title;
+ $('#note').value=flags[i.file]||'';paint($('#toggle'),Object.hasOwn(flags,i.file));
+ const n=queue.indexOf(i);$('#position').textContent=(n+1)+' of '+queue.length;
+ $('#prev').disabled=n===0;$('#next').disabled=n===queue.length-1
+}
+$('#note').oninput=e=>{const fresh=!Object.hasOwn(flags,current.file);flags[current.file]=e.target.value;save();if(fresh)render()};
+$('#toggle').onclick=()=>toggle(current);
+$('#close').onclick=()=>dialog.close();dialog.onclose=()=>{current=null};
+$('#prev').onclick=()=>show(queue[queue.indexOf(current)-1]);
+$('#next').onclick=()=>show(queue[queue.indexOf(current)+1]);
+dialog.onkeydown=e=>{
+ if(e.target===$('#note'))return;
+ if(e.key==='ArrowLeft')$('#prev').click();
+ if(e.key==='ArrowRight')$('#next').click();
+ if(e.key.toLowerCase()==='f'&&!e.metaKey&&!e.ctrlKey&&!e.repeat)$('#toggle').click()
+};
+function chooseSet(){
+ $('#set').value=location.hash.slice(1);
+ if($('#set').selectedIndex<0)$('#set').value='';
+ render();
+}
+window.onhashchange=chooseSet;
+$('#set').onchange=()=>{location.hash=$('#set').value;render()};
+$('#search').oninput=render;$('#all').onclick=()=>{only=false;render()};$('#flagged').onclick=()=>{only=true;render()};
+$('#export').onclick=()=>{
+ const data=items.filter(i=>Object.hasOwn(flags,i.file)).map(i=>({id:i.id,name:i.name,frames:i.positions,file:'assets/clay/'+i.file,note:flags[i.file]}));
+ const a=document.createElement('a');a.download='klay-flagged-images.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+};
+chooseSet();
+</script></html>

@@ -158,7 +158,9 @@ test("the first lift of each PPLPPL day climbs 6–10 over three sets; small mus
     return store.currentPrescription({ ...built, active: { ...built.active, cursor: at } });
   };
   assert.deepEqual([reps("db_bench").reps, reps("db_bench").sets], [6, 3]);
-  assert.equal(reps("lateral_raise").reps, 10);
+  // The shoulders open Push with the three-way cable raise, a combo with its own range (it was the lateral raise at 10).
+  assert.equal(built.active.items.find((it) => it.kind !== "cardio" && it.kind !== "mobility").exerciseId, "shoulder_triple");
+  assert.equal(reps("shoulder_triple").reps, 8);
   assert.equal(reps("hollow_hold").reps, 20);
 });
 
@@ -193,18 +195,20 @@ test("a save from before plans becomes two: the one in use, and the other from i
     planOrder: [...ids(PLANS.pplppl).split(","), ...ids(old.workouts).split(",")],
   };
   now = storage.fromSaved(v22(pausedPpl));
-  assert.equal(store.loopInUse(now), "pplppl");
+  // The plan in use is Gym Plan One since version 44; the other waits as the earlier plan.
+  assert.equal(store.loopInUse(now), "ppl");
+  assert.equal(ids(now.workouts), ids(PLANS.pplppl));
   assert.equal(now.nextWorkout, "pull_a");
   assert.equal(ids(now.removedWorkouts.map((r) => r.workout)), "mine", "your own stay, paused, with the plan in use");
-  const ppl = store.loopsOf(now).find((p) => p.id === "ppl");
-  assert.equal(ids(ppl.workouts), "push,pull,legs");
+  const ppl = store.loopsOf(now).find((p) => p.id === "was_ppl");
+  assert.equal(ids(ppl.workouts), "was_ppl_push,was_ppl_pull,was_ppl_legs");
 });
 
 test("a save whose PPLPPL days named their own routines gets the day mobility and the everyday stretch", () => {
   const old = PLANS.pplppl.map((w) => ({ ...w, warmup: `pplppl_${w.kind}`, mobility: `pplppl_${w.kind}_end` }));
   const state = { ...store.resetToDefault(), loops: undefined, workouts: old, nextWorkout: "push_a", hiddenConditioning: ["pplppl_push"], mobilityEdits: { pplppl_pull: { name: "Mine" } } };
   const now = storage.fromSaved(JSON.stringify({ version: 22, state }));
-  assert.equal(store.loopInUse(now), "pplppl");
+  assert.equal(store.loopInUse(now), "ppl", "Gym Plan One, since version 44");
   for (const w of now.workouts) {
     assert.equal(w.warmup, conditioning.WARMUP[w.kind], w.id);
     assert.equal(w.mobility, "everyday", w.id);
@@ -261,9 +265,10 @@ test("saves before version 26: the six PPLPPL days become three, on the same kin
     history: { "db_bench:6-10": { exerciseId: "db_bench", weight: 30, rung: 1, downStreak: 0, deloads: 0 } },
   };
   const now = storage.fromSaved(JSON.stringify({ version: 25, state }));
-  assert.equal(store.loopInUse(now), "pplppl");
+  assert.equal(store.loopInUse(now), "ppl", "Gym Plan One, since version 44");
   assert.equal(ids(now.workouts), "push_a,pull_a,legs_a,mine", "your own workout stays");
   assert.equal(now.nextWorkout, "legs_a", "after a Pull, Legs");
+  assert.equal(store.planTitle(now, "ppl"), "Gym Plan One");
   assert.equal(store.loopName(now, "pplppl"), "PPL advanced");
   assert.equal(JSON.stringify(now.choices), JSON.stringify({ "pull_a/Row": "kb_row" }), "swaps on the kept days stay");
   assert.equal(now.history["db_bench:6-10"].weight, 30);
@@ -322,11 +327,12 @@ test("saves before version 27 get Kettlebell Flow, waiting; the plan in use stay
   const state = store.switchLoop(store.resetToDefault(), "pplppl");
   const old = { ...state, loops: state.loops.filter((l) => l.id !== "kettlebell_flow" && l.id !== "glutes_home") };
   const now = storage.fromSaved(JSON.stringify({ version: 26, state: old }));
-  assert.equal(store.loopInUse(now), "pplppl");
-  assert.equal(store.loopsOf(now).map((p) => p.id).join(), "ppl,pplppl,kettlebell_flow,glutes_home");
+  assert.equal(store.loopInUse(now), "ppl", "Gym Plan One, since version 44");
+  assert.equal(ids(now.workouts), ids(PLANS.pplppl));
+  assert.equal(store.loopsOf(now).map((p) => p.id).join(), "ppl,pplppl,kettlebell_flow,glutes_home,was_ppl");
   assert.equal(ids(store.loopsOf(now)[2].workouts), "kb_flow");
   // Once there, never added twice.
-  assert.equal(store.loopsOf(storage.fromSaved(storage.toSaved(now))).length, 4);
+  assert.equal(store.loopsOf(storage.fromSaved(storage.toSaved(now))).length, 5);
 });
 
 test("saves before version 31 get Glutes at home, waiting, once", () => {
@@ -355,12 +361,23 @@ test("Glutes at home: one workout at home, warmed up for the hips, swing first a
   assert.equal(store.upNext(store.finishWorkout(built, Date.now())).id, "glutes_home");
 });
 
-test("the KB suitcase carry is a minute a side, two sets, and its bell goes up when both make the minute", () => {
+test("carries are a minute, every set, and only the weight goes up when every set makes the minute", () => {
   const state = store.switchLoop(store.resetToDefault(), "kettlebell_flow");
   const built = store.buildWorkout(state);
   const at = built.active.items.findIndex((it) => it.exerciseId === "kb_suitcase_carry");
   const carry = store.currentPrescription({ ...built, active: { ...built.active, cursor: at } });
   assert.deepEqual([carry.reps, carry.sets], [60, 2]);
+  const progression = load("@/lib/progression");
+  const exercises = load("@/data/exercises");
+  for (const id of ["kb_suitcase_carry", "suitcase_carry", "farmer_carry"]) {
+    const ex = exercises.byId(id);
+    assert.deepEqual([...progression.ladderOf(ex, "6-10")], [60], id);
+    const first = progression.freshState(ex);
+    const heavier = progression.applyResult(first, "6-10", [60, 60], 1);
+    assert.ok(heavier.weight > first.weight, id);
+    // Short of the minute: the same weight again.
+    assert.equal(progression.applyResult(first, "6-10", [60, 50], 1).weight, first.weight, id);
+  }
 });
 
 test("saves before version 27: the one-bell lifts start in the library, and a Legs day you changed stays", () => {
@@ -495,8 +512,8 @@ test("Home is two workouts that need nothing, taking turns; made for a kettlebel
 
 test("a new plan of your own: a copy, one of Klay's, or empty; the one you are on is untouched", () => {
   const begun = store.applyPlan(store.resetToDefault(), { home: null, time: "long", easy: [], lifter: { experience: "new" } });
-  // Everyone has one plan, "My plan": Klay's old extras, waiting untouched, are not listed.
-  assert.equal(store.plansOf(begun).map((p) => p.name).join("|"), "My plan|Kettlebell Flow|Glutes at home");
+  // Everyone has one plan, "Gym Plan One": Klay's old extras, waiting untouched, are not listed.
+  assert.equal(store.plansOf(begun).map((p) => p.name).join("|"), "Gym Plan One", "Klay's own other plans are not listed");
   const slot = begun.workouts[0].exercises[0].id;
   const mine = { ...begun, choices: { ...begun.choices, [`push/${slot}`]: "machine_chest" } };
   const before = JSON.stringify([mine.workouts, mine.nextWorkout]);
@@ -504,7 +521,7 @@ test("a new plan of your own: a copy, one of Klay's, or empty; the one you are o
   // A copy: the same workouts and swaps under ids of its own, waiting.
   const copied = store.addPlanFrom(mine, "p1", "copy");
   assert.equal(JSON.stringify([copied.workouts, copied.nextWorkout]), before);
-  assert.equal(store.plansOf(copied).map((p) => p.name).join("|"), "My plan|Kettlebell Flow|Glutes at home|My plan copy");
+  assert.equal(store.plansOf(copied).map((p) => p.name).join("|"), "Gym Plan One|Gym Plan One copy");
   const copy = store.plansOf(copied).find((p) => p.id === "p1");
   assert.equal(copy.workouts.map((w) => w.id).join(), "p1_push,p1_pull,p1_legs");
   assert.equal(copied.choices[`p1_push/${slot}`], "machine_chest");
@@ -549,4 +566,161 @@ test("gym lists put away on the shelf for a day become plans of their own", () =
   assert.equal(now.choices["was_beginner_push/x"], "machine_chest");
   assert.equal(JSON.stringify(now.workouts), JSON.stringify(begun.workouts));
   assert.equal(store.shelfToPlans(begun), begun);
+});
+
+test("clearing out: every plan you made goes, a changed one of Klay's goes back, the one in use and Gym Plan One stay", () => {
+  let state = store.seeIntro(store.resetToDefault());
+  state = store.addPlanFrom(state, "t1", "copy");
+  state = store.addPlanFrom(state, "t2", "empty");
+  state = store.addPlanFrom(state, "t3", "home");
+  state = store.renameLoop(state, "kettlebell_flow", "Bells");
+  assert.equal(store.otherPlans(state).map((p) => p.id).sort().join(), "kettlebell_flow,t1,t2,t3");
+  const cleared = store.clearOtherPlans(state);
+  assert.equal(store.plansOf(cleared).map((p) => p.name).join("|"), "Gym Plan One");
+  assert.equal(store.otherPlans(cleared).length, 0);
+  assert.equal(JSON.stringify(cleared.workouts), JSON.stringify(state.workouts), "the plan in use is as it was");
+  // On a plan of your own: it stays, and so does Gym Plan One, waiting.
+  const away = store.clearOtherPlans(store.switchLoop(state, "t1"));
+  assert.equal(store.plansOf(away).map((p) => p.id).sort().join(), "ppl,t1");
+});
+
+test("Reset plans: on Gym Plan One as Klay makes it, added workouts and every other plan gone, weights kept", () => {
+  let state = store.seeIntro(store.resetToDefault());
+  state = store.addWorkoutOfKind(state, "extra", "push");
+  state = store.addPlanFrom(state, "t1", "copy");
+  state = store.addPlanFrom(state, "t2", "home");
+  state = store.renameLoop(state, "ppl", "Testing");
+  state = { ...state, history: { "db_bench:6-10": { exerciseId: "db_bench", weight: 30, rung: 1, downStreak: 0, deloads: 0 } } };
+  const made = store.readyWorkouts(store.resetToDefault(), "advanced").map((w) => w.id).join();
+  for (const from of [state, store.switchLoop(state, "t1")]) {
+    const reset = store.resetPlans(from);
+    assert.equal(store.plansOf(reset).map((p) => p.name).join("|"), "Gym Plan One");
+    assert.equal(store.loopInUse(reset), "ppl");
+    assert.equal(store.planWorkouts(reset).map((w) => w.id).join(), made);
+    assert.equal(reset.removedWorkouts.length, 0);
+    assert.equal(reset.history["db_bench:6-10"].weight, 30);
+  }
+  // Not while a workout is running.
+  const going = store.buildWorkout(state);
+  assert.equal(store.resetPlans(going), going);
+});
+
+test("saves before version 44: a phone training on PPL advanced has it as Gym Plan One, as it stands; the earlier plan waits", () => {
+  // On PPL advanced, with a workout of your own added and a swap made, part way through the turn.
+  let state = store.switchLoop(store.seeIntro(store.resetToDefault()), "pplppl");
+  state = store.addWorkoutOfKind(state, "mine", "push");
+  state = store.setNextWorkout(state, "pull_a");
+  const doing = JSON.stringify(state.workouts);
+  const now = storage.fromSaved(JSON.stringify({ version: 43, state }));
+  assert.equal(store.loopInUse(now), "ppl");
+  assert.equal(store.planTitle(now, "ppl"), "Gym Plan One");
+  assert.equal(JSON.stringify(now.workouts), doing, "the workouts you have been doing, yours included");
+  assert.equal(store.upNext(now).id, "pull_a");
+  // What was Gym Plan One waits as a plan of your own, and Klay's advanced plan is out of the list again.
+  assert.equal(store.plansOf(now).map((p) => p.name).join("|"), "Gym Plan One|Earlier plan");
+  assert.equal(store.plansOf(now).find((p) => p.id === "was_ppl").workouts.length, 3);
+  // Reset then leaves Gym Plan One alone, as Klay makes it.
+  assert.equal(store.plansOf(store.resetPlans(now)).map((p) => p.name).join("|"), "Gym Plan One");
+  // A phone on Gym Plan One, or already saved at 44, is left as it is.
+  const plain = store.seeIntro(store.resetToDefault());
+  assert.equal(JSON.stringify(storage.fromSaved(JSON.stringify({ version: 43, state: plain })).loops), JSON.stringify(plain.loops));
+  assert.equal(store.loopInUse(storage.fromSaved(JSON.stringify({ version: 44, state }))), "pplppl");
+});
+
+test("a phone that trained on the old starting plan gets PPL advanced as Gym Plan One, once", () => {
+  const trainedOn = (state) => {
+    const going = store.buildWorkout(state);
+    going.active.items.forEach((it) => { if (store.isLift(it)) it.logged = it.logged.map(() => 6); });
+    return store.finishWorkout(going);
+  };
+  // On the old Push, Pull, Legs, with PPL advanced waiting and a workout of your own added to it.
+  let state = store.seeIntro(store.resetToDefault());
+  state = store.inLoop(state, "pplppl", (s) => store.addWorkoutOfKind(s, "mine", "push"));
+  state = trainedOn(state);
+  const weights = JSON.stringify(state.history);
+  const now = storage.fromSaved(storage.toSaved(state));
+  assert.equal(store.loopInUse(now), "ppl");
+  assert.equal(store.planTitle(now, "ppl"), "Gym Plan One");
+  assert.equal(ids(now.workouts), "push_a,pull_a,legs_a,mine", "PPL advanced as it stood, your workout too");
+  assert.equal(now.workouts[0].exercises.map((e) => e.options[0]).join(), PLANS.pplppl[0].exercises.map((e) => e.options[0]).join());
+  assert.equal(JSON.stringify(now.history), weights);
+  assert.equal(now.log.length, 1);
+  // The old plan was as Klay made it: nothing of yours in it, so it is not kept.
+  assert.equal(store.plansOf(now).map((p) => p.name).join("|"), "Gym Plan One");
+  // Changed, it waits as the earlier plan.
+  const mine = storage.fromSaved(storage.toSaved(trainedOn(store.addWorkoutOfKind(store.seeIntro(store.resetToDefault()), "own", "full"))));
+  assert.equal(store.plansOf(mine).map((p) => p.name).join("|"), "Gym Plan One|Earlier plan");
+  // Once: put back the old way afterwards, it stays.
+  assert.equal(JSON.stringify(storage.fromSaved(storage.toSaved(now)).workouts), JSON.stringify(now.workouts));
+  // Not during a workout; after it.
+  const going = store.buildWorkout(state);
+  const held = storage.fromSaved(storage.toSaved(going));
+  assert.equal(ids(held.workouts), "push,pull,legs");
+  assert.equal(ids(storage.fromSaved(storage.toSaved(store.finishWorkout(held))).workouts), "push_a,pull_a,legs_a,mine");
+  // A phone that never trained is left for the first run.
+  assert.equal(ids(storage.fromSaved(storage.toSaved(store.resetToDefault())).workouts), "push,pull,legs");
+});
+
+test("Reset to default: one of Klay's workouts back as it came; only in the plan everyone starts on", () => {
+  let state = store.resetPlans(store.seeIntro(store.resetToDefault()));
+  const made = JSON.stringify(state.workouts);
+  assert.ok(store.isDefaultWorkout(state, "push_a"));
+  assert.ok(!store.canResetWorkout(state, "push_a"), "nothing to reset yet");
+  // A lift taken out, a set count changed, a swap made, another workout changed too.
+  const push = store.workoutById(state, "push_a");
+  state = store.removeEntry(state, "push_a", push.exercises[0].id);
+  state = store.updateEntry(state, "push_a", push.exercises[1].id, { sets: 4 });
+  state = { ...state, choices: { ...state.choices, [store.slotKey("push_a", push.exercises[2].id)]: "db_shoulder", [store.slotKey("pull_a", "x")]: "kb_row" } };
+  state = store.updateEntry(state, "pull_a", store.workoutById(state, "pull_a").exercises[0].id, { sets: 4 });
+  assert.ok(store.canResetWorkout(state, "push_a"));
+  const reset = store.resetWorkout(state, "push_a");
+  assert.equal(JSON.stringify(store.workoutById(reset, "push_a")), JSON.stringify(JSON.parse(made)[0]));
+  assert.ok(!Object.keys(reset.choices).some((k) => k.startsWith("push_a/")));
+  assert.equal(JSON.stringify(store.workoutById(reset, "pull_a")), JSON.stringify(store.workoutById(state, "pull_a")), "the others stay as you have them");
+  assert.ok(reset.choices[store.slotKey("pull_a", "x")]);
+  // Not a workout of your own, not while it is being trained, not in another plan.
+  const own = store.addWorkoutOfKind(state, "mine", "push");
+  assert.ok(!store.isDefaultWorkout(own, "mine"));
+  const going = store.buildWorkout(store.setNextWorkout(state, "push_a"));
+  assert.equal(store.resetWorkout(going, "push_a"), going);
+  const other = store.switchLoop(store.addPlanFrom(state, "p1", "copy"), "p1");
+  assert.ok(!other.workouts.some((w) => store.isDefaultWorkout(other, w.id)));
+});
+
+test("a swap's most like this one: the closest first, and only the same kind of exercise", () => {
+  const similar = load("@/lib/similar");
+  const families = load("@/data/families");
+  const exercises = load("@/data/exercises");
+  const raise = exercises.byId("lateral_raise");
+  const shoulders = exercises.EXERCISES.filter((e) => exercises.isPattern(e, "shoulders") && e.id !== raise.id);
+  assert.ok(shoulders.some((e) => families.familyOf(e) === "pull"), "the shoulder slot has pulling exercises");
+  const list = similar.mostLike(raise, shoulders);
+  assert.ok(list.length > 3);
+  assert.ok(list.every((e) => families.familiesOf(e).includes("push")), list.map((e) => e.id).join());
+  assert.ok(list.slice(0, 4).map((e) => e.id).includes("cable_lateral_raise"));
+});
+
+test("restoring Gym Plan One gives Gym Plan One, and a phone restored to the old plan gets it back once", () => {
+  const ids = (st) => store.planWorkouts(st).map((w) => w.id).join();
+  // On Gym Plan One with a change: restoring brings back its own workouts, not the old three-day plan's.
+  let state = store.resetPlans(store.seeIntro(store.resetToDefault()));
+  const push = store.workoutById(state, "push_a");
+  assert.equal(push.exercises[0].options[0], "shoulder_triple");
+  assert.equal(store.workoutById(state, "pull_a").exercises.find((e) => e.slot === "Biceps").options[0], "biceps_triple");
+  state = store.removeEntry(state, "push_a", push.exercises[0].id);
+  assert.ok(store.canRestore(state, "ppl"));
+  const back = store.restoreLoop(state, "ppl");
+  assert.equal(ids(back), "push_a,pull_a,legs_a");
+  assert.equal(store.workoutById(back, "push_a").exercises.length, push.exercises.length);
+  // A phone already moved (defaultPlan 1), trained, whose first plan is the old one again.
+  const old = { ...store.seeIntro(store.resetToDefault()), defaultPlan: 1, log: [{ id: "x" }] };
+  assert.equal(ids(old), "push,pull,legs");
+  const again = store.gymPlanOneAgain(old);
+  assert.equal(ids(again), "push_a,pull_a,legs_a");
+  assert.equal(again.defaultPlan, 2);
+  assert.equal(store.gymPlanOneAgain(again), again, "once");
+  // Never trained, or mid-workout: left alone.
+  assert.equal(ids(store.gymPlanOneAgain({ ...old, log: [] })), "push,pull,legs");
+  const going = store.buildWorkout(old);
+  assert.equal(store.gymPlanOneAgain(going), going);
 });

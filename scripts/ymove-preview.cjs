@@ -3,8 +3,7 @@ const { readFileSync, existsSync } = require("node:fs");
 const { resolve } = require("node:path");
 const { parseEnv } = require("node:util");
 
-// IDs only. Links are requested on demand and never bundled with the app.
-const clips = new Map(Object.entries(require("../src/data/ymove-clips.json")));
+const { clips, lookup } = require("../server/ymove.cjs");
 
 function key() {
   for (const name of [".local.env", ".env"]) {
@@ -16,21 +15,7 @@ function key() {
   return process.env.YMOVE_API_KEY;
 }
 
-async function lookup(id) {
-  const token = key();
-  if (!token) throw new Error("Missing trial key");
-  const res = await fetch("https://exercise-api.ymove.app/api/v2/exercises/" + id, {
-    headers: { "X-API-Key": token }, redirect: "error", signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error("Unavailable");
-  const json = await res.json();
-  const exercise = json.data ?? json;
-  const url = exercise.videoUrl;
-  if (exercise.id !== id || !url || new URL(url).protocol !== "https:") throw new Error("No stream");
-  return url;
-}
-
-function preview(next, get = lookup) {
+function preview(next, get = id => lookup(id, key())) {
   // Share simultaneous loads and briefly reuse the signed link in RAM only.
   const pending = new Map();
   return async (req, res, ...rest) => {

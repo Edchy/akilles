@@ -9,7 +9,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
-import { familyEdge, CARD_BAND_OVER, cardGround, cardLines, dimmed, fonts, mix, profileColors, radii, font, space, screenEdge, stroke, TEMPO, TEMPO_ORANGE, touch, iconSize, kicker } from "@/constants/theme";
+import { CARD_BAND_OVER, cardGround, cardLines, dimmed, fonts, mix, profileColors, radii, font, space, screenEdge, stroke, TEMPO, TEMPO_ORANGE, touch, iconSize, kicker } from "@/constants/theme";
 import { Button } from "@/components/buttons";
 import { FootPrint } from "@/components/card-pattern";
 import { Lane } from "@/components/lane";
@@ -126,7 +126,7 @@ function Week({ state }: { state: SessionState }) {
   const range = `${new Date(days[0]).getDate()}–${new Date(days[6]).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`;
   const line = count === 0 ? "No days yet. The first one is the hardest." : streak > 1 ? `${count === 1 ? "day" : "days"} trained. ${streak} weeks in a row.` : `${count === 1 ? "day" : "days"} trained this week.`;
   return (
-    <View style={{ borderWidth: stroke.ink, borderColor: ink, borderRadius: radii.corner, overflow: "hidden", backgroundColor: cardGround(family), ...familyEdge(family) }}>
+    <View style={{ borderWidth: stroke.ink, borderColor: ink, borderRadius: radii.corner, overflow: "hidden", backgroundColor: cardGround(family) }}>
       <FootPrint family={family} color={cardLines(family)} />
       <View style={{ paddingHorizontal: space.m, paddingTop: space.m }}>
         <Text accessibilityRole="header" style={{ color: ink, fontFamily: fonts.card, ...font.display }}>This week</Text>

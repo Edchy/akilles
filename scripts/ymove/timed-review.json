@@ -1,0 +1,570 @@
+{
+  "ski_erg": {
+    "reason": "No double-pole ski ergometer demonstration surfaced in the browse results."
+  },
+  "stair": {
+    "reason": "I found treadmill inclines and box steps. This entry uses a continuous stair machine.",
+    "demonstration": {
+      "title": "Using a StairMaster",
+      "url": "https://www.youtube.com/watch?v=ww3YV_N6U_U"
+    }
+  },
+  "outdoor": {
+    "reason": "The Run candidate uses a treadmill. This entry covers outdoor walking and running.",
+    "demonstration": {
+      "title": "Outdoor walk and jog · Runna",
+      "url": "https://www.youtube.com/watch?v=RzFJx-pXRRU"
+    }
+  },
+  "couch": {
+    "reason": "The athlete holds the back foot with one hand instead of supporting the shin on a wall or bench."
+  },
+  "seated_hamstring": {
+    "reason": "The floor setup, bent leg against the straight thigh and long-spine hinge match this seated stretch.",
+    "clip": "357cf720-04d1-4933-a758-0400a6a7fc61"
+  },
+  "standing_hip_flexor": {
+    "reason": "The hip flexor candidates begin kneeling. Here the rear knee stays off the ground."
+  },
+  "calf_wall": {
+    "reason": "Both hands stay on the hips. The guide uses the wall for support."
+  },
+  "knees_to_chest": {
+    "reason": "The athlete grips the shins and lifts the head. The guide specifically asks for hands behind the knees.",
+    "demonstration": {
+      "title": "Supine double knee to chest",
+      "url": "https://ca.physitrack.com/home-exercise-video/supine-knees-to-chest---bilateral"
+    },
+    "replaceYouTube": true
+  },
+  "chest_opener": {
+    "reason": "The pass-through candidate uses an elastic band. This drill uses a rigid bar or stick."
+  },
+  "wide_stance": {
+    "reason": "I found wide adductor holds and squats. This drill pulses with elbows braced inside the knees.",
+    "demonstration": {
+      "title": "Sumo stretch setup only",
+      "url": "https://us.physitrack.com/home-exercise-video/sumo-squat-stretch"
+    },
+    "replaceYouTube": true
+  },
+  "side_stance": {
+    "reason": "Skandasana is a hold. This drill uses small repeated pulses in the lateral position.",
+    "demonstration": {
+      "title": "Cossack squat pulse",
+      "url": "https://www.youtube.com/watch?v=KlpLZfikvkM"
+    },
+    "replaceYouTube": true
+  },
+  "leg_swing": {
+    "reason": "The lateral swing moves in a different plane. Look for a front-to-back swing."
+  },
+  "ball_shoulder": {
+    "reason": "Foam rolling on the floor differs from rolling a ball against the wall at the front and back of the shoulder.",
+    "demonstration": {
+      "title": "Ball release for shoulder and upper back",
+      "url": "https://www.youtube.com/watch?v=GUP0W64LkcY"
+    },
+    "replaceYouTube": true
+  },
+  "band_external_rotation": {
+    "reason": "The two-hand version lacks the side anchor and single working arm."
+  },
+  "prone_y_raise": {
+    "reason": "The Y raise found is standing with dumbbells. Klay lies face down."
+  },
+  "scapular_pushup": {
+    "reason": "Wall and kneeling variations differ from the full plank setup."
+  },
+  "low_lunge": {
+    "reason": "Both hands are on the ground with the torso over the leg. The guide stays upright with hands on the front knee."
+  },
+  "knee_circles": {
+    "reason": "Both feet stay planted as the pelvis circles. This drill lifts and circles one knee at a time.",
+    "demonstration": {
+      "title": "Standing hip circles",
+      "url": "https://ie.physitrack.com/home-exercise-video/standing-hip-external-rotation"
+    },
+    "replaceYouTube": true
+  },
+  "hamstring_bounce": {
+    "reason": "The standing forward fold candidate is a hold. The reference shows only the setup for the pulses.",
+    "demonstration": {
+      "title": "Forward fold setup only",
+      "url": "https://www.youtube.com/watch?v=goN4rWbQUn4"
+    }
+  },
+  "front_kick_swing": {
+    "reason": "The lateral swing has a different leg path. This drill raises a straight leg to the front."
+  },
+  "hip_ir": {
+    "reason": "The seated variations add an adductor squeeze."
+  },
+  "hip_opener": {
+    "reason": "Use the shin-supported hip get-up demonstration.",
+    "demonstration": {
+      "title": "90/90 hip lift off · Prehab",
+      "url": "https://theprehabguys.com/vimeo-video/90-90-hip-lift-off-2/"
+    }
+  },
+  "kickups": {
+    "reason": "This is a custom rolling sequence with multiple stretches. The reference covers the straddle transition only.",
+    "demonstration": {
+      "title": "Roll to straddle only",
+      "url": "https://www.youtube.com/watch?v=2opkLkHN2tA"
+    }
+  },
+  "box_stretch": {
+    "reason": "This drill changes from a heel-on-box hinge to a side-facing stretch during the same interval."
+  },
+  "ankle_rock": {
+    "reason": "Calf stretch holds differ from repeated knee-to-wall ankle movement with the heel grounded."
+  },
+  "seated_twist": {
+    "reason": "Half lord of the fishes bends both knees. This version keeps the lower leg straight and hugs the raised knee."
+  },
+  "goblet_hold": {
+    "reason": "Check for a sustained hold at depth instead of repeated squats."
+  },
+  "shoulder_cars": {
+    "reason": "The shoulder CAR candidate starts in tall kneeling. This version uses a standing setup.",
+    "demonstration": {
+      "title": "Standing shoulder CARs",
+      "url": "https://www.youtube.com/watch?v=JqcYAcOd5-U"
+    }
+  },
+  "hip_cars": {
+    "reason": "The hip circle candidates are standing. This drill circles the hip on hands and knees.",
+    "demonstration": {
+      "title": "Quadruped hip CARs",
+      "url": "https://www.youtube.com/watch?v=Of7alXK7DQo"
+    }
+  },
+  "wrist_rocks": {
+    "reason": "The available wrist stretches lack repeated weight shifts over planted hands.",
+    "demonstration": {
+      "title": "Quadruped wrist rocks",
+      "url": "https://www.youtube.com/watch?v=frs1w42qyFs"
+    }
+  },
+  "wrist_flexor_stretch": {
+    "reason": "Ultimate Wrist Stretch combines two directions. This entry isolates the palm-up hold.",
+    "demonstration": {
+      "title": "Wrist flexor stretch",
+      "url": "https://www.youtube.com/watch?v=63LEj3oP6lA"
+    }
+  },
+  "wrist_extensor_stretch": {
+    "reason": "Ultimate Wrist Stretch combines two directions. This entry isolates the palm-down hold.",
+    "demonstration": {
+      "title": "Wrist extensor stretch",
+      "url": "https://www.youtube.com/watch?v=-HttLBqujk0"
+    }
+  },
+  "adductor_rock": {
+    "reason": "The wide-stance adductor drill is standing. This one rocks back from all fours with one leg out to the side.",
+    "demonstration": {
+      "title": "Quadruped adductor rock back",
+      "url": "https://www.youtube.com/watch?v=8Fcw3rNYqzA"
+    }
+  },
+  "wall_pec_stretch": {
+    "reason": "Both wall chest stretches use a straight arm. Here the forearm rests against a door frame.",
+    "demonstration": {
+      "title": "Single-arm doorway stretch",
+      "url": "https://www.youtube.com/watch?v=iJ_QxGM0ZBg"
+    }
+  },
+  "side_lying_windmill": {
+    "reason": "The rotation candidates open the chest without tracing an overhead arc with the upper arm.",
+    "demonstration": {
+      "title": "Side-lying windmill",
+      "url": "https://www.youtube.com/watch?v=BvGQeUdIwX4"
+    }
+  },
+  "scap_circles": {
+    "reason": "Arm circles and shrug repetitions differ from a continuous shoulder blade circle with relaxed arms.",
+    "demonstration": {
+      "title": "Standing shoulder blade circles",
+      "url": "https://www.youtube.com/watch?v=qIDv32Licyc"
+    }
+  },
+  "seated_hip_rotation": {
+    "reason": "This chair drill keeps the knee still as the foot travels inward. No unresisted single-leg version was confirmed.",
+    "demonstration": {
+      "title": "Seated hip rotation · outward rotation section",
+      "url": "https://www.youtube.com/watch?v=oycCCSiWTVc"
+    }
+  },
+  "heel_sit": {
+    "reason": "Thunderbolt pose holds an upright position. Here the hands support a gentle rock toward the heels and back.",
+    "demonstration": {
+      "title": "Kneeling heel sit",
+      "url": "https://ca.physitrack.com/home-exercise-video/bilateral-ankle-plantar-flexion-stretch-in-kneeling"
+    }
+  },
+  "soleus_stretch": {
+    "reason": "Straight-knee calf stretches differ from this bent-back-knee hold at the wall.",
+    "demonstration": {
+      "title": "Bent-knee calf stretch at a wall",
+      "url": "https://www.youtube.com/watch?v=waHJEivf-No"
+    }
+  },
+  "shin_raise": {
+    "reason": "Heel Raises Toe Raises combines heel lifts with toe raises. This drill uses a wall and leaves heels planted.",
+    "demonstration": {
+      "title": "Tibialis raises at a wall",
+      "url": "https://www.youtube.com/watch?v=Mrb4CMSgErk"
+    }
+  },
+  "hip_shift": {
+    "reason": "The child’s pose candidates hold a stretch. Here the hips repeatedly glide back and forward on all fours.",
+    "demonstration": {
+      "title": "Quadruped rock back",
+      "url": "https://www.youtube.com/watch?v=v3S2drDiv3k"
+    }
+  },
+  "supine_knee_rolls": {
+    "reason": "Both bent knees roll together from side to side while the shoulders stay grounded.",
+    "clip": "67b4d1dd-373e-47f6-a123-0bd686f18dce"
+  },
+  "standing_hamstrings": {
+    "reason": "The available stretch keeps the heel on the floor. This guide uses a low step.",
+    "demonstration": {
+      "title": "Standing hamstring stretch on a step",
+      "url": "https://www.youtube.com/watch?v=3z5lp_OWOvY"
+    }
+  },
+  "prone_swimmer": {
+    "reason": "Swimmers alternates opposite arms and legs. This version sweeps both arms in an arc while the legs stay down.",
+    "demonstration": {
+      "title": "Prone swimmers for shoulder mobility",
+      "url": "https://www.youtube.com/watch?v=rZ_XDE2P6kY"
+    }
+  },
+  "wall_rotation": {
+    "reason": "The rotation drills found use the floor or equipment. This standing version keeps one palm on the wall.",
+    "demonstration": {
+      "title": "Standing open book",
+      "url": "https://www.youtube.com/watch?v=JNHZ1alMYx8"
+    }
+  },
+  "half_moon": {
+    "reason": "The candidate reaches one arm overhead. The guide uses a block and keeps the upper hand on the hip.",
+    "demonstration": {
+      "title": "Half moon tutorial · use a block",
+      "url": "https://www.youtube.com/watch?v=65jFljvTPG0"
+    }
+  },
+  "high_lunge_pose": {
+    "reason": "Crescent lunge shows the high lunge with the back heel lifted and both arms overhead.",
+    "clip": "8dcf57f2-24d8-4f4d-802c-2eacbe9d578f"
+  },
+  "reclined_butterfly": {
+    "reason": "The candidate uses no knee supports. This variation rests the knees on supports.",
+    "demonstration": {
+      "title": "Lying butterfly with support options",
+      "url": "https://www.youtube.com/watch?v=VtGZipQvVhE"
+    }
+  },
+  "three_leg_dog": {
+    "reason": "The split keeps hips square while one leg lifts from downward dog.",
+    "clip": "4eaaeaca-6966-4b55-94a0-4a34520bb5b9"
+  },
+  "shuttle_run": {
+    "reason": "No two-marker run with repeated turns was confirmed.",
+    "demonstration": {
+      "title": "Shuttle runs",
+      "url": "https://www.youtube.com/watch?v=Mzp9VIX4hqk"
+    }
+  },
+  "side_shuffle": {
+    "reason": "The treadmill shuffles lack the overground changes of direction.",
+    "demonstration": {
+      "title": "Lateral shuffle",
+      "url": "https://www.youtube.com/watch?v=mziPKITnPeQ"
+    }
+  },
+  "speed_steps": {
+    "reason": "High-knee running drills raise the knees. This exercise alternates quick low steps in place.",
+    "demonstration": {
+      "title": "Fast feet",
+      "url": "https://www.youtube.com/watch?v=eT5M1goPDhY"
+    }
+  },
+  "step_touch": {
+    "reason": "No alternating side step with a trailing foot tap and relaxed arm swing was confirmed.",
+    "demonstration": {
+      "title": "Step touch",
+      "url": "https://www.youtube.com/watch?v=uGU5ZnCrosc"
+    }
+  },
+  "grapevine": {
+    "reason": "The lateral step drills lack the crossing step behind the lead foot.",
+    "demonstration": {
+      "title": "Aerobics grapevine",
+      "url": "https://www.youtube.com/watch?v=eLsbfWPokOs"
+    }
+  },
+  "standing_knee_drive": {
+    "reason": "Standing knee thrusts uses a running arm action. Here both elbows pull down over one raised knee.",
+    "demonstration": {
+      "title": "Repeater knee",
+      "url": "https://www.youtube.com/watch?v=JRc-KdXleqc"
+    }
+  },
+  "heel_digs": {
+    "reason": "Heel walking and heel slides differ from alternating heel taps forward while standing.",
+    "demonstration": {
+      "title": "Heel digs",
+      "url": "https://www.youtube.com/watch?v=gS-3D-mEnqw"
+    }
+  },
+  "low_skater": {
+    "reason": "Side jump skaters includes a bound. This version steps across and taps diagonally behind.",
+    "demonstration": {
+      "title": "Low-impact skaters",
+      "url": "https://www.youtube.com/watch?v=oH8uKGKXOM0"
+    }
+  },
+  "squat_thrust": {
+    "reason": "Half burpee allows a step-back or a finishing jump. This version hops to plank and returns to a stand.",
+    "demonstration": {
+      "title": "Squat thrust",
+      "url": "https://www.youtube.com/watch?v=Id-g0YHkuVo"
+    }
+  },
+  "step_burpee": {
+    "reason": "Burpee (No jump) adds a push-up. This version walks out and back without the push-up.",
+    "demonstration": {
+      "title": "Step-back burpee",
+      "url": "https://www.youtube.com/watch?v=4bkOIruGAho"
+    }
+  },
+  "punch_jacks": {
+    "reason": "The jack variations lack alternating straight punches. The linked Punching Jacks section shows the guard and wide-stance punch together.",
+    "demonstration": {
+      "title": "Punching Jacks · photo sequence",
+      "url": "https://strongfitnessmagazine.myclickfunnels.com/blog/curious-about-kickboxing-try-these-5-minute-moves#:~:text=Punching%20Jacks"
+    }
+  },
+  "toe_taps_step": {
+    "reason": "Box Toe Tap uses a fast bouncing switch. This version returns each foot to the ground at a steady pace.",
+    "demonstration": {
+      "title": "Alternating toe taps on a step",
+      "url": "https://www.youtube.com/watch?v=4vZhe9HqDjI"
+    }
+  },
+  "lateral_march": {
+    "reason": "The marching candidates stay in place or travel forward. This drill travels sideways.",
+    "demonstration": {
+      "title": "Marching drills · lateral section",
+      "url": "https://www.youtube.com/watch?v=hsO_dSeRBFY"
+    }
+  },
+  "standing_cross_crunch": {
+    "reason": "The cross-body crunches found use the floor. Here the opposite shoulder and knee meet while standing.",
+    "demonstration": {
+      "title": "Standing cross crunches",
+      "url": "https://www.youtube.com/watch?v=Vr1-GXqcNQI"
+    }
+  },
+  "tuck_jump": {
+    "reason": "Jump knee tucks includes grabbing the shins at the peak. The current guide uses a hands-free tuck.",
+    "demonstration": {
+      "title": "Tuck jump tutorial",
+      "url": "https://www.youtube.com/watch?v=-bnJGikRGsM"
+    }
+  },
+  "jump_lunge": {
+    "reason": "Jumping lunges switch feet in midair. This drill lands in the same stance.",
+    "demonstration": {
+      "title": "Same-leg split squat jumps",
+      "url": "https://www.youtube.com/watch?v=eCm7eeaezHc"
+    }
+  },
+  "lateral_box_jump": {
+    "reason": "The box jump candidates face the box. This version starts beside it and lands sideways on top.",
+    "demonstration": {
+      "title": "Lateral box jump",
+      "url": "https://ca.physitrack.com/home-exercise-video/lateral-box-jump"
+    }
+  },
+  "line_hops_forward": {
+    "reason": "The forward-backward candidate clears a raised cone. This drill uses small hops across a flat line.",
+    "demonstration": {
+      "title": "Forward and backward line hops",
+      "url": "https://www.youtube.com/watch?v=mHJf9z35reo"
+    }
+  },
+  "single_hop": {
+    "reason": "The candidate takes off, lands and stabilizes on the same foot.",
+    "clip": "8cdc97f9-e961-4b38-a778-f898a633b05f"
+  },
+  "squat_jump_turn": {
+    "reason": "Depth jump with turn starts on a raised platform. This quarter turn starts on the floor.",
+    "demonstration": {
+      "title": "Squat jump with a 90° turn",
+      "url": "https://vimeo.com/440991155"
+    }
+  },
+  "power_skip": {
+    "reason": "The running drills do not clearly show a traveling skip with a vertical drive on alternating legs.",
+    "demonstration": {
+      "title": "Power skips for height",
+      "url": "https://www.youtube.com/watch?v=55u9Ah0cA_0"
+    }
+  },
+  "sled_push": {
+    "reason": "No upright-handled sled push was confirmed in the browse results.",
+    "demonstration": {
+      "title": "Sled push",
+      "url": "https://www.youtube.com/watch?v=QwscR2BhdEg"
+    }
+  },
+  "sled_drag": {
+    "reason": "The backward walking candidates use treadmills. This drill pulls a sled backward with straps.",
+    "demonstration": {
+      "title": "Backward sled drag",
+      "url": "https://www.youtube.com/watch?v=LZIT8hCz2Ms"
+    }
+  },
+  "bag_carry": {
+    "reason": "No loaded walk hugging a sandbag against the chest was confirmed.",
+    "demonstration": {
+      "title": "Sandbag bear hug carry",
+      "url": "https://www.youtube.com/watch?v=hBu76e72MHw"
+    }
+  },
+  "bag_shoulder_walk": {
+    "reason": "No single-shoulder sandbag carry was confirmed.",
+    "demonstration": {
+      "title": "Sandbag shoulder carry",
+      "url": "https://www.youtube.com/watch?v=fIVYBQNd3to"
+    }
+  },
+  "plate_walk": {
+    "reason": "The suitcase carries use handles. This exercise uses a pinch grip on the rim of a single plate.",
+    "demonstration": {
+      "title": "Single-arm pinch grip carry · OPEX",
+      "url": "https://www.youtube.com/watch?v=nye5gbhYBu4"
+    }
+  },
+  "overhead_walk": {
+    "reason": "The candidate uses one dumbbell held overhead with a straight elbow during a controlled walk.",
+    "clip": "0e7cf193-b16b-49d7-9a7f-34daa5613886"
+  },
+  "rack_march": {
+    "reason": "The front rack carry travels forward. This version marches in place with two kettlebells.",
+    "demonstration": {
+      "title": "Double kettlebell front rack march",
+      "url": "https://www.youtube.com/watch?v=cdHoAax94DY"
+    }
+  },
+  "crawl_side": {
+    "reason": "Side plank walks use straight legs. This movement travels sideways with knees bent and hovering.",
+    "demonstration": {
+      "title": "Lateral bear crawl",
+      "url": "https://www.youtube.com/watch?v=bOVJtkXj7es"
+    }
+  },
+  "crawl_reverse": {
+    "reason": "Forward to Reverse Bear Crawl adds forward travel. This interval is entirely backward.",
+    "demonstration": {
+      "title": "Backward bear crawl",
+      "url": "https://www.youtube.com/watch?v=Z7dv9eHFD_A"
+    }
+  },
+  "army_crawl": {
+    "reason": "The bear crawl candidates support the upper body on hands. This low crawl uses the forearms.",
+    "demonstration": {
+      "title": "Army crawl",
+      "url": "https://www.youtube.com/watch?v=RG3ik4VacAA"
+    }
+  },
+  "crab_reach": {
+    "reason": "The seated bridge setup and one-arm overhead reach match the crab reach.",
+    "clip": "94e4a584-197f-49bb-9664-396bd100980b"
+  },
+  "sit_through": {
+    "reason": "No bear hover with a leg threaded under the torso and the opposite hand lifted was confirmed.",
+    "demonstration": {
+      "title": "Bodyweight sit-through",
+      "url": "https://www.youtube.com/watch?v=3U8Mj2KFAzQ"
+    }
+  },
+  "kneel_to_stand": {
+    "reason": "Get ups starts supine. This movement starts upright on both knees and steps to standing.",
+    "demonstration": {
+      "title": "Kneel to stand",
+      "url": "https://www.youtube.com/watch?v=Lliy0OcwzUE"
+    }
+  },
+  "floor_rise": {
+    "reason": "Get ups starts supine. Here the person moves from sitting through kneeling using a fixed support.",
+    "demonstration": {
+      "title": "Getting up from the floor",
+      "url": "https://www.youtube.com/watch?v=wMGANlT9vlM"
+    }
+  },
+  "step_over": {
+    "reason": "Box Step Over places a foot on the box. This movement steps sideways over a low obstacle without touching it.",
+    "demonstration": {
+      "title": "Lateral hurdle step-over",
+      "url": "https://www.youtube.com/watch?v=-_pA5uF_jzc"
+    }
+  },
+  "tree_pose": {
+    "reason": "The foot comes high up the inner thigh and arms lift overhead. The beginner guide uses ankle or calf support and palms together.",
+    "demonstration": {
+      "title": "Beginner tree pose options",
+      "url": "https://www.youtube.com/watch?v=PEs0yWDtWCA"
+    }
+  },
+  "boat_bent": {
+    "reason": "The half boat candidate reaches both arms forward. The guide supports the thighs with the hands.",
+    "demonstration": {
+      "title": "Boat pose modifications",
+      "url": "https://www.youtube.com/watch?v=sPZfC74BEFg"
+    }
+  },
+  "sideways_walk": {
+    "reason": "The supported side-step candidates use a treadmill. Here the person steps along a counter.",
+    "demonstration": {
+      "title": "Sideways walking",
+      "url": "https://www.youtube.com/watch?v=M5btuhMM50I"
+    }
+  },
+  "triceps_stretch": {
+    "reason": "The overhead elbow bend and support from the opposite hand match this standing stretch.",
+    "clip": "23058ad3-cf8a-4550-a2bb-cb692999080d"
+  },
+  "shadow_boxing": {
+    "reason": "Dumbbell shadow box uses weights. This entry practices an unloaded jab and cross.",
+    "demonstration": {
+      "title": "Jab and cross tutorial",
+      "url": "https://www.youtube.com/watch?v=YsFK1MMDQgk"
+    }
+  },
+  "step_jacks": {
+    "reason": "The jumping jacks leave the ground. This low-impact version steps out one foot at a time.",
+    "demonstration": {
+      "title": "Step jacks",
+      "url": "https://www.youtube.com/watch?v=1viJmu-fipI"
+    }
+  },
+  "heel_taps": {
+    "reason": "Supine Toe Taps uses toe contact. This entry lowers the heel from tabletop.",
+    "demonstration": {
+      "title": "Supine heel taps",
+      "url": "https://www.youtube.com/watch?v=Xxv-9mA3qLc"
+    }
+  },
+  "line_hops": {
+    "reason": "The lateral hop candidates use a single leg or a raised obstacle. This movement uses both feet over a flat line.",
+    "demonstration": {
+      "title": "Side-to-side line hops",
+      "url": "https://www.youtube.com/watch?v=S1aRerlNobs"
+    }
+  }
+}

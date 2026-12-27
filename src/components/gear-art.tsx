@@ -262,8 +262,11 @@ function Disc({ face, R, t, cy, id, cast, hole }: {
   );
 }
 
+/** How strongly the weight is cast on a kettlebell's face. */
+const KETTLE_CAST = 0.45;
+
 /** Lettering cast into iron. On a face seen at an angle it is squeezed, less than the face is, or it could not be read. */
-function Cast({ x, y, size, text, sq = 0.6, fill }: { x: number; y: number; size: number; text: string; sq?: number; fill?: string }) {
+function Cast({ x, y, size, text, sq = 0.6, fill, faint = 1 }: { x: number; y: number; size: number; text: string; sq?: number; fill?: string; /** How strongly it is drawn: less on a face seen flat on, where it stands out more. */ faint?: number }) {
   const iron = useContext(IronContext);
   return (
     <Text
@@ -273,6 +276,7 @@ function Cast({ x, y, size, text, sq = 0.6, fill }: { x: number; y: number; size
       fontSize={size}
       fontFamily={fonts.strong}
       fill={fill ?? iron.cast}
+      fillOpacity={faint}
       textAnchor="middle"
       alignmentBaseline="central"
     >
@@ -349,8 +353,9 @@ function KettlebellArt({ kg, id }: { kg: number; id: string }) {
       <Ellipse cx={cx - r * 0.42} cy={cy - r * 0.45} rx={r * 0.2} ry={r * 0.32} fill={iron.shine} fillOpacity={0.55} transform={`rotate(32 ${cx - r * 0.42} ${cy - r * 0.45})`} />
       {kg ? (
         <>
-          <Cast x={cx} y={cy - r * 0.02} size={r * 0.42} sq={0.9} text={`${fmt(kg)} KG`} />
-          <Cast x={cx} y={cy + r * 0.38} size={r * 0.2} sq={0.9} text={`${pounds(kg)} LB`} />
+          {/* Quieter than on a plate (27 December 2026): large and flat on, it read louder than the bell. */}
+          <Cast x={cx} y={cy - r * 0.02} size={r * 0.42} sq={0.9} faint={KETTLE_CAST} text={`${fmt(kg)} KG`} />
+          <Cast x={cx} y={cy + r * 0.38} size={r * 0.2} sq={0.9} faint={KETTLE_CAST} text={`${pounds(kg)} LB`} />
         </>
       ) : null}
     </G>

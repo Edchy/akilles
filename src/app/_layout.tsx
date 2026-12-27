@@ -4,7 +4,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Stack, usePathname } from "expo-router";
 import Head from "expo-router/head";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
@@ -27,6 +27,7 @@ import { SessionContext } from "@/store/session";
 import { TestModeContext, useTestMode, type TestModeValue } from "@/store/test-mode";
 import { AppearanceContext, useDeviceAppearance } from "@/store/appearance";
 import { useSaved } from "@/store/use-saved";
+import { initializeExerciseMedia, mediaEndpoint } from "@/lib/exercise-media";
 import { setSoundLevel } from "@/lib/sound-level";
 
 
@@ -128,6 +129,13 @@ export default function RootLayout() {
 function Root() {
   const { state, setState, ready, locked, profile, switchTo } = useSaved();
   const theme = useDeviceAppearance();
+  const [mediaReady, setMediaReady] = useState(!mediaEndpoint);
+  useEffect(() => {
+    if (!mediaEndpoint) return;
+    let mounted = true;
+    void initializeExerciseMedia().then(() => { if (mounted) setMediaReady(true); });
+    return () => { mounted = false; };
+  }, []);
   useEffect(() => {
     if (Platform.OS !== "web" || !theme.ready) return;
     document.body.style.backgroundColor = colors.bg;
@@ -171,7 +179,7 @@ function Root() {
   });
   // The web page's clay K (see `+html.tsx`) stays until there is something
   // to show in its place.
-  const shown = theme.ready && ready && (fontsLoaded || !!fontError);
+  const shown = theme.ready && ready && mediaReady && (fontsLoaded || !!fontError);
   useEffect(() => {
     if (shown && Platform.OS === "web") document.getElementById("boot")?.remove();
   }, [shown]);
@@ -180,7 +188,7 @@ function Root() {
   // Nothing renders until the saved training is read back, so no screen can
   // act on an empty state and write it over a year of history. The read is a
   // single small file, so this is a frame or two, not a visible spinner.
-  if (!theme.ready || !ready || (!fontsLoaded && !fontError)) {
+  if (!shown) {
     return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   }
 

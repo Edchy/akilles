@@ -15,7 +15,6 @@
     "expo-env.d.ts"
   ],
   "exclude": [
-    "art/clay/review/hip3d/blender",
     "video",
     "archive/experiments",
     "node_modules"

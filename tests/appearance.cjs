@@ -15,11 +15,12 @@ test("monochrome surfaces keep family and format accents and restore Original", 
       for (const pair of [[text, bg], [text, panel], [muted, panel], [ink, cloud]]) {
         assert.ok(theme.contrast(...pair) >= 4.5);
       }
+      // A grey card says its family with a mark, not a stripe.
+      assert.equal(theme.familyMarked(), true);
       assert.equal(theme.profileColors().page, bg);
       assert.deepEqual(tones.map(theme.cardAccent), accents);
       for (const tone of tones) {
         assert.equal(theme.cardGround(tone), panel);
-        assert.equal(theme.familyEdge(tone).borderTopColor, theme.cardAccent(tone));
         assert.equal(theme.paperColors(tone).text, text);
       }
     }
@@ -28,5 +29,5 @@ test("monochrome surfaces keep family and format accents and restore Original", 
   }
   assert.equal(snapshot(), original);
   assert.deepEqual(tones.map(theme.cardGround), accents);
-  assert.equal(theme.familyEdge("combo").borderTopWidth, undefined);
+  assert.equal(theme.familyMarked(), false);
 });

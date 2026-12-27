@@ -16,7 +16,7 @@ import { Button } from "@/components/buttons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/icon";
-import { FilmRun, IntroFilm, MainButton } from "@/components/intro";
+import { FilmRun, IntroFilm, MainButton } from "@/components/film";
 import { COLUMN } from "@/components/screen";
 import { Text } from "@/components/text";
 import { TempoTop } from "@/components/tempo-top";
@@ -30,8 +30,6 @@ import { fullName, moveName } from "@/lib/exercise-name";
 import { GearIcon, symbolOf } from "@/components/gear-icon";
 import type { Experience } from "@/lib/start-weight";
 import { FIRST_CHAPTERS, FIRST_FILM } from "@/data/first-run";
-import { READY_ABOUT, READY_NAME } from "@/data/ready-plans";
-import { Segments } from "@/components/segments";
 import { address, where, type Where } from "@/lib/home-screen";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 import {
@@ -43,7 +41,6 @@ import {
   wantsOnboarding,
   type Answers,
   type PreviewRow,
-  type Ready,
 } from "@/store/session";
 import { haptic } from "@/lib/haptics";
 
@@ -61,9 +58,10 @@ import { haptic } from "@/lib/haptics";
  *   Push. Pull. Legs.              each following the last by itself, the
  *   Stronger, with less weight.    way stories play (`FilmRun`,
  *   Move well.                     `data/first-run.ts`)
- *   Your plan.                     the three workouts as they will be, and
- *                                  which to start from: Simple or Advanced,
- *                                  picked by seeing it; Start
+ *   Your plan.                     the three workouts as they will be; Start
+ *                                  (one plan for everyone since 27 December
+ *                                  2026: the one that was called Advanced.
+ *                                  Simple or Advanced was picked here before)
  *
  * Nothing to press to be let on: until 17 December 2026 each idea was a
  * page of its own that stopped at its end and waited for Next, five times
@@ -97,19 +95,19 @@ export function Onboarding() {
   const begun = applyPlan(state, answersFor("new"));
   return (
     <Steps
-      plans={(level) => {
+      plans={() => {
         // Each workout as Today will list it: warm-up, lifts, what closes it, and how much of each.
-        const at = level === "beginner" ? begun : startFrom(begun, level);
+        const at = startFrom(begun, PLAN);
         return at.workouts.map((workout) => ({ workout, rows: workoutPreview(at, workout) }));
       }}
-      onDone={(level) => {
+      onDone={() => {
         // Start lands on Today, where the first workout is. The first run
         // lies over whatever screen was open: begun again from Settings, it
         // closed onto the You tab (found 17 December 2026).
         router.dismissTo("/");
         setState((s) => {
           const start = applyPlan(s, answersFor("new"));
-          return seeIntro(level && level !== "beginner" ? startFrom(start, level) : start);
+          return seeIntro(startFrom(start, PLAN));
         });
       }}
     />
@@ -117,6 +115,9 @@ export function Onboarding() {
 }
 
 type Step = "welcome" | "film" | "home" | "films" | "plan";
+
+/** The plan everyone starts on: the one the code calls advanced, and the app calls Gym Plan One. */
+const PLAN = "advanced" as const;
 
 /**
  * The plan is not a question: Push, Pull, Legs at a gym. Nor are the first
@@ -134,16 +135,14 @@ function Steps({
   onDone,
 }: {
   /** The workouts of a ready-made plan, and what is in each, to show before the first one. */
-  plans: (level: Ready) => { workout: Workout; rows: PreviewRow[] }[];
-  /** Start: on the plan everyone starts on, or on the ready-made one picked. */
-  onDone: (level?: Ready) => void;
+  plans: () => { workout: Workout; rows: PreviewRow[] }[];
+  /** Start, on the plan everyone starts on. */
+  onDone: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const [trail, setTrail] = useState<Step[]>(["welcome"]);
   const [forward, setForward] = useState(true);
   const [place] = useState(where);
-  // The size of plan picked on the last page: the small start, until another is.
-  const [level, setLevel] = useState<Ready>("beginner");
 
   const step = trail[trail.length - 1];
   const go = (next: Step) => {
@@ -187,28 +186,18 @@ function Steps({
         );
       case "plan":
         // The run ends on something of your own: the three days as they
-        // will be, Simple unless you say otherwise. A switch over the cards
-        // shows the other one, Advanced: the cards grow and shrink as it is
-        // flipped, so the choice is made by seeing it. Either is a place to
-        // start, and the line under the cards says so. (The choice has been
-        // a page of its own, a switch, and a sheet behind a button; the
-        // switch is back at the user's asking, 17 December 2026, now with
-        // two options where there were three.)
+        // will be. Nothing to choose: there is one plan, and it is changed
+        // on Plan. (Simple or Advanced was a switch over the cards until 27
+        // December 2026, and before that a page, and a sheet.)
         return (
           <Page
             title="Your plan."
             body="Three days that take turns: Push, then Pull, then Legs. This is where you start, not a rule."
-            action={{ label: "Start", onPress: () => onDone(level) }}
+            action={{ label: "Start", onPress: () => onDone() }}
           >
-            <Segments
-              options={[{ value: "beginner", label: READY_NAME.beginner }, { value: "advanced", label: READY_NAME.advanced }]}
-              value={level === "advanced" ? "advanced" : "beginner"}
-              onChange={(to) => setLevel(to)}
-            />
-            {/* A new row for each plan, so it starts again at the first day. */}
-            <Days key={level} plans={plans(level)} />
+            <Days plans={plans()} />
             <Text style={{ color: colors.muted, fontFamily: fonts.text, ...font.body }}>
-              {`${READY_ABOUT[level]} Every day, exercise, set and weight can be changed later, and you can add your own.`}
+              Every day, exercise, set and weight can be changed later, and you can add your own.
             </Text>
           </Page>
         );

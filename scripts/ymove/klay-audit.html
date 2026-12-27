@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klay · Exercise review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#191b18;background:#f4f2e9;font:16px/1.45 system-ui,sans-serif}
+header,main,.tools{margin:auto;width:min(1240px,94%)}header{padding:32px 0 18px}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,6vw,68px);letter-spacing:-.06em;line-height:1.15}
+h2{font-size:24px;line-height:1.12;letter-spacing:-.035em;margin:10px 0}
+small{font-size:12px;letter-spacing:.07em;font-weight:800;text-transform:uppercase}
+p,li,summary,a,#count{font-size:14px}a{color:inherit}p{margin-top:7px}
+nav{position:sticky;top:0;z-index:1;background:#f4f2e9fa;border-block:1px solid #ccc9bf}
+.tools,.actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 0}
+button,input,select,textarea{font:inherit;font-size:14px;background:white;color:inherit;padding:10px;border:1px solid #c8c8be;border-radius:10px;min-height:42px}
+button,select,summary{font-weight:650;cursor:pointer}button:hover,select:hover{border-color:currentColor}
+input{flex:1;min-width:120px}textarea{width:100%;resize:vertical;display:block;margin:10px 0}
+section{display:grid;grid-template-columns: minmax(270px,30%) 1fr;gap:22px;border-bottom:1px solid #c8c8be;padding:26px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+figure{background:white;border:2px solid transparent;border-radius:14px;overflow:hidden;margin:0}
+figure.problem{border-color:#cf9d39}.high figure.problem{border-color:#eb5924}
+.high small{color:#aa330b}
+.zoom{display:block;width:100%;padding:0;border:0;cursor:zoom-in}
+img{width:100%;display:block;object-fit:contain;aspect-ratio:1/1}
+footer{padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:13px;font-weight:700}
+button[aria-pressed=true],#export{color:white;background:#191b18}
+details{margin-top:12px}ol{padding-left:22px}li{margin:5px 0}
+dialog{border:none;background:white;width:min(940px,97vw);border-radius:16px}dialog::backdrop{background:#000c}
+dialog img{height:68dvh;aspect-ratio:auto}strong{flex:1}#empty{padding:22px 0}
+@media(max-width:720px){section{display:block}.grid{margin-top:12px;gap:6px}.tools{gap:4px}input{flex-basis:100%}footer{flex-wrap:wrap}button,select{font-size:13px;padding:8px}dialog img{height:52dvh}#count{font-size:12px}}
+</style>
+<header><small>Klay &nbsp; / &nbsp; Library review</small><h1>Exercise review</h1><p id="stats"></p>
+<p>Outlines show the frames to check. Tap a picture to enlarge it. Your selections stay in this browser. Export them before moving the page.</p>
+<p id="warning" role="alert"></p></header>
+<nav><div class="tools"><select id="filter" aria-label="Review list"></select>
+<input type="search" id="search" placeholder="Exercise, muscle, difficulty or equipment" aria-label="Search">
+<button id="export">Export decisions</button><span id="count" aria-live="polite"></span></div></nav>
+<main></main><p id="empty" hidden style="text-align:center">No matches in this view. Try All exercises or clear the search.</p>
+<dialog><div class="actions"><strong></strong><button id="close">Close</button></div><img id="large" alt=""><p id="why"></p><div class="actions"><button id="prev">← Previous</button><button id="mark">Redraw</button><button id="next">Next →</button></div></dialog>
+<script>
+const {counts:c,data}=/* library */;
+const $=q=>document.querySelector(q), dialog=$('dialog'), key='klay-library-review-v1';
+const make=(parent,tag,text='',cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el};
+const action=(p,label,fn,cls)=>{const b=make(p,'button',label,cls);b.onclick=fn;return b};
+let saved={},queue=[],index;
+function warn(){$('#warning').textContent='Browser storage unavailable. Export decisions before closing this page.'}
+try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{warn()}
+const state=r=>saved[r.id]??={redo:[],note:'',ok:false};
+const chosen=r=>state(r).redo.length>0;
+const rank=r=>r.flag?.priority==='high'?0:r.flag?1:2;
+data.sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name));
+$('#stats').textContent=c.entries+' library entries + '+c.drills+' routine drills · '+c.files+' distinct images · '+c.priority+' priority issues · '+(c.flagged-c.priority)+' other checks';
+for(const [v,title] of Object.entries({flag:'Flagged ('+c.flagged+')',high:'Priority ('+c.priority+')',check:'Other checks',all:'All exercises',drill:'Routine only',redo:'My redraws',ok:'Looks good',todo:'Unresolved flags'}))
+  make($('#filter'),'option',title).value=v;
+if (!c.flagged) $('#filter').value='all';
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(saved))}catch{warn()}
+ const total=data.reduce((n,r)=>n+state(r).redo.length,0);
+ $('#count').textContent=$('main').children.length+' shown · '+total+(total===1?' frame':' frames')+' selected';
+}
+function refresh(){
+ if(!dialog.open&&['todo','ok','redo'].includes($('#filter').value))render();
+ else save();
+}
+dialog.onclose=refresh;
+function render(){
+ queue=[];const root=$('main');root.replaceChildren();
+ const filter=$('#filter').value,words=$('#search').value.toLowerCase().trim().split(/\s+/);
+ for(const r of data){
+  const s=state(r), f=r.flag;
+  if(!({all:true,drill:r.drill,flag:!!f,high:rank(r)===0,check:rank(r)===1,ok:s.ok,redo:chosen(r),todo:f&&!chosen(r)&&!s.ok})[filter])continue;
+  const hay=[r.name,r.id,...r.tags.flat(2),...r.activities,...r.muscles,f?.reason].join(' ').toLowerCase();
+  if(!words.every(w=>hay.includes(w)))continue;
+  const section=make(root,'section','',f?.priority||''),info=make(section,'div'),grid=make(section,'div','','grid');
+  make(info,'small',(f?rank(r)===0?'Priority':'Check':'Library')+' · '+Object.fromEntries(r.tags).Difficulty[0]+(r.drill?' · Routine only':''));
+  make(info,'h2',r.name);
+  make(info,'p',f?.reason||'No visual issue flagged in this pass.');
+  const details=make(info,'details');make(details,'summary','Instructions and tags');
+  const list=make(details,'ol');for(const line of r.steps)make(list,'li',line);
+  make(details,'p','Avoid — '+r.avoid);
+  if(r.own)make(details,'p','Cue — '+r.own);
+  for(const [k,v] of [...r.tags,...(r.primary.length?[['Primary',r.primary],['Supporting',r.supporting]]:[['Involved',r.muscles]])])
+    if(v.length)make(details,'p',k+' · '+v.join(', '));
+  for(const src of r.sources||[]){const a=make(make(details,'p'),'a',src.title+' ↗');a.href=src.url;a.target='_blank';a.rel='noopener noreferrer'}
+  const note=make(info,'textarea');note.placeholder='Add a note…';note.value=s.note;note.setAttribute('aria-label',r.name+' note');note.oninput=()=>{s.note=note.value;save()};
+  const ok=action(info,'Looks good',()=>{s.ok=!s.ok;if(s.ok)s.redo=[];sync();refresh()});
+  const picks=[];
+  function sync(){
+    ok.setAttribute('aria-pressed',String(s.ok));
+    for(const [n,b] of picks.entries())b.setAttribute('aria-pressed',String(s.redo.includes(n+1)));
+  }
+  if(r.frames.length===1)grid.style.maxWidth='780px';
+  r.frames.forEach((file,n)=>{
+    const num=n+1,problem=f?.frames.includes(num),cell=make(grid,'figure','',problem?'problem':''),pos=queue.length;
+    const b=action(cell,'',()=>{zoom(pos);dialog.showModal()},'zoom'),img=make(b,'img');
+    img.loading='lazy';img.src=file;img.alt=r.name+' · '+num;
+    const foot=make(cell,'footer');make(foot,'span',(problem?'Check ':'Frame ')+num);
+    function toggle(){
+      s.ok=false;s.redo=s.redo.includes(num)?s.redo.filter(i=>i!==num):[...s.redo,num];sync();refresh()
+    }
+    picks.push(action(foot,'Redraw',toggle));queue.push({r,file,num,toggle});
+  });sync()
+ }
+ save();
+ $('#empty').hidden=queue.length>0;
+}
+function zoom(i){
+ index=(i+queue.length)%queue.length;const {r,file,num,toggle}=queue[index];
+ $('strong').textContent=r.name+' · '+num+' / '+r.frames.length;$('#large').src=file;$('#large').alt=$('strong').textContent;
+ $('#why').textContent=r.flag?.reason||'';$('#mark').setAttribute('aria-pressed',String(state(r).redo.includes(num)));
+ $('#mark').onclick=()=>{toggle();zoom(index)};
+}
+$('#prev').onclick=()=>zoom(index-1);$('#next').onclick=()=>zoom(index+1);
+dialog.onkeydown=e=>{if(e.key==='ArrowRight')zoom(index+1);if(e.key==='ArrowLeft')zoom(index-1)};
+$('#close').onclick=()=>dialog.close();
+$('#search').oninput=render;$('#filter').onchange=render;
+$('#export').onclick=()=>{
+ const items=data.filter(r=>chosen(r)||state(r).ok||state(r).note.trim()).map(r=>({id:r.id,name:r.name,...state(r),files:state(r).redo.map(n=>r.frames[n-1]),finding:r.flag?.reason}));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items,null,2)],{type:'application/json'}));a.download='klay-review-decisions.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+};
+render();
+</script></html>

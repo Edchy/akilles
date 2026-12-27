@@ -29,13 +29,23 @@ const out = join(root, "assets", "clay");
 mkdirSync(out, { recursive: true });
 const catalogOnly = process.argv.includes("--catalog-only");
 const spec = JSON.parse(readFileSync(join(here, "clay", "classic.json"), "utf8"));
+const expansion = JSON.parse(readFileSync(join(here, "clay", "expansion.json"), "utf8"));
+for (const [id, entry] of Object.entries(expansion)) {
+  if (Object.hasOwn(spec, id)) throw Error(`${id} already has classic artwork`);
+  spec[id] = entry;
+}
 const lifts = JSON.parse(readFileSync(join(here, "clay", "lifts.json"), "utf8"));
 for (const [id, l] of Object.entries(lifts)) {
+  if (Object.hasOwn(expansion, id)) throw Error(`${id} already has expansion artwork`);
   // A hold (a dead hang, a plank) is one picture; a rep is two, with its effort one way.
   if (l.single === undefined && !["to0", "to1"].includes(l.effort)) throw new Error(`${id}: lifts.json needs "effort": "to0" or "to1"`);
   spec[id] = { ...l, breath: "steady", lift: true };
 }
 
+// Approved sheets are already split into runtime WebPs. Apply these per ID
+// after resolving aliases so a redraw never changes an unrelated shared lift.
+const approved = JSON.parse(readFileSync(join(here, "clay", "approved.json"), "utf8"));
+for (const id of Object.keys(approved)) if (!spec[id]) throw Error("Unknown redraw " + id);
 const entries = [];
 const required = new Set();
 /** Every picture this run puts in the app: anything else in assets/clay is left over. */
@@ -52,6 +62,7 @@ for (const [id, s0] of Object.entries(spec)) {
   const artId = s0.artAlias ?? id;
   let s = spec[artId];
   if (!s) throw new Error(`${id}: unknown artAlias ${artId}`);
+  if (approved[id]) s = { ...s, ...approved[id], lift: false };
   let files = s.frames;
   if (s.lift) {
     const who = s.cast ? `@${s.cast}` : "";
@@ -92,7 +103,7 @@ writeFileSync(
   join(root, "src", "data", "clay.ts"),
   `/**
  * The clay figure's pictures of each stretch and lift (see art/clay.mjs), from
- * art/clay/{classic,lifts}.json by art/clay-export.mjs. Don't edit by
+ * art/clay/{classic,expansion,lifts}.json by art/clay-export.mjs. Don't edit by
  * hand: change the JSON and run that.
  *
  * A stretch shown in two pictures flips from the first to the second on

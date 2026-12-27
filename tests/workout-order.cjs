@@ -84,6 +84,7 @@ test("Today has no Skip: picking another workout only looks, and Start begins th
     if (name === "@/components/screen") return { Column: "Column", COLUMN: 460 };
     if (name === "@/components/sheet") return { Sheet: "Sheet", OpenRow: "OpenRow" };
     if (name === "@/components/icon") return { Icon: "Icon" }; if (name === "@/components/buttons") return { Button: "Button", LinkButton: "LinkButton", Chip: "Chip" };
+    if (name === "@/components/fit-text") return { FitText: "FitText" };
     if (name === "@/components/text") return { Text: "Text" };
     if (name === "@/components/mark") return { Mark: "Mark" };
     if (name === "@/components/gear-icon") return { GearIcon: "GearIcon", symbolOf: () => "bodyweight" };

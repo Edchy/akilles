@@ -1,3 +1,4 @@
+import { ymoveMode } from "@/lib/exercise-media";
 import { CLAY } from "@/data/clay";
 import { useState } from "react";
 import { Image, View } from "react-native";
@@ -29,6 +30,7 @@ const SHOWS = { alone: 1, under: 0.28 };
  */
 export function CardioArt({ id, under = false }: { id: string; under?: boolean }) {
   const [box, setBox] = useState({ width: 0, height: 0 });
+  if (ymoveMode) return null;
   const machine = MACHINES[id];
   if (!machine) {
     const source = CLAY[id]?.frames[0];

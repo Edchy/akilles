@@ -180,8 +180,8 @@ export type Stretch = {
 /** Every stretch on offer, roughly hips first and upper body last, then the warm-up moves. */
 export const STRETCHES: Stretch[] = [
   { id: "couch", name: "Couch stretch", seconds: 60, perSide: true, cue: "Tuck the tailbone and squeeze the glute, then rise tall." },
-  { id: "worlds_greatest", name: "World's greatest stretch", seconds: 30, perSide: true, cue: "Elbow down to the instep, then turn the chest open." },
-  { id: "figure_four", name: "Figure-four stretch", seconds: 45, perSide: true, cue: "Ankle over the knee, pull the bottom leg in." },
+  { id: "worlds_greatest", name: "World's greatest stretch", seconds: 30, perSide: true, cue: "Elbow toward the instep, then turn the chest open." },
+  { id: "figure_four", name: "Figure-four stretch", seconds: 45, perSide: true, cue: "Ankle just above the knee. Draw the supporting thigh in gently." },
   { id: "seated_hamstring", name: "Seated hamstring stretch", seconds: 30, perSide: true, cue: "Fold from the hips, not the back." },
   { id: "standing_hip_flexor", name: "Standing hip flexor stretch", seconds: 30, perSide: true, cue: "Tuck the tailbone, squeeze the glute, then shift forward." },
   { id: "forward_fold", name: "Standing forward fold", seconds: 45, cue: "Let the head and arms hang." },
@@ -190,15 +190,15 @@ export const STRETCHES: Stretch[] = [
   { id: "knees_to_chest", name: "Knees to chest", seconds: 45, cue: "Hands under the knees, not over." },
   { id: "cat_cow", name: "Cat–cow", seconds: 60, cue: "Slow. One breath per position." },
   { id: "childs_pose", name: "Child's pose", seconds: 60, cue: "Breathe into the back of the ribs." },
-  { id: "chest_opener", name: "Shoulder pass-throughs", aliases: ["chest and shoulder opener"], seconds: 45, cue: "A stick or empty bar, wide grip, up and back." },
-  { id: "lat_wall", name: "Lat stretch on a wall", seconds: 30, perSide: true, cue: "Forearm on the wall, sink the chest away." },
+  { id: "chest_opener", name: "Shoulder pass-throughs", aliases: ["chest and shoulder opener"], seconds: 45, cue: "Light stick, wide grip. Slowly reach up and back within your range." },
+  { id: "lat_wall", name: "Lat stretch on a wall", seconds: 30, perSide: true, cue: "Rest one forearm on the wall and ease your hips back until you feel your side lengthen." },
   { id: "cross_body", name: "Cross-body shoulder stretch", seconds: 30, perSide: true, cue: "Pull the arm across at chest height." },
   // Every warm-up opens with these two: the legs and hips, whatever the day.
-  // Small bounces, as the kung fu class does them: about fifty, a minute.
-  { id: "wide_stance", name: "Wide squat pulses", aliases: ["wide stance"], seconds: 60, reps: 50, cue: "Feet wide, elbows inside the knees. Small, soft bounces, about a minute." },
-  { id: "side_stance", name: "Lateral lunge pulses", aliases: ["side stance"], seconds: 30, perSide: true, cue: "Sit to one side, the other leg straight. Small, soft bounces." },
+  // Keep the pulse small enough to control both directions.
+  { id: "wide_stance", name: "Wide squat pulses", aliases: ["wide stance"], seconds: 60, reps: 50, cue: "Feet wide, knees tracking over toes. Rise and lower a little under control." },
+  { id: "side_stance", name: "Lateral lunge pulses", aliases: ["side stance"], seconds: 30, perSide: true, cue: "Sit to one side. Make small, controlled pulses with the bent leg." },
   // A leg day's: the legs moving through what they are about to do.
-  { id: "leg_swing", name: "Front-to-back leg swings", aliases: ["leg swings"], seconds: 30, reps: 10, perSide: true, cue: "Hold on to something. Swing one leg, easy and loose." },
+  { id: "leg_swing", name: "Front-to-back leg swings", aliases: ["leg swings"], seconds: 30, reps: 10, perSide: true, cue: "Hold a support. Swing one leg forward and back without rocking your trunk." },
   { id: "bodyweight_squat", name: "Bodyweight squat", seconds: 30, reps: 10, cue: "Sit down slowly, pause at the bottom, stand up." },
   // A push or pull day's: to ready the shoulders, not to stretch them.
   { id: "ball_shoulder", name: "Shoulder ball massage at wall", aliases: ["ball on the wall"], seconds: 45, perSide: true, cue: "Ball under the front of the shoulder. Lean in and roll slowly." },
@@ -206,7 +206,7 @@ export const STRETCHES: Stretch[] = [
   { id: "band_external_rotation", name: "Anchored band external rotation", aliases: ["band external rotation"], seconds: 30, reps: 12, perSide: true, cue: "Elbow pinned to your side. Turn the hand out slowly." },
   // The same job with nothing to hold, for away from the gym.
   { id: "arm_circles", name: "Arm circles", seconds: 30, cue: "Arms straight out. Small circles, then bigger." },
-  { id: "wall_slide", name: "Wall slide", seconds: 30, reps: 10, cue: "Back and arms on the wall. Slide up slowly, then down; the low back stays on." },
+  { id: "wall_slide", name: "Wall slide", seconds: 30, reps: 10, cue: "Slide your arms up and down slowly. Stop before your ribs flare." },
   { id: "prone_y_raise", name: "Prone Y-raise", aliases: ["lying y-raise"], seconds: 30, reps: 10, cue: "Face down, arms in a Y, thumbs up. Lift them off the floor." },
   // Shoulder blades for pressing, the upper back for pulling.
   { id: "scapular_pushup", name: "Scapular push-up", seconds: 30, reps: 10, cue: "Arms straight. Let the chest sink between the shoulders, then push it away." },
@@ -218,25 +218,25 @@ export const STRETCHES: Stretch[] = [
   { id: "cobra", name: "Cobra pose", aliases: ["cobra"], seconds: 30, cue: "Face down, hands under the shoulders. Lift the chest; the hips stay down." },
   // Kung fu: loosening the legs and hips the way a class starts — from
   // Järna Kung Fu, beside the wide and side stance above.
-  { id: "knee_circles", name: "Standing hip circles", aliases: ["knee circles"], seconds: 45, reps: 10, perSide: true, cue: "Arms out, stand tall. Lift a knee and draw big circles, one way, then the other." },
-  { id: "hamstring_bounce", name: "Forward fold pulses", aliases: ["hamstring bounces"], seconds: 45, cue: "Fold forward, knees soft. Small, gentle bounces; straighten the legs halfway." },
+  { id: "knee_circles", name: "Standing hip circles", aliases: ["knee circles"], seconds: 45, reps: 10, perSide: true, cue: "Stand tall, hands on hips. Circle one knee slowly, then reverse." },
+  { id: "hamstring_bounce", name: "Forward fold pulses", aliases: ["hamstring bounces"], seconds: 45, cue: "Knees soft. Hinge forward and ease back a little without bouncing." },
   { id: "front_kick_swing", name: "Straight-leg front kicks", aliases: ["front kick swings"], seconds: 45, reps: 10, perSide: true, cue: "Arms out, back straight. Swing the straight leg up, then lower it slowly." },
   // Daily's: the hips on the floor, then standing, then kicking — for a high
   // kick and the splits.
-  { id: "hip_switch", name: "90/90 hip switches", seconds: 45, reps: 8, cue: "Sit with both knees bent to one side. Tip them over to the other side, chest tall, and back." },
+  { id: "hip_switch", name: "90/90 hip switches", seconds: 45, reps: 8, cue: "Sit tall. Turn both knees up through center and lower slowly to the other side." },
   // The hip turning in: the range most people lack, and a small one at first.
   // Left and right in turn, not one side then the other: one minute, eight a side.
   { id: "hip_ir", name: "Seated hip internal rotation", seconds: 60, reps: 16, cue: "Feet wide and flat. Fold one knee in toward the other foot, slowly, then back. Left, right, in turn." },
-  { id: "hip_opener", name: "90/90 hip lift and kneel", aliases: ["dynamic hip opener"], seconds: 45, reps: 8, perSide: true, cue: "From the 90/90 sit, lift the back knee and lower it. Then rise up tall on your knees and sit back down." },
-  { id: "kickups", name: "Rocking stretch sequence", aliases: ["kick-ups and stretches"], seconds: 90, cue: "On your back, kick the legs up to the ceiling, then roll forward into a stretch. A different stretch each time." },
-  { id: "box_stretch", name: "Elevated leg stretch", aliases: ["leg up on a box"], seconds: 45, perSide: true, cue: "Heel on the box in front, lean in. At halfway, turn and lay the foot on its side, like a side kick." },
+  { id: "hip_opener", name: "90/90 hip get-up", aliases: ["dynamic hip opener", "90/90 hip lift and kneel", "90/90 hip lift"], seconds: 45, reps: 8, perSide: true, cue: "From 90/90, press through your front shin and squeeze your glutes to rise onto both knees. Lower slowly." },
+  { id: "kickups", name: "Rocking stretch sequence", aliases: ["kick-ups and stretches"], seconds: 90, cue: "Rock gently onto your upper back. Sit up, pause, then fold into a stretch." },
+  { id: "box_stretch", name: "Elevated leg stretch", aliases: ["leg up on a box"], seconds: 45, perSide: true, cue: "Heel on a low box. Lean in. Halfway, step down and reset with the box at your side." },
   { id: "side_kick_swing", name: "Lateral leg swings", aliases: ["side kick swings"], seconds: 30, reps: 10, perSide: true, cue: "Hold on to something. Swing the straight leg up to the side, then lower it slowly." },
   // A leg day's: the ankles and the bottom of the squat.
-  { id: "ankle_rock", name: "Knee-to-wall ankle rocks", seconds: 30, reps: 10, perSide: true, cue: "Foot a hand from the wall. Knee over the second toe to the wall, heel down." },
+  { id: "ankle_rock", name: "Knee-to-wall ankle rocks", seconds: 30, reps: 10, perSide: true, cue: "Foot close to the wall. Glide the knee over the second toe, heel down." },
   // The end of the day: the inner thighs and the spine, held while warm.
   { id: "frog", name: "Frog stretch", seconds: 45, cue: "On hands and knees, knees wide. Ease the hips back; the back stays flat." },
   { id: "seated_twist", name: "Seated spinal twist", aliases: ["seated twist"], seconds: 30, perSide: true, cue: "Sit tall, one knee crossed over. Turn from the middle of the back, eyes last." },
-  { id: "goblet_hold", name: "Goblet squat hold", seconds: 60, cue: "Light bell at the chest. Sit deep, elbows push the knees out. Stand up for a breath if you need one." },
+  { id: "goblet_hold", name: "Goblet squat hold", seconds: 60, cue: "Light bell at the chest. Sit between your heels. Stand up for a breath if you need one." },
 ];
 
 export const ROUTINE_MOVES: Stretch[] = [...STRETCHES, ...EXTENDED];
@@ -471,7 +471,7 @@ export const MOBILITY: MobilityRoutine[] = [
     use: "warmup",
     moves: [
       { ...forReps("cat_cow", 6, 30), cue: "Slow, one breath each way. Gets your whole spine moving." },
-      { ...forReps("worlds_greatest", 3), seconds: 30, cue: "Elbow down to the instep, then turn the chest open. Slow and unhurried." },
+      { ...forReps("worlds_greatest", 3), seconds: 30, cue: "Elbow toward the instep, then turn the chest open. Slow and unhurried." },
       hold("hip_switch"),
       hold("hip_ir"),
       hold("hip_opener"),
@@ -490,7 +490,7 @@ export const MOBILITY: MobilityRoutine[] = [
     use: "warmup",
     moves: [
       { ...forReps("cat_cow", 6, 30), cue: "Slow, one breath each way. Gets your whole spine moving." },
-      { ...forReps("worlds_greatest", 3), seconds: 30, cue: "Elbow down to the instep, then turn the chest open. Slow and unhurried." },
+      { ...forReps("worlds_greatest", 3), seconds: 30, cue: "Elbow toward the instep, then turn the chest open. Slow and unhurried." },
       hold("hip_switch"),
       { ...forReps("front_kick_swing", 10), seconds: 30 },
     ],
@@ -554,14 +554,19 @@ export const MOBILITY: MobilityRoutine[] = [
     subtitle: "crawl, arch, push and get up, on the floor",
     use: "warmup",
     moves: [
-      drill("back_bend", "Back bend", { seconds: 45 }, "On your back, hands by your ears. Push up into an arch. Come down for a breath if you need one."),
-      drill("alligator_crawl", "Alligator crawl", { seconds: 30, reps: 10 }, "Low push-up position, hips down. Crawl forward, knee toward elbow each step."),
-      drill("cobra_pushup", "Cobra push-up", { seconds: 30, reps: 8 }, "Lower to the floor like a push-up, lift the chest into cobra, then push back up."),
+      drill("back_bend", "Back bend", { seconds: 45 }, "Only use a familiar, comfortable bridge after warming up. Lower slowly and rest between attempts."),
+      drill("alligator_crawl", "Alligator crawl", { seconds: 30, reps: 10 }, "Reach one hand forward as the opposite knee comes toward the elbow on its side. Keep your hips steady."),
+      drill("cobra_pushup", "Cobra push-up", { seconds: 30, reps: 8 }, "Lower to the floor, lift the chest gently, then lower again before pressing back to plank."),
       // The drill shares the lift's guide and demonstration.
       drill("turkish_get_up", "Turkish get-up", { seconds: 75, reps: 1, perSide: true }, "Slowly, one each side. A light bell or none: eyes on the hand, arm straight, up and back down."),
     ],
   },
 ];
+
+// Additional drill cards are reachable inside routines but have no standalone library row.
+export const routineDrills = new Map(
+  MOBILITY.flatMap(r => r.moves).filter(m => !m.stretch).map(m => [m.id, m]),
+);
 
 /**
  * Away from a gym there is no band, bar or kettlebell: each move that needs

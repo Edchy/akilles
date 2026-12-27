@@ -3,6 +3,9 @@ import type { Muscle } from "@/data/exercise-tags";
 // Broad areas involved in the movement, including regions being stretched.
 // These are display labels, not estimates of loading or training volume.
 export const conditioningAreas: Record<string, Muscle[]> = {
+  alligator_crawl: ["chest", "triceps", "shoulders", "abs", "obliques", "hip_flexors"],
+  back_bend: ["glutes", "lower_back", "shoulders"],
+  cobra_pushup: ["chest", "triceps", "shoulders", "abs", "lower_back"],
   treadmill: ["quads", "glutes", "calves"],
   row: ["quads", "glutes", "upper_back", "lats"],
   ski_erg: ["lats", "triceps", "abs"],
@@ -31,7 +34,7 @@ export const conditioningAreas: Record<string, Muscle[]> = {
   side_stance: ["adductors", "quads", "glutes"],
   leg_swing: ["hip_flexors", "hamstrings", "glutes"],
   bodyweight_squat: ["quads", "glutes"],
-  ball_shoulder: ["chest", "upper_back", "shoulders"],
+  ball_shoulder: ["chest", "shoulders"],
   band_pull_apart: ["upper_back", "shoulders"],
   band_external_rotation: ["shoulders"],
   arm_circles: ["shoulders"],
@@ -43,7 +46,7 @@ export const conditioningAreas: Record<string, Muscle[]> = {
   low_lunge: ["hip_flexors", "quads"],
   pigeon: ["glutes", "hip_flexors"],
   cobra: ["abs", "lower_back"],
-  knee_circles: ["quads", "calves"],
+  knee_circles: ["hip_flexors", "glutes", "adductors"],
   hamstring_bounce: ["hamstrings"],
   front_kick_swing: ["hamstrings", "hip_flexors"],
   hip_switch: ["glutes", "adductors"],

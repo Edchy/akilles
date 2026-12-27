@@ -1,3 +1,4 @@
+import { libraryLifts } from "@/data/library-expansion";
 import { fullName } from "@/lib/exercise-name";
 import type { Gear } from "@/data/kit";
 import { discoveryCategories, type Movement, type Muscle } from "@/data/exercise-tags";
@@ -504,7 +505,7 @@ export const EXERCISES: Exercise[] = [
   // cable, back to back. Both arms do each move before the next, so the
   // handle and the cable's height change once, before the last.
   { id: "shoulder_triple", name: "Three-way cable shoulder raise", sides: true, patterns: ["shoulders"], range: COMBO, autoSelect: false, increment: 2.5,
-    cue: "All three, back to back. Then tap the circle and rest.",
+    cue: "All three, back to back. Then tap the number and rest.",
     aliases: ["shoulder triple", "cable shoulder triple", "shoulder combo", "delt triple", "side front rear", "3 way shoulder raise", "three way shoulder raise"],
     combo: { moves: [
       { id: "cable_lateral_raise", short: "Side", title: "Side raise", setup: "D-handle, cable low", line: "D-handle, cable low. Lift out to the side." },
@@ -669,7 +670,7 @@ export const EXERCISES: Exercise[] = [
   // there is no honest pull, so the back is trained from the floor. Named by
   // Home's workouts, and the last thing a row gives way to: only where no
   // row can be done at all.
-  { id: "superman", name: "Superman", patterns: ["horizontal_pull"], movements: ["anti_extension"], muscles: ["lower_back", "glutes"],
+  { id: "superman", name: "Superman", patterns: ["horizontal_pull"], movements: ["trunk_extension"], muscles: ["lower_back", "glutes"],
     increment: 1, bodyweight: true, holds: true,
     cue: "Face down, arms long. Lift chest, arms and legs a little, hold a moment, lower slowly.",
     aliases: ["superman hold", "back raise on the floor", "prone back extension", "floor back extension"] },
@@ -684,12 +685,13 @@ export const EXERCISES: Exercise[] = [
     aliases: ["swiss ball leg curl", "exercise ball leg curl", "stability ball leg curl"] },
   { id: "suspension_row", name: "Suspension row", patterns: ["horizontal_pull"], autoSelect: false, increment: 1, bodyweight: true, holds: true,
     aliases: ["trx row", "suspension trainer row", "trx back row"] },
-  // Carries use the existing timed-set ladder (seconds) and track kg separately.
+  // Carries are a minute, every set: the time stays and only the weight goes up (27 December 2026;
+  // the dumbbell ones climbed 30 to 50 seconds before each step until then).
   { id: "farmer_carry", name: "DB farmer’s carry", patterns: ["carry", "abs"], movements: ["carry"], muscles: ["forearms", "abs", "upper_back"],
-    autoSelect: false, increment: 2.5, perHand: true, timed: true, startWeight: 7.5,
+    autoSelect: false, increment: 2.5, perHand: true, timed: true, seconds: { from: 60, to: 60, step: 5 }, startWeight: 7.5,
     aliases: ["farmers walk", "farmer carry", "dumbbell loaded carry", "farmer's carry"] },
   { id: "suitcase_carry", name: "DB suitcase carry", sides: true, patterns: ["carry", "abs"], movements: ["carry", "lateral_stability"], muscles: ["forearms", "obliques"],
-    autoSelect: false, increment: 2.5, timed: true, startWeight: 7.5, aliases: ["suitcase walk", "single arm loaded carry", "dumbbell suitcase carry"] },
+    autoSelect: false, increment: 2.5, timed: true, seconds: { from: 60, to: 60, step: 5 }, startWeight: 7.5, aliases: ["suitcase walk", "single arm loaded carry", "dumbbell suitcase carry"] },
   // The PPLPPL plan's kettlebell and dumbbell lifts — see `data/plans.ts`.
   { id: "double_kb_press", name: "Double KB overhead press", patterns: ["vertical_push"], autoSelect: false, increment: 4, perHand: true, startWeight: 8,
     cue: "Both bells in the rack. Ribs down, press straight up.", aliases: ["double kb press", "double kettlebell press", "double kettlebell overhead press", "double kettlebell military press"] },
@@ -716,6 +718,15 @@ export const EXERCISES: Exercise[] = [
   { id: "kb_suitcase_carry", name: "KB suitcase carry", sides: true, patterns: ["carry", "abs"], movements: ["carry", "lateral_stability"], muscles: ["forearms", "obliques"],
     autoSelect: false, increment: 4, timed: true, seconds: { from: 60, to: 60, step: 5 }, startWeight: 12,
     aliases: ["kettlebell suitcase carry", "one arm kettlebell carry", "suitcase walk", "suitcase march", "high knee carry"] },
+  ...libraryLifts,
+  { id: "db_squat_press_combo", name: "DB front squat and press combo", autoSelect: false,
+    patterns: ["squat"], movements: ["squat", "vertical_press"], muscles: ["quads", "glutes", "shoulders", "triceps"],
+    range: COMBO, perHand: true, increment: 2.5, startWeight: 2.5, aliases: ["dumbbell squat press combo", "squat and shoulder press combo"],
+    cue: "Use your press weight. Finish all squats before the presses.",
+    combo: { moves: [
+      { id: "db_front_squat", short: "Squat", setup: "Weights at shoulders", line: "Keep your heels down and stand fully between reps." },
+      { id: "db_shoulder", short: "Press", setup: "Stand tall", line: "Press from your shoulders without dipping your knees or arching your back." },
+    ] } },
 ];
 
 /** Frozen batch: Kettlebell Flow's one-bell lifts, new in save version 27. */

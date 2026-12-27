@@ -1,6 +1,7 @@
 import { Pressable, View } from "react-native";
 
 import { useColors } from "@/components/field";
+import { FitLines } from "@/components/fit-text";
 import { Guide } from "@/components/guide";
 import { Icon } from "@/components/icon";
 import { Tabs } from "@/components/tabs";
@@ -82,7 +83,7 @@ export function ComboSteps({ exercise, reps, active, compact, onOpen }: {
           <Text aria-hidden style={{ width: NUMBER, color: colors.text, fontFamily: fonts.card, ...font.title }}>{i + 1}</Text>
           {/* One line a move: its name big, what it needs small at the far end. (Under the name it made each line taller, and the set numbers paid for it.) */}
           <Text numberOfLines={1} style={{ color: colors.text, fontFamily: fonts.card, ...font.title }}>{move.title ?? move.short}</Text>
-          <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={NAME_LEAST} style={{ flex: 1, textAlign: "right", color: colors.text, ...font.caption }}>{move.setup}</Text>
+          <FitLines lines={2} least={NAME_LEAST} style={{ flex: 1, textAlign: "right", color: colors.text, ...font.caption }}>{move.setup}</FitLines>
         </Pressable>
       ))}
     </View>

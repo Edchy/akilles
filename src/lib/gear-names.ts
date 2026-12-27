@@ -1,6 +1,7 @@
 import type { Gear } from "@/data/kit";
 
 export const GEAR_NAME: Record<Gear, string> = {
+  landmine: "Landmine attachment",
   barbell: "Barbell",
   dumbbells: "Dumbbell",
   kettlebell: "Kettlebell",

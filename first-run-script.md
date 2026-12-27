@@ -1,13 +1,21 @@
 # First run script
 
-The five screens shown before the first workout. Edit anything here, then tell Claude to put it in the app (the app reads `src/data/first-run.ts`, not this file).
+What a new phone is told before its first workout. The app reads `src/data/first-run.ts`, not this file. This file was last matched to it on 26 December 2026. Edit anything here, then tell Claude to put it in the app.
 
-Each screen has:
+**How it plays in the app** (`src/components/onboarding.tsx`):
+
+1. **Welcome.** One page. The longer clay film can be watched from here.
+2. **The first five ideas below, as one film** of a little over a minute (`assets/video/first-run.mp4`). Each idea follows the last by itself; nothing has to be pressed. Skip is at the top.
+3. **Your plan.** The three workouts as they will be, and which to start from: Simple or Advanced. Then Start.
+
+The sixth idea, "One card at a time", is not in the film. The tour on the first workout says it on the real card (`src/components/tour.tsx`).
+
+Each idea has:
 
 - **Title**: the big heading.
 - **On screen**: the few lines under it. Must make sense with the sound off.
 - **Voice**: what the voice says. Written to be heard, so read it out loud.
-- **Clip**: what the short film shows.
+- **Film**: what the film shows.
 
 ---
 
@@ -27,11 +35,11 @@ Klay asks you to go to the gym every day. It doesn't have to be a full workout. 
 
 **Voice**
 
-Most advice says three times a week, and that works. Klay asks for every day, for one reason: if you go every day, there's nothing to negotiate. No "I'll go tomorrow". You just go. And it doesn't have to be a big session. Twenty minutes? Great. Only the treadmill? Go for it. A full workout? Even better. Some days you really can't make it, and that's fine. The days that matter are the ones when you're tired and don't feel like it. Go anyway, even for a little while. After a few weeks it stops being a decision. It's something you do, like brushing your teeth, and you always feel better afterwards.
+Aim to make the gym a daily habit. Some days you'll do a lot. Some days, almost nothing. Both count. What matters is that you went.
 
-**Clip**
+**Film**
 
-The clay figure walking into the gym, day after day, in different moods: sleepy, grumpy, happy. The same door each time.
+A week of seven circles, each filled in a day's colour as the voice goes; then the week slides on into the next.
 
 ---
 
@@ -49,15 +57,35 @@ Each day trains different muscles, so the others get to rest. Push is chest, sho
 
 **Voice**
 
-How do you train every day and still recover? It's an old idea: train different muscles on different days. Klay splits it by three basic movements. Day one, you push things away from you. Push something up, and that's your shoulders. Push something forward, and that's your chest. Your triceps help with both. Day two, you pull things toward you. That's your back and your biceps. Day three is legs, and there are two main moves: the squat, and the hinge, where you bend at the hips. Then it starts over.
+Every day works because each day is different. Day one, you push. Day two, you pull. Day three, legs. While one muscle group works, the others get some rest. Then it starts over.
 
-**Clip**
+**Film**
 
-Three short beats in the three colours: the figure pushes a dumbbell up, pulls a cable in, squats, then hinges. The three shapes loop into a circle at the end.
+The three shapes: each day takes the whole page in its colour and does its move, then they take turns.
 
 ---
 
-## 3. Less weight
+## 3. The plan is yours
+
+**Title**
+
+The plan is yours.
+
+**On screen**
+
+Move a workout, pause one, change what's in it, or add your own. You can make another plan too, and switch between them whenever you like.
+
+**Voice**
+
+This plan is yours. Move a day. Pause one. Change what's in it. Add your own workouts to the turn. Or make another plan, and switch whenever you like.
+
+**Film**
+
+The three days stack up as cards: one moved, one paused and grey, one changed, a new one added, the turn running down them; then a second plan beside the first.
+
+---
+
+## 4. Less weight
 
 Feel the muscle. Focus on it. Imagine that you are that muscle. 
 The goal should not be to move up in weights fast. The goal is to own a weight and then move on. You own it when you control it 100%.
@@ -72,15 +100,15 @@ Use a weight you can control completely: two seconds down, a one-second pause, a
 
 **Voice**
 
-Here, the goal isn't to add weight fast. The goal is to own a weight, and then move on. You own it when you control it completely: two seconds down, a one-second pause where it's hardest, and up without swinging or bouncing. Think about the muscle doing the work. Feel it. Imagine you are that muscle. Lifted like this, a light weight is hard enough, and that's the point. You get stronger with less weight, and the ego stays at the door.
+It's not about how much you lift. It's about control. No swinging. No momentum. Lift lighter. Focus on form. Get stronger. Stay injury-free.
 
-**Clip**
+**Film**
 
-Split in two. On one side a figure heaves a huge dumbbell with its whole body. On the other, a figure lowers a small one slowly, pauses, lifts. The small one is clearly working harder.
+A weight on a track: too big and heaved, then swung, then small and gliding between two guides, and growing.
 
 ---
 
-## 4. Move well
+## 5. Move well
 
 You should be able to slip on the ice when you are 75 and not break every bone in your body. You should be able to squat down in the forest to take a dump without falling over. You should be able to get up from the couch at 40 without waking everyone due to all the moaning noices, knee quirks, farts etc [standard meme that older people make lots of sounds when getting up from places due to them being stiff and stuff].
 
@@ -94,15 +122,17 @@ Klay is also about moving well. Every workout starts with easy cardio and mobili
 
 **Voice**
 
-Klay isn't only about lifting. You should be able to slip on the ice at seventy-five and not break every bone in your body. You should be able to squat down in the forest when nature calls, without falling over. And you should be able to get up from the couch at forty without the groaning, the cracking knees and the rest of the soundtrack. So every workout starts with a few easy minutes of cardio and some mobility, and ends with a stretch. They're part of the workout, the same as the lifts.
+Getting in shape isn't only lifting. It's also moving well. So every workout opens with mobility, and ends with a stretch. And one day, you'll get up from the couch without the soundtrack.
 
-**Clip**
+**Film**
 
-The figure on a treadmill at an easy pace, then loosening its shoulders, then lying in a long stretch, looking content. A card being swiped away untouched at the end.
+A stiff line that learns to flow; a workout with mobility at both ends; someone getting up from a couch, with the groan, the knees and the rest.
 
 ---
 
-## 5. One card at a time
+## 6. One card at a time
+
+*Not in the film since 17 December 2026. The first workout's tour says this on the real card. The words below are kept in case the film is wanted again; they still say "circle", and a set on the card is a number you press now.*
 
 **Title**
 
@@ -116,10 +146,6 @@ Each exercise is a card, and you see one card at a time. One thing on the screen
 
 In Klay, every exercise is a card, and you only ever see one. That's on purpose. One thing on the screen means one thing on your mind: this exercise, done as well as you can do it. Not the next one, not the whole list. After every set, tap a circle. If you did fewer reps than the number says, tap it again until it shows what you actually did. That isn't failing. It means you counted honestly, and Klay uses it to set next time. Done with a card? Swipe to the next one. And if there's a card you're not doing today, swipe past it. It just isn't counted.
 
-**Clip**
+**Film**
 
 A real screen recording of one lift card: a circle tapped, tapped again to lower the number, the card swiped away.
-
-**Buttons**
-
-Start. Nothing under it. (Skip is at the top right of all five screens and does the same as Start.)

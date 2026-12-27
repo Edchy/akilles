@@ -1,35 +1,39 @@
 import { fullName } from "@/lib/exercise-name";
 import { dayName } from "@/lib/day-name";
-import { useState } from "react";
+import { useState, type PropsWithChildren } from "react";
+import Animated, { FadeInDown, FadeOut, LinearTransition } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 
 import { KitChooser, kitName, WeightChips } from "@/components/place";
-import { AddRow, ChoiceRow, ConfirmRemove, UndoLine, Button, LinkButton } from "@/components/buttons";
+import { AddRow, ConfirmRemove, UndoLine, Button, LinkButton } from "@/components/buttons";
 import { Icon } from "@/components/icon";
+import { Lane } from "@/components/lane";
 import { OpenRow, SectionLabel, Sheet } from "@/components/sheet";
 import { Swipe, swipedRecently } from "@/components/swipe";
 import { Text, TextInput } from "@/components/text";
-import { CLAY_LOOK, colors, fonts, radii, font, space, dimmed, iconSize, touch } from "@/constants/theme";
+import { cardGround, colors, fonts, kicker, radii, font, space, stroke, dimmed, iconSize, touch } from "@/constants/theme";
+import { duration, easeOut } from "@/constants/motion";
+import type { Family } from "@/data/families";
 import { byId } from "@/data/exercises";
 import type { Kit } from "@/data/kit";
-import { PLAN_ABOUT, PLAN_IDS, PLAN_NAME, type PlanId } from "@/data/plans";
 import { newId } from "@/data/split";
-import { TEST_MODE_OFFERED } from "@/store/test-mode";
 import {
   canRestore,
   deleteLoop,
+  FIRST_LOOP,
+  loopInUse,
   equipmentChanges,
   kitOfLoop,
   plansOf,
-  addPlanFrom,
+  newLoop,
   renameLoop,
   restoreChanges,
   restoreLoop,
   setLoopKit,
   switchLoop,
   useSession,
-  type PlanStart,
+  workoutFamily,
   type SessionState,
 } from "@/store/session";
 
@@ -39,16 +43,12 @@ import {
  */
 type Step =
   | { at: "list" }
-  | { at: "plan"; id: string }
   /** A new plan: what there is to train with, and the plan that makes, before it exists. */
   | { at: "new" }
-  | { at: "rename"; id: string }
   | { at: "kit"; id: string }
   | { at: "restore"; id: string }
   /** Kettlebell Flow's equipment: only which bells. `use` switches to it after. */
   | { at: "bells"; id: string; use?: boolean };
-
-const isBuiltIn = (id: string): id is PlanId => (PLAN_IDS as string[]).includes(id);
 
 /**
  * Plans that are kettlebells by definition — Kettlebell Flow, and Glutes at
@@ -67,9 +67,13 @@ const bellKit = (bells: number[], pairs: number[]): Kit => ({
 const equipmentLine = (kit: Kit | undefined, id: string) =>
   bellsOnly(id) && !kit ? "Kettlebells: choose which ones you have" : kitName(kit);
 
+/** Delete a plan; from the one in use, back to the plan everyone starts on first. */
+const remove = (s: SessionState, id: string): SessionState =>
+  deleteLoop(loopInUse(s) === id ? switchLoop(s, FIRST_LOOP) : s, id);
+
 /** "Three workouts", "One workout", "No workouts yet". */
 const countLine = (n: number) =>
-  n === 0 ? "No workouts yet" : `${n === 1 ? "One" : n} workout${n === 1 ? "" : "s"}`;
+  n === 0 ? "No workouts yet" : `${["", "One", "Two", "Three", "Four", "Five", "Six", "Seven"][n] ?? n} workout${n === 1 ? "" : "s"}`;
 
 /**
  * Said first, plainly, whenever a workout is running: it is why switching
@@ -125,43 +129,144 @@ function Changes({ planId, kit }: { planId: string; kit: Kit | undefined }) {
   );
 }
 
+/** The lines under one that opens or shuts move to make room, not jump. */
+const MAKE_ROOM = LinearTransition.duration(duration.base).easing(easeOut);
+
 /**
- * One plan in the list. The one you are on is ink, with "In use" and a tick,
- * so it is found at a glance; the others are cream clay.
+ * A plan's name, typed where it stands: its options open and there it is,
+ * saved when the keyboard's Done is pressed or the field is left (renaming
+ * was a page of its own). Left blank, it goes back to what it was.
  */
-function PlanCard({ name, detail, inUse, onPress }: { name: string; detail: string; inUse?: boolean; onPress: () => void }) {
-  const ink = inUse ? colors.ink : colors.text;
+function NameField({ name, onSave }: { name: string; onSave: (name: string) => void }) {
+  const [text, setText] = useState(name);
+  const save = () => {
+    const next = text.trim();
+    if (next && next !== name) onSave(next);
+    else setText(name);
+  };
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${name}${inUse ? ", the plan you are on" : ""}. ${detail}`}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.s,
-        minHeight: touch.button,
-        paddingHorizontal: space.l,
-        paddingVertical: space.m,
-        borderRadius: radii.corner,
-        borderCurve: "continuous",
-        backgroundColor: inUse ? colors.text : colors.surface,
-        boxShadow: pressed ? CLAY_LOOK.dent : inUse ? CLAY_LOOK.puff : CLAY_LOOK.bump,
-        opacity: pressed ? dimmed.pressed : 1,
-      })}
-    >
-      <View style={{ flex: 1, gap: space.xs }}>
-        {inUse ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.s }}>
-            <Icon name="check" size={iconSize.s} color={ink} />
-            <Text ui style={{ color: ink, ...font.caption, fontFamily: fonts.strong }}>In use</Text>
+    <View style={{ gap: space.xs }}>
+      <Text ui style={{ color: colors.muted, ...kicker }}>Name</Text>
+      <TextInput
+        value={text}
+        onChangeText={setText}
+        accessibilityLabel="Plan name"
+        autoCapitalize="words"
+        selectionColor={colors.text}
+        returnKeyType="done"
+        onSubmitEditing={save}
+        onBlur={save}
+        style={{
+          minHeight: touch.row,
+          paddingHorizontal: space.m,
+          borderRadius: radii.corner,
+          borderCurve: "continuous",
+          backgroundColor: colors.surface,
+          color: colors.text,
+          ...font.body,
+          fontFamily: fonts.strong,
+        }}
+      />
+    </View>
+  );
+}
+
+/** How many of a plan's workouts are drawn as stripes; the rest are a number. */
+const STRIPES = 5;
+
+/** A mark's size in a plan's line: the tick, the ring, and how tall a stripe stands. */
+const MARK = iconSize.l;
+
+/**
+ * One plan in the list: a ruled line, not a block (27 December 2026; it was
+ * a block of ink for the plan in use and grey ones for the rest, a heading
+ * over each group). A tick says which you are on, a ring that another can be
+ * picked; the name big; and at the end its workouts as stripes in their own
+ * colours, so a plan is known by them. A tap uses the plan; the ⋯ opens
+ * its options under it, where it stands (rename, delete).
+ */
+function PlanLine({ name, detail, families, inUse, blocked, open, onPress, onMore, children }: PropsWithChildren<{
+  name: string;
+  detail: string;
+  /** Each workout's family, in turn. */
+  families: Family[];
+  inUse: boolean;
+  /** A workout is under way: another plan can't be picked yet. */
+  blocked: boolean;
+  /** Its options are showing under it. */
+  open: boolean;
+  onPress: () => void;
+  onMore: () => void;
+}>) {
+  const off = blocked && !inUse;
+  return (
+    <View style={{ backgroundColor: colors.bg, borderTopWidth: stroke.ink, borderTopColor: colors.text }}>
+    <View style={{ flexDirection: "row", alignItems: "center", minHeight: touch.button }}>
+      <Pressable
+        accessibilityRole="button"
+        aria-selected={inUse}
+        aria-disabled={off}
+        accessibilityLabel={`${name}${inUse ? ", the plan you are on" : ""}. ${detail}`}
+        accessibilityHint={inUse ? undefined : "Uses this plan."}
+        disabled={off}
+        onPress={onPress}
+        style={({ pressed }) => ({
+          flex: 1,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: space.m,
+          paddingVertical: space.m,
+          opacity: off ? dimmed.disabled : pressed ? dimmed.pressed : 1,
+        })}
+      >
+        <View
+          style={{
+            width: MARK,
+            height: MARK,
+            borderRadius: radii.pill,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: inUse ? colors.text : undefined,
+            borderWidth: inUse ? 0 : stroke.ink,
+            borderColor: colors.text,
+          }}
+        >
+          {inUse ? <Icon name="check" size={iconSize.s} color={colors.bg} /> : null}
+        </View>
+        <View style={{ flex: 1, gap: space.xs }}>
+          <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.title, lineHeight: font.title.fontSize }}>{name}</Text>
+          <Text ui style={{ color: colors.muted, ...kicker }}>{detail}</Text>
+        </View>
+        {families.length ? (
+          // Never more than a handful, and never squeezed: a long plan's first
+          // few and how many more (seven of them pushed the words under the
+          // name onto two lines; twenty would have left the name no room).
+          <View style={{ flexShrink: 0, flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.xs }}>
+            {families.slice(0, STRIPES).map((f, i) => (
+              <Lane key={i} color={cardGround(f)} line={colors.text} style={{ width: space.m - space.xs, height: MARK }} />
+            ))}
+            {families.length > STRIPES ? <Text ui style={{ color: colors.text, ...kicker, marginLeft: space.xs }}>{`+${families.length - STRIPES}`}</Text> : null}
           </View>
         ) : null}
-        <Text style={{ color: ink, fontFamily: fonts.display, ...font.title }}>{name}</Text>
-        <Text style={{ color: ink, ...font.caption }}>{detail}</Text>
-      </View>
-      <Icon name="open" size={iconSize.s} color={ink} />
-    </Pressable>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Options for ${name}`}
+        aria-expanded={open}
+        onPress={onMore}
+        hitSlop={space.xs}
+        style={({ pressed }) => ({ width: touch.min, height: touch.min, alignItems: "flex-end", justifyContent: "center", opacity: pressed ? dimmed.pressed : 1 })}
+      >
+        <Icon name={open ? "close" : "more"} size={iconSize.l} color={colors.text} />
+      </Pressable>
+    </View>
+    {/* Its options, under its own name, the other plans still in view (they were a page of their own). */}
+    {open ? (
+      <Animated.View entering={FadeInDown.duration(duration.base).easing(easeOut)} exiting={FadeOut.duration(duration.press)} style={{ gap: space.m, paddingBottom: space.m }}>
+        {children}
+      </Animated.View>
+    ) : null}
+    </View>
   );
 }
 
@@ -182,13 +287,13 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
   const [pairs, setPairs] = useState<number[]>([]);
   // A plan swiped away, held so it can be put back with Undo.
   const [undo, setUndo] = useState<{ name: string; before: SessionState } | null>(null);
-  // Delete plan is asking "sure?": its own two answers are the only ways on.
-  const [deleting, setDeleting] = useState(false);
+  // The plan whose options are showing under it.
+  const [open, setOpen] = useState<string | null>(null);
   const plans = plansOf(state);
   const training = !!state.active;
   const go = (next: Step) => {
     setUndo(null);
-    setDeleting(false);
+    setOpen(null);
     setStep(next);
   };
   const close = () => {
@@ -203,70 +308,61 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
 
   const body = (() => {
     if (step.at === "new") {
-      // What the new plan starts as. It is added and, unless a workout is
-      // under way, used at once: the plan you were on waits as it was.
-      const current = plans.find((p) => p.inUse);
-      const make = (start: PlanStart) => {
+      // A new plan is a name and nothing else: it starts empty, and its
+      // workouts are added on Plan, where you land. It is used at once
+      // unless a workout is under way; the plan you were on waits as it was.
+      // (Until 27 December 2026 this asked what it should start as: a copy,
+      // Home, Empty, and for a while Simple or Advanced.)
+      const make = () => {
         const id = newId("plan");
         setState((s) => {
-          const added = addPlanFrom(s, id, start);
+          const added = newLoop(s, id, name);
           return added === s || s.active ? added : switchLoop(added, id);
         });
-        if (training) go({ at: "plan", id });
+        if (training) go({ at: "list" });
         else close();
       };
-      const starts: { start: PlanStart; label: string; detail: string }[] = [
-        ...(current && current.workouts.length > 0 ? [{ start: "copy" as const, label: `A copy of ${current.name}`, detail: "The same workouts, with your swaps. Change the copy; this one stays as it is." }] : []),
-        // Not the other size of push, pull, legs: the one picked in the first
-        // run is the one you have (said 17 December 2026). A copy is how it is tried bigger or smaller.
-        { start: "home", label: "Home", detail: "Two full-body workouts that take turns. No equipment needed." },
-        // The owner's own: only where test mode is offered (Expo Go, the Mac), not in the published web app.
-        ...(TEST_MODE_OFFERED ? [{ start: "home_bell" as const, label: "Home with Kettlebell Flow", detail: "Kettlebell Flow and a bodyweight day. Only you see this one." }] : []),
-        { start: "empty", label: "Empty", detail: "Nothing in it. Add your own workouts." },
-      ];
-      return (
-        <View style={{ gap: space.m, paddingTop: space.s }}>
-          <Text style={{ color: colors.text, ...font.body }}>
-            What should it start as? Your weights and history are the same in every plan.
-          </Text>
-          <View style={{ gap: space.s }}>
-            {starts.map((c) => (
-              <ChoiceRow key={c.start} label={c.label} detail={c.detail} action="forward" onPress={() => make(c.start)} />
-            ))}
-          </View>
-          <LinkButton kind="quiet" label="Cancel" onPress={() => go({ at: "list" })} />
-        </View>
+      // The name first, big, on a line of ink, as a plan's name stands in
+      // the list; then what plans are for, in two short lines.
+      const point = (lead: string, rest: string) => (
+        <Text style={{ color: colors.text, ...font.body }}>
+          <Text style={{ fontFamily: fonts.strong }}>{lead}</Text>
+          {` ${rest}`}
+        </Text>
       );
-    }
-
-    if (step.at === "rename") {
-      const save = () => {
-        if (!name.trim()) return;
-        setState((s) => renameLoop(s, step.id, name));
-        go({ at: "plan", id: step.id });
-      };
       return (
         <View style={{ gap: space.l, paddingTop: space.s }}>
-          <Text style={{ color: colors.text, ...font.body }}>A new name for this plan.</Text>
           <TextInput
             value={name}
             onChangeText={setName}
             autoFocus
+            autoCapitalize="words"
             accessibilityLabel="Plan name"
+            placeholder="Name your plan"
+            placeholderTextColor={colors.muted}
             selectionColor={colors.text}
             returnKeyType="done"
-            onSubmitEditing={save}
+            onSubmitEditing={() => { if (name.trim()) make(); }}
             style={{
               minHeight: touch.row,
-              paddingHorizontal: space.m,
-              borderRadius: radii.corner,
-              backgroundColor: colors.surface,
+              paddingBottom: space.s,
+              borderBottomWidth: stroke.ink,
+              borderBottomColor: colors.text,
               color: colors.text,
-              ...font.body,
+              ...font.title,
+              fontFamily: fonts.strong,
             }}
           />
-          <Button kind="primary" label="Save" disabled={!name.trim()} onPress={save} />
-          <LinkButton kind="quiet" label="Cancel" onPress={() => go({ at: "plan", id: step.id })} />
+          <View style={{ gap: space.s }}>
+            {point("Several plans, one in use.", "Make one for another place or another goal.")}
+            {point("Nothing is lost.", "The plan you leave waits as it was, and your weights and history are the same in every plan.")}
+          </View>
+          <View style={{ gap: space.s }}>
+            <Button kind="primary" size="large" label="Create plan" disabled={!name.trim()} onPress={make} />
+            <Text style={{ color: colors.muted, ...font.caption, textAlign: "center" }}>
+              It starts empty. You add its workouts next.
+            </Text>
+          </View>
         </View>
       );
     }
@@ -275,7 +371,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
       const inUse = plans.find((p) => p.id === step.id)?.inUse;
       const save = () => {
         setState((s) => setLoopKit(s, step.id, kit));
-        go({ at: "plan", id: step.id });
+        go({ at: "list" });
       };
       return (
         <View style={{ gap: space.l, paddingTop: space.s }}>
@@ -286,7 +382,7 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
           <KitChooser kit={kit} onChange={setKit} />
           <Changes planId={step.id} kit={kit} />
           <Button kind="primary" label="Save" disabled={inUse && training} onPress={save} />
-          <LinkButton kind="quiet" label="Cancel" onPress={() => go({ at: "plan", id: step.id })} />
+          <LinkButton kind="quiet" label="Cancel" onPress={() => go({ at: "list" })} />
         </View>
       );
     }
@@ -329,11 +425,11 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
                 close();
               } else {
                 setState((s) => setLoopKit(s, plan.id, kit));
-                go({ at: "plan", id: plan.id });
+                go({ at: "list" });
               }
             }}
           />
-          <LinkButton kind="quiet" label="Back" onPress={() => go({ at: "plan", id: plan.id })} />
+          <LinkButton kind="quiet" label="Back" onPress={() => go({ at: "list" })} />
         </View>
       );
     }
@@ -369,135 +465,108 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
             disabled={blocked}
             onPress={() => {
               setState((s) => restoreLoop(s, plan.id));
-              go({ at: "plan", id: plan.id });
+              go({ at: "list" });
             }}
           />
-          <LinkButton kind="quiet" label="Cancel" onPress={() => go({ at: "plan", id: plan.id })} />
+          <LinkButton kind="quiet" label="Cancel" onPress={() => go({ at: "list" })} />
         </View>
       );
     }
 
-    if (step.at === "plan") {
-      const plan = plans.find((p) => p.id === step.id);
-      if (!plan) return null;
-      return (
-        <View style={{ gap: space.l, paddingTop: space.s }}>
-          {!plan.inUse && training ? <InProgress onGo={toWorkout} what="switch plan" /> : null}
-          <Text style={{ color: colors.text, fontFamily: fonts.display, ...font.title }}>{plan.name}</Text>
-          <Text style={{ color: colors.text, ...font.body }}>
-            {plan.inUse
-              ? "The plan you are on. Its workouts are the ones on Today and Plan."
-              : plan.workouts.length === 0
-                ? "Nothing in it yet. Use it, then add its workouts on Plan."
-                : "Use it and its workouts take over on Today and Plan, where it left off. The plan you are on waits exactly as it is. Your weights and history stay the same in every plan."}
-          </Text>
-          {plan.inUse ? null : (
-            <Button kind="primary"
-              label="Use this plan"
-              disabled={training}
-              onPress={() => {
-                // A kettlebell plan still set to a full gym has not been told your bells.
-                if (bellsOnly(plan.id) && !kitOfLoop(state, plan.id)) {
-                  setBells([]);
-                  setPairs([]);
-                  go({ at: "bells", id: plan.id, use: true });
-                  return;
-                }
-                setState((s) => switchLoop(s, plan.id));
-                close();
-              }}
-            />
-          )}
+    const about = (p: (typeof plans)[number]) =>
+      [countLine(p.workouts.length), kitOfLoop(state, p.id) || bellsOnly(p.id) ? equipmentLine(kitOfLoop(state, p.id), p.id) : ""].filter(Boolean).join(" · ");
+    // A tap uses the plan and the drawer closes (it opened a page with Use
+    // this plan on it: two taps and a read to switch). The one in use just closes.
+    const use = (p: (typeof plans)[number]) => {
+      if (swipedRecently()) return;
+      if (p.inUse) return close();
+      // A kettlebell plan still set to a full gym has not been told your bells.
+      if (bellsOnly(p.id) && !kitOfLoop(state, p.id)) {
+        setBells([]);
+        setPairs([]);
+        return go({ at: "bells", id: p.id, use: true });
+      }
+      setState((s) => switchLoop(s, p.id));
+      close();
+    };
+    const line = (p: (typeof plans)[number]) => (
+      <PlanLine
+        name={p.name}
+        detail={about(p)}
+        families={p.workouts.map((w) => workoutFamily(state, w))}
+        inUse={p.inUse}
+        blocked={training}
+        onPress={() => use(p)}
+        open={open === p.id}
+        onMore={() => { setUndo(null); setOpen((o) => (o === p.id ? null : p.id)); }}
+      >
+        <NameField name={p.name} onSave={(n) => setState((s) => renameLoop(s, p.id, n))} />
+        {kitOfLoop(state, p.id) || bellsOnly(p.id) ? (
           <OpenRow
             title="Equipment"
-            detail={equipmentLine(kitOfLoop(state, plan.id), plan.id)}
+            detail={equipmentLine(kitOfLoop(state, p.id), p.id)}
             onPress={() => {
-              const kit = kitOfLoop(state, plan.id);
-              if (bellsOnly(plan.id)) {
+              const kit = kitOfLoop(state, p.id);
+              if (bellsOnly(p.id)) {
                 setBells(kit?.weights?.kettlebell ?? []);
                 setPairs(kit?.pairs ?? []);
-                go({ at: "bells", id: plan.id });
-                return;
+                return go({ at: "bells", id: p.id });
               }
               setKit(kit);
-              go({ at: "kit", id: plan.id });
+              go({ at: "kit", id: p.id });
             }}
           />
-          <OpenRow
-            title="Rename"
-            onPress={() => {
-              setName(plan.name);
-              go({ at: "rename", id: plan.id });
-            }}
-          />
-          {canRestore(state, plan.id) ? (
-            <OpenRow
-              title="Restore to original"
-              detail="Undo your changes to its workouts. Your weights stay."
-              onPress={() => go({ at: "restore", id: plan.id })}
-            />
-          ) : null}
-          {plan.inUse ? null : (
-            <ConfirmRemove
-              key={plan.id}
-              label="Delete plan"
-              onAsking={setDeleting}
-              warning={
-                plan.workouts.length === 0
-                  ? "This plan goes for good."
-                  : "This plan and its workouts go for good. What you lifted in them stays in your history."
-              }
-              onConfirm={() => {
-                setState((s) => deleteLoop(s, plan.id));
-                go({ at: "list" });
-              }}
-            />
-          )}
-          {/* Not beside Delete and Keep it: three ways out of one question read as a muddle. */}
-          {deleting ? null : <LinkButton kind="quiet" label="Back" onPress={() => go({ at: "list" })} />}
-        </View>
-      );
-    }
-
-    const current = plans.find((p) => p.inUse);
-    const others = plans.filter((p) => !p.inUse);
-    const about = (p: (typeof plans)[number]) =>
-      `${isBuiltIn(p.id) && p.name === PLAN_NAME[p.id] ? PLAN_ABOUT[p.id] : `${countLine(p.workouts.length)}.`} ${equipmentLine(kitOfLoop(state, p.id), p.id)}.`;
-    return (
-      <View style={{ gap: space.s, paddingTop: space.s }}>
-        {training ? <InProgress onGo={toWorkout} what="switch plan" /> : null}
-        {current ? (
-          <>
-            <SectionLabel>The plan you are on</SectionLabel>
-            <PlanCard name={current.name} detail={about(current)} inUse onPress={() => go({ at: "plan", id: current.id })} />
-          </>
         ) : null}
-        {others.length > 0 ? (
-          <>
-            <View style={{ height: 12 }} />
-            <SectionLabel>Your other plans</SectionLabel>
-            {others.map((p) => (
+        {canRestore(state, p.id) ? <Button label="Restore to original" onPress={() => go({ at: "restore", id: p.id })} /> : null}
+        {p.id === FIRST_LOOP ? (
+          <Text style={{ color: colors.muted, ...font.caption }}>This is the plan Klay starts everyone on. It stays, so it can't be deleted.</Text>
+        ) : (
+          <ConfirmRemove
+            key={p.id}
+            label="Delete plan"
+            question={`Delete ${p.name}?`}
+            confirmLabel="Delete it"
+            disabled={p.inUse && training}
+            reason="A workout is under way. Finish it first."
+            warning={`${p.workouts.length === 0 ? "This plan goes for good." : "This plan and its workouts go for good. What you lifted in them stays in your history."}${p.inUse ? " You go back to Gym Plan One." : ""}`}
+            onConfirm={() => { setOpen(null); setState((s) => remove(s, p.id)); }}
+          />
+        )}
+      </PlanLine>
+    );
+    return (
+      <View style={{ gap: space.m, paddingTop: space.s }}>
+        {training ? <InProgress onGo={toWorkout} what="switch plan" /> : null}
+        {/* One label: a line of ink over each plan, and one to close it. */}
+        <View style={{ borderBottomWidth: stroke.ink, borderBottomColor: colors.text }}>
+          {plans.map((p) =>
+            // Every plan of your own swipes away, the one in use too (you go back to Gym Plan One).
+            p.id === FIRST_LOOP ? (
+              <Animated.View key={p.id} layout={MAKE_ROOM}>{line(p)}</Animated.View>
+            ) : (
+              <Animated.View key={p.id} layout={MAKE_ROOM}>
               <Swipe
-                key={p.id}
-                radius={radii.corner}
+                ground={colors.bg}
+                radius={radii.hair}
+                disabled={open === p.id || (p.inUse && training)}
                 actions={[
                   {
                     label: "Delete",
                     destructive: true,
                     onPress: () => {
                       const before = state;
-                      setState((s) => deleteLoop(s, p.id));
+                      setState((s) => remove(s, p.id));
                       setUndo({ name: p.name, before });
                     },
                   },
                 ]}
               >
-                {/* A swipe that ends on the card is not a tap on it. */}
-                <PlanCard name={p.name} detail={about(p)} onPress={() => { if (!swipedRecently()) go({ at: "plan", id: p.id }); }} />
+                {line(p)}
               </Swipe>
-            ))}
-          </>
-        ) : null}
+              </Animated.View>
+            ),
+          )}
+        </View>
         {undo ? (
           <UndoLine
             text={`${undo.name} deleted.`}
@@ -507,19 +576,19 @@ export function PlansSheet({ visible, onClose }: { visible: boolean; onClose: ()
               setUndo(null);
             }}
           />
-        ) : others.length > 0 ? (
-          <Text style={{ color: colors.muted, ...font.caption }}>Swipe a plan to the left to delete it.</Text>
+        ) : plans.length > 1 && !training ? (
+          <Text style={{ color: colors.muted, ...font.caption }}>Tap a plan to use it. Swipe one of your own to the left to delete it.</Text>
         ) : null}
-        <View style={{ height: 8 }} />
-        {/* Not a plan: an outline with a +, so it never reads as one. */}
       </View>
     );
   })();
 
   return (
-    <Sheet visible={visible} title="Your plans" closeLabel="Done" onClose={close}
-      // The drawer's one action, at its foot by the thumb, while it lists the plans.
-      foot={step.at === "list" ? <Button kind="primary" size="large" icon="plus" label="New plan" onPress={() => go({ at: "new" })} /> : undefined}>
+    <Sheet visible={visible} title={step.at === "new" ? "New plan" : "Your plans"}
+      // Naming a new plan, the way out is back to the list: the drawer's own back arrow.
+      closeLabel="Done" onClose={close} onBack={step.at === "new" ? () => go({ at: "list" }) : undefined}
+      // Where the list ends: not a plan, so an outline with a +, by the thumb.
+      foot={step.at === "list" ? <AddRow label="New plan" onPress={() => { setName(""); go({ at: "new" }); }} /> : undefined}>
       {body}
     </Sheet>
   );

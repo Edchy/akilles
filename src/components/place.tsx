@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Chip } from "@/components/buttons";
 import { Pressable, View } from "react-native";
-import Svg, { Circle, Path, Rect } from "react-native-svg";
+import { GearIcon, type Pictured } from "@/components/gear-icon";
 
 import { Icon } from "@/components/icon";
 import { SectionLabel } from "@/components/sheet";
@@ -9,7 +9,6 @@ import { Text, TextInput } from "@/components/text";
 import { parseWeight } from "@/components/weight-field";
 import { colors, font, space, radii, dimmed, iconSize, fonts, touch } from "@/constants/theme";
 import type { Gear, Kit, Load } from "@/data/kit";
-import { DECORATIVE } from "@/lib/decorative";
 
 /**
  * What a plan is trained with: a full gym, some equipment — a pair of
@@ -19,11 +18,13 @@ import { DECORATIVE } from "@/lib/decorative";
  */
 
 /** What can be ticked for somewhere else, in the order people think of it. */
-const THINGS: { gear: Gear; label: string }[] = [
+const THINGS: { gear: Gear & Pictured; label: string }[] = [
   { gear: "dumbbells", label: "Dumbbells" },
   { gear: "kettlebell", label: "Kettlebells" },
   { gear: "pullup_bar", label: "A pull-up bar" },
   { gear: "bench", label: "A bench" },
+  { gear: "resistance_band", label: "Resistance bands" },
+  { gear: "band_anchor", label: "A secure band anchor" },
 ];
 
 /** The weights offered to tick, by what carries them. */
@@ -57,6 +58,8 @@ export const kitSummary = (kit: Kit): string => {
       }
       case "pullup_bar":
         return ["a pull-up bar"];
+      case "resistance_band": return ["resistance bands"];
+      case "band_anchor": return ["a secure band anchor"];
       case "bench":
         return ["a bench"];
       default:
@@ -107,7 +110,7 @@ export function KitPicker({ kit, onChange }: { kit: Kit; onChange: (kit: Kit) =>
     const gear = has(g) ? kit.gear.filter((x) => x !== g) : [...kit.gear, g];
     const weights = { ...kit.weights };
     if (!gear.includes(g) && (g === "dumbbells" || g === "kettlebell")) delete weights[g];
-    onChange({ gear, weights });
+    onChange({ ...kit, gear, weights, pairs: gear.includes("kettlebell") ? kit.pairs : undefined });
   };
   const setWeights = (load: Load, list: number[]) =>
     onChange({
@@ -123,7 +126,7 @@ export function KitPicker({ kit, onChange }: { kit: Kit; onChange: (kit: Kit) =>
         <View key={gear} style={{ gap: space.s }}>
           <Option
             label={label}
-            icon={<GearIcon gear={gear} />}
+            icon={<GearIcon gear={gear} size={iconSize.l} color={colors.text} />}
             on={has(gear)}
             check
             onPress={() => toggle(gear)}
@@ -290,100 +293,5 @@ export function Option({
         {on ? <Icon name="check" size={iconSize.s} color={colors.ink} /> : null}
       </View>
     </Pressable>
-  );
-}
-
-
-/**
- * The gear, drawn the way Klay's marks draw it in the films: flat ink shapes
- * with rounded ends. A dumbbell's two heads, a kettlebell's bell and handle, a
- * bar between two brackets, a bench's pad on its legs — and for nothing, the
- * figure itself.
- */
-export function GearIcon({ gear }: { gear: Gear | "none" | "home" }) {
-  const ink = colors.text;
-  const shape = (() => {
-    switch (gear) {
-      case "dumbbells":
-        return (
-          <>
-            <Rect x={9} y={14.5} width={14} height={3} rx={1.5} fill={ink} />
-            <Rect x={4} y={9} width={6} height={14} rx={3} fill={ink} />
-            <Rect x={22} y={9} width={6} height={14} rx={3} fill={ink} />
-          </>
-        );
-      case "kettlebell":
-        return (
-          <>
-            <Path
-              d="M11 14 V10 a5 5 0 0 1 10 0 V14"
-              stroke={ink}
-              strokeWidth={3}
-              strokeLinecap="round"
-              fill="none"
-            />
-            <Circle cx={16} cy={20} r={8} fill={ink} />
-          </>
-        );
-      case "pullup_bar":
-        return (
-          <>
-            <Rect x={3} y={10} width={26} height={3} rx={1.5} fill={ink} />
-            <Rect x={4} y={7} width={4} height={9} rx={2} fill={ink} />
-            <Rect x={24} y={7} width={4} height={9} rx={2} fill={ink} />
-          </>
-        );
-      case "bench":
-        return (
-          <>
-            <Rect x={3} y={11} width={26} height={5} rx={2.5} fill={ink} />
-            <Rect x={7} y={16} width={3} height={9} rx={1.5} fill={ink} />
-            <Rect x={22} y={16} width={3} height={9} rx={1.5} fill={ink} />
-          </>
-        );
-      case "gym":
-        return (
-          <>
-            <Rect x={2} y={14.5} width={28} height={3} rx={1.5} fill={ink} />
-            <Rect x={6} y={7} width={4} height={18} rx={2} fill={ink} />
-            <Rect x={10.5} y={9.5} width={3} height={13} rx={1.5} fill={ink} />
-            <Rect x={22} y={7} width={4} height={18} rx={2} fill={ink} />
-            <Rect x={18.5} y={9.5} width={3} height={13} rx={1.5} fill={ink} />
-          </>
-        );
-      case "home":
-        return (
-          <>
-            <Path
-              d="M4 15 L16 5 L28 15 V27 H4 Z"
-              fill={ink}
-              stroke={ink}
-              strokeWidth={2}
-              strokeLinejoin="round"
-            />
-            <Rect x={13} y={18} width={6} height={9} rx={1} fill={colors.bg} />
-          </>
-        );
-      case "none":
-        return (
-          <>
-            <Circle cx={16} cy={7.5} r={4.5} fill={ink} />
-            <Path
-              d="M9 14 H23 L16 28 Z"
-              fill={ink}
-              stroke={ink}
-              strokeWidth={2}
-              strokeLinejoin="round"
-            />
-          </>
-        );
-      default:
-        return null;
-    }
-  })();
-  return (
-    <Svg width={32} height={32} viewBox="0 0 32 32" {...DECORATIVE}>
-      {shape}
-    </Svg>
   );
 }

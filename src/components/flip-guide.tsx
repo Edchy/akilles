@@ -19,7 +19,7 @@ import {
 } from "react-native";
 import { ScrollView as NativeScrollView, type GestureType } from "react-native-gesture-handler";
 import { CardSurface } from "@/components/card-surface";
-import { GuideInstructions, GuidePicture } from "@/components/guide";
+import { GuideInstructions, GuideMedia } from "@/components/guide";
 import { Numeral } from "@/components/numeral";
 import { guideFor } from "@/data/guides";
 import { fullName } from "@/lib/exercise-name";
@@ -40,7 +40,7 @@ import type { Family } from "@/data/families";
 import { Lane } from "@/components/lane";
 import { mobilityArt } from "@/components/clay";
 import { Text } from "@/components/text";
-import { appearance, familyEdge, type CardTone, colors, fonts, font, pictureList, space, radii, touch, dimmed, iconSize, TEMPO, FAMILY, cardGround, cardBand, kicker, slant } from "@/constants/theme";
+import { type CardTone, colors, fonts, font, pictureList, space, radii, touch, dimmed, iconSize, TEMPO, FAMILY, cardGround, cardBand, kicker, slant } from "@/constants/theme";
 import { ExerciseTitle } from "@/components/exercise-title";
 import { ExerciseDetails } from "@/components/exercise-details";
 import { exerciseDetails } from "@/data/exercise-details";
@@ -296,7 +296,7 @@ function TurningCard({
         >
           <Animated.View
             collapsable={false}
-            style={[styles.face, framed && styles.frame, { backgroundColor: details.family ? cardGround(details.family) : pictureList() }, details.family && familyEdge(details.family), back]}
+            style={[styles.face, framed && styles.frame, { backgroundColor: details.family ? cardGround(details.family) : pictureList() }, back]}
           >
             <GuideBack {...details} textured={framed} open={open} tab={tab} setTab={setTab} />
           </Animated.View>
@@ -383,6 +383,8 @@ function GuideBack({
   const moves = combo ? comboMoves(combo) : [];
   const at = Math.min(stepAt, Math.max(0, moves.length - 1));
   const details = tab === "details";
+  const mediaId = combo ? moves[at]?.id ?? id : id;
+  const artId = movementName ? mobilityArt(mediaId) : mediaId;
   const multi = family === "ladder" || family === "combo";
   return (
     <Plain>
@@ -417,15 +419,11 @@ function GuideBack({
         nestedScrollEnabled
         canCancelContentTouches
       >
-        {details ? null : (
-          <TapFace inScroll onTap={onClose}>
-            {/* The picture: a share of what is left, so the first words are in sight under it. */}
-            <View style={{ height: Math.round(box * PICTURE_SHARE), marginBottom: space.m, ...(multi || appearance !== "original" ? { marginHorizontal: space.l, borderRadius: radii.corner, overflow: "hidden" } : null) }}>
-              <GuidePicture key={combo ? moves[at]?.id : id} id={combo ? (moves[at]?.id ?? id) : id} picture={combo ? undefined : movementName ? mobilityArt(id) : id} paused={!active || !open} />
-            </View>
-          </TapFace>
-        )}
         <View style={{ paddingHorizontal: space.l, gap: space.m }}>
+          {!details && open && active ? (
+            <GuideMedia key={mediaId} id={mediaId} picture={artId} name={moves[at]?.name ?? movementName ?? title}
+              height={Math.round(box * PICTURE_SHARE)} wrap={node => <TapFace inScroll onTap={onClose}>{node}</TapFace>} />
+          ) : null}
           {details ? (
             <ExerciseDetails data={data} />
           ) : combo ? (

@@ -3,25 +3,29 @@ import { GEAR_WORDS, gearWord, toolOf, type GearWord } from "@/components/gear-i
 import { fullName, moveName } from "@/lib/exercise-name";
 import { dayName } from "@/lib/day-name";
 import { ExercisePreview } from "@/components/exercise-preview";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AddRow, Button, Chip, ChoiceRow } from "@/components/buttons";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Mark } from "@/components/mark";
 import { SectionLabel, Sheet } from "@/components/sheet";
 import { Text, TextInput } from "@/components/text";
-import { appearance, cardAccent, TEMPO, CLAY_LOOK, CLAY_TONE, colors, pictureList, radii, font, space, dimmed, inkOver, stroke, flat, iconSize, fonts, touch } from "@/constants/theme";
+import { appearance, cardAccent, TEMPO, CLAY_LOOK, CLAY_TONE, colors, filterFill, filterStyle, listGround, pictureList, radii, font, space, dimmed, inkOver, flat, iconSize, fonts, touch } from "@/constants/theme";
 import { ACTIVITIES, activitiesOf, extendedById, type Activity } from "@/data/activities";
 import { cardioById, distinctMoves, ROUTINE_MOVES, stretchById } from "@/data/conditioning";
 import { mobilityArt } from "@/components/clay";
 import { hasIllustration } from "@/components/illustration";
-import { matchesMove } from "@/data/exercise-details";
+import { exerciseDetails, matchesMove } from "@/data/exercise-details";
+import { BODY_AREA_LABEL, BODY_AREA_MUSCLES, type BodyArea } from "@/data/exercise-tags";
+import type { Difficulty } from "@/data/difficulty";
+import { DifficultyChips } from "@/components/move-search";
+import { FilterRow } from "@/components/filter-row";
 import { categoriesOf, type Exercise } from "@/data/exercises";
 import { familiesOf, familyOf, FAMILY_LABEL, LIFT_FAMILIES, type Family, type LiftFamily } from "@/data/families";
 import { newId, PART_NAME, type EntryPart, type Workout } from "@/data/split";
 import { FormatMark } from "@/components/combo-badge";
-import { cardFormat, type CardFormat, filterExercises, hasName } from "@/lib/find-exercise";
+import { cardFormat, type CardFormat, filterByDifficulty, filterExercises, hasName } from "@/lib/find-exercise";
 import { kindOf, type WorkoutKind } from "@/data/kinds";
 import {
   addExerciseToWorkout,
@@ -104,7 +108,7 @@ export function AddExerciseSheet({
       visible={visible}
       title={part ? `Add to ${PART_NAME[part].toLowerCase()}` : `Add to ${name}`}
       onClose={close}
-      background={pictureList()}
+      background={peek ? pictureList() : listGround()}
       over={peek ? <ExercisePreview id={peek} verb="Add this" taken={inIt.has(peek)} onBack={() => setPeek(null)} onPick={() => add(peek)} /> : undefined}
     >
       <LibraryBrowser
@@ -113,7 +117,7 @@ export function AddExerciseSheet({
         exercises={all}
         // Cardio and mobility are tabs like the others: their list is what
         // you pick from, and a pick adds it and closes the sheet.
-        blocks={blocks.filter((b) => !b.chip).map((b) => ({ id: b.id, label: b.label, family: b.family, list: b.choose(close) }))}
+        blocks={blocks.filter((b) => !b.chip).map((b) => ({ id: b.id, label: b.label, family: b.family, list: () => b.choose(close) }))}
         routines={blocks.find((b) => b.chip)?.choose(close)}
         // A search finds the stretches and the routines too.
         moves={found}
@@ -219,7 +223,7 @@ export function LibraryBrowser({
   mode: Mode;
   exercises: Exercise[];
   /** Tabs after the four, each with its own list: cardio, mobility. */
-  blocks?: { id: string; label: string; family: Family; list: ReactNode }[];
+  blocks?: { id: string; label: string; family: Family; list: (difficulty: Difficulty | null) => ReactNode }[];
   /** The tab it opens on: one of the four, or a block's id. */
   start?: LibraryTab | string;
   inIt?: Set<string>;
@@ -233,6 +237,7 @@ export function LibraryBrowser({
   const [format, setFormat] = useState<CardFormat | null>(null);
   const [onRoutines, setOnRoutines] = useState(false);
   const [activity, setActivity] = useState<Activity | null>(null);
+  const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
   const [query, setQuery] = useState("");
   // No tab on until you tap one, unless a workout or a swap names its own:
   // on Exercises you see everything first, A to Z. A tab
@@ -240,34 +245,54 @@ export function LibraryBrowser({
   // until 18 December 2026, which read as a filter someone had left on.)
   const [tab, setTab] = useState<string | null>(start ?? null);
   // One kind of gear, or any: narrows whatever the list shows, a search too.
-  const [gear, setGear] = useState<GearWord | null>(null);
+  // One part of the body, or any: "something for shoulders", and with the
+  // gear, "for shoulders, with a kettlebell" (27 December 2026). What is
+  // picked; what is in force is `area` and `gear` below.
+  const [picked, setPicked] = useState<{ gear: GearWord | null; area: BodyArea | null }>({ gear: null, area: null });
+  const setGear = (gear: GearWord | null) => setPicked((p) => ({ ...p, gear }));
+  const setArea = (area: BodyArea | null) => setPicked((p) => ({ ...p, area }));
   const typed = query.trim();
   // Level exercises can also be chosen directly, without a progression.
 
-  // Only the gear there is here: away from a gym, no Barbell to tap.
-  const gears = GEAR_WORDS.filter((g) => exercises.some((e) => gearWord(toolOf(e.id)) === g));
   const scoped = format ? exercises.filter(e => cardFormat(e) === format) : activity ? exercises.filter(e => activitiesOf(e.id, "Strength", e.timed, categoriesOf(e).includes("core")).includes(activity)) : exercises;
-  const offered = gear ? scoped.filter((e) => gearWord(toolOf(e.id)) === gear) : scoped;
   const block = typed ? undefined : blocks.find((b) => b.id === tab);
-  const selectedFamily = TABS.find((t) => t.value === tab)?.value;
-  const list = typed
-    ? filterExercises(offered, {}, typed)
-    : filterExercises(offered.filter((e) => selectedFamily && familiesOf(e).includes(selectedFamily)), {});
+  const selectedFamily = typed ? undefined : TABS.find((t) => t.value === tab)?.value;
+  // Each filter offers only what the ones before it leave (27 December 2026:
+  // with Legs on, Chest and Shoulders were still there to tap, and gave
+  // nothing). The tab comes first, then the part of the body, then the gear:
+  // under Legs there are thighs, glutes and calves, and under Legs and Calves
+  // only the gear a calf exercise uses. A pick that a later tab rules out is
+  // let go.
+  const inTab = filterByDifficulty(selectedFamily ? scoped.filter((e) => familiesOf(e).includes(selectedFamily)) : scoped, difficulty);
+  const areas = (selectedFamily ? TAB_AREAS[selectedFamily] : AREAS).filter((a) => inTab.some((e) => worksArea(e, a)));
+  const area = picked.area && areas.includes(picked.area) ? picked.area : null;
+  const inArea = area ? inTab.filter((e) => worksArea(e, area)) : inTab;
+  // Only the gear there is here: away from a gym, no Barbell to tap.
+  const gears = GEAR_WORDS.filter((g) => inArea.some((e) => gearWord(toolOf(e.id)) === g));
+  const gear = picked.gear && gears.includes(picked.gear) ? picked.gear : null;
+  const offered = gear ? inArea.filter((e) => gearWord(toolOf(e.id)) === gear) : inArea;
+  const list = typed ? filterExercises(offered, {}, typed) : selectedFamily ? filterExercises(offered, {}) : [];
+  // What is narrowing the list besides a tab: with one on, a swap leaves its similar exercises for the list.
+  // Ladder, Combo or an activity narrows it too: with Combo on, a swap went on
+  // showing its similar exercises, none of them a combo (until 27 December 2026).
+  const narrowed = !!gear || !!area || !!format || !!activity;
   // With no tab on: every exercise in one list, A to Z by the name its row
   // shows, so one you know by name is found by eye. (Under Push, Pull, Legs
   // and Core headings for an afternoon on 18 December 2026.)
-  const everything = !typed && tab === null && (!first || gear)
+  const everything = !typed && tab === null && (!first || narrowed)
     ? [...offered].sort((x, y) => moveName(x.name).localeCompare(moveName(y.name)) || fullName(x.name).localeCompare(fullName(y.name)))
     : [];
-  const foundMoves = !format && !onRoutines && onMove && !gear && !block && (typed || tab === null)
-    ? distinctMoves(moves.filter(m => matchesMove(m, typed, activity)), typed ? list : everything)
+  const foundMoves = !format && !onRoutines && onMove && !narrowed && !block && (typed || tab === null)
+    ? distinctMoves(filterByDifficulty(moves, difficulty).filter(m => matchesMove(m, typed, activity)), typed ? list : everything)
     : [];
+  const searchScope = [difficulty, area && areaWord(area), gear, format ? format + "s" : activity].filter(Boolean).join(" · ");
 
-  const row = TABS.length + blocks.length === 4 ? 4 : 3;
+  // What the list is of: when it changes the rows start again from the top few.
+  const shown = [typed, tab, gear, area, format, activity, difficulty].join("/");
   return (
     <View style={{ gap: space.m, paddingTop: space.s }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.s, minHeight: touch.row,
-        paddingHorizontal: space.m, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: colors.surface }}>
+        paddingHorizontal: space.m, borderRadius: radii.corner, borderCurve: "continuous", backgroundColor: filterFill() }}>
         <Icon name="search" size={iconSize.m} color={colors.muted} />
         {/* A set height and no line height: with one, iOS sets typed text
             low in the field (as it was until 21 December 2026). */}
@@ -278,78 +303,94 @@ export function LibraryBrowser({
           style={{ flex: 1, height: touch.row, paddingVertical: 0, color: colors.text, ...font.body }} />
       </View>
 
-      {/* Ladders and combos are a tap away wherever exercises are picked (23 December 2026: only the library had them); All and the activities are the library's alone. */}
-      {(
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>
-          {mode === "edit" ? <Chip label="All" radio on={!activity && !format && !tab && !gear}
-            onPress={() => { setActivity(null); setFormat(null); setOnRoutines(false); setTab(null); setGear(null); }} /> : null}
-          {(["ladder", "combo", ...(routines ? ["routine" as const] : [])] as const).map(f => {
-            const on = f === "routine" ? onRoutines : format === f;
-            const tone = cardAccent(f === "routine" ? "mobility" : f);
-            const ink = appearance === "black" ? colors.bg : TEMPO.ink;
-            const color = on ? tone : ink;
-            return (
-              <Pressable key={f} accessibilityRole="button" {...selectedButton(on)}
-                onPress={() => {
-                  setQuery(""); setGear(null); setActivity(null);
-                  // Picking from a list goes back to the tab it was on; the library has none to go back to.
-                  if (mode === "edit") setTab(null);
-                  setFormat(on || f === "routine" ? null : f);
-                  setOnRoutines(f === "routine" && !on);
-                }}
-                style={({ pressed }) => ({
-                  flexDirection: "row", alignItems: "center", gap: space.s, minHeight: touch.min,
-                  paddingHorizontal: space.m, borderRadius: radii.corner, borderCurve: "continuous",
-                  backgroundColor: on ? ink : tone, opacity: pressed ? dimmed.pressed : 1,
-                })}>
-                {f === "routine" ? <Mark family="mobility" size={iconSize.s} /> : <FormatMark format={f} color={color} />}
-                <Text style={{ ...font.caption, fontFamily: fonts.strong, color }}>{f === "ladder" ? "Ladder" : f === "combo" ? "Combo" : "Routine"}</Text>
-              </Pressable>
-            );
-          })}
-          {mode === "edit" ? ACTIVITIES.map(a => (
-            <Chip key={a} label={a} radio on={activity === a}
-              onPress={() => { setFormat(null); setOnRoutines(false); setActivity(a); setTab(null); setGear(null); }} />
-          )) : null}
-        </ScrollView>
-      )}
+      {/* Ladders and combos are a tap away wherever exercises are picked (23 December 2026: only the library had them); All and the activities are the library's alone.
+          Each kind of filter is one row that scrolls sideways, out to the screen's edge, so the list starts high (see `FilterRow`). Picked, a filter is solid ink. */}
+      <FilterRow>
+        {mode === "edit" ? <Chip label="All" radio on={!activity && !format && !tab && !gear && !area && !difficulty && !onRoutines}
+          style={{ ...filterStyle(!activity && !format && !tab && !gear && !area && !difficulty && !onRoutines) }}
+          onPress={() => { setActivity(null); setFormat(null); setOnRoutines(false); setTab(null); setGear(null); setArea(null); setDifficulty(null); }} /> : null}
+        {(["ladder", "combo", ...(routines ? ["routine" as const] : [])] as const).map(f => {
+          const on = f === "routine" ? onRoutines : format === f;
+          const tone = cardAccent(f === "routine" ? "mobility" : f);
+          const dark = appearance === "black";
+          // On its colour, dark words; picked, on ink, its colour (in Black the ink is light, so the page's dark).
+          const color = on ? (dark ? colors.bg : tone) : dark ? colors.bg : TEMPO.ink;
+          return (
+            <Pressable key={f} accessibilityRole="button" {...selectedButton(on)}
+              onPress={() => {
+                setQuery(""); setGear(null); setArea(null); setActivity(null);
+                if (f === "routine") setDifficulty(null);
+                // Picking from a list goes back to the tab it was on; the library has none to go back to.
+                if (mode === "edit") setTab(null);
+                setFormat(on || f === "routine" ? null : f);
+                setOnRoutines(f === "routine" && !on);
+              }}
+              style={({ pressed }) => ({
+                flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s, minHeight: touch.min,
+                paddingHorizontal: space.m, borderRadius: radii.corner, borderCurve: "continuous",
+                backgroundColor: on ? colors.text : tone, opacity: pressed ? dimmed.pressed : 1,
+              })}>
+              {f === "routine" ? <Mark family="mobility" size={iconSize.s} color={on ? colors.bg : undefined} /> : <FormatMark format={f} color={color} />}
+              <Text style={{ ...font.caption, fontFamily: fonts.strong, color }}>{f === "ladder" ? "Ladder" : f === "combo" ? "Combo" : "Routine"}</Text>
+            </Pressable>
+          );
+        })}
+      </FilterRow>
+      {/* The activities, the library's alone: a row of their own. */}
+      {mode === "edit" ? (
+        <FilterRow label="Activity">
+          {ACTIVITIES.map(a => (
+            <Chip key={a} label={a} radio on={activity === a} style={filterStyle(activity === a)}
+              onPress={() => { setFormat(null); setOnRoutines(false); setActivity(activity === a ? null : a); setTab(null); setGear(null); setArea(null); }} />
+          ))}
+        </FilterRow>
+      ) : null}
+      {mode === "edit" && !onRoutines ? <DifficultyChips value={difficulty} onChange={setDifficulty} /> : null}
       {/* Six equal buttons, each with its shape: Push, Pull, Legs, Core,
           then Cardio and Mobility, each a tab with its own list. The tab in use is
           filled with its family's colour; while a search is typed none is,
           since the search looks through them all. */}
-      {/* Four (a swap: no cardio or mobility) sit in one row; six, three to a row. Never one left over on a row of its own. */}
-      {activity || format || onRoutines ? null : <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }}>
+      {activity || format || onRoutines ? null : <FilterRow>
         {TABS.map((t) => (
-          <FamilyButton key={t.value} label={t.label} family={t.value} role="tab" row={row} on={!typed && t.value === tab}
+          <FamilyButton key={t.value} label={t.label} family={t.value} role="tab" on={!typed && t.value === tab}
             onPress={() => { setQuery(""); setTab(!typed && t.value === tab ? null : t.value); }} />
         ))}
         {blocks.map((b) => (
-          <FamilyButton key={b.id} label={b.label} family={b.family} role="tab" row={row} on={!typed && b.id === tab}
+          <FamilyButton key={b.id} label={b.label} family={b.family} role="tab" on={!typed && b.id === tab}
             onPress={() => { setQuery(""); setTab(!typed && b.id === tab ? null : b.id); }} />
         ))}
-      </View>}
+      </FilterRow>}
+      {/* The part of the body: any, or one. With a tab and the gear it narrows further: Push, Shoulders, Kettlebell. */}
+      {activity || format || onRoutines || block || areas.length < 2 ? null : (
+        <FilterRow label="Body area">
+          {areas.map((a) => (
+            <Chip key={a} radio label={areaWord(a)} on={area === a} style={filterStyle(area === a)}
+              onPress={() => setArea(area === a ? null : a)} />
+          ))}
+        </FilterRow>
+      )}
       {/* The gear: any, or one kind — a second, quieter row under the tabs. */}
       {activity || format || onRoutines || block || gears.length < 2 ? null : (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s }} accessibilityRole="radiogroup" accessibilityLabel="Equipment">
+        <FilterRow label="Equipment">
           {gears.map((g) => (
-            <Chip key={g} radio label={g} on={gear === g} onPress={() => setGear(gear === g ? null : g)} />
+            <Chip key={g} radio label={g} on={gear === g} style={filterStyle(gear === g)} onPress={() => setGear(gear === g ? null : g)} />
           ))}
-        </View>
+        </FilterRow>
       )}
       {typed ? (
         <Text style={{ color: colors.muted, ...font.caption }}>
-          {gear
-            ? `${list.length + foundMoves.length} found, ${gear.toLowerCase()} only`
-            : `${list.length + foundMoves.length} found in ${format ? format + "s" : activity ?? "all exercises"}`}
+          {`${list.length + foundMoves.length} found${searchScope ? " · " + searchScope : " in all exercises"}`}
         </Text>
       ) : null}
 
-      {onRoutines ? routines : block ? block.list : first && !typed && tab === null ? first : everything.length ? (
-        <Rows list={everything} mode={mode} inIt={inIt} onPick={onPick} />
+      {onRoutines ? routines : block ? block.list(difficulty) : first && !typed && tab === null && !narrowed ? first : everything.length ? (
+        <Rows key={shown} list={everything} mode={mode} inIt={inIt} onPick={onPick} />
       ) : list.length === 0 && foundMoves.length === 0 ? (
-        <Text style={{ color: colors.muted, ...font.body }}>{typed ? `Nothing called “${typed}”.` : "No matching exercises."}</Text>
+        <Text style={{ color: colors.muted, ...font.body }}>
+          {typed && !searchScope ? `Nothing called “${typed}”.` : "No matching exercises."}
+        </Text>
       ) : (
-        <Rows list={list} mode={mode} inIt={inIt} onPick={onPick} />
+        <Rows key={shown} list={list} mode={mode} inIt={inIt} onPick={onPick} />
       )}
       {foundMoves.length ? <MoveRows list={foundMoves} onPick={onMove!} /> : null}
 
@@ -362,17 +403,19 @@ export function LibraryBrowser({
  * One of the library's six buttons, all one size: its family's shape and its
  * name. A tab in use is filled with the family's colour; the rest are plain.
  */
-function FamilyButton({ label, family, on = false, role = "button", row = 3, onPress }: {
+function FamilyButton({ label, family, on = false, role = "button", onPress }: {
   label: string;
   family: Family;
-  /** How many share a row. */
-  row?: number;
   on?: boolean;
   role?: "tab" | "button";
   onPress: () => void;
 }) {
   const tone = CLAY_TONE[family];
-  const ink = on ? tone.ink : colors.text;
+  // In use: its family's colour in Original; solid ink in Black and White,
+  // where a family has no fill of its own. (Until 27 December 2026 those two
+  // drew a line round it that `flat` then took away: nothing showed.)
+  const mono = appearance !== "original";
+  const ink = on ? (mono ? colors.bg : tone.ink) : colors.text;
   return (
     <Pressable
       accessibilityRole={role}
@@ -380,18 +423,15 @@ function FamilyButton({ label, family, on = false, role = "button", row = 3, onP
       aria-selected={role === "tab" ? on : undefined}
       onPress={onPress}
       style={({ pressed }) => ({
-        flexBasis: row === 4 ? "21%" : "30%",
-        flexGrow: 1,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: row === 4 ? space.xs : space.s,
+        gap: space.s,
         minHeight: FAMILY_BUTTON,
-        paddingHorizontal: row === 4 ? space.xs : space.s,
+        paddingHorizontal: space.m,
         borderRadius: radii.corner,
         borderCurve: "continuous",
-        backgroundColor: on ? tone.card : colors.surface,
-        ...(on && appearance !== "original" && { borderWidth: stroke.outline, borderColor: ink }),
+        backgroundColor: on ? (mono ? colors.text : tone.card) : filterFill(),
         ...flat(false, pressed),
       })}
     >
@@ -428,8 +468,11 @@ const holdWords = (id: string) => {
  * its picture, its name, how long it runs. What the Mobility tab lists; the
  * routines that hold several are behind the Routine chip.
  */
-export function MoveChoices({ onPick }: { onPick: (id: string) => void }) {
-  return <MoveRows list={distinctMoves(ROUTINE_MOVES)} onPick={onPick} />;
+export function MoveChoices({ onPick, difficulty = null }: { onPick: (id: string) => void; difficulty?: Difficulty | null }) {
+  const moves = distinctMoves(filterByDifficulty(ROUTINE_MOVES, difficulty));
+  return moves.length ? <MoveRows list={moves} onPick={onPick} /> : (
+    <Text style={{ color: colors.muted, ...font.body }}>No matching exercises.</Text>
+  );
 }
 
 /**
@@ -450,9 +493,19 @@ function Rows({
   // Each a lump of its family's clay — push orange, pull teal — the same
   // wherever the library is met: adding, swapping, or the Library tab. What
   // a tap does is said at the end: a + to add, a swap, or an arrow to open.
+  //
+  // The first screenful at once, the rest a batch a frame: two hundred rows
+  // with pictures drawn in one go held a tapped filter for a second before
+  // anything changed (27 December 2026).
+  const [count, setCount] = useState(FIRST_ROWS);
+  useEffect(() => {
+    if (count >= list.length) return;
+    const next = requestAnimationFrame(() => setCount((n) => n + MORE_ROWS));
+    return () => cancelAnimationFrame(next);
+  }, [count, list.length]);
   return (
     <View style={{ gap: space.s }}>
-      {list.map((e) => (
+      {list.slice(0, count).map((e) => (
         <ChoiceRow
           key={e.id}
           family={familyOf(e)}
@@ -470,6 +523,38 @@ function Rows({
     </View>
   );
 }
+
+/** How many rows are drawn at once: a screenful, then this many more each frame. */
+const FIRST_ROWS = 12;
+const MORE_ROWS = 24;
+
+/** The parts of the body the library is narrowed by. Core is a tab already. */
+const AREAS: BodyArea[] = (Object.keys(BODY_AREA_LABEL) as BodyArea[]).filter((a) => a !== "core");
+/**
+ * The parts of the body each tab is about. Said here and not read off its
+ * exercises: a kettlebell clean is a leg lift that also works the shoulders,
+ * and Shoulders under Legs is what nobody is looking for.
+ */
+const TAB_AREAS: Record<LibraryTab, BodyArea[]> = {
+  push: ["chest", "shoulders", "arms"],
+  pull: ["back", "arms"],
+  legs: ["thighs", "hips", "calves"],
+  core: [],
+};
+
+/** The word on its chip: what you would say at the gym, where the library's own label is broader ("Lower legs", "Hips"). */
+const areaWord = (a: BodyArea) => (a === "calves" ? "Calves" : a === "hips" ? "Glutes" : BODY_AREA_LABEL[a]);
+/** What an exercise is mainly for: its primary muscles, or the first it lists. Kept, since it is asked of every exercise on every tap. */
+const mainMuscles = new Map<string, readonly string[]>();
+const worksArea = (e: Exercise, area: BodyArea) => {
+  let main = mainMuscles.get(e.id);
+  if (!main) {
+    const d = exerciseDetails(e.id, e);
+    main = d.primary.length ? d.primary : d.muscles.slice(0, 1);
+    mainMuscles.set(e.id, main);
+  }
+  return BODY_AREA_MUSCLES[area].some((m) => main!.includes(m));
+};
 
 /**
  * Klay's exercises are its own — each with pictures, a guide and a video —

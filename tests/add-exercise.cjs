@@ -220,6 +220,23 @@ test("muscle and equipment filters combine within a movement without hiding vari
   assert.equal(filter(all, { category: "hinge", equipment: ["barbell"] }, "biceps").length, 0);
 });
 
+test("difficulty filters strength and timed movements alongside equipment, activity and search", () => {
+  const { matchesMove } = load("@/data/exercise-details");
+  const { ROUTINE_MOVES, CARDIO, AWAY_CARDIO } = load("@/data/conditioning");
+  const { difficultyOf } = load("@/data/difficulty");
+  const timed = [...ROUTINE_MOVES, ...CARDIO, ...AWAY_CARDIO];
+  assert.equal(find.filterByDifficulty(timed, null), timed);
+  const yoga = find.filterByDifficulty(timed, "Beginner").filter(m => matchesMove(m, "cat", "Yoga"));
+  assert.ok(yoga.some(m => m.id === "cat_cow"));
+  const beginnerCardio = find.filterByDifficulty(CARDIO, "Beginner");
+  assert.ok(beginnerCardio.length > 0);
+  assert.ok(beginnerCardio.every(m => difficultyOf(m.id) === "Beginner"));
+  const presses = find.filterExercises(find.filterByDifficulty(EXERCISES, "Intermediate"), { equipment: ["barbell"] }, "bench");
+  assert.ok(presses.some(e => e.id === "bench"));
+  assert.ok(presses.every(e => difficultyOf(e.id) === "Intermediate"));
+  assert.ok(!find.filterByDifficulty(EXERCISES, "Beginner").some(e => e.id === "bench"));
+});
+
 test("body areas group muscles without merging movement, anatomy and equipment", () => {
   const { bodyAreasOf, BODY_AREA_MUSCLES } = tags;
   for (const ex of EXERCISES) assert.ok(bodyAreasOf(ex).length, ex.id);

@@ -99,11 +99,11 @@ test('classic pairs show both poses with the original timing and stop on pause o
  }
 });
 
-test('every active exercise and every mobility drill has readable local Klay art',async()=>{
+test('every exercise, combo member and routine drill has readable local Klay artwork',async()=>{
  const h=harness(),sharp=require('sharp');
  const load=require('../scripts/load-data.cjs');
  const {MOBILITY,pictureOf}=load('@/data/conditioning');
- const ids=new Set(require('../scripts/ymove/catalogue.cjs').map(row=>row.id));
+ const ids=new Set(require('../scripts/ymove/local.cjs').rows.map(row=>row.id));
  for(const routine of MOBILITY)for(const m of routine.moves)ids.add(h.mobilityArt(pictureOf(m)));
  for(const e of load('@/data/exercises').EXERCISES)for(const move of e.combo?.moves??[])ids.add(move.id);
  const files=new Set();
@@ -119,4 +119,29 @@ test('every active exercise and every mobility drill has readable local Klay art
  for(const file of files)assert.equal((await sharp(file).metadata()).format,'webp',file);
  for(const id of Object.keys(require('../art/clay/stretches.json')))
   assert.ok(h.clay[id].frames.every(p=>p.includes('/classic/')),id);
+});
+
+test('burpees return through plank and squat, step-back variations retrace each position',()=>{
+ const h=harness(),id='burpee';
+ const poses=h.clay[id].frames;
+ assert.deepEqual(Array.from(poses,f=>poses.indexOf(f)),[0,1,2,1,0,5]);
+ assert.equal(h.render({id}),0);
+ assert.deepEqual(Array.from({length:6},()=>h.tick()),[1,2,3,4,5,0]);
+ h.unmount();
+ for(const move of ['step_burpee','kb_clean_press','kneel_to_stand','floor_rise']){
+  const seq=harness();
+  const length=seq.clay[move].frames.length;
+  assert.ok(length>=3,move);
+  assert.equal(seq.render({id:move}),0);
+  const ascent=Array.from({length:length-1},(_,i)=>i+1);
+  assert.deepEqual(Array.from({length:2*length-2},()=>seq.tick()),[...ascent,...ascent.reverse().map(i=>i-1)]);
+  seq.unmount();
+ }
+});
+
+test('kettlebell halo passes both ears before returning to the chest and reversing',()=>{
+ const h=harness(),id='kb_halo',frames=h.clay[id].frames;
+ const poses=[h.render({id}),...Array.from({length:8},()=>h.tick())];
+ assert.deepEqual(poses.map(i=>frames.indexOf(frames[i])),[0,1,2,3,0,3,2,1,0]);
+ h.unmount();
 });

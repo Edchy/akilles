@@ -1,16 +1,17 @@
+import { mediaEndpoint, ymoveMode } from "@/lib/exercise-media";
 import { useEventListener } from "expo";
 import Constants from "expo-constants";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
 import { useReduceMotion } from "@/lib/use-reduce-motion";
 
 import clips from "@/data/ymove-clips.json";
 
 export const canPreview = (id: string) =>
-  __DEV__ && process.env.EXPO_PUBLIC_YMOVE_PREVIEW === "1" && Object.prototype.hasOwnProperty.call(clips, id);
+  ymoveMode && Object.prototype.hasOwnProperty.call(clips, id);
 
-type Props = { move: string; paused: boolean; onVisible?: (visible: boolean) => void; children: ReactNode };
+type Props = { move: string; paused: boolean; onVisible?: (visible: boolean) => void };
 
 function Waiting() {
   return (
@@ -20,30 +21,32 @@ function Waiting() {
   );
 }
 
-// This component is mounted only on the visible card of the opt-in dev server.
-export function YMovePreview({ move, paused, children, onVisible }: Props) {
-  // Undefined is pending. Only a definite failure selects the local art.
+// Only a visible guide requests a signed URL, never the exercise list.
+export function YMovePreview({ move, paused, onVisible }: Props) {
+  // Undefined is pending. A failed stream leaves the written guide and external demo available.
   const [url, setUrl] = useState<string | null>();
   const fallback = useCallback(() => setUrl(null), []);
   const reduce = useReduceMotion();
   const host = Constants.expoConfig?.hostUri;
-  const enabled = !reduce && (Platform.OS === "web" || !!host);
-  const local = !enabled || url === null;
+  const previewOrigin = Platform.OS === "web" ? "" : host ? `http://${host}` : null;
+  const endpoint = mediaEndpoint ?? (previewOrigin === null ? null : previewOrigin + "/__klay/ymove");
+  const enabled = canPreview(move) && !reduce && !!endpoint;
+  const unavailable = !enabled || url === null;
   useEffect(() => {
-    onVisible?.(!local);
+    onVisible?.(!unavailable);
     return () => onVisible?.(false);
-  }, [local, onVisible]);
+  }, [unavailable, onVisible]);
   useEffect(() => {
     if (!enabled) return;
     setUrl(undefined);
-    const origin = Platform.OS === "web" ? "" : `http://${host}`;
     const controller = new AbortController();
     const timeout = setTimeout(() => {
       controller.abort();
       fallback();
     }, 5000);
-    fetch(`${origin}/__klay/ymove/${move}`, {
-      headers: { "X-Klay-Preview": "1" },
+    fetch(`${endpoint}/${encodeURIComponent(move)}`, {
+      headers: mediaEndpoint ? { "X-Klay-Media": "1" } : { "X-Klay-Preview": "1" },
+      credentials: "omit",
       signal: controller.signal,
     })
       .then(async (response) => {
@@ -60,9 +63,9 @@ export function YMovePreview({ move, paused, children, onVisible }: Props) {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [move, enabled, host, fallback]);
+  }, [move, enabled, endpoint, fallback]);
 
-  if (local) return children;
+  if (unavailable) return null;
   if (!url) return <Waiting />;
   return <Stream url={url} paused={paused} onFailure={fallback} />;
 }

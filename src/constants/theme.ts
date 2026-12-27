@@ -192,6 +192,24 @@ export const FILM_WHITE = "#FCFCF9";
  */
 export const pictureList = (): string => CARD_PAPER;
 
+/**
+ * Behind a list you search and filter (Add exercise, Swap): the pictures'
+ * white in Original. In Black and White that white is the panel grey, the
+ * same as the search field, the chips and the rows, which then had no edge
+ * (27 December 2026); there the list sits on the page, as Exercises does.
+ */
+export const listGround = (): string => (appearance === "original" ? CARD_PAPER : colors.bg);
+
+/**
+ * What a filter or a search field is filled with while it is not picked. In
+ * Black and White the surface is the panel grey, a shade off the page and the
+ * same as a row: a filter there is a step darker, so it is seen as something
+ * to tap. Picked, every filter is solid ink (27 December 2026).
+ */
+export const filterFill = (): string => (appearance === "original" ? colors.surface : colors.raised);
+/** For a `Chip` used as a filter: its fill while it is not picked. */
+export const filterStyle = (on: boolean) => (on ? {} : { backgroundColor: filterFill() });
+
 /** A family's row or card: its clay, and the ink. */
 export const cardOf = (family: Family): { bg: string; ink: string } => ({ bg: CLAY_TONE[family].card, ink: CLAY_TONE[family].ink });
 
@@ -215,7 +233,8 @@ export const TEMPO = {
   /** Light glass with dark labels and a translucent selection. */
   barGlass: "rgba(255, 253, 245, 0.62)",
   barQuiet: "#404238",
-  barOn: "rgba(23, 25, 20, 0.13)",
+  /** Almost the bar's own glass, a shade deeper (27 December 2026; at 0.13 it was a grey block). */
+  barOn: "rgba(23, 25, 20, 0.06)",
   /** The pencil on a dark box: the orange lifted, to stand out on ink. */
   pencil: "#FF7746",
   /** The card's hairline edge. */
@@ -334,10 +353,13 @@ export const cardGround = (tone: CardTone): string =>
 export const cardAccent = (tone: CardTone): string =>
   tone === "ladder" || tone === "combo" ? FORMAT_TONE[tone] : original.tones[tone].card;
 
-/** A thin family stripe replaces the full colour fill in monochrome. */
-export function familyEdge(tone: CardTone) {
-  return appearance === "original" ? {} : { borderTopWidth: space.xs, borderTopColor: cardAccent(tone) };
-}
+/**
+ * In Black and White a card is the panel grey with one even line of ink round
+ * it; its family is said by the family's mark (see `Mark`), never a coloured
+ * stripe along its top (27 December 2026: on a round corner the stripe met
+ * the line in a slant, and whatever sat in a corner cut into it).
+ */
+export const familyMarked = (): boolean => appearance !== "original";
 /** The print on a workout card in its family's colour (23 December 2026): that colour, a step towards white. */
 export const cardLines = (family: CardTone): string => mix(cardGround(family), appearance === "original" ? TEMPO.onInk : TEMPO.ink, appearance === "original" ? 0.1 : 0.055);
 /** The band on a card's front, as a shade of ink laid over the card, so the print runs on under it. The same tone as `cardBand`. */
@@ -646,7 +668,7 @@ export function applyAppearance(next: Appearance) {
     page, well: panel, ink: text, dent: `inset 0 0 0 999px ${wash}`,
   });
   Object.assign(TEMPO, original.tempo, mono && {
-    ink: text, onInk: page, foot: panel, blank: raised, barQuiet: muted, barOn: wash,
+    ink: text, onInk: page, foot: panel, blank: raised, barQuiet: muted, barOn: dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.04)",
     barGlass: dark ? "rgba(34,35,38,0.84)" : "rgba(255,255,255,0.78)", edge: line,
   });
   Object.assign(MOVE, original.move, dark && { up: "#72DFAD", down: "#FFA59A" });

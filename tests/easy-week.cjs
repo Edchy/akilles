@@ -45,11 +45,13 @@ const trained = (n, every = 1, lifts = Infinity) => {
 };
 
 test("an easy week is offered after twelve weeks of training hard and steadily, not before", () => {
-  // Every other day for twelve weeks: 42 workouts.
-  const s = trained(42, 2);
+  // Every day for twelve weeks: 84 workouts.
+  const s = trained(84);
   assert.equal(store.easyWeekOffer(s, t0 + 60 * DAY), false, "too soon");
   assert.equal(store.easyWeekOffer(s, t0 + 85 * DAY), true);
   assert.equal(store.easyWeekOffer(trained(10, 8), t0 + 85 * DAY), false, "too few workouts");
+  // Every other day is three or four days a week: under four in some weeks, so no week off.
+  assert.equal(store.easyWeekOffer(trained(42, 2), t0 + 85 * DAY), false, "not four days every week");
   // Not now: asked again in three weeks, if you are still at it. Here you are not.
   const later = store.declineEasyWeek(s, t0 + 85 * DAY);
   assert.equal(store.easyWeekOffer(later, t0 + 90 * DAY), false);
@@ -58,9 +60,9 @@ test("an easy week is offered after twelve weeks of training hard and steadily, 
 test("no easy week for a burst and then nothing, nor for workouts of an exercise or two", () => {
   // Forty days running, then six weeks away: plenty of workouts, not steady.
   assert.equal(store.easyWeekOffer(trained(40), t0 + 85 * DAY), false, "stopped six weeks ago");
-  // Every other day for twelve weeks, two lifts each time: steady, not hard.
-  assert.equal(store.easyWeekOffer(trained(42, 2, 2), t0 + 85 * DAY), false, "two lifts a time");
-  assert.equal(store.easyWeekOffer(trained(42, 2, 3), t0 + 85 * DAY), true, "three lifts a time");
+  // Every day for twelve weeks, two lifts each time: steady, not hard.
+  assert.equal(store.easyWeekOffer(trained(84, 1, 2), t0 + 85 * DAY), false, "two lifts a time");
+  assert.equal(store.easyWeekOffer(trained(84, 1, 3), t0 + 85 * DAY), true, "three lifts a time");
 });
 
 test("in an easy week: 60% of the weight, a set fewer, and no record moves", () => {

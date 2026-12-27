@@ -15,8 +15,9 @@ or simpler progressions when appropriate, rather than compulsory beginner lifts.
 
 The November 16 batch added 14 options, taking the strength pool to 148 entries
 (147 enabled); on 2 December 2026 four lifts that had been switched off were deleted and four
-glute lifts for home added, making 166 (165 enabled). `npm run audit:exercises`
-has the current count. Default plans replace the chest-fly slot with an incline push-up,
+glute lifts for home added, making 166 (165 enabled). On 26 December 2026 the
+pool stood at 194 entries (193 enabled). `npm run audit:exercises` has the
+current count. Default plans replace the chest-fly slot with an incline push-up,
 the machine crunch with a dead bug, and the second bilateral leg press with a
 split squat. A pushdown and curl remain as accessories. Existing saved workouts
 and training history keep their actual exercises; creating a new plan uses the
@@ -27,6 +28,32 @@ library must not silently change equipment substitutions. Explicit workout
 options still work, and adding an exercise to the personal catalogue makes it
 available to that person's normal slot pool. The version-20 migration keeps new
 optional entries in the library without overwriting saved plans or choices.
+
+## Ladders and combos
+
+Two kinds of card are built from ordinary exercises. Neither is a separate
+catalogue: every step and every move is an exercise of its own, with its own id,
+guide, picture, weight and history.
+
+- **A ladder** (`src/data/chains.ts`) is an exercise you climb to one level at a
+  time: a pull-up from a dead hang, a scapular pull-up and a slow lowering. There
+  are thirteen (pull-up, push-up, handstand, pistol squat, dips, hanging leg
+  raise, ab wheel, Bulgarian split squat, L-sit, full bridge, crow, front lever,
+  muscle-up). A workout that names the ladder serves the level you are on, and
+  owning a level in one workout moves you on in all of them. Where you start is
+  asked on the card the first time, not guessed. The ladder's goal is also there
+  as a plain exercise ("Pull-up" beside "Pull-up ladder", `plainId`); the two
+  share the last level's weight and history.
+- **A combo** (`combo` on an exercise in `src/data/exercises.ts`) is several
+  exercises done back to back with no rest, at one weight, logged as one set.
+  Each move names a real exercise id, so adding a combo means adding its moves
+  to the library first, with guides. A combo's range is 8 to 10 reps of each
+  move. Moves added only to serve a combo start hidden in the library
+  (`COMBO_MOVE_IDS`, save version 41) so they do not change anyone's saved
+  choices, and can be added to any workout on their own.
+
+Add exercise and the library mark both with a chip (Ladder, Combo), and a
+single mobility move can be added by itself, without its routine.
 
 ## Tags and workout slots
 

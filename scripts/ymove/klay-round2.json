@@ -1,0 +1,62 @@
+{
+  "arm_circles": [
+    "Show the direction of the circles using small arrows at the hands.",
+    "One static illustration. The arrows show the path."
+  ],
+  "bike": [
+    "Put the near pedal at the bottom, then at the top."
+  ],
+  "assault_bike": [
+    "Show the rider straddling the frame.",
+    "Single pose only. The far pedal is hidden, so the leg placement is still difficult to verify."
+  ],
+  "hip_switch": [
+    "Keep both knees bent through a raised center position.",
+    "The model changed and the heels shift. I would keep the two original endpoints for now."
+  ],
+  "hip_opener": [
+    "Go straight from seated 90/90 to kneeling. Remove the separate knee lift."
+  ],
+  "alligator_crawl": [
+    "Add a view from above to complement the current side view.",
+    "The hand and knee pairing still needs work. Keep the side view."
+  ],
+  "db_skullcrusher": [
+    "Restore the original clean-shaven lifter. Use a side view to show the elbow bend.",
+    "The two arms overlap from this angle."
+  ],
+  "kb_floor_press": [
+    "Use a view from above so you can see both kettlebells separately.",
+    "The straight arms appear to reach past the head. I would hold this one back."
+  ],
+  "leg_press_calf": [
+    "Move in close to show the heel dropping and then rising.",
+    "Check the ball of the foot against the plate edge. The shin angle changes too."
+  ],
+  "rope_pushdown": [
+    "Show the rope folded through the swivel and gripped just above the stops.",
+    "Inspect both grips at full extension."
+  ],
+  "scap_pullup": [
+    "Keep elbows straight and show the neck as the shoulders move away from the ears.",
+    "The difference between poses is small."
+  ],
+  "chest_opener": [
+    "Show the wide grip in front and overhead.",
+    "The view stops overhead. The behind-head phase is still missing."
+  ],
+  "kb_swing_single": [
+    "Bring the working hand into view during the hinge and swing."
+  ],
+  "landmine_press": [
+    "Show the bar from the side with the hand around the sleeve.",
+    "Check the alignment just beyond the plate and the contact with the fist."
+  ],
+  "cable_lateral_raise": [
+    "Optional handle correction only. Keep the working hand on the same side.",
+    "Your keep decision is in effect. The attachment point still needs a closer look."
+  ],
+  "shoulder_triple": [
+    "Keep the original lateral raise and pair it with the approved front and rear raises."
+  ]
+}

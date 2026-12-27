@@ -29,9 +29,12 @@
 import { byId, highReps, type Exercise, type Pattern } from "@/data/exercises";
 import { gymSteps, nextWeightDown, nextWeightUp } from "@/data/kit";
 import {
+  DEFAULT_SCHEME,
   HIGH_REPS_RANGE,
   HIGH_REPS_SCHEME,
+  HOLD_SECONDS_STEP,
   ladderFor,
+  secondsRange,
   REPS_RANGE,
   type RepBounds,
   type Scheme,
@@ -141,6 +144,13 @@ export type Prescription = {
   decay?: Decay;
   /** Set when this exercise was skipped last time it came up. */
   skippedLast?: boolean;
+  /**
+   * At the top with nowhere further to go (see `ExerciseState.maxed`): a
+   * hollow hold at 40 seconds, a hold at its longest, the heaviest weight
+   * there is. It stays as it is from here, and the card says so, so nobody
+   * waits for a step up that is not coming.
+   */
+  top?: boolean;
 };
 
 /**
@@ -373,7 +383,7 @@ export const freshState = (ex: Exercise, guess?: number): ExerciseState => ({
   // A per-hand exercise stores the weight of one dumbbell, so that last
   // guess is halved — 40kg of bench is a pair of 20s. A holds lift starts
   // with no hold unless told otherwise, and never past the longest.
-  weight: ex.holds
+  weight: ex.unloaded ? 0 : ex.holds
     ? Math.min(HOLD_MAX, Math.max(0, Math.round(ex.startWeight ?? 0)))
     : (ex.startWeight ??
       guess ??
@@ -420,12 +430,30 @@ export const repBounds = (exercise: Exercise | undefined): RepBounds =>
  * record under it — so swapping dips back in gives dips their 6 again.
  */
 export const schemeOf = (exercise: Exercise | undefined, scheme: Scheme): Scheme => {
+  // A range in seconds is a hold's (see `secondsScheme`). A hold keeps it;
+  // a lift swapped into that slot goes where a new slot would.
+  if (secondsRange(scheme)) return setsOwnSeconds(exercise) ? scheme : schemeOf(exercise, DEFAULT_SCHEME);
   const own = ownRange(exercise);
   if (!own) return scheme;
   const ladder = ladderFor(scheme);
   const fits = ladder[0] >= own.min && ladder[ladder.length - 1] <= own.max;
   if (fits) return scheme;
   return own === HIGH_REPS_RANGE ? HIGH_REPS_SCHEME : `${own.min}-${own.max}`;
+};
+
+/**
+ * Whether a hold's range in seconds can be set in a workout's editor: a
+ * timed hold with no ladder of its own. A plank and a hollow hold, yes; a
+ * dead hang, an L-sit and a carry keep the seconds they came with.
+ */
+export const setsOwnSeconds = (exercise: Exercise | undefined): boolean =>
+  !!exercise?.timed && !exercise.seconds;
+
+/** The shortest and longest a timed hold is in a slot, in seconds; null for anything counted in reps. */
+export const holdRange = (exercise: Exercise | undefined, scheme: Scheme): { min: number; max: number } | null => {
+  if (!exercise?.timed) return null;
+  const ladder = ladderOf(exercise, scheme);
+  return { min: ladder[0], max: ladder[ladder.length - 1] };
 };
 
 /** The ladder an exercise actually climbs: the scheme's, in seconds for a timed hold. */
@@ -435,6 +463,13 @@ export const ladderOf = (exercise: Exercise | undefined, scheme: Scheme): number
     const rungs: number[] = [];
     for (let s = from; s <= to; s += step) rungs.push(s);
     return rungs;
+  }
+  // A range in seconds of your own: 30 → 40 → … → 120.
+  const held = setsOwnSeconds(exercise) ? secondsRange(scheme) : null;
+  if (held) {
+    const rungs: number[] = [];
+    for (let s = held.min; s < held.max; s += HOLD_SECONDS_STEP) rungs.push(s);
+    return [...rungs, held.max];
   }
   const ladder = ladderFor(schemeOf(exercise, scheme));
   return exercise?.timed ? ladder.map((reps) => reps * TIMED_SECONDS) : ladder;
@@ -476,6 +511,7 @@ export const prescribe = (
       : undefined,
     skippedLast: state.skippedLast,
     decay: state.pendingDecay,
+    ...(state.maxed ? { top: true } : {}),
   };
 };
 

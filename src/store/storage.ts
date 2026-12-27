@@ -1,3 +1,4 @@
+import { libraryLifts } from "@/data/library-expansion";
 /**
  * Saving your training to the device.
  *
@@ -76,6 +77,9 @@ import {
   key,
   resetToDefault,
   shelfToPlans,
+  advancedIsMyPlan,
+  toGymPlanOne,
+  gymPlanOneAgain,
   type Item,
   type SessionState,
 } from "@/store/session";
@@ -264,7 +268,8 @@ export const keepAside = async (state: SessionState): Promise<void> => {
 // 40: the one-arm dumbbell preacher curl starts in the library — see `PREACHER_IDS`.
 // 41: the shoulder triple's front raise and reverse fly are lifts of their own, in the library — see `COMBO_MOVE_IDS`.
 // 42: keep the biceps triple in the library until explicitly added.
-const VERSION = 42;
+// 44: a phone training on PPL advanced has it as Gym Plan One — see `advancedIsMyPlan`.
+const VERSION = 44;
 
 /**
  * Version 14: lifts for training away from a gym. They start in the library
@@ -847,6 +852,10 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
     if (saved.version < 42 && !migrated.hidden.includes("biceps_triple")) {
       migrated.hidden = [...migrated.hidden, "biceps_triple"];
     }
+    if (saved.version < 43) {
+      // New optional lifts start on the library shelf for existing profiles too.
+      migrated.hidden = [...new Set([...migrated.hidden, ...libraryLifts.map(e => e.id), "db_squat_press_combo"])];
+    }
     if (saved.version < 37 && migrated.growth && "grew" in migrated.growth) {
       const { grew: _said, ...growth } = migrated.growth as typeof migrated.growth & { grew?: unknown };
       migrated = { ...migrated, growth };
@@ -861,6 +870,10 @@ export const fromSaved = (raw: string): SessionState | Unreadable => {
         }),
       };
     }
+    // After the plans have their present names, which it reads.
+    if (saved.version < 44) migrated = advancedIsMyPlan(migrated);
+    // Whatever the version: once, and after a workout under way has ended.
+    migrated = gymPlanOneAgain(toGymPlanOne(migrated));
     return correctTreadmillTarget(saved.version < 17 ? { ...migrated, treadmillTargetRevision: undefined } : migrated);
   } catch {
     return "invalid";

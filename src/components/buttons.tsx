@@ -1,5 +1,6 @@
-import Animated from "react-native-reanimated";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { useState } from "react";
+import { duration, easeOut } from "@/constants/motion";
 import { Pressable, View, type ViewStyle } from "react-native";
 
 import { kindWord, type Pictured } from "@/components/gear-icon";
@@ -9,10 +10,11 @@ import { FormatBadge } from "@/components/combo-badge";
 import { chainFor, levelsNote } from "@/data/chains";
 import { byId, comboMembership } from "@/data/exercises";
 import { useColors } from "@/components/field";
-import { familyEdge, pictureList, cardGround, TEMPO, CLAY_LOOK, CLAY_TONE, colors, dimmed, font, fonts, inkOver, PICTURE_WHITE, radii, space, stroke, touch, flat, type Palette, iconSize, kicker, rowBox } from "@/constants/theme";
+import { familyMarked, pictureList, cardGround, TEMPO, CLAY_LOOK, CLAY_TONE, colors, dimmed, font, fonts, inkOver, PICTURE_WHITE, radii, space, stroke, touch, flat, type Palette, iconSize, kicker, rowBox } from "@/constants/theme";
 import type { Family } from "@/data/families";
 import { selectedButton } from "@/lib/a11y";
-import { Illustration } from "@/components/illustration";
+import { Mark } from "@/components/mark";
+import { hasIllustration, Illustration } from "@/components/illustration";
 
 /**
  * Every button in the app, by what it does — so the same kind of action
@@ -246,7 +248,7 @@ export function Chip({
 /**
  * Taking something away, the one way the app does it: a red outline first
  * ("Delete plan"); tapped, it says plainly what will go and what stays, then
- * a filled red button that does it, and "Keep it" under that to back out.
+ * "Keep it" first, a full button, and the filled red button that does it under that.
  * Every delete, remove, reset and forget in the app is this, so they all
  * read alike. `disabled` with a `reason` says why it can't be done, right
  * under the button.
@@ -259,7 +261,10 @@ export function ConfirmRemove({
   reason,
   onConfirm,
   onAsking,
+  question,
 }: {
+  /** Asked over the warning, in the strong face: "Delete Home?". */
+  question?: string;
   /** The first tap: "Delete plan", "Remove from this workout". */
   label: string;
   /** The second tap, when it says more: "Delete it and its progress". */
@@ -281,6 +286,7 @@ export function ConfirmRemove({
   if (asking) {
     return (
       <ConfirmStep
+        question={question}
         warning={warning}
         confirmLabel={confirmLabel}
         onConfirm={() => {
@@ -305,8 +311,8 @@ export function ConfirmRemove({
 
 /**
  * The second half of `ConfirmRemove` on its own, for a removal that starts
- * somewhere else (a file picked to restore from): the warning, the filled
- * red button, and "Keep it".
+ * somewhere else (a file picked to restore from): the warning, "Keep it",
+ * and the filled red button.
  */
 export function ConfirmStep({
   warning,
@@ -314,23 +320,33 @@ export function ConfirmStep({
   keepLabel = "Keep it",
   onConfirm,
   onKeep,
+  question,
 }: {
+  question?: string;
   warning?: string;
   confirmLabel: string;
   keepLabel?: string;
   onConfirm: () => void;
   onKeep: () => void;
 }) {
+  // The question arrives: it comes up into place, so it is seen to have taken the button's.
   return (
-    <View style={{ gap: space.s }}>
-      {warning ? (
-        <Text variant="body" style={{ color: colors.text }}>
-          {warning}
-        </Text>
+    <Animated.View entering={FadeInDown.duration(duration.base).easing(easeOut)} style={{ gap: space.s }}>
+      {question || warning ? (
+        <View style={{ gap: space.xs, paddingBottom: space.xs }}>
+          {question ? <Text style={{ color: colors.text, ...font.heading, fontFamily: fonts.strong }}>{question}</Text> : null}
+          {warning ? (
+            <Text variant="body" style={{ color: colors.text }}>
+              {warning}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
+      {/* Keeping it is the first answer, a full button, everywhere (27 December 2026;
+          the red button was on top, with Keep it a quiet link under it). */}
+      <Button label={keepLabel} kind="primary" onPress={onKeep} />
       <Button label={confirmLabel} kind="danger" onPress={onConfirm} />
-      <LinkButton kind="quiet" label={keepLabel} onPress={onKeep} />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -423,6 +439,9 @@ function GearLine({ gear, color }: { gear: Pictured; color: string }) {
   );
 }
 
+/** A family's mark beside small capitals. */
+const KICKER_MARK = 12;
+
 /**
  * "+ Add" where a list you edit ends: a dashed row the list's own width. A
  * workout's blocks, a routine's moves, your plans.
@@ -498,13 +517,17 @@ export function ChoiceRow({
   const picked = !!current || !!selected;
   const blocked = !!taken && !current;
   const said = spoken ?? label;
+  // In Black and White the row is grey whatever it is: its family's mark, in
+  // the family's colour, sits by the small capitals. A ladder or a combo has
+  // its badge.
+  const mark = family && familyMarked() && !(picture && (chainFor(picture) || byId(picture)?.combo))
+    ? <Mark family={family} size={KICKER_MARK} color={tone.ink} /> : null;
   if (picture) {
     const clay = family ? CLAY_TONE[family] : { card: pictureList(), ink: CLAY_LOOK.ink };
     // A ladder is known by its sign, the climbing bars, and how many levels.
     const ladder = chainFor(picture);
     const combo = byId(picture)?.combo;
     const format = ladder ? "ladder" : combo ? "combo" : undefined;
-    const edgeTone = format ?? family;
     return (
       <Pressable
         accessibilityRole={selected === undefined ? "button" : selectionMode === "single" ? "radio" : "checkbox"}
@@ -525,17 +548,16 @@ export function ChoiceRow({
           // A line of ink round it, as round every card (23 December 2026).
           borderWidth: stroke.ink,
           borderColor: TEMPO.ink,
-          ...(edgeTone && familyEdge(edgeTone)),
           ...(blocked ? { opacity: dimmed.disabled } : null),
         })}
       >
-        <View aria-hidden style={{ width: PICTURE_WINDOW, alignItems: "center", justifyContent: "center", backgroundColor: PICTURE_WHITE, borderRightWidth: stroke.ink, borderColor: TEMPO.ink }}>
+        {hasIllustration(picture) && <View aria-hidden style={{ width: PICTURE_WINDOW, alignItems: "center", justifyContent: "center", backgroundColor: PICTURE_WHITE, borderRightWidth: stroke.ink, borderColor: TEMPO.ink }}>
           <Illustration id={picture} compact style={{ width: ROW_PICTURE, height: ROW_PICTURE }} />
-        </View>
+        </View>}
         <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.s, paddingHorizontal: space.m, paddingVertical: space.s }}>
           <View style={{ flex: 1, gap: space.xs }}>
             <View>
-              {gear ? <GearLine gear={gear} color={clay.ink} /> : null}
+              {gear || mark ? <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>{mark}{gear ? <GearLine gear={gear} color={clay.ink} /> : null}</View> : null}
               {/* A ladder is named as one: "Pull-up ladder". */}
               <Text variant="body" style={{ color: clay.ink, fontFamily: fonts.strong }}>
                 {ladder ? `${label} ladder` : label}
@@ -583,18 +605,17 @@ export function ChoiceRow({
               borderColor: picked ? tone.ink : "transparent",
               boxShadow: inked ? (pressed ? CLAY_LOOK.dent : CLAY_LOOK.bump) : undefined,
             }),
-        ...(family && familyEdge(family)),
         ...(blocked ? { opacity: dimmed.disabled } : pressed && !inked ? { opacity: dimmed.pressed } : null),
       })}
     >
-      {picture ? (
+      {picture && hasIllustration(picture) ? (
         <View aria-hidden style={{ width: ROW_PICTURE, height: ROW_PICTURE }}>
           <Illustration id={picture} compact style={{ width: ROW_PICTURE, height: ROW_PICTURE }} />
         </View>
       ) : null}
       <View style={{ flex: 1, gap: space.xs }}>
         <View>
-          {gear ? <GearLine gear={gear} color={tone.ink} /> : null}
+          {gear || mark ? <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>{mark}{gear ? <GearLine gear={gear} color={tone.ink} /> : null}</View> : null}
           <Text variant="body" style={{ color: tone.ink, fontFamily: fonts.strong }}>
             {label}
           </Text>

@@ -1,3 +1,4 @@
+import { libraryNeeds } from "@/data/library-expansion";
 import { byId, type Exercise } from "@/data/exercises";
 import { baseId } from "@/data/chains";
 
@@ -13,6 +14,7 @@ import { baseId } from "@/data/chains";
  * that stops at 20, one 10 kg bell in a cabin. See `Kit.weights`.
  */
 export type Gear =
+  | "landmine"
   | "barbell"
   | "dumbbells"
   | "kettlebell"
@@ -52,12 +54,13 @@ export type Kit = {
 };
 
 /** Lifts with a kettlebell in each hand: they need two of one weight. */
-export const TWO_BELLS = new Set(["kb_floor_press", "double_kb_press", "double_kb_front_squat"]);
+export const TWO_BELLS = new Set(["kb_gorilla_row", "kb_floor_press", "double_kb_press", "double_kb_front_squat"]);
 
 /** Whether a kit's bells are listed one by one, so pairs have to be said. */
 const bellsListed = (kit: Kit): boolean => !!kit.weights?.kettlebell?.length;
 
 const ALL_GEAR: Gear[] = [
+  "landmine",
   "barbell",
   "dumbbells",
   "kettlebell",
@@ -92,6 +95,8 @@ export const BODYWEIGHT: Kit = { gear: [] };
  * every built-in is listed.
  */
 const NEEDS: Record<string, Gear[]> = {
+  ...libraryNeeds,
+  db_squat_press_combo: ["dumbbells"],
   // horizontal push
   bench: ["barbell", "bench"],
   db_bench: ["dumbbells", "bench"],
@@ -109,7 +114,7 @@ const NEEDS: Record<string, Gear[]> = {
   smith_incline_press: ["machine", "bench"],
   incline_machine_press: ["machine"],
   // chest isolation
-  cable_fly: ["cable"],
+  cable_fly: ["cable", "bench"],
   cable_crossover: ["cable"],
   pec_deck: ["machine"],
   db_fly: ["dumbbells", "bench"],

@@ -17,7 +17,7 @@ import { Text } from "@/components/text";
 import { colors, fonts, font, space, screenEdge } from "@/constants/theme";
 import { ChoiceRow } from "@/components/buttons";
 import { SOUND_CHOICES } from "@/data/sound";
-import { canStartOver, forgetBody, loopInUse, planTitle, startOver, picturesShown, setPicturesShown, setSound, soundOf, useSession } from "@/store/session";
+import { canStartOver, resetPlans, forgetBody, loopInUse, planTitle, startOver, picturesShown, setPicturesShown, setSound, soundOf, useSession } from "@/store/session";
 
 
 /**
@@ -31,7 +31,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { state, setState } = useSession();
   const openIntro = useOpenIntro();
-  const [sheet, setSheet] = useState<"backup" | "test" | "body" | "sound" | "sound-log" | "pictures" | "over" | null>(null);
+  const [sheet, setSheet] = useState<"backup" | "test" | "body" | "sound" | "sound-log" | "pictures" | "over" | "plans" | null>(null);
 
   // Said at the start, for first weights only: shown so it can be taken back.
   const body =
@@ -101,6 +101,14 @@ export default function SettingsScreen() {
             onPress={() => setSheet("over")}
           />
         ) : null}
+        {/* The owner's, for clearing out after trying things: Expo Go and the Mac only. */}
+        {TEST_MODE_OFFERED && !state.active ? (
+          <OpenRow
+            title="Reset plans"
+            detail="Gym Plan One as Klay made it, and no other plans"
+            onPress={() => setSheet("plans")}
+          />
+        ) : null}
         {body ? (
           <OpenRow
             title="What you told Klay"
@@ -160,6 +168,22 @@ export default function SettingsScreen() {
             warning="The changes you made to this plan go. Your other plans are not touched."
             onConfirm={() => {
               setState((s) => startOver(s));
+              setSheet(null);
+            }}
+          />
+        </View>
+      </Sheet>
+      <Sheet visible={sheet === "plans"} title="Reset plans" closeLabel="Close" onClose={() => setSheet(null)}>
+        <View style={{ gap: space.m, paddingTop: space.s }}>
+          <Text style={{ color: colors.text, ...font.body }}>
+            Puts you on Gym Plan One, as Klay made it: Push, Pull and Legs. Workouts you added or changed go, and so does every other plan. Your weights and history stay.
+          </Text>
+          <ConfirmRemove
+            label="Reset plans"
+            confirmLabel="Reset"
+            warning="Every plan and workout you made goes for good."
+            onConfirm={() => {
+              setState((s) => resetPlans(s));
               setSheet(null);
             }}
           />

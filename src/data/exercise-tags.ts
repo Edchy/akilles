@@ -2,6 +2,7 @@ import type { Category, Exercise, Pattern } from "@/data/exercises";
 
 /** Discovery vocabulary. These tags never decide workout substitutions or rep ranges. */
 export const MOVEMENT_LABEL = {
+  hang: "Hang", trunk_extension: "Back extension", shoulder_circle: "Shoulder circle", get_up: "Get-up",
   horizontal_press: "Horizontal press", vertical_press: "Vertical press",
   horizontal_pull: "Horizontal pull", vertical_pull: "Vertical pull",
   squat: "Squat", hinge: "Hip hinge", lunge: "Lunge",
@@ -19,7 +20,7 @@ export const MUSCLE_LABEL = {
   chest: "Chest", lats: "Lats", upper_back: "Upper back", shoulders: "Delts",
   biceps: "Biceps", triceps: "Triceps", forearms: "Forearms", quads: "Quadriceps",
   hamstrings: "Hamstrings", glutes: "Glutes", adductors: "Inner thighs",
-  calves: "Calves", abs: "Abdominals", obliques: "Obliques", lower_back: "Lower back",
+  calves: "Calves", tibialis_anterior: "Tibialis anterior", abs: "Abdominals", obliques: "Obliques", lower_back: "Lower back",
   hip_flexors: "Hip flexors",
 } as const;
 export type Muscle = keyof typeof MUSCLE_LABEL;
@@ -35,11 +36,11 @@ export const BODY_AREA_MUSCLES: Record<BodyArea, readonly Muscle[]> = {
   chest: ["chest"], back: ["lats", "upper_back", "lower_back"],
   shoulders: ["shoulders"], arms: ["biceps", "triceps", "forearms"],
   thighs: ["quads", "hamstrings", "adductors"], hips: ["glutes", "hip_flexors"],
-  calves: ["calves"], core: ["abs", "obliques"],
+  calves: ["calves", "tibialis_anterior"], core: ["abs", "obliques"],
 };
 
 export const MUSCLE_ALIASES: Partial<Record<Muscle, string[]>> = {
-  chest: ["pecs", "pectorals"], shoulders: ["delts", "deltoids"],
+  tibialis_anterior: ["shins"], chest: ["pecs", "pectorals"], shoulders: ["delts", "deltoids"],
   quads: ["quads"], hamstrings: ["hams"], abs: ["abs"],
 };
 
@@ -71,6 +72,17 @@ const MUSCLES: Record<Pattern, Muscle[]> = {
 
 type Tags = { movements?: Movement[]; muscles?: Muscle[] };
 const SPECIFIC: Record<string, Tags> = {
+  dips: { movements: ["vertical_press", "elbow_extension"] },
+  shoulder_triple: { movements: ["shoulder_raise", "rear_delt_fly"] },
+  hammer_curl: { muscles: ["biceps", "forearms"] },
+  cable_hammer_curl: { muscles: ["biceps", "forearms"] },
+  reverse_curl: { muscles: ["forearms", "biceps"] },
+  twisting_knee_raise: { movements: ["hip_flexion", "rotation"], muscles: ["abs", "obliques", "hip_flexors"] },
+  turkish_get_up: { movements: ["get_up"], muscles: ["shoulders", "abs", "obliques", "glutes", "triceps"] },
+  kb_high_pull: { movements: ["hinge", "horizontal_pull"], muscles: ["glutes", "hamstrings", "upper_back", "shoulders", "biceps"] },
+  deadlift: { muscles: ["glutes", "hamstrings", "quads", "lower_back", "forearms"] },
+  sumo_deadlift: { muscles: ["glutes", "hamstrings", "quads", "adductors", "lower_back"] },
+  trap_bar_deadlift: { muscles: ["quads", "glutes", "hamstrings", "forearms"] },
   hip_thrust: { movements: ["hip_extension"], muscles: ["glutes"] },
   glute_bridge: { movements: ["hip_extension"], muscles: ["glutes"] },
   single_leg_glute_bridge: { movements: ["hip_extension"], muscles: ["glutes", "hamstrings"] },
@@ -119,7 +131,7 @@ const SPECIFIC: Record<string, Tags> = {
   bb_shrug: { movements: ["shrug"], muscles: ["upper_back"] },
   upright_row: { movements: ["upright_row"], muscles: ["shoulders", "upper_back"] },
   straight_arm_pulldown: { muscles: ["lats"] }, db_pullover: { muscles: ["lats", "chest"] },
-  dead_hang: { muscles: ["forearms", "lats", "shoulders"] },
+  dead_hang: { movements: ["hang"], muscles: ["forearms", "lats", "shoulders"] },
   scap_pullup: { muscles: ["lats", "upper_back", "shoulders"] },
   pullup_negative: { muscles: ["lats", "biceps", "upper_back"] },
   hanging_leg_raise: { movements: ["hip_flexion"], muscles: ["abs", "hip_flexors"] },
@@ -145,6 +157,7 @@ export const musclesOf = (ex: Exercise): Muscle[] => [...new Set(
 
 /** The browsing group is distinct from muscles and workout-slot compatibility. */
 const CATEGORY_BY_MOVEMENT: Record<Movement, Category> = {
+  hang: "pull", trunk_extension: "core", shoulder_circle: "push", get_up: "core",
   horizontal_press: "push", vertical_press: "push", chest_fly: "push",
   shoulder_raise: "push", elbow_extension: "push",
   horizontal_pull: "pull", vertical_pull: "pull", rear_delt_fly: "pull",

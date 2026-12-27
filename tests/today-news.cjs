@@ -111,6 +111,7 @@ test("Today renders per-exercise changes, includes them in accessibility labels,
     if (name === "@/components/bottom-bar") return { useBarSpace: () => 80 };
     if (name === "@/components/screen") return { Column: "Column", COLUMN: 460 };
     if (name === "@/components/sheet") return { Sheet: "Sheet", OpenRow: "OpenRow" };
+    if (name === "@/components/fit-text") return { FitText: "FitText" };
     if (name === "@/components/text") return { Text: "Text" };
     if (name === "@/components/buttons") return { Button: "Button", LinkButton: "LinkButton", Chip: "Chip" };
     if (name === "@/components/mark") return { Mark: "Mark" };

@@ -102,6 +102,36 @@ export const rangeScheme = (min: number, max: number, bounds: RepBounds = REPS_R
 };
 
 /**
+ * A hold's own range, in seconds: the shortest and the longest it can be set
+ * to in a workout's editor, and the step it climbs by. Three minutes is the
+ * most: past that it is the plan's owner being stubborn, not the app.
+ * (Until 27 December 2026 a hold could only be what a rep range allowed,
+ * five seconds a rep: a plank 30 to 60 seconds, a hollow hold 20 to 40.)
+ */
+export const HOLD_SECONDS = { min: 20, max: 180 } as const;
+export const HOLD_SECONDS_STEP = 10;
+
+/**
+ * The scheme for a hold's range in seconds: "30-120". Told from a rep range
+ * by its size alone: no rep range starts at 20 or more (see `secondsRange`),
+ * so a slot's scheme stays one string, and its records one key.
+ */
+export const secondsScheme = (min: number, max: number): Scheme => {
+  const on = (s: number) =>
+    Math.max(HOLD_SECONDS.min, Math.min(HOLD_SECONDS.max, Math.round(s / HOLD_SECONDS_STEP) * HOLD_SECONDS_STEP));
+  const lo = on(Math.min(min, max));
+  const hi = on(Math.max(min, max));
+  return `${lo}-${hi}`;
+};
+
+/** A scheme read as a hold's range in seconds, or null for a rep range. */
+export const secondsRange = (scheme: Scheme): { min: number; max: number } | null => {
+  if (isNamed(scheme)) return null;
+  const [lo, hi] = scheme.split("-").map(Number);
+  return lo >= HOLD_SECONDS.min && hi >= lo ? { min: lo, max: hi } : null;
+};
+
+/**
  * The rungs a scheme climbs. A range of your own climbs two reps at a time:
  * 6–12 is 6 → 8 → 10 → 12, 10–12 is 10 → 12. The top is always a rung, so a
  * range kept from before the even steps still finishes where it said.

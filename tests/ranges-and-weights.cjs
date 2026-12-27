@@ -147,6 +147,7 @@ test("Today continues a workout you stepped out of, and End commits it", () => {
     if (name === "@/components/sheet") return { Sheet: "Sheet", OpenRow: "OpenRow" };
     if (name === "@/components/icon") return { Icon: "Icon" };
     if (name === "@/components/buttons") return { Button: "Button", LinkButton: "LinkButton", Chip: "Chip" };
+    if (name === "@/components/fit-text") return { FitText: "FitText" };
     if (name === "@/components/text") return { Text: "Text" };
     if (name === "@/components/mark") return { Mark: "Mark" };
     if (name === "@/components/gear-icon") return { GearIcon: "GearIcon", symbolOf: () => "bodyweight" };
@@ -236,13 +237,27 @@ test("a weight you set over the one offered teaches the lift its step", () => {
   assert.equal(exercises.byId(id).increment, before);
   assert.equal(record(state).lastPerformed.weight, 13);
 
-  // Whatever it offers now, 16 is set: three more than last time. Top reps, so it moves up.
+  // Whatever it offers now, 16 is set: three more than last time. Once is
+  // not a habit: it is counted, and the step stays as it came.
   going = session(state, 16);
+  assert.equal(store.stepsLearned(going).length, 0);
+  state = store.finishWorkout(going);
+  assert.equal(exercises.byId(id).increment, before);
+  assert.deepEqual({ ...state.stepSeen[id] }, { step: 3, times: 1 });
+  // A session at what is offered in between does not lose the count.
+  state = store.finishWorkout(session(state, record(state).lastPerformed.weight, 6));
+  assert.equal(state.stepSeen[id].times, 1);
+  // Three more again, and a third time: now it is the step.
+  state = store.finishWorkout(session(state, 19));
+  assert.equal(exercises.byId(id).increment, before);
+  assert.equal(state.stepSeen[id].times, 2);
+  going = session(state, 22);
   assert.equal(store.stepsLearned(going).map((l) => l.step).join(), "3 kg");
   state = store.finishWorkout(going);
   assert.equal(state.exerciseEdits[id].increment, 3);
+  assert.equal(state.stepSeen[id], undefined);
   assert.equal(exercises.byId(id).increment, 3);
-  assert.ok([16, 19].includes(record(state).weight), "19 next, or 16 held while the reps climb");
+  assert.ok([22, 25].includes(record(state).weight), "25 next, or 22 held while the reps climb");
   // Left alone at what is offered, nothing more is learned.
   going = session(state);
   assert.equal(store.stepsLearned(going).length, 0);
